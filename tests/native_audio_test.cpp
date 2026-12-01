@@ -70,7 +70,22 @@ int main(int argc,char**argv){try{
  check(invoke(0x11a220,name("music\\amb_hub"))==1,"HUB ambience exact name loads");
  std::vector<float>amb(48000*4*2);disneyAudioRender(amb.data(),48000*4);check(energy(amb)>.001,"HUB ambience produces stereo PCM");invoke(0x11a628);
  invoke(0x13ecd8,0x20200,2);invoke(0x11a398,0x3820e30d,0);invoke(0x13ec18);disneyAudioRender(silent.data(),48000);check(energy(silent)==0&&invoke(0x13f0d8,2)==0&&invoke(0x11a8c8,0)==1,"original stop-all releases SFX and voice streams together");
+ // Unidades confirmadas no Ghidra (analysis/audio-abi-2026-11-30.txt): FUN_0013e500 faz
+ // mov.S f0,f12 + swc1 f0,DAT_002fd318, e FUN_0013e8c8 consome esse global como
+ // DAT_002fd318 * percentual * 0.01 * 163.84, com a imagem carregando 100.0 em 0x2fd318.
+ // Portanto f12 do master de efeitos e percentual 0..100, e nao fracao 0..1.
+ invoke(0x13e500,0,0,100,100,100);invoke(0x13ecd8,0x20000,0);std::vector<float>masterFull(48000*2);disneyAudioRender(masterFull.data(),48000);const double masterBase=energy(masterFull);
+ invoke(0x13e500,0,0,50,100,100);invoke(0x13ecd8,0x20000,0);std::vector<float>masterHalf(48000*2);disneyAudioRender(masterHalf.data(),48000);
+ check(masterBase>0&&std::abs(energy(masterHalf)-masterBase*.25)/masterBase<.02,"0x13e500 f12 is a 0..100 percentage: 50 halves the amplitude");
+ invoke(0x13e500,0,0,1,100,100);invoke(0x13ecd8,0x20000,0);std::vector<float>masterOne(48000*2);disneyAudioRender(masterOne.data(),48000);
+ check(energy(masterOne)<masterBase*1e-3,"1 at 0x13e500 is one percent, not full scale: the fraction reading would be a 100x silence bug");
+ invoke(0x13e500,0,0,100,100,100);
+ invoke(0x13ec18);invoke(0x11a0e8,0,0,0,100,100);std::vector<float>musicMuted(48000*2);invoke(0x11a220,name("music\\amb_hub"));disneyAudioRender(musicMuted.data(),48000);check(energy(musicMuted)==0,"0x11a0e8 f12 of 0 mutes the music channel");
+ invoke(0x11a0e8,0,0,100,100,100);std::vector<float>musicLoud(48000*2);invoke(0x11a628);invoke(0x11a220,name("music\\amb_hub"));disneyAudioRender(musicLoud.data(),48000);check(energy(musicLoud)>.001,"0x11a0e8 f12 of 100 restores the music channel");
+ invoke(0x11a088,100);std::vector<float>streamAfterInt(48000*2);invoke(0x13ecd8,0x20000,0);disneyAudioRender(streamAfterInt.data(),48000);check(energy(streamAfterInt)>0,"0x11a088 integer a0 keeps the voice stream audible");
+ invoke(0x11a628);invoke(0x13e7c8,0);
  if(argc>2&&std::string(argv[2])=="--device") {InitAudioDevice();check(IsAudioDeviceReady(),"Windows audio endpoint initialized");disneyAudioResetForTest();disneyAudioInitialize();invoke(0x11a398,0x3820e30d,0);std::this_thread::sleep_for(std::chrono::seconds(2));check(disneyAudioRenderedNonzeroFrames()>1000,"WASAPI callback consumed nonzero original voice PCM");disneyAudioShutdown();CloseAudioDevice();}
  if(argc>1){std::ofstream f(std::filesystem::u8path(argv[1]),std::ios::binary);auto w16=[&](uint16_t v){f.put(char(v));f.put(char(v>>8));};auto w32=[&](uint32_t v){w16(v);w16(v>>16);};const uint32_t bytes=uint32_t((one.size()+voice.size()+amb.size())*2);f.write("RIFF",4);w32(36+bytes);f.write("WAVEfmt ",8);w32(16);w16(1);w16(2);w32(48000);w32(192000);w16(4);w16(16);f.write("data",4);w32(bytes);for(const auto*part:{&one,&voice,&amb})for(float x:*part)w16(uint16_t(int16_t(std::clamp(x,-1.f,1.f)*32767)));}
+ disneyAudioStatsLine();disneyAudioStatsFinal();
  std::cout<<"NATIVE AUDIO CONTRACT PASSED; nonzero frames="<<disneyAudioRenderedNonzeroFrames()<<'\n';return 0;
  }catch(const std::exception&e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

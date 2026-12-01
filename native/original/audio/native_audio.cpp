@@ -6,7 +6,10 @@
 #include <raylib.h>
 #include <array>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -32,7 +35,24 @@ std::set<std::string> missing;
 bool catalogLoaded=false,deviceReady=false;
 float sfxMaster=1,streamMaster=1,musicMaster=1;
 uint32_t nextId=1;
-uint64_t nonzeroFrames=0,starts=0;
+// Substituídos pelo mixer. O total de chamadas por PC responde quais handlers o AOT
+// original realmente executou, mesmo depois do cap de linhas de log.
+constexpr std::array<uint32_t,20> bridgePcs{0x13e880u,0x13ecd8u,0x13e8c8u,0x13e7c8u,0x13ec18u,
+ 0x13f000u,0x13f0d8u,0x13e500u,0x11a088u,0x11a220u,0x11a398u,0x11a628u,0x11a728u,0x11a898u,
+ 0x11a8c8u,0x11aab0u,0x11a168u,0x11a0e8u,0x11a918u,0x11a998u};
+std::array<uint64_t,20> bridgeCalls{};
+uint64_t starts=0,zeroGainStarts=0,renderCalls=0,renderFramesRequested=0,nonzeroFrames=0,silentRenders=0;
+float peakLast=0,peakMax=0;
+const bool traceEnabled=std::getenv("DISNEY_AUDIO_TRACE")!=nullptr;
+constexpr uint64_t traceLineCap=2000;
+uint64_t traceLines=0;
+bool summaryPrinted=false;
+std::chrono::steady_clock::time_point sessionStart{std::chrono::steady_clock::now()};
+size_t bridgeSlot(uint32_t at) {
+ for(size_t i=0;i<bridgePcs.size();++i)if(bridgePcs[i]==at)return i;
+ return bridgePcs.size();
+}
+uint32_t floatBits(float f){uint32_t b;std::memcpy(&b,&f,4);return b;}
 AudioStream device{};
 std::string normalize(std::string s) {
  for(char&c:s){if(c=='\\')c='/';else if(c>='A'&&c<='Z')c+=32;}
@@ -118,7 +138,15 @@ void volume(Voice&v,float left,float right,float pitch=0) {
 bool play(size_t voice,std::shared_ptr<Sample>s,float left,float right,float pitch,bool loop=false) {
  if(voice>=voices.size()||!s)return false;
  Voice v;v.sample=std::move(s);v.step=double(v.sample->sampleRate)/rate;v.loop=loop||v.sample->loopEnd>v.sample->loopStart;volume(v,left,right,pitch);voices[voice]=std::move(v);
- if(starts++<32)std::fprintf(stderr,"[native-audio] Start PCM %s channel=%zu frames=%zu rate=%u loop=%d\n",voices[voice].sample->name.c_str(),voice,voices[voice].sample->frames(),voices[voice].sample->sampleRate,voices[voice].loop);
+ const float master=voice<sfxVoices?sfxMaster:(voice==musicVoice?musicMaster:streamMaster);
+ const bool silent=voices[voice].left==0||voices[voice].right==0||master==0;
+ if(silent)++zeroGainStarts;
+ // Uma voz iniciada com ganho zero nunca sera ouvida; registrar isso e a diferenca
+ // entre "o mixer recebeu o evento" e "o mixer produziu som".
+ if(starts<32||traceEnabled||silent)std::fprintf(stderr,"[native-audio] Start PCM %s channel=%zu frames=%zu rate=%u loop=%d gain=%.4f/%.4f master=%.4f%s\n",
+  voices[voice].sample->name.c_str(),voice,voices[voice].sample->frames(),voices[voice].sample->sampleRate,voices[voice].loop,
+  voices[voice].left,voices[voice].right,master,silent?" SILENCIADA":"");
+ ++starts;
  return true;
 }
 void finish(R5900Context*c,int32_t result=0){SET_GPR_S32(c,2,result);c->pc=GPR_U32(c,31);}
@@ -128,6 +156,7 @@ void callback(void*buffer,unsigned int frames){disneyAudioRender(static_cast<flo
 
 void disneyAudioRender(float*out,size_t frames) {
  std::fill(out,out+frames*2,0.f);std::lock_guard lock(mutex);
+ ++renderCalls;renderFramesRequested+=frames;float peak=0;bool any=false;
  for(size_t channel=0;channel<voices.size();++channel) {
   auto&v=voices[channel];if(!v.sample||v.paused)continue;const auto&s=*v.sample;
   const size_t end=(v.loop&&s.loopEnd)?s.loopEnd:s.frames(),begin=(v.loop&&s.loopEnd)?s.loopStart:0;
@@ -141,16 +170,30 @@ void disneyAudioRender(float*out,size_t frames) {
    v.cursor+=v.step;
   }
  }
- for(size_t i=0;i<frames;++i){if(out[i*2]!=0||out[i*2+1]!=0)++nonzeroFrames;out[i*2]=std::clamp(out[i*2],-1.f,1.f);out[i*2+1]=std::clamp(out[i*2+1],-1.f,1.f);}
+ for(size_t i=0;i<frames;++i){const float l=out[i*2],r=out[i*2+1];if(l!=0||r!=0){++nonzeroFrames;any=true;}
+  const float m=std::max(std::fabs(l),std::fabs(r));if(m>peak)peak=m;
+  out[i*2]=std::clamp(l,-1.f,1.f);out[i*2+1]=std::clamp(r,-1.f,1.f);}
+ peakLast=peak;if(peak>peakMax)peakMax=peak;if(!any)++silentRenders;
 }
 
 bool disneyNativeAudioInvoke(uint32_t at,uint8_t*ram,R5900Context*c) {
  std::lock_guard lock(mutex);
  const uint32_t a=GPR_U32(c,4),b=GPR_U32(c,5);
+ const size_t slot=bridgeSlot(at);
+ if(slot<bridgePcs.size())++bridgeCalls[slot];
+ // f12..f14 sao os tres registradores de float que os chamadores originais usam
+ // (mov.S f21,f12 / f22,f13 / f20,f14 em FUN_0013ecd8), nao a convencao O32 padrao.
+ if(traceEnabled&&traceLines<traceLineCap) {
+  ++traceLines;
+  std::fprintf(stderr,"[audio-invoke] pc=%06x a0=%08x a1=%08x f12=%.4f(0x%08x) f13=%.4f(0x%08x) f14=%.4f(0x%08x)\n",
+   at,a,b,c->f[12],floatBits(c->f[12]),c->f[13],floatBits(c->f[13]),c->f[14],floatBits(c->f[14]));
+ } else if(traceEnabled&&traceLines==traceLineCap) {
+  ++traceLines;std::fprintf(stderr,"[audio-invoke] cap de %llu linhas atingido; contagens por PC seguem no resumo final\n",(unsigned long long)traceLineCap);
+ }
  switch(at) {
  case 0x13e880: { // Load platform wave: name, checksum, descriptor, permanent.
   uint32_t ptr=GPR_U32(c,6)&0x1ffffff;const std::string name=guestString(ram,a);auto*asset=find("sfx/",name);auto s=load(asset);
-  if(std::getenv("DISNEY_AUDIO_TRACE")){uint32_t state=0,perm=0,temp=0;std::memcpy(&state,ram+0x300BE8,4);std::memcpy(&perm,ram+0x2FD334,4);std::memcpy(&temp,ram+0x2FD338,4);std::fprintf(stderr,"[audio-load] '%s' asset=%s state=%u perm=%u temp=%u\n",name.c_str(),asset?"found":"missing",state,perm,temp);}
+  if(traceEnabled){uint32_t state=0,perm=0,temp=0;std::memcpy(&state,ram+0x300BE8,4);std::memcpy(&perm,ram+0x2FD334,4);std::memcpy(&temp,ram+0x2FD338,4);std::fprintf(stderr,"[audio-load] '%s' asset=%s state=%u perm=%u temp=%u\n",name.c_str(),asset?"found":"missing",state,perm,temp);}
   if(!s||ptr<0x1000||ptr>0x1ffffff-12){finish(c,0);break;}
   const uint32_t desc[3]={asset->id,uint32_t(s->loopEnd>s->loopStart),0x42c80000};std::memcpy(ram+ptr,desc,12);finish(c,1);break;
  }
@@ -165,12 +208,17 @@ bool disneyNativeAudioInvoke(uint32_t at,uint8_t*ram,R5900Context*c) {
  }
  case 0x13f000: {uint32_t free=0;const uint32_t base=a==1?22:0;for(unsigned i=0;i<22;++i)if(!voices[base+i].sample)free|=1u<<i;finish(c,free);break;}
  case 0x13f0d8: finish(c,a<sfxVoices&&bool(voices[a].sample));break;
+ // 0x13e500: mov.S f0,f12 / swc1 f0,DAT_002fd318. FUN_0013e8c8 le esse mesmo global como
+ // multiplicador linear de um percentual (DAT_002fd318 * percent * 0.01 * 163.84), e o
+ // imagem carrega 100.0 em 0x2fd318, portanto f12 aqui e percentual 0..100.
  case 0x13e500: sfxMaster=std::clamp(clean(c->f[12])*.01f,0.f,1.f);std::memcpy(ram+0x2fd318,&c->f[12],4);streamMaster=sfxMaster;finish(c);break;
+ // 0x11a088: sw a0,DAT_002fcfe8 — inteiro puro, e o unico chamador registrado pelo Ghidra
+ // esta dentro de 0x13e500, que o bridge ja substitui por inteiro.
  case 0x11a088: streamMaster=std::clamp(float(int32_t(a))*.01f,0.f,1.f);finish(c);break;
  case 0x11a220: {auto s=load(find("music/",guestString(ram,a)));finish(c,play(musicVoice,s,100,100,100));break;}
  case 0x11a398: { // a0 is the original basename CRC, not a string pointer (26db48).
   catalog();auto entry=streamHashes.find(a);Asset*asset=entry==streamHashes.end()?nullptr:&assets.at(entry->second);
-  if(asset&&starts<32)std::fprintf(stderr,"[native-audio] Voice event %08x -> %s\n",a,entry->second.c_str());
+  if(asset&&traceEnabled&&traceLines<traceLineCap)std::fprintf(stderr,"[native-audio] Voice event %08x -> %s\n",a,entry->second.c_str());
   auto s=load(asset);finish(c,b<2&&play(voiceBase+b,s,c->f[12],c->f[13],c->f[14]));break;
  }
  case 0x11a628: voices[musicVoice]={};finish(c);break;
@@ -187,20 +235,56 @@ bool disneyNativeAudioInvoke(uint32_t at,uint8_t*ram,R5900Context*c) {
  return true;
 }
 void registerDisneyNativeAudio(PS2Runtime&r) {
- for(uint32_t pc:{0x13e880u,0x13ecd8u,0x13e8c8u,0x13e7c8u,0x13ec18u,0x13f000u,0x13f0d8u,0x13e500u,0x11a088u,0x11a220u,0x11a398u,0x11a628u,0x11a728u,0x11a898u,0x11a8c8u,0x11aab0u,0x11a168u,0x11a0e8u,0x11a918u,0x11a998u})r.registerFunction(pc,&bridge);
+ for(uint32_t pc:bridgePcs)r.registerFunction(pc,&bridge);
  std::fprintf(stderr,"[native-audio] Original sound events connected to Windows PCM mixer\n");
+}
+// Linha periodica: o loop do jogo a chama enquanto a sessao roda, porque o destruidor
+// pode nunca executar (DISNEY_SESSION_FRAMES sai com _Exit) e o log pararia mudo.
+void disneyAudioStatsLine() {
+ std::lock_guard lock(mutex);
+ static uint64_t lastStarts=0,lastRenderCalls=0,lastNonzero=0;
+ const double t=std::chrono::duration<double>(std::chrono::steady_clock::now()-sessionStart).count();
+ size_t activeSfx=0,activeStream=0,activeMusic=0,paused=0;
+ for(size_t i=0;i<voices.size();++i){if(!voices[i].sample)continue;if(voices[i].paused)++paused;
+  if(i<sfxVoices)++activeSfx;else if(i==musicVoice)++activeMusic;else ++activeStream;}
+ std::fprintf(stderr,"[native-audio][stats] t=%.1fs device=%d render=%llu(+%llu) framesPed=%llu naoZero=%llu(+%llu) mudos=%llu pico=%.5f/%.5f vozes=%d+%d+%d pausadas=%zu masters sfx=%.3f stream=%.3f music=%.3f inicios=%llu(+%llu) ganhoZero=%llu\n",
+  t,int(deviceReady),(unsigned long long)renderCalls,(unsigned long long)(renderCalls-lastRenderCalls),
+  (unsigned long long)renderFramesRequested,(unsigned long long)nonzeroFrames,(unsigned long long)(nonzeroFrames-lastNonzero),
+  (unsigned long long)silentRenders,peakLast,peakMax,int(activeSfx),int(activeStream),int(activeMusic),paused,
+  sfxMaster,streamMaster,musicMaster,(unsigned long long)starts,(unsigned long long)(starts-lastStarts),
+  (unsigned long long)zeroGainStarts);
+ std::fflush(stderr);
+ lastStarts=starts;lastRenderCalls=renderCalls;lastNonzero=nonzeroFrames;
+}
+void disneyAudioStatsFinal() {
+ std::lock_guard lock(mutex);
+ if(summaryPrinted)return;summaryPrinted=true;
+ std::fprintf(stderr,"[native-audio][final] inicios=%llu ganhoZero=%llu render=%llu framesPedidos=%llu naoZero=%llu renderizadosMudos=%llu pico=%.5f masters sfx=%.3f stream=%.3f music=%.3f\n",
+  (unsigned long long)starts,(unsigned long long)zeroGainStarts,(unsigned long long)renderCalls,
+  (unsigned long long)renderFramesRequested,(unsigned long long)nonzeroFrames,(unsigned long long)silentRenders,
+  peakMax,sfxMaster,streamMaster,musicMaster);
+ std::string untouched;
+ for(size_t i=0;i<bridgePcs.size();++i){
+  if(!bridgeCalls[i]){char buf[16];std::snprintf(buf,sizeof(buf)," %06x",bridgePcs[i]);untouched+=buf;continue;}
+  std::fprintf(stderr,"[native-audio][final] pc=%06x chamadas=%llu\n",bridgePcs[i],(unsigned long long)bridgeCalls[i]);
+ }
+ std::fprintf(stderr,"[native-audio][final] PCs do bridge nunca chamados:%s\n",untouched.empty()?" (nenhum)":untouched.c_str());
+ std::fflush(stderr);
 }
 void disneyAudioInitialize() {
  if(deviceReady||!IsAudioDeviceReady())return;
  SetAudioStreamBufferSizeDefault(1024);device=LoadAudioStream(rate,32,2);
  if(!IsAudioStreamValid(device)){std::fprintf(stderr,"[native-audio] Windows output stream unavailable\n");return;}
  SetAudioStreamCallback(device,&callback);deviceReady=true;PlayAudioStream(device);
+ sessionStart=std::chrono::steady_clock::now();
  std::fprintf(stderr,"[native-audio] Windows output 48000 Hz stereo, 44 SFX + 2 voices + music\n");
 }
 void disneyAudioShutdown() {
  if(deviceReady){StopAudioStream(device);UnloadAudioStream(device);deviceReady=false;}
+ disneyAudioStatsFinal();
  std::lock_guard lock(mutex);voices={};samples.clear();assets.clear();aliases.clear();streamHashes.clear();catalogLoaded=false;
- std::fprintf(stderr,"[native-audio] %llu starts, %llu nonzero mixed frames\n",(unsigned long long)starts,(unsigned long long)nonzeroFrames);
 }
-void disneyAudioResetForTest(){std::lock_guard lock(mutex);voices={};sfxMaster=streamMaster=musicMaster=1;nonzeroFrames=0;}
+void disneyAudioResetForTest(){std::lock_guard lock(mutex);voices={};sfxMaster=streamMaster=musicMaster=1;
+ nonzeroFrames=0;starts=0;zeroGainStarts=0;renderCalls=0;renderFramesRequested=0;silentRenders=0;peakLast=0;peakMax=0;
+ bridgeCalls={};traceLines=0;summaryPrinted=false;}
 uint64_t disneyAudioRenderedNonzeroFrames(){std::lock_guard lock(mutex);return nonzeroFrames;}

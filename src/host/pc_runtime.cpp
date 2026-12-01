@@ -3,6 +3,8 @@
 #include <rlgl.h>
 void disneyAudioInitialize();
 void disneyAudioShutdown();
+void disneyAudioStatsLine();
+void disneyAudioStatsFinal();
 #include "ps2_runtime.h"
 #include "ps2_log.h"
 #include "ps2_stubs.h"
@@ -3293,6 +3295,7 @@ void PS2Runtime::run()
                     m_memory.read32(0x346b34),state.runningThreadId,vu1().state().pc,threads.c_str());
                 if(finalFrame){
                     printVu1JobHist();
+                    disneyAudioStatsFinal();
                     std::fputs(collisionSnapshotStatsLine().c_str(), stderr);
                     std::fflush(stderr);
                     std::snprintf(filename,sizeof(filename),"%s/session-final.ram",base);
@@ -3309,6 +3312,27 @@ void PS2Runtime::run()
         DisneyHang::renderPhase.store(0,std::memory_order_relaxed);
         DisneyHang::frame(*this);
         diagnoseLastVu(*this);
+
+        // Amostra o mixer a cada dois segundos de wall clock. Uma sessao jogada direto pelo
+        // executavel precisa dizer se houve som antes de qualquer destruidor rodar.
+        {
+            static const double audioStatsEvery=[]{
+                const char* value=std::getenv("DISNEY_AUDIO_STATS_SECONDS");
+                return value?std::atof(value):2.0;
+            }();
+            static auto audioStatsAt=std::chrono::steady_clock::now();
+            if (audioStatsEvery>0.0)
+            {
+                const auto now=std::chrono::steady_clock::now();
+                if (now-audioStatsAt>=std::chrono::duration<double>(audioStatsEvery))
+                {
+                    audioStatsAt=now;
+                    disneyAudioStatsLine();
+                    std::fputs(collisionSnapshotStatsLine().c_str(), stderr);
+                    std::fflush(stderr);
+                }
+            }
+        }
 
         if (WindowShouldClose())
         {
@@ -3329,6 +3353,7 @@ void PS2Runtime::run()
         m_debugUiShutdownCallback(*this, m_debugUiUserData);
         m_debugUiInitialized = false;
     }
+    disneyAudioStatsFinal();
     std::fputs(collisionSnapshotStatsLine().c_str(), stderr);
     std::fflush(stderr);
     UnloadTexture(frameTex);
