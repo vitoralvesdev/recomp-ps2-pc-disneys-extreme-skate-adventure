@@ -2639,14 +2639,60 @@ void PS2Runtime::endGuestCriticalSection()
     --m_guestCriticalDepth;
 }
 
-void PS2Runtime::captureCollisionCandidates(R5900Context *ctx,
+namespace {
+
+uint8_t *guestSnapshotSpan(uint8_t *rdram, uint32_t address, uint64_t bytes)
+{
+    if (rdram == nullptr)
+    {
+        return nullptr;
+    }
+    uint32_t offset = 0;
+    bool scratch = false;
+    if (!ps2ResolveGuestPointer(address, offset, scratch) || scratch)
+    {
+        return nullptr;
+    }
+    if (offset > PS2_RAM_SIZE || bytes > PS2_RAM_SIZE - offset)
+    {
+        return nullptr;
+    }
+    return rdram + offset;
+}
+
+void warnCandidateSnapshotFallback(const std::atomic<uint64_t> &misses, const char *reason,
+                                   R5900Context *ctx, uint32_t candidateAddress,
+                                   uint32_t source, uint32_t slots)
+{
+    // O contador e cumulativo e sem teto; apenas a linha de log e limitada por motivo, para o
+    // budget nao ser consumido por um unico caminho e esconder os outros.
+    if (misses.load(std::memory_order_relaxed) > 8u)
+    {
+        return;
+    }
+    std::cerr << "[collision-snapshot] " << reason << " pc=0x" << std::hex << ctx->pc
+              << " sp=0x" << GPR_U32(ctx, 29) << " address=0x" << candidateAddress
+              << " base=0x" << source << " slots=0x" << slots << std::dec << std::endl;
+}
+
+void bumpSnapshotPeak(std::atomic<uint64_t> &peak, uint64_t value)
+{
+    uint64_t current = peak.load(std::memory_order_relaxed);
+    while (value > current && !peak.compare_exchange_weak(current, value, std::memory_order_relaxed))
+    {
+    }
+}
+
+} // namespace
+
+void PS2Runtime::captureCollisionCandidates(R5900Context *,
                                             uint8_t *rdram,
                                             uint32_t source,
                                             uint32_t count,
                                             uint32_t frameStackPointer)
 {
-    const CollisionCandidateFrame frame{ctx, frameStackPointer};
-    auto frameIt = m_collisionCandidateFrames.find(frame);
+    // Invocation vector growth can relocate R5900Context; the guest frame SP is stable.
+    auto frameIt = m_collisionCandidateFrames.find(frameStackPointer);
     size_t bufferIndex = 0u;
     if (frameIt == m_collisionCandidateFrames.end())
     {
@@ -2663,45 +2709,238 @@ void PS2Runtime::captureCollisionCandidates(R5900Context *ctx,
         {
             bufferIndex = m_collisionCandidateBuffers.size();
             m_collisionCandidateBuffers.emplace_back();
+            m_poolCandidateCounters.buffersAllocated.fetch_add(1u, std::memory_order_relaxed);
         }
-        frameIt = m_collisionCandidateFrames.emplace(frame, bufferIndex).first;
+        frameIt = m_collisionCandidateFrames.emplace(frameStackPointer, bufferIndex).first;
     }
     else
     {
         bufferIndex = frameIt->second;
     }
+    bumpSnapshotPeak(m_poolCandidateCounters.framesPeak, m_collisionCandidateFrames.size());
 
     auto &buffer = m_collisionCandidateBuffers[bufferIndex];
+    buffer.source = source;
     buffer.inUse = true;
-    buffer.indices.resize(count);
-    if (count != 0u)
+    m_poolCandidateCounters.captures.fetch_add(1u, std::memory_order_relaxed);
+    m_poolCandidateCounters.capturedEntries.fetch_add(count, std::memory_order_relaxed);
+    uint8_t *span = guestSnapshotSpan(rdram, source, static_cast<uint64_t>(count) * sizeof(uint16_t));
+    if (span == nullptr)
     {
-        std::memcpy(buffer.indices.data(), rdram + source, static_cast<size_t>(count) * sizeof(uint16_t));
+        buffer.indices.clear();
+        return;
     }
+    buffer.indices.resize(count);
+    std::memcpy(buffer.indices.data(), span, static_cast<size_t>(count) * sizeof(uint16_t));
 }
 
-uint16_t PS2Runtime::collisionCandidateAt(R5900Context *ctx, uint32_t byteOffset) const
+uint16_t PS2Runtime::collisionCandidateAt(R5900Context *ctx, uint32_t byteOffset, uint8_t *rdram)
 {
-    const CollisionCandidateFrame frame{ctx, GPR_U32(ctx, 29)};
-    const auto frameIt = m_collisionCandidateFrames.find(frame);
+    const auto frameIt = m_collisionCandidateFrames.find(GPR_U32(ctx, 29));
     if (frameIt == m_collisionCandidateFrames.end())
     {
-        throw std::runtime_error("Collision candidate frame is not captured");
+        m_poolCandidateCounters.frameMisses.fetch_add(1u, std::memory_order_relaxed);
+        warnCandidateSnapshotFallback(m_poolCandidateCounters.frameMisses, "collision frame not captured",
+                                      ctx, byteOffset, 0u, 0u);
+        return 0u;
     }
     const auto &buffer = m_collisionCandidateBuffers[frameIt->second];
-    return buffer.indices.at(byteOffset / sizeof(uint16_t));
+    const uint64_t index = byteOffset / sizeof(uint16_t);
+    if (index < buffer.indices.size())
+    {
+        m_poolCandidateCounters.hits.fetch_add(1u, std::memory_order_relaxed);
+        return buffer.indices[static_cast<size_t>(index)];
+    }
+
+    // The pool can be shorter than the loop bound; read the guest address the original load used.
+    m_poolCandidateCounters.outsideMisses.fetch_add(1u, std::memory_order_relaxed);
+    warnCandidateSnapshotFallback(m_poolCandidateCounters.outsideMisses, "collision index outside snapshot",
+                                  ctx, buffer.source + byteOffset, buffer.source,
+                                  static_cast<uint32_t>(buffer.indices.size()));
+    uint8_t *live = guestSnapshotSpan(rdram, buffer.source + byteOffset, sizeof(uint16_t));
+    uint16_t value = 0u;
+    if (live != nullptr)
+    {
+        std::memcpy(&value, live, sizeof(value));
+    }
+    return value;
 }
 
 void PS2Runtime::releaseCollisionCandidates(R5900Context *ctx)
 {
-    const CollisionCandidateFrame frame{ctx, GPR_U32(ctx, 29)};
-    const auto frameIt = m_collisionCandidateFrames.find(frame);
+    const auto frameIt = m_collisionCandidateFrames.find(GPR_U32(ctx, 29));
     if (frameIt == m_collisionCandidateFrames.end())
     {
         return;
     }
+    m_poolCandidateCounters.releases.fetch_add(1u, std::memory_order_relaxed);
     m_collisionCandidateBuffers[frameIt->second].inUse = false;
     m_collisionCandidateFrames.erase(frameIt);
+}
+
+bool PS2Runtime::hasCollisionCandidateFrame(uint32_t frameStackPointer) const
+{
+    return m_collisionCandidateFrames.find(frameStackPointer) != m_collisionCandidateFrames.end();
+}
+
+void PS2Runtime::captureSpatialCandidates(R5900Context *,
+                                          uint8_t *rdram,
+                                          uint32_t source,
+                                          uint32_t entries,
+                                          uint32_t frameStackPointer)
+{
+    // Invocation vector growth can relocate R5900Context; the guest frame SP is stable.
+    auto frameIt = m_spatialCandidateFrames.find(frameStackPointer);
+    size_t bufferIndex = 0u;
+    if (frameIt == m_spatialCandidateFrames.end())
+    {
+        for (size_t i = 0u; i < m_spatialCandidateBuffers.size(); ++i)
+        {
+            if (!m_spatialCandidateBuffers[i].inUse)
+            {
+                bufferIndex = i;
+                break;
+            }
+        }
+        if (bufferIndex == 0u &&
+            (m_spatialCandidateBuffers.empty() || m_spatialCandidateBuffers[0u].inUse))
+        {
+            bufferIndex = m_spatialCandidateBuffers.size();
+            m_spatialCandidateBuffers.emplace_back();
+            m_spatialCandidateCounters.buffersAllocated.fetch_add(1u, std::memory_order_relaxed);
+        }
+        frameIt = m_spatialCandidateFrames.emplace(frameStackPointer, bufferIndex).first;
+    }
+    else
+    {
+        bufferIndex = frameIt->second;
+    }
+    bumpSnapshotPeak(m_spatialCandidateCounters.framesPeak, m_spatialCandidateFrames.size());
+
+    auto &buffer = m_spatialCandidateBuffers[bufferIndex];
+    buffer.source = source;
+    buffer.inUse = true;
+    m_spatialCandidateCounters.captures.fetch_add(1u, std::memory_order_relaxed);
+    m_spatialCandidateCounters.capturedEntries.fetch_add(entries, std::memory_order_relaxed);
+    uint8_t *span = guestSnapshotSpan(rdram, source, static_cast<uint64_t>(entries) * sizeof(uint32_t));
+    if (span == nullptr)
+    {
+        // Sem span valido o buffer fica vazio: as consultas caem no ramo "outside snapshot" e
+        // leem o valor do hospedeiro em vez de reusar ponteiros da captura anterior.
+        buffer.pointers.clear();
+        return;
+    }
+    buffer.pointers.assign(entries + 1u, 0u);
+    std::memcpy(buffer.pointers.data(), span, static_cast<size_t>(entries) * sizeof(uint32_t));
+}
+
+uint32_t PS2Runtime::spatialCandidateAt(R5900Context *ctx, uint32_t candidateAddress, uint8_t *rdram)
+{
+    const auto frameIt = m_spatialCandidateFrames.find(GPR_U32(ctx, 29));
+    if (frameIt == m_spatialCandidateFrames.end())
+    {
+        // Without a snapshot for this frame the original guest load stays correct.
+        m_spatialCandidateCounters.frameMisses.fetch_add(1u, std::memory_order_relaxed);
+        warnCandidateSnapshotFallback(m_spatialCandidateCounters.frameMisses, "spatial frame not captured",
+                                      ctx, candidateAddress, 0u, 0u);
+        uint8_t *live = guestSnapshotSpan(rdram, candidateAddress, sizeof(uint32_t));
+        uint32_t value = 0u;
+        if (live != nullptr)
+        {
+            std::memcpy(&value, live, sizeof(value));
+        }
+        return value;
+    }
+    const auto &buffer = m_spatialCandidateBuffers[frameIt->second];
+    if (candidateAddress >= buffer.source)
+    {
+        const uint64_t index = (candidateAddress - buffer.source) / sizeof(uint32_t);
+        if (index < buffer.pointers.size())
+        {
+            m_spatialCandidateCounters.hits.fetch_add(1u, std::memory_order_relaxed);
+            return buffer.pointers[static_cast<size_t>(index)];
+        }
+    }
+
+    // A walk that reaches beyond the snapshot must still see the guest value, including the
+    // null terminator the collector stores after the capture point.
+    m_spatialCandidateCounters.outsideMisses.fetch_add(1u, std::memory_order_relaxed);
+    warnCandidateSnapshotFallback(m_spatialCandidateCounters.outsideMisses, "spatial address outside snapshot",
+                                  ctx, candidateAddress, buffer.source,
+                                  static_cast<uint32_t>(buffer.pointers.size()));
+    uint8_t *live = guestSnapshotSpan(rdram, candidateAddress, sizeof(uint32_t));
+    uint32_t value = 0u;
+    if (live != nullptr)
+    {
+        std::memcpy(&value, live, sizeof(value));
+    }
+    return value;
+}
+
+void PS2Runtime::releaseSpatialCandidates(R5900Context *ctx)
+{
+    const auto frameIt = m_spatialCandidateFrames.find(GPR_U32(ctx, 29));
+    if (frameIt == m_spatialCandidateFrames.end())
+    {
+        return;
+    }
+    m_spatialCandidateCounters.releases.fetch_add(1u, std::memory_order_relaxed);
+    m_spatialCandidateBuffers[frameIt->second].inUse = false;
+    m_spatialCandidateFrames.erase(frameIt);
+}
+
+bool PS2Runtime::hasSpatialCandidateFrame(uint32_t frameStackPointer) const
+{
+    return m_spatialCandidateFrames.find(frameStackPointer) != m_spatialCandidateFrames.end();
+}
+
+const PS2Runtime::CandidateSnapshotCounters &PS2Runtime::poolCandidateCounters() const
+{
+    return m_poolCandidateCounters;
+}
+
+const PS2Runtime::CandidateSnapshotCounters &PS2Runtime::spatialSnapshotCounters() const
+{
+    return m_spatialCandidateCounters;
+}
+
+void PS2Runtime::resetCandidateSnapshotCounters()
+{
+    for (CandidateSnapshotCounters *counters : {&m_poolCandidateCounters, &m_spatialCandidateCounters})
+    {
+        counters->captures.store(0u, std::memory_order_relaxed);
+        counters->capturedEntries.store(0u, std::memory_order_relaxed);
+        counters->hits.store(0u, std::memory_order_relaxed);
+        counters->frameMisses.store(0u, std::memory_order_relaxed);
+        counters->outsideMisses.store(0u, std::memory_order_relaxed);
+        counters->releases.store(0u, std::memory_order_relaxed);
+        counters->buffersAllocated.store(0u, std::memory_order_relaxed);
+        counters->framesPeak.store(0u, std::memory_order_relaxed);
+    }
+}
+
+std::string PS2Runtime::collisionSnapshotStatsLine() const
+{
+    const std::pair<const char *, const CandidateSnapshotCounters *> paths[] = {
+        {"pool", &m_poolCandidateCounters},
+        {"spatial", &m_spatialCandidateCounters},
+    };
+    std::string line;
+    for (const auto &path : paths)
+    {
+        const CandidateSnapshotCounters &counters = *path.second;
+        line += "[collision-snapshot][stats] path=";
+        line += path.first;
+        line += " captures=" + std::to_string(counters.captures.load(std::memory_order_relaxed));
+        line += " entries=" + std::to_string(counters.capturedEntries.load(std::memory_order_relaxed));
+        line += " hits=" + std::to_string(counters.hits.load(std::memory_order_relaxed));
+        line += " frame-misses=" + std::to_string(counters.frameMisses.load(std::memory_order_relaxed));
+        line += " outside-misses=" + std::to_string(counters.outsideMisses.load(std::memory_order_relaxed));
+        line += " releases=" + std::to_string(counters.releases.load(std::memory_order_relaxed));
+        line += " buffers=" + std::to_string(counters.buffersAllocated.load(std::memory_order_relaxed));
+        line += " frames-peak=" + std::to_string(counters.framesPeak.load(std::memory_order_relaxed)) + "\n";
+    }
+    return line;
 }
 
 [[noreturn]] void PS2Runtime::eeWaitVSyncTicks(uint32_t ticks, uint32_t resumePc)
@@ -2836,7 +3075,12 @@ void PS2Runtime::run()
     m_stopRequested.store(false, std::memory_order_relaxed);
     m_guestCriticalDepth = 0u;
     m_collisionCandidateFrames.clear();
+    m_spatialCandidateFrames.clear();
     for (auto &buffer : m_collisionCandidateBuffers)
+    {
+        buffer.inUse = false;
+    }
+    for (auto &buffer : m_spatialCandidateBuffers)
     {
         buffer.inUse = false;
     }
@@ -3049,6 +3293,8 @@ void PS2Runtime::run()
                     m_memory.read32(0x346b34),state.runningThreadId,vu1().state().pc,threads.c_str());
                 if(finalFrame){
                     printVu1JobHist();
+                    std::fputs(collisionSnapshotStatsLine().c_str(), stderr);
+                    std::fflush(stderr);
                     std::snprintf(filename,sizeof(filename),"%s/session-final.ram",base);
                     if(FILE* f=std::fopen(filename,"wb")){std::fwrite(m_memory.getRDRAM(),1,PS2_RAM_SIZE,f);std::fclose(f);}
                     std::fprintf(stderr,"[session] bounded run ended at frame=%u\n",captureFrames);
@@ -3083,6 +3329,8 @@ void PS2Runtime::run()
         m_debugUiShutdownCallback(*this, m_debugUiUserData);
         m_debugUiInitialized = false;
     }
+    std::fputs(collisionSnapshotStatsLine().c_str(), stderr);
+    std::fflush(stderr);
     UnloadTexture(frameTex);
     CloseWindow();
 

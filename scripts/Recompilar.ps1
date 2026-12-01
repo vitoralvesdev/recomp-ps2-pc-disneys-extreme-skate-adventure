@@ -46,9 +46,14 @@ try {
 } finally {$ErrorActionPreference=$previousErrorAction}
 if ($recompilerExit -ne 0) { throw "Falha na recompilacao; consulte $logPath" }
 Write-DisneyProgress 75 'Funcoes EE recompiladas.'
+$python=Get-Command python.exe -ErrorAction SilentlyContinue
+if(-not $python){$python=Get-Command python -ErrorAction SilentlyContinue}
+if($Config -eq 'ghidra'){
+    if(-not $python){throw 'Python 3 e necessario para aplicar as correcoes de colisao no AOT.'}
+    & $python.Source (Join-Path $PSScriptRoot 'prepare_guest_entries.py') --patch-collision-only --generated-dir $OutputDir
+    if($LASTEXITCODE -ne 0){throw 'Falha ao aplicar as correcoes de colisao no AOT.'}
+}
 if($PrepareGuestEntries){
-    $python=Get-Command python.exe -ErrorAction SilentlyContinue
-    if(-not $python){$python=Get-Command python -ErrorAction SilentlyContinue}
     if(-not $python){throw 'Python 3 e necessario para preparar as entradas e os lotes do convidado.'}
     Write-DisneyProgress 80 'Preparando entradas recuperadas e lotes de compilacao...'
     & $python.Source (Join-Path $PSScriptRoot 'prepare_guest_entries.py') --elf $ElfPath --functions-csv $FunctionsCsv --generated-dir $OutputDir --extra-entry-points (Join-Path $projectRoot 'recomp/extra-entry-points.json') --disjoint-functions (Join-Path $projectRoot 'analysis/disjoint-initial-functions.json') --guest-output (Join-Path $projectRoot 'src/host/guest_entries.cpp') --report (Join-Path $AnalysisDir 'recovered-switch-targets.json')

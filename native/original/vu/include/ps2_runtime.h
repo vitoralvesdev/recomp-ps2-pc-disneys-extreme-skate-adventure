@@ -408,8 +408,34 @@ public:
                                     uint32_t source,
                                     uint32_t count,
                                     uint32_t frameStackPointer);
-    uint16_t collisionCandidateAt(R5900Context *ctx, uint32_t byteOffset) const;
+    uint16_t collisionCandidateAt(R5900Context *ctx, uint32_t byteOffset, uint8_t *rdram);
     void releaseCollisionCandidates(R5900Context *ctx);
+    bool hasCollisionCandidateFrame(uint32_t frameStackPointer) const;
+    void captureSpatialCandidates(R5900Context *ctx,
+                                  uint8_t *rdram,
+                                  uint32_t source,
+                                  uint32_t entries,
+                                  uint32_t frameStackPointer);
+    uint32_t spatialCandidateAt(R5900Context *ctx, uint32_t candidateAddress, uint8_t *rdram);
+    void releaseSpatialCandidates(R5900Context *ctx);
+    bool hasSpatialCandidateFrame(uint32_t frameStackPointer) const;
+
+    struct CandidateSnapshotCounters
+    {
+        std::atomic<uint64_t> captures{0u};
+        std::atomic<uint64_t> capturedEntries{0u};
+        std::atomic<uint64_t> hits{0u};
+        std::atomic<uint64_t> frameMisses{0u};
+        std::atomic<uint64_t> outsideMisses{0u};
+        std::atomic<uint64_t> releases{0u};
+        std::atomic<uint64_t> buffersAllocated{0u};
+        std::atomic<uint64_t> framesPeak{0u};
+    };
+
+    const CandidateSnapshotCounters &poolCandidateCounters() const;
+    const CandidateSnapshotCounters &spatialSnapshotCounters() const;
+    std::string collisionSnapshotStatsLine() const;
+    void resetCandidateSnapshotCounters();
 
     struct EeExitHandlerRegistration
     {
@@ -502,30 +528,17 @@ private:
         bool free = true;
     };
 
-    struct CollisionCandidateFrame
-    {
-        const R5900Context *context;
-        uint32_t stackPointer;
-
-        bool operator==(const CollisionCandidateFrame &other) const noexcept
-        {
-            return context == other.context && stackPointer == other.stackPointer;
-        }
-    };
-
-    struct CollisionCandidateFrameHash
-    {
-        size_t operator()(const CollisionCandidateFrame &frame) const noexcept
-        {
-            const size_t contextHash = std::hash<const R5900Context *>{}(frame.context);
-            const size_t stackHash = std::hash<uint32_t>{}(frame.stackPointer);
-            return contextHash ^ (stackHash + 0x9e3779b9u + (contextHash << 6u) + (contextHash >> 2u));
-        }
-    };
-
     struct CollisionCandidateBuffer
     {
         std::vector<uint16_t> indices;
+        uint32_t source = 0;
+        bool inUse = false;
+    };
+
+    struct SpatialCandidateBuffer
+    {
+        std::vector<uint32_t> pointers;
+        uint32_t source = 0;
         bool inUse = false;
     };
 
@@ -567,8 +580,12 @@ private:
     R5900Context m_cpuContext;
     std::unique_ptr<EeScheduler> m_eeScheduler;
     uint32_t m_guestCriticalDepth = 0;
-    std::unordered_map<CollisionCandidateFrame, size_t, CollisionCandidateFrameHash> m_collisionCandidateFrames;
+    std::unordered_map<uint32_t, size_t> m_collisionCandidateFrames;
     std::vector<CollisionCandidateBuffer> m_collisionCandidateBuffers;
+    std::unordered_map<uint32_t, size_t> m_spatialCandidateFrames;
+    std::vector<SpatialCandidateBuffer> m_spatialCandidateBuffers;
+    CandidateSnapshotCounters m_poolCandidateCounters;
+    CandidateSnapshotCounters m_spatialCandidateCounters;
     mutable std::mutex m_eeKernelStateMutex;
     std::unordered_map<int, std::vector<EeExitHandlerRegistration>> m_eeExitHandlers;
     std::unordered_map<uint32_t, uint32_t> m_eeSyscallOverrides;
