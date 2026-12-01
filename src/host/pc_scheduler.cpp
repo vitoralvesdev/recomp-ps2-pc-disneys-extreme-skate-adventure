@@ -1959,11 +1959,20 @@ void EeScheduler::processDueDeadlines()
         {
             if (scheduled.event.type == EeEventType::VBlankStart)
             {
+                // Um vblank que dispara mais de um período atrasado (o EE ou o GS ficou
+                // abaixo do tempo real) reancora em agora. Encadear pelo hostDeadline perdido
+                // deixaria uma fila de prazos passados disparando em sequência quando a carga
+                // cai, rodando o jogo mais rápido que o tempo real até quitar a dívida.
+                // O deadline em ciclos do guest continua encadeado: só o relógio do host move.
+                const auto hostNow = std::chrono::steady_clock::now();
+                const auto hostBase = (hostNow - scheduled.hostDeadline > kVBlankPeriod)
+                                          ? hostNow
+                                          : scheduled.hostDeadline;
                 scheduleEvent(scheduled.deadlineCycle + kVBlankDurationCycles,
-                              scheduled.hostDeadline + kVBlankDuration,
+                              hostBase + kVBlankDuration,
                               EeEvent{EeEventType::VBlankEnd, 0, m_vsyncTick + 1u});
                 scheduleEvent(scheduled.deadlineCycle + kVBlankPeriodCycles,
-                              scheduled.hostDeadline + kVBlankPeriod,
+                              hostBase + kVBlankPeriod,
                               EeEvent{EeEventType::VBlankStart, 0, 0});
             }
             processEvent(scheduled.event);
