@@ -267,4 +267,135 @@ capture_line = ('    runtime->captureCollisionCandidates(ctx, rdram, GPR_U32(ctx
                 '                                        ADD32(GPR_U32(ctx, 29), 48));\n')
 insert_before_instruction(0x10e824, broadphase, capture_line)
 
-print(f'{len(records)} switch targets recovered from original ELF')
+
+def patch_collision_diagnostics():
+    probes = {
+        'FUN_00197450_0x197450.cpp': [
+            (0x197574, 'ps2TraceCollisionEvent(rdram, ctx, "loader_block", GPR_U32(ctx, 18), 0, GPR_U32(ctx, 19), READ32(ADD32(GPR_U32(ctx, 19), 4)), READ32(ADD32(GPR_U32(ctx, 19), 8)), READ32(ADD32(GPR_U32(ctx, 19), 12)));'),
+            (0x1975bc, 'ps2TraceCollisionEvent(rdram, ctx, "loader_descriptor", GPR_U32(ctx, 18), 0, ADD32(READ32(ADD32(GPR_U32(ctx, 18), 140)), GPR_U32(ctx, 16)), GPR_U32(ctx, 17), READ32(ADD32(GPR_U32(ctx, 18), 136)));'),
+            (0x1975fc, 'ps2TraceCollisionEvent(rdram, ctx, "loader_failed", GPR_U32(ctx, 18));'),
+            (0x197610, 'ps2TraceCollisionEvent(rdram, ctx, "loader_return", GPR_U32(ctx, 18), 0, 0, GPR_U32(ctx, 2));'),
+        ],
+        'FUN_00192660_0x192660.cpp': [
+            (0x1926d8, 'ps2TraceCollisionEvent(rdram, ctx, "space_create", GPR_U32(ctx, 18), GPR_U32(ctx, 18), 0, READ32(ADD32(GPR_U32(ctx, 18), 4032)), READ32(ADD32(GPR_U32(ctx, 18), 4036)), READ32(ADD32(GPR_U32(ctx, 18), 4040)));'),
+        ],
+        'FUN_00109700_0x109700.cpp': [
+            (0x109738, 'ps2TraceCollisionEvent(rdram, ctx, "space_register_static", GPR_U32(ctx, 5), GPR_U32(ctx, 4), 0, GPR_U32(ctx, 6), GPR_U32(ctx, 2), READ32(ADD32(GPR_U32(ctx, 4), 4040)));'),
+        ],
+        'FUN_00109740_0x109740.cpp': [
+            (0x109798, 'ps2TraceCollisionEvent(rdram, ctx, "space_register_dynamic", GPR_U32(ctx, 17), GPR_U32(ctx, 16), 0, GPR_U32(ctx, 4), READ32(ADD32(GPR_U32(ctx, 16), 4040)));'),
+        ],
+        'entry_002116bc_0x2116bc.cpp': [
+            (0x21179c, 'ps2TraceCollisionEvent(rdram, ctx, "space_select", GPR_U32(ctx, 18), GPR_U32(ctx, 3), 0, READ32(ADD32(GPR_U32(ctx, 3), 4032)), READ32(ADD32(GPR_U32(ctx, 3), 4036)), READ32(ADD32(GPR_U32(ctx, 3), 4040)));'),
+        ],
+        'FUN_001e2df0_0x1e2df0.cpp': [
+            (0x1e2e50, 'ps2TraceCollisionEvent(rdram, ctx, "query_create", GPR_U32(ctx, 16), 0, 0, GPR_U32(ctx, 17), GPR_U32(ctx, 5), GPR_U32(ctx, 6));'),
+            (0x1e2e58, 'ps2TraceCollisionEvent(rdram, ctx, "query_created", GPR_U32(ctx, 16), 0, 0, GPR_U32(ctx, 2));'),
+        ],
+        'FUN_00214690_0x214690.cpp': [
+            (0x2146f0, 'ps2TraceCollisionEvent(rdram, ctx, "skater_create", GPR_U32(ctx, 17), GPR_U32(ctx, 2), 0, READ32(ADD32(GPR_U32(ctx, 17), 8)), 0, 0, ADD32(GPR_U32(ctx, 17), 80));'),
+        ],
+        'FUN_001ede98_0x1ede98.cpp': [
+            (0x1edecc, 'ps2TraceCollisionEvent(rdram, ctx, "movement_entry", GPR_U32(ctx, 20), 0, 0, ps2CollisionFloatBits(ctx->f[21]), ps2CollisionFloatBits(ctx->f[20]), 0, ADD32(GPR_U32(ctx, 20), 80));'),
+            (0x1ee0a0, 'ps2TraceCollisionEvent(rdram, ctx, "movement_direct_test", GPR_U32(ctx, 20), 0, 0, GPR_U32(ctx, 8), GPR_U32(ctx, 9), 0, GPR_U32(ctx, 4), 0, GPR_U32(ctx, 5));'),
+            (0x1ee0a8, 'ps2TraceCollisionEvent(rdram, ctx, "movement_direct_result", GPR_U32(ctx, 20), 0, 0, GPR_U32(ctx, 2), READ32(ADD32(GPR_U32(ctx, 29), 304)), 0, ADD32(GPR_U32(ctx, 20), 80));'),
+            (0x1ee104, 'ps2TraceCollisionEvent(rdram, ctx, "movement_direct_hit", GPR_U32(ctx, 20), 0, 0, 1, 0, 0, ADD32(GPR_U32(ctx, 20), 80));'),
+            (0x1ee174, 'ps2TraceCollisionEvent(rdram, ctx, "movement_dynamic_result", GPR_U32(ctx, 20), 0, 0, GPR_U32(ctx, 2), GPR_U32(ctx, 19), 0, ADD32(GPR_U32(ctx, 20), 80));'),
+            (0x1ee334, 'ps2TraceCollisionEvent(rdram, ctx, "movement_dynamic_hit", GPR_U32(ctx, 20), 0, 0, 1, GPR_U32(ctx, 19), 0, ADD32(GPR_U32(ctx, 20), 80));'),
+            (0x1ee3a4, 'ps2TraceCollisionEvent(rdram, ctx, "movement_return", GPR_U32(ctx, 20), 0, 0, GPR_U32(ctx, 2), 0, 0, ADD32(GPR_U32(ctx, 20), 80));'),
+        ],
+        'FUN_001ab918_0x1ab918.cpp': [
+            (0x1ab958, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_query_entry", GPR_U32(ctx, 17), 0, 0, GPR_U32(ctx, 23), GPR_U32(ctx, 21), 0, GPR_U32(ctx, 17), 0, GPR_U32(ctx, 23), READ32(ADD32(GPR_U32(ctx, 29), 32)));'),
+            (0x1ab9d0, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_query_space", GPR_U32(ctx, 17), GPR_U32(ctx, 18), 0, READ32(ADD32(GPR_U32(ctx, 17), 212)), FAST_READ32(0x2FE4D8u), 0, GPR_U32(ctx, 17));'),
+            (0x1abb34, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_query_return", GPR_U32(ctx, 17), 0, 0, GPR_U32(ctx, 4), READ32(ADD32(GPR_U32(ctx, 17), 192)), GPR_U32(ctx, 22), GPR_U32(ctx, 17));'),
+        ],
+        'FUN_0010a038_0x10a038.cpp': [
+            (0x10a398, 'ps2TraceCollisionEvent(rdram, ctx, "static_test_return", GPR_U32(ctx, 22), GPR_U32(ctx, 18), 0, GPR_U32(ctx, 22), GPR_U32(ctx, 19), 0, GPR_U32(ctx, 17));'),
+        ],
+        'FUN_0010a3f8_0x10a3f8.cpp': [
+            (0x10a7f4, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_test_return", GPR_U32(ctx, 21), GPR_U32(ctx, 19), 0, GPR_U32(ctx, 21), GPR_U32(ctx, 18));'),
+        ],
+        'FUN_001ad6a0_0x1ad6a0.cpp': [
+            (0x1ada04, 'ps2TraceCollisionEvent(rdram, ctx, "spatial_candidates", 0, FAST_READ32(0x2FE4D8u), 0, FAST_READ32(0x2FE4E8u), 0x372318u, FAST_READ32(0x2FE4E4u));'),
+        ],
+        'FUN_0010e7d8_0x10e7d8.cpp': [
+            (0x10e824, 'ps2TraceCollisionEvent(rdram, ctx, "broadphase_candidates", 0, 0, 0, GPR_U32(ctx, 3), GPR_U32(ctx, 2));'),
+        ],
+        'FUN_0010c228_0x10c228.cpp': [
+            (0x10c298, 'ps2TraceCollisionEvent(rdram, ctx, "sweep_candidates", GPR_U32(ctx, 23), 0, READ32(ADD32(GPR_U32(ctx, 23), 8)), GPR_U32(ctx, 3));'),
+        ],
+        'FUN_0010c908_0x10c908.cpp': [
+            (0x10c9d8, 'ps2TraceCollisionEvent(rdram, ctx, "sweep_candidates", GPR_U32(ctx, 19), 0, READ32(ADD32(GPR_U32(ctx, 19), 8)), GPR_U32(ctx, 3));'),
+        ],
+        'FUN_00109f48_0x109f48.cpp': [
+            (0x109f64, 'ps2TraceVuCollision(rdram, ctx, "vu0_collision_result");'),
+        ],
+        'FUN_00109c10_0x109c10.cpp': [
+            (0x109e8c, 'ps2TraceCollisionEvent(rdram, ctx, "narrowphase_mask", GPR_U32(ctx, 16), 0, GPR_U32(ctx, 19), GPR_U32(ctx, 23), GPR_U32(ctx, 17), READ16(ADD32(GPR_U32(ctx, 16), 56)));'),
+            (0x109f0c, 'ps2TraceCollisionEvent(rdram, ctx, "narrowphase_return", GPR_U32(ctx, 16), 0, GPR_U32(ctx, 19), GPR_U32(ctx, 23), GPR_U32(ctx, 17), READ16(ADD32(GPR_U32(ctx, 16), 58)));'),
+        ],
+        'FUN_001f9ef8_0x1f9ef8.cpp': [
+            (0x1f9f40, 'ps2TraceCollisionEvent(rdram, ctx, "game_skater_dispatch", GPR_U32(ctx, 17), 0, 0, GPR_U32(ctx, 2), READ32(ADD32(GPR_U32(ctx, 17), 14916)), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 17), 1792, 16), ps2CollisionStateAt(rdram, GPR_U32(ctx, 17), 1792, 96), ps2CollisionStateAt(rdram, GPR_U32(ctx, 17), 1792, 32));'),
+        ],
+        'FUN_002115f0_0x2115f0.cpp': [
+            (0x211600, 'ps2TraceCollisionEvent(rdram, ctx, "skater_update_entry", GPR_U32(ctx, 4), 0, 0, READ32(ADD32(GPR_U32(ctx, 4), 14916)), 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 16), ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 96), ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 32));'),
+        ],
+        'FUN_00207820_0x207820.cpp': [
+            (0x208010, 'ps2TraceCollisionEvent(rdram, ctx, "forward_collision_call", GPR_U32(ctx, 17), 0, 0, READ32(ADD32(GPR_U32(ctx, 22), 4)), 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 17), 1792, 16), ps2CollisionStateAt(rdram, GPR_U32(ctx, 17), 1792, 96), ps2CollisionStateAt(rdram, GPR_U32(ctx, 17), 1792, 32));'),
+        ],
+        'FUN_00204ab8_0x204ab8.cpp': [
+            (0x204ad8, 'ps2TraceCollisionEvent(rdram, ctx, "forward_collision_entry", GPR_U32(ctx, 4), 0, 0, READ32(ADD32(GPR_U32(ctx, 4), 14916)), 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 16), ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 32), ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 64));'),
+            (0x204b80, 'ps2TraceCollisionEvent(rdram, ctx, "forward_collision_delta", GPR_U32(ctx, 18), 0, 0, ps2CollisionFloatBits(ctx->f[0]), 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 16), ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 32), ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 64));'),
+            (0x204d60, 'ps2TraceCollisionEvent(rdram, ctx, "forward_collision_query", GPR_U32(ctx, 18), ADD32(GPR_U32(ctx, 18), 14992), 16, GPR_U32(ctx, 2), 0, 0, ADD32(GPR_U32(ctx, 18), 14960), ADD32(GPR_U32(ctx, 18), 14992), ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 64));'),
+            (0x204e20, 'ps2TraceCollisionEvent(rdram, ctx, "forward_collision_adjust", GPR_U32(ctx, 18), 0, 0, 1, 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 16), ADD32(GPR_U32(ctx, 29), 64), ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 32), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 64));'),
+            (0x204e38, 'ps2TraceCollisionEvent(rdram, ctx, "forward_collision_result", GPR_U32(ctx, 18), 0, 0, GPR_U32(ctx, 2), 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 16), GPR_U32(ctx, 2), ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 32), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 64));'),
+        ],
+        'FUN_00203e68_0x203e68.cpp': [
+            (0x203e88, 'ps2TraceCollisionEvent(rdram, ctx, "collision_query_entry", GPR_U32(ctx, 19), GPR_U32(ctx, 18), 0, GPR_U32(ctx, 17), GPR_U32(ctx, 16), 0, ADD32(GPR_U32(ctx, 19), 14960), ADD32(GPR_U32(ctx, 19), 14976), ps2CollisionStateAt(rdram, GPR_U32(ctx, 19), 1792, 32), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 19), 1792, 64));'),
+            (0x203ec4, 'ps2TraceCollisionEvent(rdram, ctx, "collision_query_raw", GPR_U32(ctx, 19), GPR_U32(ctx, 18), 0, GPR_U32(ctx, 2), READ32(ADD32(GPR_U32(ctx, 18), 192)), 0, GPR_U32(ctx, 18), ADD32(GPR_U32(ctx, 18), 96));'),
+            (0x203f04, 'ps2TraceCollisionEvent(rdram, ctx, "collision_query_flags", GPR_U32(ctx, 19), GPR_U32(ctx, 18), 0, GPR_U32(ctx, 20), GPR_U32(ctx, 2), 0, GPR_U32(ctx, 18));'),
+            (0x203fcc, 'ps2TraceCollisionEvent(rdram, ctx, "collision_query_return", GPR_U32(ctx, 19), GPR_U32(ctx, 18), 0, GPR_U32(ctx, 20), GPR_U32(ctx, 17), READ32(ADD32(GPR_U32(ctx, 19), 15452)), GPR_U32(ctx, 18), ADD32(GPR_U32(ctx, 18), 96));'),
+        ],
+        'FUN_00204268_0x204268.cpp': [
+            (0x20428c, 'ps2TraceCollisionEvent(rdram, ctx, "forward_collision_geometry", GPR_U32(ctx, 4), 0, GPR_U32(ctx, 6), GPR_U32(ctx, 5), 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 16), GPR_U32(ctx, 5), ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 32), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 64));'),
+        ],
+        'FUN_00202978_0x202978.cpp': [
+            (0x20298c, 'ps2TraceCollisionEvent(rdram, ctx, "ground_snap_entry", GPR_U32(ctx, 4), 0, 0, 0, 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 16), ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 96), ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 32), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 64));'),
+        ],
+        'FUN_00208480_0x208480.cpp': [
+            (0x2090dc, 'ps2TraceCollisionEvent(rdram, ctx, "collision_height_call", GPR_U32(ctx, 18), 0, 0, READ32(ADD32(GPR_U32(ctx, 18), 14916)), 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 16), GPR_U32(ctx, 5), ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 32));'),
+            (0x2090e4, 'ps2TraceCollisionEvent(rdram, ctx, "collision_height_return", GPR_U32(ctx, 18), 0, 0, GPR_U32(ctx, 2), 0, 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 16), GPR_U32(ctx, 2), ps2CollisionStateAt(rdram, GPR_U32(ctx, 18), 1792, 32));'),
+        ],
+        'FUN_00205198_0x205198.cpp': [
+            (0x2051c0, 'ps2TraceCollisionEvent(rdram, ctx, "collision_height_entry", GPR_U32(ctx, 4), 0, 0, 0, GPR_U32(ctx, 5), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 16), GPR_U32(ctx, 5), ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 32), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 4), 1792, 64));'),
+        ],
+        'FUN_001cb200_0x1cb200.cpp': [
+            (0x1cb248, 'ps2TraceCollisionEvent(rdram, ctx, "local_skater_candidate", GPR_U32(ctx, 2), 0, 0, READ32(ADD32(GPR_U32(ctx, 2), 14928)), GPR_U32(ctx, 5), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 2), 1792, 16), ps2CollisionStateAt(rdram, GPR_U32(ctx, 2), 1792, 96), ps2CollisionStateAt(rdram, GPR_U32(ctx, 2), 1792, 32), 0, ps2CollisionStateAt(rdram, GPR_U32(ctx, 2), 1792, 64));'),
+        ],
+    }
+    for name, entries in probes.items():
+        source = args.generated_dir / name
+        for address, call in entries:
+            stage_match = re.search(r'"([^"]+)"', call)
+            stage = stage_match.group(1) if stage_match else 'vu0_collision_result'
+            existing = re.compile(r'^\s*ps2Trace(?:CollisionEvent|VuCollision)\([^\n]*"' + re.escape(stage) +
+                                  r'"[^\n]*\);\s*$', re.MULTILINE)
+            # O probe precisa existir em todo corpo que executa a instrucao, senao o log fica mudo
+            # exatamente no caminho entry_* que a gameplay usa.
+            for body in bodies_at(address, source):
+                text = body.read_text(encoding='utf-8-sig')
+                text = text.replace('#include "runtime/ps2_collision_trace.h"', '#include "ps2_collision_trace.h"')
+                text, _ = existing.subn('', text)
+                start, end = instruction_block(text, address)
+                text = text[:start] + '    ' + call + '\n' + text[start:]
+                if '#include "ps2_collision_trace.h"' not in text:
+                    include = '#include "ps2_runtime.h"'
+                    assert include in text, body.name
+                    text = text.replace(include, include + '\n#include "ps2_collision_trace.h"', 1)
+                if text != body.read_text(encoding='utf-8-sig'):
+                    body.write_text(text, encoding='utf-8')
+
+
+patch_collision_diagnostics()
+
+print('collision sweep patches and diagnostics applied' if args.patch_collision_only else f'{len(records)} switch targets recovered from original ELF')

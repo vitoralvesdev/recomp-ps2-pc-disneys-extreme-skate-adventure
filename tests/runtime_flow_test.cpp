@@ -13,9 +13,11 @@
 #include <array>
 #include <sstream>
 #include <string>
+#include <filesystem>
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
 #include "ps2_vu1_impl.inl"
 #include "ps2_runtime_macros.h"
+#include "ps2_collision_trace.h"
 #endif
 extern const uint32_t g_ps2RecompiledFunctionTableBase=0x1000u;
 extern const uint32_t g_ps2RecompiledFunctionTableEnd=0x1040u;
@@ -1649,7 +1651,73 @@ static void testRuntimeStubFailures(PS2Runtime& runtime,std::vector<uint8_t>& ra
  std::puts("PASS: runtime stubs reject invalid state and unsupported operations");
 }
 
+#if defined(DISNEY_TEST_ORIGINAL_AOT)
+static void setTraceEnvironment(const char* key,const char* value) {
+#if defined(_WIN32)
+ _putenv_s(key,value);
+#else
+ setenv(key,value,1);
+#endif
+}
+static std::string collisionTraceSelfTestDir() {
+ // Pasta dentro da arvore de build, nunca na raiz do repositorio: o diretorio e criado do
+ // zero a cada execucao e removido no final, e assim nao depende de %TEMP% nem da CWD.
+ return (std::filesystem::current_path()/"build"/"collision-trace-selftest").string();
+}
+static void testCollisionTraceRecording() {
+ const std::string root=collisionTraceSelfTestDir();
+ std::error_code cleanup;
+ std::filesystem::remove_all(std::filesystem::path(root),cleanup);
+ check(Ps2CollisionTrace::aliasRequested("1")&&
+       !Ps2CollisionTrace::aliasRequested("0")&&
+       !Ps2CollisionTrace::aliasRequested("")&&
+       !Ps2CollisionTrace::aliasRequested(nullptr),
+       "collision trace alias only accepts a non-zero value");
+ std::string failed;
+ const std::string deep=root+"/levels/recorded";
+ const bool created=Ps2CollisionTrace::ensureOutputDirectory(deep,failed);
+ if(!created) std::fprintf(stderr,"mkdir failure: %s\n",failed.c_str());
+ check(created,"collision trace creates every missing output level");
+ check(std::filesystem::exists(std::filesystem::path(deep)),"collision trace output level exists on disk");
+ check(Ps2CollisionTrace::ensureOutputDirectory(deep,failed),"collision trace output directory is idempotent");
+ check(Ps2CollisionTrace::traceRequested(),"collision trace gate is enabled by the self-test alias");
+ Ps2CollisionTrace::flush();
+ const uint64_t recorded=Ps2CollisionTrace::eventStream().rows;
+ if(recorded==0u) std::fprintf(stderr,"csv path: %s\n",Ps2CollisionTrace::outputPath().c_str());
+ check(recorded>0u,"collision events are recorded without opening the game");
+ check(Ps2CollisionTrace::outputPath().rfind(root,0)==0,"collision trace writes into the requested directory");
+ std::FILE* csv=std::fopen(Ps2CollisionTrace::outputPath().c_str(),"rb");
+ check(csv!=nullptr,"collision trace CSV is readable");
+ std::string text;
+ char line[4096];
+ while(std::fgets(line,sizeof(line),csv)) text+=line;
+ std::fclose(csv);
+ for(const char* stage:{"loader_block","loader_descriptor","broadphase_candidates",
+                        "sweep_candidates","narrowphase_mask","narrowphase_return"}) {
+  if(text.find(stage)==std::string::npos) std::fprintf(stderr,"missing stage: %s\n",stage);
+  check(text.find(stage)!=std::string::npos,"collision trace records every bedroom pipeline stage");
+ }
+ check(text.find("0x00411268")!=std::string::npos,
+       "recorded rows carry the bedroom fixture candidate pool");
+ check(text.find("0x0010e824")!=std::string::npos,
+       "recorded rows carry the patched entry body pc");
+ std::printf("[collision-trace] rows=%llu csv=%s\n",static_cast<unsigned long long>(recorded),
+             Ps2CollisionTrace::outputPath().c_str());
+ Ps2CollisionTrace::closeStream();
+ std::filesystem::remove_all(std::filesystem::path(root),cleanup);
+ check(!cleanup,("collision trace self-test output is removed: "+cleanup.message()).c_str());
+ std::puts("PASS: bedroom collision pairs reach the trace CSV through the alias and nested output directory");
+}
+#endif
+
 int main() {
+#if defined(DISNEY_TEST_ORIGINAL_AOT)
+ setTraceEnvironment("DISNEY_COLLISION_TRACE","1");
+ const std::string collisionTraceDir=collisionTraceSelfTestDir();
+ setTraceEnvironment("DISNEY_EXPERIMENT_OUT",collisionTraceDir.c_str());
+ std::error_code staleTrace;
+ std::filesystem::remove_all(std::filesystem::path(collisionTraceDir),staleTrace);
+#endif
  testMpegPssParsing();
  testMpegFrameLayout();
  PS2Runtime runtime; R5900Context context;
@@ -1705,6 +1773,7 @@ int main() {
  testVu0CollisionKernel(runtime,ram);
  testVu0CollisionCandidateLoop(runtime,ram);
  testBedroomCollisionPipeline(runtime,ram);
+ testCollisionTraceRecording();
 #endif
  R5900Context initial;
  initial.pc=0x1008u;
