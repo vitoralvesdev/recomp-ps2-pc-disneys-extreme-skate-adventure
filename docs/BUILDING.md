@@ -22,9 +22,16 @@ ISO em diretórios ignorados (`src/generated-*`, `native/original/vu/generated/`
 - Uma cópia legal do jogo somente para preparar/compilar o runtime completo.
 
 Para o conversor de colisão, também é necessário .NET SDK 9. Ghidra é usado na análise e
-recompilação do código do jogo. `Abrir-Ghidra-PS2.cmd` aceita `GHIDRA_HOME` ou o diretório do
-Ghidra como primeiro argumento, descobre `ghidraRun.bat` no `PATH` e respeita `JAVA_HOME`. O fluxo
-headless ainda não está validado no repositório.
+recompilação do código do jogo. Para o ELF do Emotion Engine, use o perfil `r5900:LE:32:default`
+com a extensão aberta `ghidra-emotionengine-reloaded`, que adiciona suporte às instruções MMI e
+ao modo macro do VU0. `Abrir-Ghidra-PS2.cmd` aceita `GHIDRA_HOME` ou o diretório do Ghidra como
+primeiro argumento, descobre `ghidraRun.bat` no `PATH` e respeita `JAVA_HOME`. Em 28/11/2026, o
+fluxo headless foi validado em Ghidra 12.1.4: o ELF `SLUS_206.07` foi importado no perfil R5900
+e rotinas de broadphase, narrowphase e movimento foram decompiladas por `scripts/ps2_function_report.java`.
+Isso valida essas rotinas selecionadas, não a cobertura de decompilação de todos os binários e
+funções do projeto. O provedor Windows do REA ainda recusa ELF MIPS; nessa situação, execute o
+Ghidra headless diretamente. A extensão é uma ferramenta local de análise e não é incluída como
+dependência do runtime.
 
 ## Launcher (sem dados do jogo)
 
