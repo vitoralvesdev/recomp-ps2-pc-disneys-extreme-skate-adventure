@@ -1,5 +1,7 @@
+#include "../../native/original/diagnostic_flags.h"
 #include "../../tools/PS2Recomp/ps2xRuntime/src/lib/Kernel/Syscalls/Common.h"
 #include "../../tools/PS2Recomp/ps2xRuntime/src/lib/Kernel/Syscalls/System.h"
+#include <cstdio>
 
 namespace ps2_syscalls
 {
@@ -554,7 +556,13 @@ namespace ps2_syscalls
             std::memcpy(rdram + args + 4, &argv0, 4);
             std::memcpy(rdram + args + 8, &terminator, 4);
             std::memcpy(rdram + argv0, name, sizeof(name));
-        }        scheduler.setupCurrentThread(initialStack, stackSize, getRegU32(ctx, 28));
+        }
+        if (disney::diagnostic_flags::portDiagnostics())
+        {
+            std::fprintf(stderr, "[setup-thread] stack=%08x stack_size=%d cur_sp=%08x -> sp=%08x base=%08x\n",
+                         stack, stackSizeSigned, currentSp, sp, initialStack);
+        }
+        scheduler.setupCurrentThread(initialStack, stackSize, getRegU32(ctx, 28));
         setReturnU32(ctx, sp);
     }
 

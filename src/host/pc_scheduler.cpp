@@ -1355,6 +1355,41 @@ void EeScheduler::dispatchIrq(bool dmac, uint32_t cause)
     {
         return;
     }
+
+    // Cop0 Status gate. The mask above is only the driver's EnableDmac/EnableIntc state; a
+    // guest also silences devices with di/ei (the recompiled game code tests Status bit 16,
+    // EE runtime code uses IEc bit 0) and while it runs in an exception (EXL/ERL). The rule
+    // is counted always but only withholds a handler behind DISNEY_IRQ_STATUS_GATE, because a
+    // context that never wrote Status would lose every interrupt and the run would stop cold.
+    if (cause < 32u)
+    {
+        const R5900Context *irqCtx = currentContext();
+        bool cpuAllows = true;
+        if (irqCtx == nullptr)
+        {
+            ++DisneyHang::irqStatusUnknown;
+        }
+        else
+        {
+            const uint32_t status = irqCtx->cop0_status;
+            cpuAllows = ((status & 0x1u) != 0u || (status & 0x10000u) != 0u) &&
+                        ((status & 0x6u) == 0u);
+            if (cpuAllows)
+                ++DisneyHang::irqStatusEnabled;
+            else
+                ++DisneyHang::irqStatusSuppressed[(dmac ? 32u : 0u) + cause];
+        }
+        if (!cpuAllows && disney::diagnostic_flags::irqStatusGate())
+        {
+            static unsigned suppressedReports = 0;
+            if (disney::diagnostic_flags::portDiagnostics() && suppressedReports++ < 24u)
+            {
+                std::fprintf(stderr, "[irq-gated] dmac=%d cause=%u status=%08x\n", dmac, cause,
+                             irqCtx ? irqCtx->cop0_status : 0u);
+            }
+            return;
+        }
+    }
     const auto &handlers = dmac ? m_dmacHandlers : m_intcHandlers;
     std::vector<EeIrqHandler> matching;
     for (const auto &[id, handler] : handlers)

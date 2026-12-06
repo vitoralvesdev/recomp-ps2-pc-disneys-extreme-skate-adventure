@@ -48,7 +48,25 @@ inline std::atomic<unsigned long long> gameCpu100ns{0}, vu0Calls{0}, vu0Ns{0}, s
 inline std::atomic<uint32_t> lastPc{0},lastRa{0},lastSp{0},gameTid{0},lastPad{0xffff},deviceAddr{0}, physical{0},physicalEdges{0},keyboardEdges{0},renderPhase{0};
 inline std::atomic<unsigned long long> hostFrames{0}, uploadUs{0}, lastUploadUs{0};
 inline std::array<std::atomic<unsigned long long>,64> irqRequested{},irqQueued{};
+// Cop0 Status view of every dispatch. The status gate is opt-in, so these have to be
+// counted unconditionally: a run only proves whether the rule would hide an interrupt.
+inline std::array<std::atomic<unsigned long long>,64> irqStatusSuppressed{};
+inline std::atomic<unsigned long long> irqStatusEnabled{0}, irqStatusUnknown{0};
 inline std::atomic<unsigned long long> queueHandler{0};
+// CHCR MODE histogram. Only MODE 0 (normal) and MODE 1 (chain) have an
+// implementation, so a bounded session has to show whether the guest ever asks
+// for cross-chain (2) or MFIFO (3) before either is worth writing.
+inline std::array<std::atomic<unsigned long long>,4> dmacMode{};
+inline std::atomic<uint32_t> dmacFirstUnsupported{0};
+inline void dmacChcr(uint32_t mode,uint32_t channelBase){
+ if(!enabled())return;
+ dmacMode[mode&3u].fetch_add(1,std::memory_order_relaxed);
+ if((mode&3u)>=2u){
+  const uint32_t packed=((mode&3u)<<16)|(channelBase&0xFFFFu);
+  uint32_t unset=0u;
+  dmacFirstUnsupported.compare_exchange_strong(unset,packed,std::memory_order_relaxed);
+ }
+}
 inline std::atomic<uint8_t*> ramPointer{nullptr};
 inline thread_local uint32_t activePc=0;
 struct Event {std::atomic<unsigned long long> seq{0},oldCsr{0},value{0};std::atomic<uint32_t> kind{0},pc{0},head{0},busy{0};};
@@ -154,8 +172,10 @@ inline void frame(PS2Runtime& rt){
  std::fprintf(stderr,"[hang-hot-time] totalMs=%llu schedMs=%llu",totalNs/1000000ull,schedDelta/1000000ull);
  for(auto [n,pc]:topTime)if(n)std::fprintf(stderr," %08x:%.1fms",pc,n/1000000.0);
  std::fprintf(stderr,"\n");
- std::fprintf(stderr,"[hang-dma]");for(uint32_t a:{0x10008000u,0x10009000u,0x1000a000u,0x1000b000u,0x1000b400u,0x1000c000u,0x1000c400u})std::fprintf(stderr," %08x=%08x",a,rt.memory().read32(a));std::fprintf(stderr,"\n");
- std::fprintf(stderr,"[hang-queue] csr=%llx imr=%llx sig=%llx head=%08x busy=%08x flags=%u/%u dstat=%08x vifstat=%08x vuPc=%x vuCycles=%llu vi2=%04x stop=%d/%d handlerDispatch=%llu irqGS=%llu/%llu irqGIF=%llu/%llu irqVIF=%llu/%llu\n",(unsigned long long)rt.memory().gs().csr.load(),(unsigned long long)rt.memory().gs().imr,(unsigned long long)rt.memory().gs().siglblid,rt.memory().read32(0x346b30),rt.memory().read32(0x346b34),rt.memory().read32(0x362610),rt.memory().read32(0x362614),rt.memory().read32(0x1000e010),rt.memory().read32(0x10003c00),rt.vu1().state().pc,(unsigned long long)rt.vu1().state().cycles,rt.vu1().state().vi[2]&65535,rt.vu1().state().stoppedByD,rt.vu1().state().stoppedByT,queueHandler.load(),irqRequested[0].load(),irqQueued[0].load(),irqRequested[34].load(),irqQueued[34].load(),irqRequested[33].load(),irqQueued[33].load());
+ std::fprintf(stderr,"[hang-dma]");for(uint32_t a:{0x10008000u,0x10009000u,0x1000a000u,0x1000b000u,0x1000b400u,0x1000c000u,0x1000c400u})std::fprintf(stderr," %08x=%08x",a,rt.memory().read32(a));std::fprintf(stderr," modes=%llu/%llu/%llu/%llu firstUnsupported=%x\n",dmacMode[0].load(),dmacMode[1].load(),dmacMode[2].load(),dmacMode[3].load(),dmacFirstUnsupported.load());
+ unsigned long long suppDmac=0,suppIntc=0;
+ for(uint32_t i=0;i<8;++i){suppDmac+=irqStatusSuppressed[32u+i].load();suppIntc+=irqStatusSuppressed[i].load();}
+ std::fprintf(stderr,"[hang-queue] csr=%llx imr=%llx sig=%llx head=%08x busy=%08x flags=%u/%u dstat=%08x vifstat=%08x vuPc=%x vuCycles=%llu vi2=%04x stop=%d/%d handlerDispatch=%llu irqGS=%llu/%llu irqGIF=%llu/%llu irqVIF=%llu/%llu irqSeen=%llu irqNoCtx=%llu irqSuppDmac=%llu irqSuppIntc=%llu\n",(unsigned long long)rt.memory().gs().csr.load(),(unsigned long long)rt.memory().gs().imr,(unsigned long long)rt.memory().gs().siglblid,rt.memory().read32(0x346b30),rt.memory().read32(0x346b34),rt.memory().read32(0x362610),rt.memory().read32(0x362614),rt.memory().read32(0x1000e010),rt.memory().read32(0x10003c00),rt.vu1().state().pc,(unsigned long long)rt.vu1().state().cycles,rt.vu1().state().vi[2]&65535,rt.vu1().state().stoppedByD,rt.vu1().state().stoppedByT,queueHandler.load(),irqRequested[0].load(),irqQueued[0].load(),irqRequested[34].load(),irqQueued[34].load(),irqRequested[33].load(),irqQueued[33].load(),irqStatusEnabled.load(),irqStatusUnknown.load(),suppDmac,suppIntc);
  static uint32_t previousBusy=0;static unsigned stable=0;static unsigned dumps=0;
  const uint32_t busy=rt.memory().read32(0x346b34);stable=(busy && busy==previousBusy)?stable+1:0;previousBusy=busy;
  // five seconds on one outstanding render-queue node: the guest is spin-waiting for a GPU completion the host never gave it

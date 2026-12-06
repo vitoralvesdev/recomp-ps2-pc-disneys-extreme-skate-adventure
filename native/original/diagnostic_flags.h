@@ -25,4 +25,11 @@ inline bool hangDiagnostics() {
     static const bool enabled = std::getenv("DISNEY_HANG_DIAGNOSTICS") != nullptr;
     return enabled;
 }
+// Opt-in gate that withholds an interrupt while the guest CPU has interrupts
+// disabled in Cop0 Status. Off by default: guest contexts that never wrote
+// Status would lose every handler and the run would hang instead of slow down.
+inline bool irqStatusGate() {
+    static const bool enabled = std::getenv("DISNEY_IRQ_STATUS_GATE") != nullptr;
+    return enabled;
+}
 }
