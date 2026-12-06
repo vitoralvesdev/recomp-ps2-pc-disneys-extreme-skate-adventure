@@ -33,6 +33,25 @@ namespace
     constexpr uint16_t PAD_L1 = 0x0400u;
     constexpr uint16_t PAD_R2 = 0x0200u;
     constexpr uint16_t PAD_L2 = 0x0100u;
+
+    // Guest port -> host gamepad, by rank: port 0 takes the first connected pad,
+    // port 1 the second one. Two pads therefore drive two players at once, and a
+    // port with no pad left behind stays neutral instead of echoing player 1.
+    int hostPadForPort(int port, int slot)
+    {
+        if (slot != 0 || port < 0)
+            return -1;
+        int rank = 0;
+        for (int index = 0; index < 4; ++index)
+        {
+            if (!IsGamepadAvailable(index))
+                continue;
+            if (rank == port)
+                return index;
+            ++rank;
+        }
+        return -1;
+    }
 }
 
 // GLFW can deliver press+release between game input polls. Preserve press events
@@ -78,8 +97,11 @@ void disneyCaptureHostPadEvents()
     if(pressed)latchedKeyboard.fetch_or(pressed,std::memory_order_release);
     if(DisneyHang::enabled()){
         if(pressed){++DisneyHang::keyboardEdges;std::fprintf(stderr,"[hang-key-event] bits=%04x\n",pressed);}
-        uint32_t physical=0;for(int i=0;i<4;++i)if(IsGamepadAvailable(i)){for(int b=1;b<18;++b)if(IsGamepadButtonDown(i,b))physical|=1u<<b;break;}
-        if(physical!=DisneyHang::physical.exchange(physical)){++DisneyHang::physicalEdges;std::fprintf(stderr,"[hang-host-pad-event] buttons=%08x\n",physical);}
+        // Union over every connected pad: stopping at the first one would hide a
+        // dead second controller during a two player session.
+        uint32_t physical=0;int pads=0;
+        for(int i=0;i<4;++i){ if(!IsGamepadAvailable(i))continue; ++pads; for(int b=1;b<18;++b)if(IsGamepadButtonDown(i,b))physical|=1u<<b; }
+        if(physical!=DisneyHang::physical.exchange(physical)){++DisneyHang::physicalEdges;std::fprintf(stderr,"[hang-host-pad-event] pads=%d buttons=%08x\n",pads,physical);}
     }
 }
 
@@ -95,10 +117,11 @@ bool PSPadBackend::readState(int port, int slot, uint8_t *data, size_t size)
     data[3] = 0xFF;
     data[4] = data[5] = data[6] = data[7] = kPadStickCenter;
 
+    const bool isPlayerOne = (port == 0 && slot == 0);
     uint16_t btns = 0xFFFFu;
-    if(port==0 && slot==0)btns &= static_cast<uint16_t>(~latchedKeyboard.load(std::memory_order_acquire));
-    int kGamepad = -1;
-    for (int index = 0; index < 4; ++index) { if (IsGamepadAvailable(index)) { kGamepad = index; break; } }
+    if (isPlayerOne)
+        btns &= static_cast<uint16_t>(~latchedKeyboard.load(std::memory_order_acquire));
+    const int kGamepad = hostPadForPort(port, slot);
     const bool useGamepad = kGamepad >= 0;
     auto clearBit = [&btns](uint16_t mask)
     { btns &= ~mask; };
@@ -147,6 +170,9 @@ bool PSPadBackend::readState(int port, int slot, uint8_t *data, size_t size)
         data[4] = static_cast<uint8_t>(128 + (std::abs(rx) < 0.18f ? 0.0f : std::clamp(rx, -1.0f, 1.0f)) * 127);
         data[5] = static_cast<uint8_t>(128 + (std::abs(ry) < 0.18f ? 0.0f : std::clamp(ry, -1.0f, 1.0f)) * 127);
     }
+    // Keyboard belongs to player one only; otherwise both guests would steer with
+    // the same keys.
+    if (isPlayerOne)
     {
         if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W))
             clearBit(PAD_UP);
@@ -178,20 +204,23 @@ bool PSPadBackend::readState(int port, int slot, uint8_t *data, size_t size)
             clearBit(PAD_SELECT);
     }
 
-    if (IsKeyDown(KEY_LEFT_CONTROL)) clearBit(PAD_L3);
-    if (IsKeyDown(KEY_RIGHT_CONTROL)) clearBit(PAD_R3);
-    if (IsKeyDown(KEY_J) || IsKeyDown(KEY_L)) data[4] = IsKeyDown(KEY_J) == IsKeyDown(KEY_L) ? 128 : (IsKeyDown(KEY_J) ? 1 : 255);
-    if (IsKeyDown(KEY_I) || IsKeyDown(KEY_K)) data[5] = IsKeyDown(KEY_I) == IsKeyDown(KEY_K) ? 128 : (IsKeyDown(KEY_I) ? 1 : 255);
-    // The original game steers with the left analog stick (bytes 6/7), not the
-    // D-pad. Mirror WASD/arrows there so the game is playable on keyboard.
+    if (isPlayerOne)
     {
-        int lx = 0, ly = 0;
-        if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)) --lx;
-        if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) ++lx;
-        if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)) --ly;
-        if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) ++ly;
-        if (lx != 0) data[6] = static_cast<uint8_t>(128 + lx * 127);
-        if (ly != 0) data[7] = static_cast<uint8_t>(128 + ly * 127);
+        if (IsKeyDown(KEY_LEFT_CONTROL)) clearBit(PAD_L3);
+        if (IsKeyDown(KEY_RIGHT_CONTROL)) clearBit(PAD_R3);
+        if (IsKeyDown(KEY_J) || IsKeyDown(KEY_L)) data[4] = IsKeyDown(KEY_J) == IsKeyDown(KEY_L) ? 128 : (IsKeyDown(KEY_J) ? 1 : 255);
+        if (IsKeyDown(KEY_I) || IsKeyDown(KEY_K)) data[5] = IsKeyDown(KEY_I) == IsKeyDown(KEY_K) ? 128 : (IsKeyDown(KEY_I) ? 1 : 255);
+        // The original game steers with the left analog stick (bytes 6/7), not the
+        // D-pad. Mirror WASD/arrows there so the game is playable on keyboard.
+        {
+            int lx = 0, ly = 0;
+            if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)) --lx;
+            if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) ++lx;
+            if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)) --ly;
+            if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) ++ly;
+            if (lx != 0) data[6] = static_cast<uint8_t>(128 + lx * 127);
+            if (ly != 0) data[7] = static_cast<uint8_t>(128 + ly * 127);
+        }
     }
     data[2] = static_cast<uint8_t>(btns & 0xFF);
     data[3] = static_cast<uint8_t>(btns >> 8);
@@ -212,7 +241,16 @@ void disneySampleOriginalPad(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime)
     uint32_t device;std::memcpy(&device,ram+channel,4);device&=0x1ffffffu;
     if(device==0u || device>PS2_RAM_SIZE-0xe8u)return;
     uint32_t port;std::memcpy(&port,ram+device+0xe4u,4);
-    if(port!=0u)return;
+    // FUN_00112770 uses device+0xe4 as an index into its per-port tables
+    // (DAT_0034edc8 + port*4 and neighbours), so the word is the guest port number
+    // and port 1 is player two. Anything else is not a pad channel.
+    if(port>1u){
+        if(std::getenv("DISNEY_AOT_TRACE_PAD")){
+            static unsigned skipped=0;
+            if(skipped<8u){std::fprintf(stderr,"[native-game-input-skip] channel=%08x device=%08x port=%u\n",channel,device,port);++skipped;}
+        }
+        return;
+    }
     if(DisneyHang::enabled()){
         static auto previous=std::chrono::steady_clock::now()-std::chrono::seconds(2);
         const auto now=std::chrono::steady_clock::now();
@@ -229,10 +267,12 @@ void disneySampleOriginalPad(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime)
         if(current!=lastButtons || edges!=lastEdges){std::fprintf(stderr,"[hang-game-channel] ch=%08x current=%04x edges=%04x\n",channel,current,edges);lastButtons=current;lastEdges=edges;}
     }
     uint8_t packet[32]{};
-    if(!runtime->padBackend().readState(0,0,packet,sizeof(packet)))return;
-    latchedKeyboard.store(0,std::memory_order_release);
+    if(!runtime->padBackend().readState(static_cast<int>(port),0,packet,sizeof(packet)))return;
+    // Latched key edges belong to player one. Consuming them during the port 1 poll
+    // would swallow the key before player one samples it.
+    if(port==0u)latchedKeyboard.store(0,std::memory_order_release);
     const uint16_t buttons=static_cast<uint16_t>(packet[2]|(packet[3]<<8));
-    if(DisneyHang::enabled()){DisneyHang::lastPad.store(buttons);DisneyHang::deviceAddr.store(device);}
+    if(DisneyHang::enabled() && port==0u){DisneyHang::lastPad.store(buttons);DisneyHang::deviceAddr.store(device);}
     const uint32_t connected=1u;std::memcpy(ram+device+0x18u,&connected,4);
     ram[device+0x20u]=0u;ram[device+0x21u]=0x73u;
     ram[device+0x22u]=packet[2];ram[device+0x23u]=packet[3];

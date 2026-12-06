@@ -82,26 +82,34 @@ namespace ps2_stubs
             }
         }
 
-        int findFirstGamepad()
+        // Guest port -> host gamepad by rank: port 0 is the first connected pad and
+        // port 1 the second one, so two pads serve two players.
+        int gamepadForPort(int port)
         {
+            int rank = 0;
             for (int i = 0; i < 4; ++i)
             {
-                if (IsGamepadAvailable(i))
+                if (!IsGamepadAvailable(i))
+                {
+                    continue;
+                }
+                if (rank == port)
                 {
                     return i;
                 }
+                ++rank;
             }
             return -1;
         }
 
-        void applyGamepadState(PadInputState &state)
+        void applyGamepadState(PadInputState &state, int port)
         {
             if (!IsWindowReady())
             {
                 return;
             }
 
-            const int gamepad = findFirstGamepad();
+            const int gamepad = gamepadForPort(port);
             if (gamepad < 0)
             {
                 return;
@@ -317,8 +325,11 @@ namespace ps2_stubs
                 }
                 else
                 {
-                    applyGamepadState(state);
-                    applyKeyboardState(state, portState.analogMode);
+                    applyGamepadState(state, port);
+                    if (port == 0)
+                    {
+                        applyKeyboardState(state, portState.analogMode);
+                    }
                 }
             }
 
@@ -653,11 +664,14 @@ namespace ps2_stubs
         PS2_IF_AGRESSIVE_LOGS({
             if (g_padReadLogCount < 48)
             {
-                const int gamepad = findFirstGamepad();
+                const int gamepad = gamepadForPort(port);
+                // Only player one owns the keyboard, so ENTER must not explain a
+                // port 1 record.
+                const bool keyStart = (port == 0) && IsKeyDown(KEY_ENTER);
                 const bool gamepadStartPressed =
                     (gamepad >= 0) && IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_MIDDLE_RIGHT);
                 const bool startPressed = (data[2] != 0xFFu || data[3] != 0xFFu ||
-                                           IsKeyDown(KEY_ENTER) || gamepadStartPressed);
+                                           keyStart || gamepadStartPressed);
                 if (startPressed)
                 {
                     const uint32_t guestButtons =
@@ -665,7 +679,7 @@ namespace ps2_stubs
                         static_cast<uint32_t>(static_cast<uint8_t>(data[3] ^ 0xFFu));
                     std::printf("[padread] port=%d slot=%d data2=0x%02x data3=0x%02x guestButtons=0x%04x enter=%d gamepadStart=%d\n",
                                 port, slot, data[2], data[3], guestButtons,
-                                IsKeyDown(KEY_ENTER) ? 1 : 0, gamepadStartPressed ? 1 : 0);
+                                keyStart ? 1 : 0, gamepadStartPressed ? 1 : 0);
                     ++g_padReadLogCount;
                 }
             }
