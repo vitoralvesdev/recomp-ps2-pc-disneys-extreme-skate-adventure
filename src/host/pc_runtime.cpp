@@ -3476,8 +3476,11 @@ void PS2Runtime::run()
                     m_memory.read32(0x346b34),state.runningThreadId,vu1().state().pc,threads.c_str());
                 if(finalFrame){
                     printVu1JobHist();
+                    printVuBudget();
                     disneyAudioStatsFinal();
                     std::fputs(collisionSnapshotStatsLine().c_str(), stderr);
+                    printQuadAlignStats();
+                    logEeInterpreterStats();
                     std::fflush(stderr);
                     std::snprintf(filename,sizeof(filename),"%s/session-final.ram",base);
                     if(FILE* f=std::fopen(filename,"wb")){std::fwrite(m_memory.getRDRAM(),1,PS2_RAM_SIZE,f);std::fclose(f);}
@@ -3510,6 +3513,10 @@ void PS2Runtime::run()
                     audioStatsAt=now;
                     disneyAudioStatsLine();
                     std::fputs(collisionSnapshotStatsLine().c_str(), stderr);
+                    // A run killed while hung is only ever represented by what the periodic
+                    // dump flushed, so the quadword counters have to appear there too.
+                    printQuadAlignStats();
+                    logEeInterpreterStats();
                     std::fflush(stderr);
                 }
             }
@@ -3536,6 +3543,8 @@ void PS2Runtime::run()
     }
     disneyAudioStatsFinal();
     std::fputs(collisionSnapshotStatsLine().c_str(), stderr);
+    printQuadAlignStats();
+    logEeInterpreterStats();
     std::fflush(stderr);
     UnloadTexture(frameTex);
     CloseWindow();
