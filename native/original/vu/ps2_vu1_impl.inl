@@ -2621,7 +2621,8 @@ struct VU1InterpreterAccess
     {
         syncQ(vu, ctx, cycle);
         const float val = vu.normalizeOperand(raw);
-        queueQAt(vu, cycle, std::sqrt(std::fabs(val)), 7u, val < 0.0f ? 0x10u : 0u);
+        // IN comes from the operand sign bit, so -0.0 flags it too.
+        queueQAt(vu, cycle, std::sqrt(std::fabs(val)), 7u, std::signbit(val) ? 0x10u : 0u);
     }
 
     static VU1_FORCE_INLINE void rsqrtOp(VU1Interpreter &vu, Vu1FastCtx &ctx, uint64_t cycle, float numRaw, float radicandRaw)
@@ -2630,13 +2631,15 @@ struct VU1InterpreterAccess
         const float num = vu.normalizeOperand(numRaw);
         const float radicand = vu.normalizeOperand(radicandRaw);
         const float den = std::sqrt(std::fabs(radicand));
-        uint32_t statusDi = radicand < 0.0f ? 0x10u : 0u;
+        // A negative radicand (sign bit set, -0.0 included) flags IN and the
+        // divide-by-zero flags below are added to it, never replace it.
+        uint32_t statusDi = std::signbit(radicand) ? 0x10u : 0u;
         float result = 0.0f;
         if (den != 0.0f)
             result = num / den;
         else
         {
-            statusDi = num == 0.0f ? 0x10u : 0x20u;
+            statusDi |= num == 0.0f ? 0x10u : 0x20u;
             result = std::signbit(num)
                          ? -std::numeric_limits<float>::max()
                          : std::numeric_limits<float>::max();
