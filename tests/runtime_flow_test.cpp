@@ -1630,6 +1630,12 @@ static void testInvalidDmaAddresses() {
 #endif
 #include "test_native_vblank.inl"
 #include "test_irq_atomic.inl"
+#include "test_vu0_flags.inl"
+#if defined(DISNEY_TEST_ORIGINAL_AOT)
+#include "test_quad_align.inl"
+#include "test_vif_parity.inl"
+#include "test_ee_interpreter.inl"
+#endif
 static void appendBe16(std::vector<uint8_t>& data,uint16_t value) {
  data.push_back(static_cast<uint8_t>(value>>8u)); data.push_back(static_cast<uint8_t>(value));
 }
@@ -1929,9 +1935,20 @@ int main() {
  std::puts("PASS: GS interrupt masking, delivery and acknowledgement");
  testNativeDisplayClock(runtime,ram);
  testInterruptAtomicity(runtime,ram);
+ testVu0FlagRegisters();
+ testVu0MacroRounding();
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
  testInvalidDmaAddresses();
  testVu0DataMemory(runtime,ram);
+ testQuadwordForcedAlignment(runtime,ram);
+ testVifMpgWrapsMicroMemory(runtime,ram);
+ testVif0UnpackWidths(runtime,ram);
+ testGifPmodeReachesPrivilegedRegisters(runtime,ram);
+ testEeInterpreterGate(runtime,ram);
+ testEeInterpreterRunsGuestRamCode(runtime,ram);
+ testEeInterpreterConditionalMoves(runtime,ram);
+ testEeInterpreterPackedAndVU0Ops(runtime,ram);
+ std::puts("PASS: EE fallback interpreter runs guest RAM code and keeps the missing-function gate");
 #endif
  auto fatalRuntime=std::make_unique<PS2Runtime>(); R5900Context fatalContext;
  fatalRuntime->setMissingFunctionPolicy(PS2Runtime::MissingFunctionPolicy::Stop);
