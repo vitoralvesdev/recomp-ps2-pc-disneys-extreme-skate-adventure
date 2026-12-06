@@ -838,10 +838,12 @@ uint64_t PS2Memory::read64(uint32_t address)
 
 __m128i PS2Memory::read128(uint32_t address)
 {
-    if (address & 15)
-    {
-        throw std::runtime_error("Unaligned 128-bit read at address: 0x" + std::to_string(address));
-    }
+    // EE LQ forces 16-byte alignment by discarding addr[3:0]; it never faults on an
+    // unaligned effective address. Throwing here reached the guest as an
+    // EXCEPTION_ADDRESS_ERROR_LOAD that the hardware cannot produce.
+    if (address & 15u)
+        Ps2Profile::NoteTruncatedQuadAccess(false, address);
+    address &= ~0xFu;
 
     const bool scratch = isScratchpad(address);
     uint32_t physAddr = translateAddress(address);
@@ -1068,10 +1070,11 @@ void PS2Memory::write64(uint32_t address, uint64_t value)
 
 void PS2Memory::write128(uint32_t address, __m128i value)
 {
-    if (address & 15)
-    {
-        throw std::runtime_error("Unaligned 128-bit write at address: 0x" + std::to_string(address));
-    }
+    // EE SQ discards addr[3:0] exactly like LQ above: 16-byte alignment is forced,
+    // not faulted, so the store below the unaligned address is the guest-visible one.
+    if (address & 15u)
+        Ps2Profile::NoteTruncatedQuadAccess(true, address);
+    address &= ~0xFu;
 
     const bool scratch = isScratchpad(address);
     uint32_t physAddr = translateAddress(address);
@@ -1125,6 +1128,38 @@ void PS2Memory::write128(uint32_t address, __m128i value)
 
         write64(address, lo);
         write64(address + 8, hi);
+    }
+}
+
+// D_STAT status/mask bits and the DMAC interrupt cause share one numbering: the channel order is
+// VIF0, VIF1, GIF, IPU0, IPU1, SIF0, SIF1, SIF2, IPU2, SBUS. The SIF channels are 0x400 apart, so the
+// bit number cannot be derived from the register base by division.
+static uint32_t dmacChannelBit(uint32_t channelBase)
+{
+    switch (channelBase)
+    {
+    case 0x10008000u:
+        return 0u;
+    case 0x10009000u:
+        return 1u;
+    case 0x1000A000u:
+        return 2u;
+    case 0x1000B000u:
+        return 3u;
+    case 0x1000C000u:
+        return 4u;
+    case 0x1000D000u:
+        return 5u;
+    case 0x1000D400u:
+        return 6u;
+    case 0x1000D800u:
+        return 7u;
+    case 0x1000E400u:
+        return 8u;
+    case 0x1000E800u:
+        return 9u;
+    default:
+        return 0xFFFFFFFFu;
     }
 }
 
@@ -1298,8 +1333,33 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
 
     if (address >= 0x10008000 && address < 0x1000F000)
     {
-        if ((address & 0xFF) == 0x00 && (value & 0x100))
+        if ((address & 0xFF) == 0x00)
         {
+            const uint32_t channelBase = address & 0xFFFFFF00;
+            const uint32_t channelIndex = dmacChannelBit(channelBase);
+            // Only the per-channel control registers carry STR/TAG. The global DMAC block starts at
+            // 0x1000E000 and its bit 0 is DMAE, so it must keep the plain register write path.
+            if (channelIndex == 0xFFFFFFFFu)
+            {
+                m_ioRegisters[address] = value;
+                return true;
+            }
+
+            const uint32_t storedChcr = m_ioRegisters.count(channelBase) ? m_ioRegisters[channelBase] : 0u;
+            // CHCR.STR (bit 0) starts a transfer and CHCR.TAG (bit 8) is write-one-to-clear. libdma
+            // starts VIF1 with 0x0101 and arms a SIF tag with a bare 0x100, so both bits have to be
+            // accepted. A write without either (an abort that clears the channel) also has to reach
+            // the register file, which the start path below never did.
+            m_ioRegisters[channelBase] = value;
+            if ((value & 0x101u) == 0u)
+            {
+                m_dmaChainParked &= ~(1u << channelIndex);
+                return true;
+            }
+            // The port finishes the transfer inside this write, so STR has already self-cleared by
+            // the time the driver reads the channel back.
+            m_ioRegisters[channelBase] = value & ~0x1u;
+
             const auto dctrlIt = m_ioRegisters.find(0x1000E000u);
             const bool dmacEnabled = (dctrlIt == m_ioRegisters.end()) || ((dctrlIt->second & 0x1u) != 0u);
             if (!dmacEnabled)
@@ -1307,10 +1367,11 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
                 return true;
             }
 
-            const uint32_t channelBase = address & 0xFFFFFF00;
             const uint32_t madr = m_ioRegisters[channelBase + 0x10];
             const uint32_t qwc = m_ioRegisters[channelBase + 0x20];
+            const bool tagResume = (m_dmaChainParked & (1u << channelIndex)) != 0u;
             m_dmaStartCount.fetch_add(1, std::memory_order_relaxed);
+            DisneyHang::dmacChcr((value >> 2) & 0x3u, channelBase);
 
             if (tryProcessScratchpadDma(channelBase, value))
             {
@@ -1336,20 +1397,26 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
                         m_pendingVif0Transfers.push_back(pt);
                 };
 
-                uint32_t chcr = value;
+                uint32_t chcr = value & ~0x1u;
                 uint32_t mode = (chcr >> 2) & 0x3;
                 bool chainTransferFailed = false;
+                bool tagIrqLatched = false;
 
-                if (mode == 0 && qwc > 0)
+                if (mode == 0 && qwc > 0 && !tagResume)
                 {
                     enqueueTransfer(madr, qwc);
                 }
-                else if (mode == 1)
+                else if (mode == 1 || mode == 2 || tagResume)
                 {
+                    // MODE 1 is an interleaved chain and MODE 2 restarts a chain the DMAC suspended.
+                    // A write that arrives while the channel is parked on an IRQ tag continues that
+                    // chain whatever the MODE field says, and it continues from the stored tag pointer
+                    // and ASP instead of the fields of this write.
                     uint32_t tagAddr = m_ioRegisters[channelBase + 0x30];
                     uint32_t asr0 = m_ioRegisters[channelBase + 0x40];
                     uint32_t asr1 = m_ioRegisters[channelBase + 0x50];
-                    uint32_t asp = (chcr >> 4) & 0x3u;
+                    uint32_t asp = (mode == 2u || tagResume) ? ((storedChcr >> 4) & 0x3u)
+                                                             : ((chcr >> 4) & 0x3u);
                     const bool tieEnabled = (chcr & (1u << 7)) != 0u;
                     const int kMaxChainTags = 4096;
                     std::vector<uint8_t> chainBuf;
@@ -1567,7 +1634,18 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
                         if (chainFailed)
                             break;
                         if (irq && tieEnabled)
+                        {
+                            // A DMAtag with its IRQ bit set stops the chain while CHCR.TIE is enabled:
+                            // the channel latches CHCR.TAG and waits for the driver to write STR again.
+                            // Ending the chain without latching the tag truncated every packet that
+                            // carried an interleave tag and the driver never learned to resume it.
                             endChain = true;
+                            tagIrqLatched = true;
+                            // The END and REFE/FEOS tags leave the cursor on the tag itself; a resume
+                            // would re-read it and signal the interrupt a second time.
+                            if (tagAddr == currentTagAddr)
+                                tagAddr = currentTagAddr + 16u;
+                        }
                         if (endChain)
                         {
                             chainCompleted = true;
@@ -1584,6 +1662,8 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
                     m_ioRegisters[channelBase + 0x50] = asr1;
                     chcr = (chcr & ~(0x3u << 4)) | ((asp & 0x3u) << 4);
                     chcr = (chcr & 0x0000FFFFu) | (lastTagUpper << 16);
+                    if (tagIrqLatched && !chainFailed)
+                        chcr |= 0x100u;
                     m_ioRegisters[channelBase + 0x00] = chcr;
 
                     // END/QWC=0 has no payload, but must complete and notify the original IRQ handlers.
@@ -1622,6 +1702,19 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
                 if (autoProcessTransfers && !chainTransferFailed)
                 {
                     processPendingTransfers();
+                }
+                // processPendingTransfers() clears CHCR.TAG when it reports the channel as finished.
+                // Re-assert the parked tag afterwards so the driver's CHCR read still sees TAG=1 and
+                // the resume path can pick the chain up from the stored tag pointer.
+                if (tagIrqLatched && !chainTransferFailed)
+                {
+                    m_ioRegisters[channelBase] |= 0x100u;
+                    m_dmaChainParked |= (1u << channelIndex);
+                    raiseDmacInterrupt(channelIndex);
+                }
+                else
+                {
+                    m_dmaChainParked &= ~(1u << channelIndex);
                 }
             }
         }
@@ -1698,14 +1791,16 @@ bool PS2Memory::tryProcessScratchpadDma(uint32_t channelBase, uint32_t chcr)
     m_ioRegisters[channelBase + 0x10u] = (originalMadr + byteCount) & 0x7FFFFFF0u;
     m_ioRegisters[channelBase + 0x20u] = 0u;
     m_ioRegisters[channelBase + 0x80u] = (originalSadr + byteCount) & 0x3FF0u;
-    completeDmacChannel(channelBase, fromScratchpad ? 8u : 9u);
+    // 0x1000D000/0x1000D400 are the SIF0/SIF1 channels, so the completion is reported with D_STAT
+    // bits 5/6. The game's libdma waits on D_STAT through 1 << channel, so any other bit number is
+    // invisible to it.
+    completeDmacChannel(channelBase, fromScratchpad ? 5u : 6u);
     return true;
 }
 
-void PS2Memory::completeDmacChannel(uint32_t channelBase, uint32_t cause)
+void PS2Memory::raiseDmacInterrupt(uint32_t cause)
 {
     static constexpr uint32_t kDStat = 0x1000E010u;
-    m_ioRegisters[channelBase] &= ~0x100u;
 
     uint32_t dstat = m_ioRegisters.count(kDStat) ? m_ioRegisters[kDStat] : 0u;
     dstat |= 1u << cause;
@@ -1717,6 +1812,12 @@ void PS2Memory::completeDmacChannel(uint32_t channelBase, uint32_t cause)
         dstat &= ~(1u << 31u);
     m_ioRegisters[kDStat] = dstat;
     queueCompletedDmacCause(cause);
+}
+
+void PS2Memory::completeDmacChannel(uint32_t channelBase, uint32_t cause)
+{
+    m_ioRegisters[channelBase] &= ~0x100u;
+    raiseDmacInterrupt(cause);
 }
 
 void PS2Memory::processPendingTransfers()
