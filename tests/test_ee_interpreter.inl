@@ -48,7 +48,7 @@ static void testEeInterpreterRunsGuestRamCode(PS2Runtime &runtime, std::vector<u
     const uint32_t jrRa = (31u << 21) | 8u;
 
     // Branch offsets are relative to the delay slot, so a taken bne at word 7
-    // with offset 4 lands on word 11 and leaves word 9 unreached.
+    // with offset 3 lands on 0x20 + 12 = word 11 and leaves words 9 and 10 unreached.
     words[0] = addiu(2, 0, 7);      // v0 = 7
     words[1] = addiu(8, 0, 0x1000); // t0 -> 0x1000
     words[2] = sw(2, 8, 0);         // RAM[0x1000] = 7
@@ -56,7 +56,7 @@ static void testEeInterpreterRunsGuestRamCode(PS2Runtime &runtime, std::vector<u
     words[4] = bne(2, 3, 3);        // equal: not taken
     words[5] = addiu(6, 0, 1);      // delay slot of the untaken branch
     words[6] = addiu(7, 0, 2);      // reached only because the branch was not taken
-    words[7] = bne(7, 0, 4);        // $7 != 0: taken
+    words[7] = bne(7, 0, 3);        // $7 != 0: taken, target = 0x20 + 12 = word 11
     words[8] = addiu(4, 0, 11);     // delay slot of the taken branch
     words[9] = addiu(9, 0, 99);     // skipped by the taken branch
     words[10] = 0u;                 // nop, also skipped
@@ -101,10 +101,10 @@ static void testEeInterpreterConditionalMoves(PS2Runtime &runtime, std::vector<u
     uint32_t *words = reinterpret_cast<uint32_t *>(ram.data() + code);
 
     auto movz = [](uint32_t rd, uint32_t rs, uint32_t rt) {
-        return (rs << 21) | (rt << 16) | (rd << 11) | (0x0Au << 6);
+        return (rs << 21) | (rt << 16) | (rd << 11) | 0x0Au;
     };
     auto movn = [](uint32_t rd, uint32_t rs, uint32_t rt) {
-        return (rs << 21) | (rt << 16) | (rd << 11) | (0x0Bu << 6);
+        return (rs << 21) | (rt << 16) | (rd << 11) | 0x0Bu;
     };
     const uint32_t jrRa = (31u << 21) | 8u;
 
@@ -237,8 +237,11 @@ static void testEeInterpreterPackedAndVU0Ops(PS2Runtime &runtime, std::vector<ui
     check((uint8_t)_mm_extract_epi8(qfsrv, 0) == 0x0A && (uint8_t)_mm_extract_epi8(qfsrv, 6) == 0x40 &&
               (uint8_t)_mm_extract_epi8(qfsrv, 14) == 0x18 && (uint8_t)_mm_extract_epi8(qfsrv, 15) == 0x19,
           "qfsrv shifts the rt:rs pair right by the SA register, not by the sa field");
+    // ps2_ppacb is the composition the recompiled bodies get: the eight even bytes of
+    // rt fill the low doubleword and the even bytes of rs the upper one, so byte 4 is
+    // $1's byte 8 (0x11) and the $0 operand zeroes the top half.
     const __m128i ppacb = GPR_VEC(gpr, 15);
-    check((uint8_t)_mm_extract_epi8(ppacb, 0) == 0x01 && (uint8_t)_mm_extract_epi8(ppacb, 4) == 0x09 &&
+    check((uint8_t)_mm_extract_epi8(ppacb, 0) == 0x01 && (uint8_t)_mm_extract_epi8(ppacb, 4) == 0x11 &&
               static_cast<uint64_t>(PS2_EXTRACT_EPI64_1(ppacb)) == 0ull,
           "ppacb gathers the even bytes of rt and takes the zero half from $0");
     check((uint16_t)_mm_extract_epi16(GPR_VEC(gpr, 12), 0) == 0x4000,
@@ -250,7 +253,7 @@ static void testEeInterpreterPackedAndVU0Ops(PS2Runtime &runtime, std::vector<ui
     check(ctx.vi[1] == 0x5678, "ctc2 truncates to the 16-bit VI register");
     check(ctx.vi[0] == 0x0F0F, "ctc2 to VI0 stays ignored as the translator does");
     check(GPR_U32(gpr, 17) == 0x5678u, "cfc2 reads the VI register back");
-    check(GPR_U64(gpr, 19) == 0xAAAAAAAAAAAAAAAALLull,
+    check(GPR_U64(gpr, 19) == 0xAAAAAAAAAAAAAAAAull,
           "qmtc2 then qmfc2 round-trips VU0 vf through the interpreted path");
     check(_mm_extract_epi8(GPR_VEC(gpr, 7), 0) == (uint8_t)0x0A,
           "the SQC2 source still holds the QFSRV result after the store");

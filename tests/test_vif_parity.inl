@@ -66,7 +66,11 @@ static void testVif0UnpackWidths(PS2Runtime &runtime, std::vector<uint8_t> &ram)
         return std::array<uint32_t, 4>{lanes[0], lanes[1], lanes[2], lanes[3]};
     };
 
-    // opcode 0x65 = UNPACK V2-16, num 2, word address 0x20, ZEXT clear.
+    // UNPACK formats are encoded inside the opcode byte here, the same way the VIF1 path
+    // decodes them: vl = opcode & 3 selects 32/16/8/5-bit components and vn = (opcode >> 2) & 3
+    // is the component count minus one. ZEXT is bit 14 of the immediate half and the destination
+    // vector is its low ten bits.
+    // opcode 0x65 = vl 1, vn 1 -> two 16-bit components, num 2, word address 0x20, ZEXT clear.
     {
         std::memset(vu0Data, 0u, PS2_VU0_DATA_SIZE);
         const uint8_t sentinel[8] = {0x11u, 0x22u, 0x33u, 0x44u, 0x55u, 0x66u, 0x77u, 0x88u};
@@ -88,12 +92,12 @@ static void testVif0UnpackWidths(PS2Runtime &runtime, std::vector<uint8_t> &ram)
               "V2-16 advances one vector per source vector");
     }
 
-    // opcode 0x63 = UNPACK V3-8, num 1, word address 0x30, ZEXT set.
+    // opcode 0x6A = vl 2, vn 2 -> three 8-bit components, num 1, word address 0x30, ZEXT set.
     {
         std::memset(vu0Data, 0u, PS2_VU0_DATA_SIZE);
         uint8_t payload[4] = {0x80u, 0x40u, 0x01u, 0xABu};
         std::vector<uint8_t> packet(4u + sizeof(payload), 0u);
-        const uint32_t cmd = (0x63u << 24) | (1u << 16) | 0x4000u | 0x30u;
+        const uint32_t cmd = (0x6Au << 24) | (1u << 16) | 0x4000u | 0x30u;
         std::memcpy(packet.data(), &cmd, sizeof(cmd));
         std::memcpy(packet.data() + 4u, payload, sizeof(payload));
         runtime.memory().processVIF0Data(packet.data(), static_cast<uint32_t>(packet.size()));
@@ -104,13 +108,28 @@ static void testVif0UnpackWidths(PS2Runtime &runtime, std::vector<uint8_t> &ram)
         check(vec[3] == 0u, "V3-8 does not consume the fourth payload byte");
     }
 
-    // opcode 0x6E = UNPACK V4-5: five bits each for x/y/z and one for w in a single 16-bit word.
+    // Same payload with ZEXT clear: the high bit of a byte becomes the sign of the field.
+    {
+        std::memset(vu0Data, 0u, PS2_VU0_DATA_SIZE);
+        uint8_t payload[4] = {0x80u, 0x40u, 0x01u, 0xABu};
+        std::vector<uint8_t> packet(4u + sizeof(payload), 0u);
+        const uint32_t cmd = (0x6Au << 24) | (1u << 16) | 0x30u;
+        std::memcpy(packet.data(), &cmd, sizeof(cmd));
+        std::memcpy(packet.data() + 4u, payload, sizeof(payload));
+        runtime.memory().processVIF0Data(packet.data(), static_cast<uint32_t>(packet.size()));
+
+        const auto vec = lanesAt(0x30u);
+        check(vec[0] == 0xFFFFFF80u && vec[1] == 0x40u && vec[2] == 1u,
+              "V3-8 sign-extends a byte whose high bit is set when ZEXT is clear");
+    }
+
+    // opcode 0x6F = vl 3, vn 3 -> 5/5/5/1 packed in one 16-bit word, num 1, word address 0x40.
     // The payload is still rounded to a four-byte command, so the packet carries two pad bytes.
     {
         std::memset(vu0Data, 0u, PS2_VU0_DATA_SIZE);
         uint8_t payload[4] = {0x1Fu, 0xA0u, 0x00u, 0x00u}; // 0xA01F -> x=31, y=0, z=8, w=1
         std::vector<uint8_t> packet(4u + sizeof(payload), 0u);
-        const uint32_t cmd = (0x6Eu << 24) | (1u << 16) | 0x40u;
+        const uint32_t cmd = (0x6Fu << 24) | (1u << 16) | 0x40u;
         std::memcpy(packet.data(), &cmd, sizeof(cmd));
         std::memcpy(packet.data() + 4u, payload, sizeof(payload));
         runtime.memory().processVIF0Data(packet.data(), static_cast<uint32_t>(packet.size()));
@@ -120,7 +139,7 @@ static void testVif0UnpackWidths(PS2Runtime &runtime, std::vector<uint8_t> &ram)
               "V4-5 splits one 16-bit word into 5/5/5/1 fields");
     }
 
-    std::puts("PASS: VIF0 UNPACK decodes 16-bit, 8-bit and V4-5 payloads into VU0 memory");
+    std::puts("PASS: VIF0 UNPACK decodes 16-bit, 8-bit and 5/5/5/1 payloads into VU0 memory");
 }
 
 static void testGifPmodeReachesPrivilegedRegisters(PS2Runtime &runtime, std::vector<uint8_t> &ram)

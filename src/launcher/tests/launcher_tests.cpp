@@ -167,6 +167,104 @@ void testVersions() {
         temp.path / assetName, L"v0.4.0", assetName, 123, cancel, {}, error));
 }
 
+void testHistory() {
+    CHECK(ds::formatReleaseDate(L"2026-11-28T02:15:25Z") == L"28/11/2026");
+    CHECK(ds::formatReleaseDate(L"").empty());
+    CHECK(ds::formatReleaseDate(L"ontem").empty());
+    CHECK(ds::formatReleaseDate(L"2026/11/28").empty());
+
+    ds::ReleaseInfo newest;
+    newest.tag = L"0.6.0";
+    newest.notes = LR"(Resumo da versão.
+
+## Downloads
+- `DisneySkateSetup-0.6.0.exe` — instalador.
+
+## Correções desta versão
+- Colisão: **rampas** volta a registrar contato.
+
+## Histórico de versões
+
+### 0.6.0
+- Resolve o congelamento ao entrar no level 2
+- Rampas e caixas voltam a ter colisão
+
+### 0.5
+- Instalador por usuário, sem direito de admin
+)";
+
+    ds::ReleaseInfo curated;
+    curated.tag = L"v0.5.0";
+    curated.notes = LR"(## Instalar
+- baixe e execute
+)";
+
+    ds::ReleaseInfo fallback;
+    fallback.tag = L"0.4.0";
+    fallback.notes = LR"(## Requisitos
+- Windows 10
+
+## Novidades
+- Suporte a OpenGL 3.3
+
+## Downloads
+- zip portátil
+)";
+
+    ds::ReleaseInfo messy;
+    messy.tag = L"0.3.0";
+    messy.notes = LR"(### Melhorias
+- **colisão** de `rampas` resolvida
+---
+-
+- um item
+)";
+
+    // Corpo publicado da 0.5.0: só Downloads, Requisitos, Instalar e Validação. Nenhuma
+    // seção de mudanças e nenhum verbete curado, então a linha fica sem tópico em vez de
+    // apresentar a lista de arquivos como se fosse o que a versão resolveu.
+    ds::ReleaseInfo structured;
+    structured.tag = L"0.2.0";
+    structured.notes = LR"(## Downloads
+- `DisneySkateSetup-0.2.0.exe` — instalador por usuário.
+
+## Requisitos
+- Windows 10 x64
+
+## Validação registrada
+- 7.569 arquivos auditados
+)";
+
+    const std::vector<ds::ReleaseInfo> releases{newest, curated, fallback, messy, structured};
+    const auto topics = ds::historyTopics(releases, 4);
+    CHECK(topics.size() == releases.size());
+    if (topics.size() == releases.size()) {
+        CHECK(topics[0].size() == 2);
+        if (topics[0].size() == 2) {
+            CHECK(topics[0][0] == L"Resolve o congelamento ao entrar no level 2");
+            CHECK(topics[0][1] == L"Rampas e caixas voltam a ter colisão");
+        }
+        // "### 0.5" é a mesma versão de "v0.5.0": a comparação é numérica.
+        CHECK(topics[1].size() == 1);
+        if (!topics[1].empty()) CHECK(topics[1][0] == L"Instalador por usuário, sem direito de admin");
+        // Sem verbete curado valem os bullets da própria seção de mudanças.
+        CHECK(topics[2].size() == 1);
+        if (!topics[2].empty()) CHECK(topics[2][0] == L"Suporte a OpenGL 3.3");
+        // Marcadores de markdown, régua e item vazio não viram tópico.
+        CHECK(topics[3].size() == 2);
+        if (topics[3].size() == 2) {
+            CHECK(topics[3][0] == L"colisão de rampas resolvida");
+            CHECK(topics[3][1] == L"um item");
+        }
+        CHECK_MSG(topics[4].empty(), topics[4].empty() ? L"" : topics[4][0]);
+    }
+
+    const auto single = ds::historyTopics(releases, 1);
+    CHECK(single.size() == releases.size());
+    if (!single.empty()) CHECK(single[0].size() == 1);
+    CHECK(ds::historyTopics({}, 4).empty());
+}
+
 void testConfig() {
     TempDir temp;
     const auto path = temp.path / L"config.ini";
@@ -650,6 +748,7 @@ int wmain() {
     std::wcout << L"Disney's Extreme Skate Adventure - testes do launcher\n";
     run(L"JSON", testJson);
     run(L"Versões", testVersions);
+    run(L"Histórico de versões", testHistory);
     run(L"Configuração", testConfig);
     run(L"Layout", testLayout);
     run(L"Pacote", testPackage);

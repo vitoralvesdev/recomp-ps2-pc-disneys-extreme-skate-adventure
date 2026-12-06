@@ -22,7 +22,18 @@ struct ReleaseInfo {
 };
 
 // Queries the GitHub releases API. Never blocks longer than the WinHTTP timeouts.
-bool fetchLatestRelease(ReleaseInfo& release, std::wstring& error);
+// Returns every published release, newest version first, so the UI can show the history
+// instead of only the newest entry.
+bool fetchReleases(std::vector<ReleaseInfo>& releases, std::wstring& error);
+
+// Topic lines to show for each release, index-aligned with the input. The curated
+// "Histórico de versões" section of the newest release wins; a version without a curated
+// entry falls back to the bullets of its own notes.
+std::vector<std::vector<std::wstring>> historyTopics(const std::vector<ReleaseInfo>& releases,
+                                                     size_t limit);
+
+// "2026-11-28T02:15:25Z" rendered as "28/11/2026"; empty when the value is not an ISO date.
+std::wstring formatReleaseDate(std::wstring_view publishedAt);
 
 // Numeric comparison of versions such as "v0.4.0" and "0.10.1"; returns <0 when
 // left is older. A prerelease suffix sorts before the same release version.

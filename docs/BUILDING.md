@@ -100,7 +100,7 @@ runtime confiável:
 
 ```powershell
 .\scripts\Empacotar-Runtime.ps1 -NoticesDirectory .\docs\third-party-runtime
-.\scripts\Empacotar-Instalador.ps1 -RuntimeZip .\dist\DisneySkateRuntime-0.5.0.zip -RuntimeSha256 <hash>
+.\scripts\Empacotar-Instalador.ps1 -RuntimeZip .\dist\DisneySkateRuntime-0.6.0.zip -RuntimeSha256 <hash>
 ```
 
 Sem `-RuntimeZip`, usa `runtime\` do ambiente atual e completa as três DLLs da CRT pelo
@@ -114,12 +114,12 @@ zero e testar o launcher:
 São necessários Visual Studio 2022 com C++, CMake 3.21+, .NET SDK 9, Inno Setup 6 e acesso à
 NuGet oficial para restaurar os pacotes do runtime .NET autocontido. Python e Neversoft Multitool
 são baixados com SHA-256 fixado. O resultado fica em `dist\`; o staging validado fica em
-`build\package\DisneySkate-0.5.0`.
+`build\package\DisneySkate-0.6.0`.
 
 Para validar novamente:
 
 ```powershell
-.\scripts\Testar-Pacote-Distribuicao.ps1 -PackageRoot .\build\package\DisneySkate-0.5.0
+.\scripts\Testar-Pacote-Distribuicao.ps1 -PackageRoot .\build\package\DisneySkate-0.6.0
 ```
 
 O teste exige allowlist, hashes, PE x64, ausência de dados proprietários, versão do launcher e

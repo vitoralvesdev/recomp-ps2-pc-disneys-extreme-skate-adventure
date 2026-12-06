@@ -110,7 +110,8 @@ static void testQuadwordForcedAlignment(PS2Runtime &runtime, std::vector<uint8_t
 
     ps2InterpretGuestCode(ram.data(), &ctx, &runtime);
 
-    served(GPR_VEC(&ctx, 8), window);
+    R5900Context *const gpr = &ctx;
+    served(GPR_VEC(gpr, 8), window);
     check(std::memcmp(window, pattern, 16) == 0,
           "an interpreted LQ serves the aligned quadword below the unaligned address");
     check(ram[0x4010] == pattern[0] && ram[0x4018] == pattern[8],

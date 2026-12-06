@@ -5,7 +5,7 @@ O launcher é o executável `Disney's Extreme Skate Adventure.exe` produzido a p
 a validação, a extração e a interface não dependem de Electron, 7-Zip ou navegador; a preparação
 de assets em um checkout de desenvolvimento usa os scripts PowerShell descritos abaixo.
 
-Versão atual: **0.5.0**.
+Versão atual: **0.6.0**.
 
 ## O que ele faz
 
@@ -201,9 +201,23 @@ integral sincronizada sem repetir a instalação.
 
 ## Atualizações
 
-A tela **Atualizações** consulta `releases/latest` do repositório oficial no GitHub por HTTPS
-com WinHTTP. Se houver uma versão mais nova, mostra as notas e permite abrir a página da versão ou
-baixar um instalador `.exe` publicado como asset. O nome esperado é derivado da tag do release
+A tela **Atualizações** consulta a lista `releases` do repositório oficial no GitHub por HTTPS com
+WinHTTP (`per_page=60`, rascunhos ignorados, ordenada por versão) e mostra o **histórico**: uma
+linha por versão publicada, da mais nova para a mais antiga, com a data de publicação, o marcador
+**nova** / **instalada** / **anterior** e até quatro tópicos do que foi resolvido naquela versão.
+Cada linha abre a página do próprio release; a rolagem funciona com a roda do mouse e com as setas,
+Página+ e Página−. Até doze versões ficam em memória.
+
+Os tópicos têm duas fontes, nesta ordem. Primeiro a seção curada **`## Histórico de versões`** do
+corpo do release mais novo, cujas subseções `### 0.6.0` (a comparação de versão é numérica, então
+`### 0.5` vale para a tag `v0.5.0`) listam bullets do que cada versão resolveu. Se uma versão não
+tem verbete curado, usam-se os bullets da própria seção de mudanças daquele corpo — títulos com
+"novidades", "correções", "melhorias", "mudanças", "changelog", "fixes" ou "resolved". Marcadores
+`**`, crases, réguas `---` e bullets vazios não viram tópico, e cada linha é cortada com reticências
+para manter a altura da linha estável. Um corpo que tem seções, mas nenhuma delas de mudanças, fica
+**sem tópicos**: a lista de `## Downloads` não é apresentada como se fosse o que a versão resolveu.
+
+O download continua ligado à versão mais nova. O nome esperado é derivado da tag do release
 (`v0.5.0` seleciona `DisneySkateSetup-0.5.0.exe`), e a URL precisa conter exatamente essa tag e
 esse asset no repositório oficial. O tamanho anunciado pelo release é conferido durante o download,
 limitado a 512 MiB, e o instalador precisa ter uma assinatura Authenticode confiável do Windows
@@ -240,8 +254,8 @@ O script compila o launcher e seus testes, publica o COL8 autocontido, compila o
 música, baixa Python e Neversoft Multitool com hashes fixados, monta um staging limpo e valida
 allowlist, PE x64, hashes e versão. Gera:
 
-- `dist\DisneySkateSetup-0.5.0.exe`;
-- `dist\DisneySkate-0.5.0-portable.zip`;
+- `dist\DisneySkateSetup-0.6.0.exe`;
+- `dist\DisneySkate-0.6.0-portable.zip`;
 - `dist\SHA256SUMS.txt`.
 
 O setup instala launcher, runtime, ferramentas, documentação, avisos e atalhos. **Não** inclui ISO,

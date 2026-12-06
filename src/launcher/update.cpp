@@ -13,9 +13,9 @@ namespace ds {
 namespace {
 
 constexpr wchar_t kApiHost[] = L"api.github.com";
-constexpr wchar_t kApiPath[] =
+constexpr wchar_t kListPath[] =
     L"/repos/" DISNEY_LAUNCHER_REPOSITORY_OWNER L"/" DISNEY_LAUNCHER_REPOSITORY_NAME
-    L"/releases/latest";
+    L"/releases?per_page=60";
 constexpr wchar_t kUserAgent[] = L"DisneySkateLauncher/" DISNEY_LAUNCHER_VERSION_STRING
     L" (Windows)";
 constexpr wchar_t kDownloadHost[] = L"github.com";
@@ -23,6 +23,7 @@ constexpr std::wstring_view kReleasePathPrefix =
     L"/" DISNEY_LAUNCHER_REPOSITORY_OWNER L"/" DISNEY_LAUNCHER_REPOSITORY_NAME
     L"/releases/download/";
 constexpr uint64_t kMaximumInstallerSize = 512ULL * 1024 * 1024;
+constexpr size_t kMaxHistoryTopics = 8;
 constexpr std::wstring_view kRedirectHosts[] = {
     L"objects.githubusercontent.com", L"github-releases.githubusercontent.com",
     L"release-assets.githubusercontent.com"};
@@ -281,7 +282,217 @@ bool parseUrl(const std::wstring& url, URL_COMPONENTS& components, std::wstring&
     return true;
 }
 
+std::vector<std::wstring> splitLines(std::wstring_view text) {
+    std::vector<std::wstring> lines;
+    size_t start = 0;
+    while (start <= text.size()) {
+        size_t end = text.find(L'\n', start);
+        if (end == std::wstring::npos) end = text.size();
+        lines.emplace_back(text.substr(start, end - start));
+        if (end == text.size()) break;
+        start = end + 1;
+    }
+    return lines;
+}
+
+std::wstring collapseSpaces(std::wstring_view text) {
+    std::wstring result;
+    result.reserve(text.size());
+    bool pendingSpace = false;
+    for (const wchar_t ch : text) {
+        if (ch == L' ' || ch == L'\t') {
+            pendingSpace = !result.empty();
+            continue;
+        }
+        if (pendingSpace) result.push_back(L' ');
+        pendingSpace = false;
+        result.push_back(ch);
+    }
+    return result;
+}
+
+// Turns one markdown list item into a topic line: marker, emphasis and inline code removed,
+// wrapped at a word boundary so the update page keeps a predictable row height.
+std::wstring cleanTopicLine(std::wstring_view line) {
+    std::wstring text = trim(line);
+    if (text.size() > 2 && text[0] >= L'0' && text[0] <= L'9' &&
+        (text[1] == L'.' || text[1] == L')'))
+        text = trim(std::wstring_view(text).substr(2));
+    while (!text.empty()) {
+        const wchar_t head = text.front();
+        if (head != L'-' && head != L'*' && head != L'+' && head != L'•') break;
+        text = trim(std::wstring_view(text).substr(1));
+    }
+    std::wstring plain;
+    plain.reserve(text.size());
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (text.compare(i, 2, L"**") == 0) {
+            ++i;
+            continue;
+        }
+        if (text[i] == L'`') continue;
+        plain.push_back(text[i]);
+    }
+    plain = collapseSpaces(trim(plain));
+    if (plain.size() > 132) {
+        size_t cut = plain.find_last_of(L' ', 128);
+        if (cut == std::wstring::npos || cut < 60) cut = 129;
+        plain = plain.substr(0, cut) + L"…";
+    }
+    return plain;
+}
+
+bool isTopicLine(std::wstring_view line, std::wstring& topic) {
+    const std::wstring text = trim(line);
+    if (text.empty()) return false;
+    const wchar_t head = text.front();
+    const bool marker = head == L'-' || head == L'*' || head == L'+' || head == L'•';
+    const bool numbered =
+        head >= L'0' && head <= L'9' && text.size() > 2 && (text[1] == L'.' || text[1] == L')');
+    if (!marker && !numbered) return false;
+    topic = cleanTopicLine(text);
+    return !topic.empty();
+}
+
+bool looksLikeChangeHeading(std::wstring_view heading) {
+    static constexpr std::wstring_view needles[] = {
+        L"novidade", L"correç", L"correc", L"resolvid", L"melhorias",
+        L"mudan",    L"changelog", L"fixes",   L"resolved"};
+    const std::wstring lower = lowerText(heading);
+    for (const std::wstring_view needle : needles) {
+        if (lower.find(needle) != std::wstring::npos) return true;
+    }
+    return false;
+}
+
+std::vector<std::wstring> topicsFromLines(const std::vector<std::wstring>& lines, size_t limit) {
+    std::vector<std::wstring> changes;
+    std::vector<std::wstring> any;
+    bool inChanges = false;
+    bool sawHeading = false;
+    for (const std::wstring& raw : lines) {
+        const std::wstring line = trim(raw);
+        if (!line.empty() && line.front() == L'#') {
+            sawHeading = true;
+            inChanges = looksLikeChangeHeading(
+                std::wstring_view(line).substr(line.find_first_not_of(L'#')));
+            continue;
+        }
+        std::wstring topic;
+        if (!isTopicLine(line, topic)) continue;
+        if (inChanges && changes.size() < limit) changes.push_back(topic);
+        if (any.size() < limit) any.push_back(std::move(topic));
+    }
+    // A body whose sections are all Downloads/Requisitos/Instalar would otherwise show the
+    // download list as what that version resolved. Only an unheaded body falls back.
+    if (!changes.empty()) return changes;
+    return sawHeading ? std::vector<std::wstring>{} : any;
+}
+
+struct CuratedVersion {
+    std::wstring tag;
+    std::vector<std::wstring> topics;
+};
+
+// The first dotted number inside a heading such as "0.5.0 (28/11/2026)".
+std::wstring versionToken(std::wstring_view text) {
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (text[i] < L'0' || text[i] > L'9') continue;
+        size_t end = i;
+        bool dot = false;
+        while (end < text.size() &&
+               ((text[end] >= L'0' && text[end] <= L'9') || (text[end] == L'.' && end + 1 < text.size() &&
+                text[end + 1] >= L'0' && text[end + 1] <= L'9'))) {
+            dot = dot || text[end] == L'.';
+            ++end;
+        }
+        if (dot) return std::wstring(text.substr(i, end - i));
+    }
+    return {};
+}
+
+// Reads a curated per-version history out of a release body: a "## Histórico de versões"
+// section whose "### 0.6.0" subsections list what that version resolved.
+std::vector<CuratedVersion> parseCuratedHistory(std::wstring_view notes) {
+    std::vector<CuratedVersion> result;
+    bool inHistory = false;
+    int current = -1;
+    for (const std::wstring& raw : splitLines(notes)) {
+        const std::wstring line = trim(raw);
+        if (!line.empty() && line.front() == L'#') {
+            size_t level = 0;
+            while (level < line.size() && line[level] == L'#') ++level;
+            const std::wstring heading = collapseSpaces(
+                trim(std::wstring_view(line).substr(level)));
+            const std::wstring lower = lowerText(heading);
+            if (level <= 2) {
+                inHistory = lower.find(L"hist") != std::wstring::npos &&
+                            (lower.find(L"vers") != std::wstring::npos ||
+                             lower.find(L"atualiz") != std::wstring::npos);
+                current = -1;
+                continue;
+            }
+            if (!inHistory) continue;
+            const std::wstring token = versionToken(heading);
+            if (token.empty()) {
+                current = -1;
+                continue;
+            }
+            result.push_back({token, {}});
+            current = static_cast<int>(result.size()) - 1;
+            continue;
+        }
+        if (!inHistory || current < 0) continue;
+        std::wstring topic;
+        if (isTopicLine(line, topic) && result[current].topics.size() < kMaxHistoryTopics)
+            result[current].topics.push_back(std::move(topic));
+    }
+    return result;
+}
+
 } // namespace
+
+std::vector<std::vector<std::wstring>> historyTopics(const std::vector<ReleaseInfo>& releases,
+                                                    size_t limit) {
+    std::vector<CuratedVersion> curated;
+    for (const ReleaseInfo& release : releases) {
+        for (CuratedVersion entry : parseCuratedHistory(release.notes)) {
+            const bool known = std::any_of(curated.begin(), curated.end(),
+                                           [&entry](const CuratedVersion& other) {
+                                               return compareVersions(other.tag, entry.tag) == 0;
+                                           });
+            if (!known) curated.push_back(std::move(entry));
+        }
+    }
+    std::vector<std::vector<std::wstring>> result;
+    result.reserve(releases.size());
+    for (const ReleaseInfo& release : releases) {
+        std::vector<std::wstring> topics;
+        for (const CuratedVersion& entry : curated) {
+            if (compareVersions(entry.tag, release.tag) == 0) {
+                topics = entry.topics;
+                break;
+            }
+        }
+        if (topics.empty()) topics = topicsFromLines(splitLines(release.notes), limit);
+        if (topics.size() > limit) topics.resize(limit);
+        result.push_back(std::move(topics));
+    }
+    return result;
+}
+
+std::wstring formatReleaseDate(std::wstring_view publishedAt) {
+    if (publishedAt.size() < 10) return {};
+    for (size_t i = 0; i < 10; ++i) {
+        if (i == 4 || i == 7) {
+            if (publishedAt[i] != L'-') return {};
+        } else if (publishedAt[i] < L'0' || publishedAt[i] > L'9') {
+            return {};
+        }
+    }
+    return std::wstring(publishedAt.substr(8, 2)) + L"/" + std::wstring(publishedAt.substr(5, 2)) +
+           L"/" + std::wstring(publishedAt.substr(0, 4));
+}
 
 const ReleaseAsset* ReleaseInfo::findAssetWithSuffix(std::wstring_view suffix) const {
     const std::wstring wanted = lowerText(suffix);
@@ -319,9 +530,11 @@ std::wstring installerNameForTag(std::wstring_view tag) {
     return L"DisneySkateSetup-" + version + L".exe";
 }
 
-bool fetchLatestRelease(ReleaseInfo& release, std::wstring& error) {
-    release = ReleaseInfo{};
-    error.clear();
+namespace {
+
+// GETs the releases collection as raw JSON. Never blocks longer than the WinHTTP timeouts.
+bool requestGitHubApi(std::string& body, std::wstring& error) {
+    body.clear();
     InternetHandle session;
     session.handle = WinHttpOpen(kUserAgent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                                  WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
@@ -337,7 +550,7 @@ bool fetchLatestRelease(ReleaseInfo& release, std::wstring& error) {
         return false;
     }
     InternetHandle request;
-    request.handle = WinHttpOpenRequest(connection.handle, L"GET", kApiPath, nullptr,
+    request.handle = WinHttpOpenRequest(connection.handle, L"GET", kListPath, nullptr,
                                         WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
                                         WINHTTP_FLAG_SECURE);
     if (!request.handle) {
@@ -367,15 +580,47 @@ bool fetchLatestRelease(ReleaseInfo& release, std::wstring& error) {
         error = L"O GitHub respondeu com HTTP " + std::to_wstring(status) + L".";
         return false;
     }
+    return readResponse(request.handle, body, error);
+}
+
+} // namespace
+
+bool fetchReleases(std::vector<ReleaseInfo>& releases, std::wstring& error) {
+    releases.clear();
+    error.clear();
     std::string body;
-    if (!readResponse(request.handle, body, error)) return false;
+    if (!requestGitHubApi(body, error)) return false;
     std::string parseError;
     const auto json = Json::parse(body, &parseError);
     if (!json) {
         error = L"Resposta inválida do GitHub: " + toWide(parseError);
         return false;
     }
-    return parseRelease(*json, release, error);
+    if (!json->isArray()) {
+        error = L"Resposta de atualização inválida.";
+        return false;
+    }
+    for (const Json& item : json->array) {
+        if (item.boolOr("draft")) continue;
+        ReleaseInfo release;
+        std::wstring ignored;
+        if (!parseRelease(item, release, ignored)) {
+            if (releases.empty()) {
+                error = L"A resposta do GitHub não traz uma versão válida.";
+                return false;
+            }
+            continue;
+        }
+        releases.push_back(std::move(release));
+    }
+    if (releases.empty()) {
+        error = L"Ainda não há versões publicadas no GitHub.";
+        return false;
+    }
+    std::sort(releases.begin(), releases.end(), [](const ReleaseInfo& left, const ReleaseInfo& right) {
+        return compareVersions(left.tag, right.tag) > 0;
+    });
+    return true;
 }
 
 bool downloadReleaseAsset(const std::wstring& url, const fs::path& destination,

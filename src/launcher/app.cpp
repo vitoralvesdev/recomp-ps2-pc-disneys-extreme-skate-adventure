@@ -111,8 +111,13 @@ enum Action {
     ActCopyDiagnostics,
     ActUninstall,
     ActCloseUpdateModal,
+    ActOpenHistoryRelease,
     ActClose,
 };
+
+// Rows the update page keeps in memory; the hit id encodes the row in four bits.
+constexpr int kMaxHistoryReleases = 12;
+constexpr int kHistoryTopicsPerRelease = 4;
 
 struct HitTarget {
     RectF rect;
@@ -136,7 +141,8 @@ struct FontSet {
 struct UpdateOutcome {
     bool ok = false;
     std::wstring error;
-    ReleaseInfo release;
+    std::vector<ReleaseInfo> releases;
+    std::vector<std::vector<std::wstring>> topics;
     bool hasUpdate = false;
     bool manual = false;
 };
@@ -379,6 +385,7 @@ private:
     void onMouseLeave();
     void onMouseDown(POINT point);
     void onMouseUp(POINT point);
+    void scrollHistory(int delta);
 
     void startInstall();
     void cancelInstall();
@@ -450,6 +457,11 @@ private:
     UpdateModalState updateModal_ = UpdateModalNone;
     int updateSpinnerAngle_ = 0;
     ReleaseInfo release_;
+    std::vector<ReleaseInfo> history_;
+    std::vector<std::vector<std::wstring>> historyTopics_;
+    float historyScroll_ = 0.0f;
+    float historyContent_ = 0.0f;
+    float historyViewport_ = 0.0f;
     std::wstring updateStatus_;
     std::wstring updateError_;
     std::wstring downloadedInstaller_;
@@ -718,6 +730,12 @@ LRESULT App::Impl::handleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     case WM_LBUTTONUP:
         onMouseUp({GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)});
         return 0;
+    case WM_MOUSEWHEEL:
+        if (page_ == PageUpdates && updateModal_ == UpdateModalNone) {
+            scrollHistory(GET_WHEEL_DELTA_WPARAM(wParam) < 0 ? 60 : -60);
+            return 0;
+        }
+        break;
     case WM_SETCURSOR:
         if (LOWORD(lParam) == HTCLIENT && hoverId_ != 0) {
             SetCursor(LoadCursorW(nullptr, IDC_HAND));
@@ -742,6 +760,13 @@ LRESULT App::Impl::handleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
                 onAction(ActBack, 0);
             else if (page_ == PageInstalling && installFinished_)
                 onAction(ActBackHome, 0);
+        } else if (wParam == VK_UP || wParam == VK_DOWN || wParam == VK_PRIOR ||
+                   wParam == VK_NEXT) {
+            if (page_ == PageUpdates && updateModal_ == UpdateModalNone) {
+                const bool down = wParam == VK_DOWN || wParam == VK_NEXT;
+                const bool notch = wParam == VK_PRIOR || wParam == VK_NEXT;
+                scrollHistory(down ? (notch ? 240 : 32) : (notch ? -240 : -32));
+            }
         } else if (wParam == VK_F5) {
             if (page_ == PageLogs) refreshLogEdit();
             else refreshPackage();
@@ -1445,6 +1470,8 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
 }
 
 void App::Impl::drawUpdates(Gdiplus::Graphics& graphics, float width, float height, float top) {
+    static const std::vector<std::wstring> noTopics;
+
     const float cardHeight = height - top - 24;
     const RectF card = R(26, top, width - 52, cardHeight);
     drawCard(graphics, card);
@@ -1458,26 +1485,120 @@ void App::Impl::drawUpdates(Gdiplus::Graphics& graphics, float width, float heig
                  ui::color(kText), R(x, top + 68, w, 20));
     if (!updateStatus_.empty()) {
         ui::drawText(graphics, updateStatus_, fonts_.body, ui::color(kMuted),
-                     R(x, top + 94, w, 44), ui::TextAlign::Left, true);
+                     R(x, top + 94, w, 40), ui::TextAlign::Left, true, true, 2);
+    } else if (history_.empty()) {
+        ui::drawText(graphics, L"Nenhuma consulta foi feita nesta sessão.", fonts_.body,
+                     ui::color(kMuted), R(x, top + 94, w, 20));
     } else {
-        ui::drawText(graphics, L"Verifique se existe uma versão mais nova do launcher e do port.",
-                     fonts_.body, ui::color(kMuted), R(x, top + 94, w, 22));
-    }
-
-    if (!release_.tag.empty()) {
-        const RectF box = R(x, top + 146, w, 196);
-        ui::fillRoundRect(graphics, box, S(10), ui::color(0x0C1322));
-        ui::strokeRoundRect(graphics, box, S(10), ui::color(kBorder, 180));
-        ui::drawText(graphics, release_.tag + (release_.title.empty() ? L"" : L"  ·  " + release_.title),
-                     fonts_.subheading, ui::color(updateHasNew_ ? kAccentLight : kSuccess),
-                     R(x + 16, top + 160, w - 32, 24));
-        std::wstring notes = release_.notes;
-        if (notes.size() > 1400) notes = notes.substr(0, 1400) + L"...";
-        ui::drawText(graphics, notes, *fonts_.smallText, ui::color(0xC8D3EC),
-                     R(x + 16, top + 190, w - 32, 140), ui::TextAlign::Left, true, true, 9);
+        ui::drawText(graphics,
+                     L"Histórico das versões publicadas. Clique em uma linha para abrir a página dela.",
+                     fonts_.body, ui::color(kMuted), R(x, top + 94, w, 20));
     }
 
     const float buttonsY = top + cardHeight - 58;
+    const float footerReserve = (downloading_ || !downloadedInstaller_.empty()) ? 74.0f : 26.0f;
+    const float listTop = top + 132;
+    const float listBottom = buttonsY - footerReserve;
+    const float viewHeight = std::max(60.0f, listBottom - listTop);
+    const RectF viewport = R(x, listTop, w, viewHeight);
+    ui::fillRoundRect(graphics, viewport, S(12), ui::color(0x0B1120));
+    ui::strokeRoundRect(graphics, viewport, S(12), ui::color(kBorder, 160));
+
+    auto rowHeight = [](size_t topicCount) {
+        const size_t lines = topicCount == 0 ? 1 : std::min(topicCount, static_cast<size_t>(kHistoryTopicsPerRelease));
+        return 30.0f + static_cast<float>(lines) * 17.0f + 12.0f;
+    };
+
+    float total = 0.0f;
+    for (size_t i = 0; i < history_.size() && i < static_cast<size_t>(kMaxHistoryReleases); ++i) {
+        total += rowHeight(i < historyTopics_.size() ? historyTopics_[i].size() : 0);
+    }
+    if (!history_.empty()) total += 22.0f;
+    historyContent_ = total;
+    historyViewport_ = viewHeight;
+    historyScroll_ = std::clamp(historyScroll_, 0.0f, std::max(0.0f, total - viewHeight));
+
+    graphics.SetClip(viewport, Gdiplus::CombineModeReplace);
+    if (history_.empty()) {
+        ui::drawText(graphics,
+                     updateChecking_
+                         ? L"Consultando as versões publicadas no GitHub..."
+                         : L"Nenhuma versão carregada. Use \"Verificar novamente\" para buscar o histórico.",
+                     fonts_.body, ui::color(kFaint), R(x + 16, listTop + 18, w - 32, 60),
+                     ui::TextAlign::Left, true);
+    }
+    float cursor = listTop - historyScroll_;
+    for (size_t i = 0; i < history_.size() && i < static_cast<size_t>(kMaxHistoryReleases); ++i) {
+        const ReleaseInfo& rel = history_[i];
+        const std::vector<std::wstring>& topics =
+            i < historyTopics_.size() ? historyTopics_[i] : noTopics;
+        const float rowH = rowHeight(topics.size());
+        const float rowY = cursor;
+        cursor += rowH;
+        if (rowY + rowH < listTop || rowY > listBottom) continue;
+
+        const int value = static_cast<int>(i);
+        const int id = rel.htmlUrl.empty() ? 0 : hitId(ActOpenHistoryRelease, value);
+        const bool hot = id != 0 && hoverId_ == id;
+        const RectF rowBox = R(x + 8, rowY, w - 16, rowH - 8);
+        ui::fillRoundRect(graphics, rowBox, S(10), ui::color(hot ? 0x17233C : 0x101A2C));
+        ui::strokeRoundRect(graphics, rowBox, S(10), ui::color(hot ? 0x3A4D75 : kBorder, 180));
+        if (!rel.htmlUrl.empty()) addHit(rowBox, ActOpenHistoryRelease, value, true);
+
+        const int cmp = compareVersions(DISNEY_LAUNCHER_VERSION_STRING, rel.tag);
+        const uint32_t accent = cmp < 0 ? kAccentLight : cmp == 0 ? kSuccess : kMuted;
+        const std::wstring tag = rel.tag +
+            (rel.title.empty() || rel.title == rel.tag ? L"" : L"  ·  " + rel.title);
+        ui::drawText(graphics, tag, fonts_.bodyBold, ui::color(accent),
+                     R(x + 22, rowY + 7, w * 0.55f, 22));
+        const std::wstring meta = (formatReleaseDate(rel.publishedAt).empty()
+                                       ? L""
+                                       : formatReleaseDate(rel.publishedAt) + L"  ·  ") +
+                                  (cmp < 0 ? L"nova" : cmp == 0 ? L"instalada" : L"anterior");
+        ui::drawText(graphics, meta, *fonts_.smallBoldText, ui::color(accent),
+                     R(x + w * 0.55f + 10, rowY + 10, w - 32 - (w * 0.55f + 10), 18),
+                     ui::TextAlign::Right);
+
+        if (topics.empty()) {
+            ui::drawText(graphics, L"Sem tópicos listados nesta versão.", *fonts_.smallText,
+                         ui::color(kFaint), R(x + 34, rowY + 31, w - 58, 17));
+        }
+        const size_t shown =
+            std::min(topics.size(), static_cast<size_t>(kHistoryTopicsPerRelease));
+        for (size_t t = 0; t < shown; ++t) {
+            ui::drawText(graphics, L"• " + topics[t], *fonts_.smallText, ui::color(0xC8D3EC),
+                         R(x + 34, rowY + 31 + static_cast<float>(t) * 17.0f, w - 58, 17));
+        }
+    }
+    if (!history_.empty()) {
+        ui::drawText(graphics,
+                     L"A verificação consulta apenas metadados públicos do GitHub; "
+                     L"nenhum dado do jogo é enviado.",
+                     *fonts_.smallText, ui::color(kFaint), R(x + 10, cursor + 2, w - 20, 18));
+    }
+    graphics.ResetClip();
+
+    if (total > viewHeight) {
+        const float track = viewHeight - 12.0f;
+        const float thumb = std::max(28.0f, track * viewHeight / total);
+        const float maxScroll = total - viewHeight;
+        const float ratio = maxScroll > 0.0f ? historyScroll_ / maxScroll : 0.0f;
+        const RectF bar = R(x + w - 12, listTop + 6 + ratio * (track - thumb), 5, thumb);
+        ui::fillRoundRect(graphics, bar, S(2.5f), ui::color(kBorder, 230));
+    }
+
+    if (!downloadedInstaller_.empty()) {
+        ui::drawText(graphics, L"Instalador baixado: " + downloadedInstaller_, *fonts_.smallText,
+                     ui::color(kFaint), R(x, buttonsY - 46, w, 18));
+    }
+    if (downloading_) {
+        const RectF bar = R(x, buttonsY - 22, w - 230, 8);
+        ui::fillRoundRect(graphics, bar, S(4), ui::color(0x1B2640));
+        RectF fill = bar;
+        fill.Width = bar.Width * std::clamp(downloadPercent_, 0, 100) / 100.0f;
+        if (fill.Width > S(2)) ui::fillRoundRect(graphics, fill, S(4), ui::color(kAccent));
+    }
+
     drawButton(graphics, R(x, buttonsY, 170, 40),
                updateChecking_ ? L"Verificando..." : L"Verificar novamente", 1,
                !updateChecking_, ActCheckUpdates);
@@ -1497,21 +1618,6 @@ void App::Impl::drawUpdates(Gdiplus::Graphics& graphics, float width, float heig
                          ui::TextAlign::Right);
         }
     }
-    if (downloading_) {
-        const RectF bar = R(x, buttonsY - 20, w - 230, 8);
-        ui::fillRoundRect(graphics, bar, S(4), ui::color(0x1B2640));
-        RectF fill = bar;
-        fill.Width = bar.Width * std::clamp(downloadPercent_, 0, 100) / 100.0f;
-        if (fill.Width > S(2)) ui::fillRoundRect(graphics, fill, S(4), ui::color(kAccent));
-    }
-    if (!downloadedInstaller_.empty()) {
-        ui::drawText(graphics, L"Instalador baixado: " + downloadedInstaller_, *fonts_.smallText,
-                     ui::color(kFaint), R(x, buttonsY - 44, w, 18));
-    }
-    ui::drawText(graphics,
-                 L"A verificação consulta apenas metadados públicos do GitHub; "
-                 L"nenhum dado do jogo é enviado.",
-                 *fonts_.smallText, ui::color(kFaint), R(x, top + cardHeight - 92, w, 18));
 }
 
 void App::Impl::drawUpdateModal(Gdiplus::Graphics& graphics, float width, float height) {
@@ -2035,6 +2141,14 @@ void App::Impl::handleGameExited(DWORD exitCode) {
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
+void App::Impl::scrollHistory(int delta) {
+    const float limit = std::max(0.0f, historyContent_ - historyViewport_);
+    const float next = std::clamp(historyScroll_ + static_cast<float>(delta), 0.0f, limit);
+    if (next == historyScroll_) return;
+    historyScroll_ = next;
+    InvalidateRect(hwnd_, nullptr, FALSE);
+}
+
 void App::Impl::startUpdateCheck(bool manual) {
     if (updateChecking_) {
         if (manual) {
@@ -2045,7 +2159,7 @@ void App::Impl::startUpdateCheck(bool manual) {
     }
     updateChecking_ = true;
     updateError_.clear();
-    updateStatus_ = L"Consultando a versão mais recente no GitHub...";
+    updateStatus_ = L"Consultando as versões publicadas no GitHub...";
     if (manual) {
         setPage(PageUpdates);
         setUpdateModal(UpdateModalChecking);
@@ -2057,11 +2171,15 @@ void App::Impl::startUpdateCheck(bool manual) {
         auto outcome = std::make_unique<UpdateOutcome>();
         std::wstring error;
         outcome->manual = manual;
-        outcome->ok = fetchLatestRelease(outcome->release, error);
+        outcome->ok = fetchReleases(outcome->releases, error);
         outcome->error = error;
         if (outcome->ok) {
-            outcome->hasUpdate =
-                compareVersions(DISNEY_LAUNCHER_VERSION_STRING, outcome->release.tag) < 0;
+            if (outcome->releases.size() > static_cast<size_t>(kMaxHistoryReleases)) {
+                outcome->releases.resize(static_cast<size_t>(kMaxHistoryReleases));
+            }
+            outcome->topics = historyTopics(outcome->releases, kHistoryTopicsPerRelease);
+            outcome->hasUpdate = compareVersions(DISNEY_LAUNCHER_VERSION_STRING,
+                                                 outcome->releases.front().tag) < 0;
         }
         PostMessageW(target, WM_APP_UPDATE_DONE, 0,
                      reinterpret_cast<LPARAM>(outcome.release()));
@@ -2081,14 +2199,22 @@ void App::Impl::handleUpdateDone(std::unique_ptr<UpdateOutcome> outcome) {
             logWarning(updateStatus_);
         }
     } else {
-        release_ = outcome->release;
+        history_ = std::move(outcome->releases);
+        historyTopics_ = std::move(outcome->topics);
+        historyTopics_.resize(history_.size());
+        release_ = history_.empty() ? ReleaseInfo{} : history_.front();
+        historyScroll_ = 0.0f;
         updateHasNew_ = outcome->hasUpdate;
         noUpdates = !updateHasNew_;
         if (updateHasNew_) {
-            updateStatus_ = L"Nova versão disponível: " + release_.tag + L".";
+            updateStatus_ = L"Nova versão disponível: " + release_.tag + L" "
+                L"(há " + std::to_wstring(history_.size()) +
+                (history_.size() == 1 ? L" versão" : L" versões") + L" publicadas).";
         } else {
+            // release_.tag is the newest *published* tag, which can be older than what the
+            // user has installed; naming it here read as if 0.5.0 were the newest build.
             updateStatus_ = L"Você está usando a versão mais recente (" +
-                            release_.tag + L").";
+                            std::wstring(DISNEY_LAUNCHER_VERSION_STRING) + L").";
         }
     }
     setUpdateModal(outcome->manual && noUpdates ? UpdateModalNoUpdates : UpdateModalNone);
@@ -2391,7 +2517,7 @@ void App::Impl::onAction(int action, int value) {
         break;
     case ActUpdates:
         setPage(PageUpdates);
-        if (release_.tag.empty()) startUpdateCheck(true);
+        if (history_.empty() && !updateChecking_) startUpdateCheck(true);
         break;
     case ActLogs:
         setPage(PageLogs);
@@ -2438,6 +2564,12 @@ void App::Impl::onAction(int action, int value) {
         break;
     case ActOpenRelease:
         if (!release_.htmlUrl.empty()) openPath(release_.htmlUrl);
+        break;
+    case ActOpenHistoryRelease:
+        if (value >= 0 && static_cast<size_t>(value) < history_.size() &&
+            !history_[static_cast<size_t>(value)].htmlUrl.empty()) {
+            openPath(history_[static_cast<size_t>(value)].htmlUrl);
+        }
         break;
     case ActDownloadInstaller:
         startDownload();
