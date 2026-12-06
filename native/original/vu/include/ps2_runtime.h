@@ -340,6 +340,17 @@ public:
     void registerFunctionRange(uint32_t begin, uint32_t end, RecompiledFunction func);
     RecompiledFunction lookupFunction(uint32_t address);
     bool hasFunction(uint32_t address) const;
+    // Dispatch gate: a recompiled function, or RAM code the EE fallback
+    // interpreter runs (see src/host/ps2_ee_interpreter.cpp).
+    bool canRunGuestCode(uint32_t address) const;
+    // The interpreter half of that gate. The interpreter leaves as soon as it
+    // turns false, so interpreted code never runs outside the range it was
+    // granted, and an address the analyzer missed still reports as missing.
+    bool canInterpretGuestCode(uint32_t address) const;
+    void setEeInterpreterEnabled(bool enabled) noexcept;
+    // The scheduler clears this before each guest dispatch: an unwind started
+    // by a checkpoint has to survive every nested call above it.
+    void clearGuestUnwind() noexcept;
     bool dispatchGuestBranch(uint8_t *rdram,
                              R5900Context *ctx,
                              uint32_t targetPc,
@@ -619,6 +630,7 @@ private:
     uint32_t m_asyncCallbackStackTop = PS2_RAM_SIZE;
 
     std::atomic<uint32_t> m_missingFunctionPolicy{static_cast<uint32_t>(MissingFunctionPolicy::Stop)};
+    std::atomic<bool> m_eeInterpreterEnabled{true};
     std::atomic<bool> m_missingFunctionReported{false};
     std::atomic<bool> m_stopRequested{false};
     DebugUiCallback m_debugUiInitCallback = nullptr;

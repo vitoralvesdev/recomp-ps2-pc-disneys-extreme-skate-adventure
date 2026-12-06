@@ -35,6 +35,7 @@ void disneyAudioStatsFinal();
 #include <sstream>
 
 #include "hang_diagnostics.h"
+#include "ps2_ee_interpreter.h"
 #include "runtime/ps2_profile.h"
 #include "runtime/ps2_exp_trace.h"
 #include "../../native/original/graphics/gpu/native_gpu_stats.h"
@@ -1358,6 +1359,21 @@ namespace
         slot = offset >> 2;
         return slot < g_ps2RecompiledFunctionTableSlotCount;
     }
+
+    // A cooperative checkpoint or an unwind has to keep unwinding through every
+    // generated frame above it. A nested call whose callee returns to exactly its
+    // own entry (recursion) would otherwise look like "callee did not move pc" and
+    // resume its caller at the wrong address. Thread local, like guestCallDepth in
+    // dispatchGuestBranch: the flag describes one call chain on one host thread.
+    thread_local bool guestUnwindRequested = false;
+
+    // Same window the upstream PR uses: the low 1 MB holds the kernel image, so a
+    // pc there is a handler return, not guest code the static analysis missed.
+    bool eeInterpreterRangeAllows(uint32_t address)
+    {
+        return !disney::diagnostic_flags::noEeInterpreter() && (address & 3u) == 0u &&
+               address >= 0x00100000u && address < PS2_RAM_SIZE;
+    }
 }
 
 bool PS2Runtime::replaceFunction(uint32_t address, RecompiledFunction func)
@@ -1407,6 +1423,27 @@ bool PS2Runtime::hasFunction(uint32_t address) const
                        {
                            return address >= range.begin && address < range.end;
                        });
+}
+
+bool PS2Runtime::canInterpretGuestCode(uint32_t address) const
+{
+    return m_eeInterpreterEnabled.load(std::memory_order_relaxed) && eeInterpreterRangeAllows(address) &&
+           !m_memory.isCodeAddress(address);
+}
+
+bool PS2Runtime::canRunGuestCode(uint32_t address) const
+{
+    return hasFunction(address) || canInterpretGuestCode(address);
+}
+
+void PS2Runtime::setEeInterpreterEnabled(bool enabled) noexcept
+{
+    m_eeInterpreterEnabled.store(enabled, std::memory_order_relaxed);
+}
+
+void PS2Runtime::clearGuestUnwind() noexcept
+{
+    guestUnwindRequested = false;
 }
 
 const char *describeGuestBranchKind(PS2Runtime::GuestBranchKind kind)
@@ -1463,6 +1500,22 @@ PS2Runtime::RecompiledFunction PS2Runtime::lookupFunction(uint32_t address)
         {
             return range.function;
         }
+    }
+
+    // RAM the game built at run time has no recompiled function; the fallback
+    // interpreter runs it instead of stopping the thread. Statically analysed
+    // addresses stay on the missing-function path below on purpose: control
+    // landing there means the target is wrong, not that code is missing.
+    if (canInterpretGuestCode(address))
+    {
+        static bool announced = false;
+        if (!announced)
+        {
+            announced = true;
+            std::cerr << "[ee-interp] running guest code at 0x" << std::hex << address << std::dec
+                      << " in the interpreter (no recompiled function)" << std::endl;
+        }
+        return &ps2InterpretGuestCode;
     }
 
     std::cerr << "Error: No recompiled function for guest PC 0x" << std::hex << address
@@ -1670,26 +1723,45 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
     ctx->pc = targetPc;
     const bool isCall = (kind == GuestBranchKind::DirectCall || kind == GuestBranchKind::IndirectCall);
 
+    // Returning false makes the generated caller return too, and so on up to the
+    // EE scheduler, which dispatches ctx->pc. Remember that an unwind is running:
+    // an enclosing call must keep unwinding even if ctx->pc happens to equal its
+    // own callee's entry (recursion), instead of taking that for a normal return.
+    auto unwindToScheduler = []()
+    {
+        guestUnwindRequested = true;
+        return false;
+    };
+
     // Every inter-function transfer is also a deterministic EE safe point.
     // Backward edges inside generated functions use eeCheckpointDue(), while
     // this charge bounds straight-line call chains that have no local loop.
     if (m_eeScheduler && eeCheckpointDue(EeScheduler::kGuestDispatchCycles))
     {
-        return false;
+        static unsigned yieldReports = 0u;
+        if ((disney::diagnostic_flags::portDiagnostics() || disney::diagnostic_flags::traceVu()) &&
+            yieldReports < 24u)
+        {
+            ++yieldReports;
+            std::fprintf(stderr, "[dispatch-yield] src=%08x target=%08x kind=%s ra=%08x sp=%08x\n",
+                         sourcePc, targetPc, describeGuestBranchKind(kind),
+                         GPR_U32(ctx, 31), GPR_U32(ctx, 29));
+        }
+        return unwindToScheduler();
     }
 
     if (!isCall)
     {
-        if (!hasFunction(targetPc))
+        if (!canRunGuestCode(targetPc))
         {
             reportMissingFunction(rdram, ctx, targetPc, sourcePc, kind, debugName);
         }
 
         ctx->pc = targetPc;
-        return false;
+        return unwindToScheduler();
     }
 
-    if (!hasFunction(targetPc))
+    if (!canRunGuestCode(targetPc))
     {
         reportMissingFunction(rdram, ctx, targetPc, sourcePc, kind, debugName);
 
@@ -1705,10 +1777,10 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
         {
             ctx->pc = targetPc;
             // if you need the app to keep open to open debug pannel change this to false
-            return false;
+            return unwindToScheduler();
         }
 
-        return false;
+        return unwindToScheduler();
     }
 
     RecompiledFunction targetFn = lookupFunction(targetPc);
@@ -1747,7 +1819,7 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
     static thread_local unsigned guestCallDepth = 0u;
     if (guestCallDepth >= 64u)
     {
-        return false;
+        return unwindToScheduler();
     }
     struct GuestCallDepthGuard
     {
@@ -1779,17 +1851,31 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
 
     if (isStopRequested() || ctx->pc == 0u)
     {
-        return false;
+        static unsigned pcZeroReports = 0u;
+        if ((disney::diagnostic_flags::portDiagnostics() || disney::diagnostic_flags::traceVu()) &&
+            pcZeroReports < 24u)
+        {
+            ++pcZeroReports;
+            std::fprintf(stderr,
+                         "[dispatch-pc0] src=%08x target=%08x kind=%s stop=%d ra=%08x sp=%08x v0=%08x a0=%08x\n",
+                         sourcePc, targetPc, describeGuestBranchKind(kind), isStopRequested() ? 1 : 0,
+                         GPR_U32(ctx, 31), GPR_U32(ctx, 29), GPR_U32(ctx, 2), GPR_U32(ctx, 4));
+        }
+        return unwindToScheduler();
     }
 
     // A cooperative checkpoint can yield at the callee's entry address.
     // Generated returns and host bridges set PC explicitly; equal PC is not a return.
     if (ctx->pc == entryPc)
     {
-        return false;
+        return unwindToScheduler();
     }
 
-    return ctx->pc == fallthroughPc;
+    if (ctx->pc != fallthroughPc)
+    {
+        return unwindToScheduler();
+    }
+    return true;
 }
 
 void PS2Runtime::SignalException(R5900Context *ctx, PS2Exception exception)
@@ -2716,7 +2802,14 @@ bool PS2Runtime::eeCheckpointDue(uint32_t cycles) noexcept
         }
         return false;
     }
-    return m_eeScheduler->checkpointDue(cycles);
+    // A due checkpoint makes the running function return to the scheduler, and
+    // that unwind has to survive every generated frame still on the stack.
+    if (!m_eeScheduler->checkpointDue(cycles))
+    {
+        return false;
+    }
+    guestUnwindRequested = true;
+    return true;
 }
 
 void PS2Runtime::beginGuestCriticalSection()

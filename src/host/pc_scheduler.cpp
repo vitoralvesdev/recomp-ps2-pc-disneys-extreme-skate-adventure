@@ -298,7 +298,7 @@ void EeScheduler::run()
             continue;
         }
 
-        if (!m_runtime.hasFunction(context.pc))
+        if (!m_runtime.canRunGuestCode(context.pc))
         {
             if (!running->invocations.empty())
             {
@@ -323,6 +323,9 @@ void EeScheduler::run()
             auto u=[&](uint32_t a){uint32_t v;std::memcpy(&v,m_rdram+a,4);return v;};
             std::fprintf(stderr,"[native-chain] pc=%08x t0=%08x t2=%08x t3=%08x gif=%08x busy=%08x flags=%u,%u\n",context.pc,getRegU32(&context,8),getRegU32(&context,10),getRegU32(&context,11),u(0x346b30),u(0x346b34),u(0x362610),u(0x362614));
         }
+        // A checkpoint that unwound the previous dispatch must not make this one
+        // unwind as well: the scheduler is the root of a guest call chain.
+        m_runtime.clearGuestUnwind();
         PS2Runtime::RecompiledFunction function = m_runtime.lookupFunction(context.pc);
 
         if (checkpointDue(kGuestDispatchCycles))

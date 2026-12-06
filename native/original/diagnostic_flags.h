@@ -25,6 +25,12 @@ inline bool hangDiagnostics() {
     static const bool enabled = std::getenv("DISNEY_HANG_DIAGNOSTICS") != nullptr;
     return enabled;
 }
+// Opt-out for the EE fallback interpreter: with the variable present, code
+// without a recompiled function keeps reporting missing instead of running.
+inline bool noEeInterpreter() {
+    static const bool disabled = std::getenv("DISNEY_NO_EE_INTERPRETER") != nullptr;
+    return disabled;
+}
 // Opt-in gate that withholds an interrupt while the guest CPU has interrupts
 // disabled in Cop0 Status. Off by default: guest contexts that never wrote
 // Status would lose every handler and the run would hang instead of slow down.

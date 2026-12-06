@@ -51,6 +51,8 @@ get_target_property(core_sources ps2_runtime SOURCES)
 list(FILTER core_sources EXCLUDE REGEX "(^|/)ps2_runtime[.]cpp$")
 set_property(TARGET ps2_runtime PROPERTY SOURCES "${core_sources}")
 target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/pc_runtime.cpp")
+# EE fallback interpreter for guest RAM code that has no recompiled function.
+target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/ps2_ee_interpreter.cpp")
 add_executable(runtime_flow_test tests/runtime_flow_test.cpp)
 target_link_libraries(runtime_flow_test PRIVATE ps2_runtime)
 ps2x_stage_ffmpeg_runtime_dlls(runtime_flow_test)
