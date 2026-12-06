@@ -511,6 +511,14 @@ public:
     inline VU1Interpreter &vu1() { return m_vu1; }
     inline const VU1Interpreter &vu1() const { return m_vu1; }
 
+    // A VCALLMS entry stops after this many VU0 cycles and is resumed from where it stopped.
+    static constexpr uint32_t kVu0SliceCycles = 4096u;
+    inline uint32_t vu0SliceCycles() const { return m_vu0SliceCycles; }
+    inline void setVu0SliceCycles(uint32_t cycles)
+    {
+        m_vu0SliceCycles = cycles != 0u ? cycles : kVu0SliceCycles;
+    }
+
     inline PS2AudioBackend &audioBackend() { return m_audioBackend; }
     inline const PS2AudioBackend &audioBackend() const { return m_audioBackend; }
     inline PSPadBackend &padBackend() { return m_padBackend; }
@@ -577,6 +585,7 @@ private:
     PS2Vfs m_vfs;
     VU1Interpreter m_vu0{VU1Interpreter::Unit::VU0};
     VU1Interpreter m_vu1{VU1Interpreter::Unit::VU1};
+    uint32_t m_vu0SliceCycles = kVu0SliceCycles;
     R5900Context m_cpuContext;
     std::unique_ptr<EeScheduler> m_eeScheduler;
     uint32_t m_guestCriticalDepth = 0;

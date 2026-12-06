@@ -107,6 +107,58 @@ void printVu1JobHist() {
  }
  std::fprintf(stderr,"\n");
 }
+// A microprogram stopped by the cycle budget is mid-way, not finished. VU0 entries resume until their own
+// terminator, so a VU0 count below means the runaway ceiling was reached and the guest still received partial
+// state. A VU1 count means a job ended mid-program and only continues if the game emits another MSCNT. These
+// print without DISNEY_EXPERIMENT because either case changes what the game sees.
+std::atomic<unsigned long long> vu0RunawayCalls{0};
+std::atomic<unsigned long long> vu1BudgetJobs{0};
+// Totals and extremes over the whole session: the experiment CSV is capped by DISNEY_EXPERIMENT_MAX, so these
+// are what show whether real traffic ever reaches a slice boundary.
+std::atomic<unsigned long long> vu0Entries{0};
+std::atomic<unsigned long long> vu0OverSliceEntries{0};
+std::atomic<unsigned long long> vu0MaxCycles{0};
+std::atomic<unsigned long long> vu1Jobs{0};
+std::atomic<unsigned long long> vu1MaxCycles{0};
+void noteVu0Entry(uint64_t cycles, uint32_t slices) {
+ vu0Entries.fetch_add(1,std::memory_order_relaxed);
+ if(slices>1u)vu0OverSliceEntries.fetch_add(1,std::memory_order_relaxed);
+ unsigned long long best=vu0MaxCycles.load(std::memory_order_relaxed);
+ while(best<cycles && !vu0MaxCycles.compare_exchange_weak(best,cycles,std::memory_order_relaxed));
+}
+void noteVu1Job(uint64_t cycles) {
+ vu1Jobs.fetch_add(1,std::memory_order_relaxed);
+ unsigned long long best=vu1MaxCycles.load(std::memory_order_relaxed);
+ while(best<cycles && !vu1MaxCycles.compare_exchange_weak(best,cycles,std::memory_order_relaxed));
+}
+// Ceiling for one VCALLMS entry: far above the measured cost of the original microprograms, low enough that a
+// microprogram which cannot terminate reports itself instead of spinning the EE thread.
+constexpr uint64_t kVu0RunawayCeilingCycles = 1ull << 20;
+void reportVu0Runaway(uint32_t entryPc, uint64_t cycles, uint32_t slices) {
+ const unsigned long long seen=vu0RunawayCalls.fetch_add(1,std::memory_order_relaxed)+1ull;
+ if(seen<=8u)std::fprintf(stderr,"[vu-budget] VU0 entry=%x still running after %llu cycles in %u slices\n",entryPc,(unsigned long long)cycles,slices);
+}
+void reportVu1Budget(const char *kind, uint32_t entryPc, uint64_t cycles) {
+ const unsigned long long seen=vu1BudgetJobs.fetch_add(1,std::memory_order_relaxed)+1ull;
+ if(seen<=8u)std::fprintf(stderr,"[vu-budget] VU1 %s entry=%x left mid-program after %llu cycles\n",kind,entryPc,(unsigned long long)cycles);
+}
+void printVuBudget() {
+ std::fprintf(stderr,"[vu-budget] vu0_entries=%llu vu0_max_cycles=%llu vu0_over_slice=%llu vu1_jobs=%llu vu1_max_cycles=%llu vu0_runaway=%llu vu1_truncated_jobs=%llu\n",
+  (unsigned long long)vu0Entries.load(),(unsigned long long)vu0MaxCycles.load(),
+  (unsigned long long)vu0OverSliceEntries.load(),(unsigned long long)vu1Jobs.load(),
+  (unsigned long long)vu1MaxCycles.load(),(unsigned long long)vu0RunawayCalls.load(),
+  (unsigned long long)vu1BudgetJobs.load());
+}
+// Truncating addr[3:0] is silent on both sides, so the counters are the only way to tell a
+// guest that never issues an unaligned LQ/SQ from one whose quadwords were redirected. The
+// first address names the value to look for in the disassembly.
+void printQuadAlignStats() {
+ std::fprintf(stderr,"[quad-align] lq_truncated=%llu lq_first=%08x sq_truncated=%llu sq_first=%08x\n",
+  (unsigned long long)Ps2Profile::lqTruncated.load(),Ps2Profile::lqTruncatedFirst.load(),
+  (unsigned long long)Ps2Profile::sqTruncated.load(),Ps2Profile::sqTruncatedFirst.load());
+ std::fprintf(stderr,"[vif-gs-parity] mpg_wrapped=%llu pmode_via_gif=%llu\n",
+  (unsigned long long)Ps2Profile::mpgWrapped.load(),(unsigned long long)Ps2Profile::pmodeViaGif.load());
+}
 }
 
 
@@ -834,6 +886,8 @@ bool PS2Runtime::syncCoreSubsystems()
                                                    m_memory.getVU1Data(), PS2_VU1_DATA_SIZE,
                                                    m_gs, &m_memory, startPC, top, itop, 65536);
                                      }
+                                     if (m_vu1.diagLastBudgetHit())
+                                         reportVu1Budget("MSCAL", startPC, m_vu1.diagLastCyclesUsed());
                                      if (Ps2Exp::on(Ps2Exp::kBudget))
                                      {
                                          Ps2Exp::BudgetRow row;
@@ -854,6 +908,7 @@ bool PS2Runtime::syncCoreSubsystems()
                                      const uint64_t jobsCycles=m_vu1.state().cycles-nativeBeforeCycles;
                                      Ps2Profile::vu1Cycles.fetch_add(jobsCycles,std::memory_order_relaxed);
                                      vu1JobSize(jobsCycles);
+                                     noteVu1Job(jobsCycles);
                                      captureVuAfter(*this);
                                      if(disney::diagnostic_flags::traceVu())
                                          std::fprintf(stderr,"[native-vu-return] input=%04x pc=%04x vi2=%04x cycles=%llu stopped=%d/%d\n",startPC,m_vu1.state().pc,m_vu1.state().vi[2]&65535,(unsigned long long)(m_vu1.state().cycles-nativeBeforeCycles),m_vu1.state().stoppedByD,m_vu1.state().stoppedByT);
@@ -882,6 +937,8 @@ bool PS2Runtime::syncCoreSubsystems()
                                                   m_memory.getVU1Data(), PS2_VU1_DATA_SIZE,
                                                   m_gs, &m_memory, top, itop, 65536);
                                      }
+                                     if (m_vu1.diagLastBudgetHit())
+                                         reportVu1Budget("MSCNT", m_vu1.diagLastRunStartPc(), m_vu1.diagLastCyclesUsed());
                                      if (Ps2Exp::on(Ps2Exp::kBudget))
                                      {
                                          Ps2Exp::BudgetRow row;
@@ -902,6 +959,7 @@ bool PS2Runtime::syncCoreSubsystems()
                                      const uint64_t jobsCycles=m_vu1.state().cycles-nativeBeforeCycles;
                                      Ps2Profile::vu1Cycles.fetch_add(jobsCycles,std::memory_order_relaxed);
                                      vu1JobSize(jobsCycles);
+                                     noteVu1Job(jobsCycles);
                                      captureVuAfter(*this);
                                      cpuContext->vu0_vpu_stat =
                                          (cpuContext->vu0_vpu_stat & ~0x0600u) |
@@ -1801,10 +1859,37 @@ void PS2Runtime::executeVU0Microprogram(uint8_t *rdram, R5900Context *ctx, uint3
                                                 : std::chrono::steady_clock::time_point{};
     m_vu0.reset();
     copyVu0ContextToState(ctx, m_vu0.state());
+    // VCALLMS freezes the EE until the microprogram reaches its own terminator, so a slice that runs out of
+    // cycles is resumed where it stopped instead of being handed back to the guest as a finished program. The
+    // ceiling below only bounds a microprogram that cannot terminate; reaching it is reported, not truncated in
+    // silence.
+    const uint32_t sliceCycles = m_vu0SliceCycles;
+    uint32_t vu0Slices = 1u;
     m_vu0.execute(vu0Code, PS2_VU0_CODE_SIZE,
                   vu0Data, PS2_VU0_DATA_SIZE,
                   m_gs, &m_memory,
-                  startPC, 0u, ctx->vu0_itop, 4096);
+                  startPC, 0u, ctx->vu0_itop, sliceCycles);
+    uint64_t lastCycle = m_vu0.state().cycles;
+    uint32_t lastPc = m_vu0.state().pc;
+    while (!m_vu0.diagLastProgramEnded() && lastCycle < kVu0RunawayCeilingCycles)
+    {
+        m_vu0.resume(vu0Code, PS2_VU0_CODE_SIZE,
+                     vu0Data, PS2_VU0_DATA_SIZE,
+                     m_gs, &m_memory, 0u, ctx->vu0_itop, sliceCycles);
+        ++vu0Slices;
+        // A slice that advanced neither cycles nor the program counter can never advance, so looping again
+        // would spin inside the EE thread forever.
+        if (m_vu0.state().cycles <= lastCycle && m_vu0.state().pc == lastPc)
+            break;
+        lastCycle = m_vu0.state().cycles;
+        lastPc = m_vu0.state().pc;
+    }
+    if (!m_vu0.diagLastProgramEnded())
+        reportVu0Runaway(startPC, m_vu0.state().cycles, vu0Slices);
+    // m_cycle accumulates across the slices of this entry (reset() zeroes it), so it is the total the
+    // microprogram cost the guest.
+    const uint32_t vu0Cycles = static_cast<uint32_t>(m_vu0.state().cycles);
+    noteVu0Entry(vu0Cycles, vu0Slices);
     copyVu0StateToContext(m_vu0.state(), ctx);
 
     if (expCollision)
@@ -1812,7 +1897,7 @@ void PS2Runtime::executeVU0Microprogram(uint8_t *rdram, R5900Context *ctx, uint3
         collisionRow.hit = static_cast<int16_t>(m_vu0.state().vi[2]);
         collisionRow.t = m_vu0.state().vf[17][0];
         collisionRow.q = m_vu0.state().q;
-        collisionRow.cycles = m_vu0.diagLastCyclesUsed();
+        collisionRow.cycles = vu0Cycles;
         collisionRow.ended = m_vu0.diagLastProgramEnded();
         collisionRow.budgetHit = m_vu0.diagLastBudgetHit();
         Ps2Exp::registerFlush();
@@ -1823,8 +1908,10 @@ void PS2Runtime::executeVU0Microprogram(uint8_t *rdram, R5900Context *ctx, uint3
         Ps2Exp::BudgetRow row;
         row.unit = "VU0";
         row.entryPc = startPC;
-        row.startCycle = static_cast<uint32_t>(m_vu0.state().cycles) - m_vu0.diagLastCyclesUsed();
-        row.cyclesUsed = m_vu0.diagLastCyclesUsed();
+        // reset() zeroes the accumulated cycle counter, so every slice of this entry starts at cycle 0 and
+        // cyclesUsed is the whole entry, not only its last slice. budgetHit now means the entry never terminated.
+        row.startCycle = 0u;
+        row.cyclesUsed = vu0Cycles;
         row.ended = m_vu0.diagLastProgramEnded();
         row.budgetHit = m_vu0.diagLastBudgetHit();
         row.ebit = m_vu0.state().ebit;

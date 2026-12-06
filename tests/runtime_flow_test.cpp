@@ -140,6 +140,22 @@ static void testVu0DataMemory(PS2Runtime& runtime,std::vector<uint8_t>& ram) {
  FUN_002d3848_0x2d3848(ram.data(),&ctx,&runtime);
  const float* wrappedStored=reinterpret_cast<const float*>(vu0+0x200);
  for(int i=0;i<4;++i) check(wrappedStored[i]==wrapped[i],"VSQI address wraps inside VU0 data memory");
+ // The game's libvud0 call sites pass VU0 quadword indices that carry the data
+ // window bias of EE base 0x11004000: (0x11004000 >> 4) & 0xFFFF = 0x400, so the
+ // observed 0x430-0x43a and 0x400+index operands select data bytes 0x300-0x3a0.
+ const float biased[4]={13.0f,14.0f,15.0f,16.0f};
+ std::memcpy(ram.data()+0x3300,biased,sizeof(biased));
+ ctx.r[4]=_mm_cvtsi32_si128(0x420);        // biased qword index -> byte 0x200
+ ctx.r[5]=_mm_cvtsi32_si128(0x3300);       // source vector
+ FUN_002d3848_0x2d3848(ram.data(),&ctx,&runtime);
+ const float* biasedStored=reinterpret_cast<const float*>(vu0+0x200);
+ for(int i=0;i<4;++i) check(biasedStored[i]==biased[i],"VSQI drops the 0x400 data-window bias of 0x11004000");
+ ctx.r[4]=_mm_cvtsi32_si128(0x3400);      // destination vector
+ ctx.r[5]=_mm_cvtsi32_si128(0x420);        // biased qword index
+ FUN_002d3888_0x2d3888(ram.data(),&ctx,&runtime);
+ float biasedLoaded[4];
+ std::memcpy(biasedLoaded,ram.data()+0x3400,sizeof(biasedLoaded));
+ for(int i=0;i<4;++i) check(biasedLoaded[i]==biased[i],"VLQI drops the 0x400 data-window bias of 0x11004000");
  std::puts("PASS: EE VLQI/VSQI exchange quadwords through VU0 data memory");
 }
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
@@ -216,6 +232,121 @@ static void testVu0CollisionKernel(PS2Runtime& runtime,std::vector<uint8_t>& ram
   if(test.hit) check(std::fabs(result.t-test.t)<0.00001f,test.label);
  }
  std::puts("PASS: EE collision wrapper and VU0 runtime handle ramps, misses, limits, degeneracy, edges and winding");
+}
+
+// Budget behaviour of one VCALLMS entry: where the cut lands, and whether the guest still sees a finished
+// microprogram when the host has to resume it.
+static void testVu0BudgetSlices(PS2Runtime& runtime,std::vector<uint8_t>& ram) {
+ using Vec4=std::array<float,4>;
+ struct Observed {
+  uint32_t hit;float t;uint32_t pc;uint64_t cycles;
+  bool ended;bool budgetHit;uint32_t lastStartPc;
+ };
+ check(runtime.memory().initialize(ram.size()),"VU0 budget test initialized");
+ uint8_t* vu0Code=runtime.memory().getVU0Code();
+ uint8_t* vu0Data=runtime.memory().getVU0Data();
+ check(vu0Code!=nullptr && vu0Data!=nullptr,"VU0 budget test memory is allocated");
+ std::memset(vu0Code,0,PS2_VU0_CODE_SIZE);
+ std::array<uint8_t,VU1InterpreterAccess::kFastCodeSize> paddedCode{};
+ uint64_t imageHash=0xCBF29CE484222325ull;
+ for(uint8_t byte:paddedCode) { imageHash^=byte; imageHash*=1099511628211ull; }
+ registerVu1CompiledProgram(imageHash,&VU1InterpreterAccess::runImage<0xA71F9755E12AF1B2ull>);
+ constexpr uint32_t originAddress=0x3000u,directionAddress=0x3010u,aAddress=0x3020u;
+ constexpr uint32_t bAddress=0x3030u,cAddress=0x3040u,resultAddress=0x3050u;
+ const Vec4 origin{0.25f,0.25f,1.0f,0.0f},direction{0.0f,0.0f,-2.0f,0.0f};
+ const Vec4 a{0.0f,0.0f,0.0f,0.0f},b{1.0f,0.0f,0.0f,0.0f},c{0.0f,1.0f,0.0f,0.0f};
+ const auto writeVector=[&](uint32_t address,const Vec4& value) {
+  std::memcpy(ram.data()+address,value.data(),sizeof(value));
+ };
+ writeVector(originAddress,origin); writeVector(directionAddress,direction);
+ writeVector(aAddress,a); writeVector(bAddress,b); writeVector(cAddress,c);
+ const auto runEntry=[&](uint32_t slice) {
+  runtime.setVu0SliceCycles(slice);
+  R5900Context ctx;
+  ctx.r[4]=_mm_cvtsi32_si128(originAddress); ctx.r[5]=_mm_cvtsi32_si128(directionAddress);
+  ctx.r[6]=_mm_cvtsi32_si128(aAddress); ctx.r[7]=_mm_cvtsi32_si128(bAddress);
+  ctx.r[8]=_mm_cvtsi32_si128(cAddress); ctx.r[9]=_mm_cvtsi32_si128(resultAddress);
+  ctx.r[31]=_mm_cvtsi32_si128(0x2000u);
+  const uint32_t untouched=0x7fc12345u;
+  std::memcpy(ram.data()+resultAddress,&untouched,sizeof(untouched));
+  FUN_00109f48_0x109f48(ram.data(),&ctx,&runtime);
+  Observed out;
+  out.hit=getRegU32(&ctx,2);
+  std::memcpy(&out.t,ram.data()+resultAddress,sizeof(out.t));
+  out.pc=runtime.vu0().state().pc;
+  out.cycles=runtime.vu0().state().cycles;
+  out.ended=runtime.vu0().diagLastProgramEnded();
+  out.budgetHit=runtime.vu0().diagLastBudgetHit();
+  out.lastStartPc=runtime.vu0().diagLastRunStartPc();
+  return out;
+ };
+ const Observed wide=runEntry(1u<<20);
+ check(wide.ended && !wide.budgetHit && wide.pc==0x970u,"collision microprogram finishes inside a wide slice");
+ check(wide.hit!=0u && std::fabs(wide.t-0.5f)<0.00001f,"collision microprogram reports the reference hit");
+ const Observed shipped=runEntry(PS2Runtime::kVu0SliceCycles);
+ check(shipped.cycles<=PS2Runtime::kVu0SliceCycles,
+  "the shipped VU0 slice already covers the collision microprogram, so resuming does not change its cost");
+ const auto sameResult=[](const Observed& left,const Observed& right) {
+  return left.ended==right.ended && left.budgetHit==right.budgetHit && left.pc==right.pc &&
+         left.cycles==right.cycles && left.hit==right.hit && std::fabs(left.t-right.t)<0.00001f;
+ };
+ check(sameResult(shipped,wide),"cycle accounting equals the wide-slice reference");
+ // A slice of eight cycles cannot cover a program that costs more, so reaching the terminator proves the host
+ // resumed it. Before the resume loop this entry returned vi2, $vf17 and $q from a half-run microprogram.
+ const Observed sliced=runEntry(8u);
+ check(sliced.lastStartPc!=0x7E8u,"the eight-cycle slice actually exhausted its budget and resumed");
+ check(sliced.ended && !sliced.budgetHit,"the host resumes a truncated VU0 microprogram until it terminates");
+ check(sameResult(sliced,wide),"resumed slices give the guest the same result as one uninterrupted run");
+ runtime.setVu0SliceCycles(PS2Runtime::kVu0SliceCycles);
+ // Interpreter level: the cut must land on a micro-instruction boundary and the pending flag pipelines have to
+ // survive it, otherwise a resume reproduces a different microprogram than the continuous run.
+ std::array<uint8_t,PS2_VU0_DATA_SIZE> dataSeed{};
+ std::memcpy(dataSeed.data(),vu0Data,PS2_VU0_DATA_SIZE);
+ struct Direct { VU1State state;uint64_t dataHash;bool ended;bool budgetHit; };
+ const auto directRun=[&](uint32_t budget,bool resumeAgain) {
+  runtime.vu0().reset();
+  VU1State& seed=runtime.vu0().state();
+  std::memcpy(seed.vf[4],origin.data(),sizeof(origin));
+  std::memcpy(seed.vf[5],direction.data(),sizeof(direction));
+  std::memcpy(seed.vf[6],a.data(),sizeof(a));
+  std::memcpy(seed.vf[7],b.data(),sizeof(b));
+  std::memcpy(seed.vf[8],c.data(),sizeof(c));
+  seed.vi[6]=2;
+  std::memcpy(vu0Data,dataSeed.data(),PS2_VU0_DATA_SIZE);
+  runtime.vu0().execute(vu0Code,PS2_VU0_CODE_SIZE,vu0Data,PS2_VU0_DATA_SIZE,
+                        runtime.gs(),&runtime.memory(),0x7E8u,0u,0u,budget);
+  unsigned slices=1u;
+  while(resumeAgain && !runtime.vu0().diagLastProgramEnded() && slices<64u) {
+   runtime.vu0().resume(vu0Code,PS2_VU0_CODE_SIZE,vu0Data,PS2_VU0_DATA_SIZE,
+                        runtime.gs(),&runtime.memory(),0u,0u,budget);
+   ++slices;
+  }
+  Direct out;
+  out.state=runtime.vu0().state();
+  out.ended=runtime.vu0().diagLastProgramEnded();
+  out.budgetHit=runtime.vu0().diagLastBudgetHit();
+  uint64_t hash=0xCBF29CE484222325ull;
+  for(uint32_t i=0;i<PS2_VU0_DATA_SIZE;++i) { hash^=vu0Data[i]; hash*=1099511628211ull; }
+  out.dataHash=hash;
+  return out;
+ };
+ const Direct continuous=directRun(1u<<20,false);
+ check(continuous.ended && !continuous.budgetHit,"the microprogram terminates from a seeded register state");
+ const uint32_t cutBudget=static_cast<uint32_t>(continuous.state.cycles/2u);
+ const Direct cut=directRun(cutBudget,false);
+ check(!cut.ended && cut.budgetHit,"half the measured cost truncates the microprogram instead of ending it");
+ // The per-instruction check inside the generated blocks has to make a slice a hard bound, not an estimate:
+ // without it the resume loop could not guarantee any ceiling for a microprogram that never terminates.
+ for(uint32_t b=1u;b<=64u;++b) check(directRun(b,false).state.cycles<=b,"the cycle slice is a hard bound");
+ check((cut.state.pc&7u)==0u && cut.state.cycles<=cutBudget,
+  "the cut stops on a micro-instruction boundary and never spends more cycles than the slice asked for");
+ const Direct resumed=directRun(cutBudget,true);
+ check(resumed.ended && !resumed.budgetHit,"resuming the truncated microprogram reaches its terminator");
+ check(std::memcmp(&resumed.state,&continuous.state,sizeof(VU1State))==0 && resumed.dataHash==continuous.dataHash,
+  "a resumed microprogram ends in the same registers and VU0 data memory as an uninterrupted run");
+ std::printf("[vu-budget] collision microprogram cycles=%llu cut=%u cutPc=%x cutCycles=%llu\n",
+  (unsigned long long)continuous.state.cycles,cutBudget,cut.state.pc,(unsigned long long)cut.state.cycles);
+ std::puts("PASS: VU0 budget cuts stop on instruction boundaries and the host resumes them to their terminator");
 }
 
 static uint32_t collisionCandidateList=0;
@@ -1771,6 +1902,7 @@ int main() {
  testOriginalExceptionReturnEntry(runtime,ram);
  testVu0Normalization(runtime,ram);
  testVu0CollisionKernel(runtime,ram);
+ testVu0BudgetSlices(runtime,ram);
  testVu0CollisionCandidateLoop(runtime,ram);
  testBedroomCollisionPipeline(runtime,ram);
  testCollisionTraceRecording();
