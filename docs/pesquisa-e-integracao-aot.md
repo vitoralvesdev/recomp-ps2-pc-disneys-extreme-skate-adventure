@@ -99,6 +99,50 @@ Evidências: `analysis/native-chain-before-empty-dma-fix.log`,
 Teste: `scripts/Testar-Transferencias-Graficas.ps1`.
 
 
+## Orçamento de execução dos VUs (01/12/2026)
+
+A retomada nativa depois de esgotar o orçamento existia no motor, mas nenhum chamador do
+VU0 a usava. `executeVU0Microprogram` executava uma fatia de 4.096 ciclos e devolvia o estado
+ao EE como se o microprograma tivesse terminado: as instruções restantes não eram adiadas
+nem retomadas, simplesmente não aconteciam, e nada era reportado fora de
+`DISNEY_EXPERIMENT=budget`.
+
+O corte em si estava correto. No código gerado cada micro-instrução começa testando o
+orçamento e sai por `exit_budget` preservando PC e ciclos; `runFast` dobra no estado apenas as
+flags maduras e devolve as pendentes para o interpretador, `flushPipelines()` é
+deliberadamente não chamado na saída por orçamento e a memória de dados do VU0 é copiada de
+volta em todo caminho de saída. Medido no microprograma de colisão `0x7e8`: 50 ciclos no
+total; cortado em 25, para em `0x8a8` com exatamente 25 ciclos gastos e, retomado, termina com
+o `VU1State` e a memória de dados idênticos aos da execução contínua.
+
+`VCALLMS` congela o EE até o término do microprograma, então a fatia passou a ser retomada com
+`resume()` até o terminator, com teto de 2^20 ciclos por entrada, parada quando uma fatia não
+avança ciclos nem PC e aviso em stderr quando o teto é atingido.
+
+VU1 continua dependente do jogo: um job cortado só prossegue se o jogo emitir `MSCNT`, e retomar
+por iniciativa do emulador criaria um entrelaçamento que o VIF não faz. A mudança ali é de
+observabilidade — contadores e a linha `[vu-budget]`, impressos sem nenhum gate.
+
+Medido em jogo em 01/12/2026 numa sessão de 6.000 quadros (102,25 s, `gameFps=59,99`) com o script de
+menu, que abre o nível por volta do quadro 2.700:
+
+```
+[vu-budget] vu0_entries=1009444 vu0_max_cycles=136 vu0_over_slice=0 vu1_jobs=936211 vu1_max_cycles=4219 vu0_runaway=0 vu1_truncated_jobs=0
+```
+
+Nenhuma das 1.009.444 entradas de VU0 passou de 136 ciclos — um terço da fatia de 4.096 — e o maior job de
+VU1 ficou em 4.219 contra o orçamento de 65.536. Na amostra coletada a primeira fatia sempre terminava o
+microprograma e o laço de retomada nunca itera: a correção remove a devolução de estado incompleto ao EE,
+mas não explica sintoma visível algum. Uma sessão com `DISNEY_EXPERIMENT=budget` confirma por outra via
+(195.554 linhas de VU0 em `exp3-vu-budget.csv`, máximo 136 ciclos, nenhuma `budget_hit`; o CSV satura no
+teto compartilhado de `DISNEY_EXPERIMENT_MAX`) e o `[vu1-hist]` da mesma sessão fecha em `4096..8191:1`
+como maior bucket.
+
+Ainda não coletado: entradas acima do orçamento fora desta amostra, já que nenhuma apareceu aqui, e o
+equivalente offline para VU1 — não há captura de job de VU1 versionada nem imagem de 16 KiB do
+VU1 no repositório, então o teste retomado só existe para o VU0.
+
+
 ## Menu original aberto (24/10/2026)
 
 A correção de arredondamento VU1 e o suporte a IMAGE2/EOP vazio fizeram o
