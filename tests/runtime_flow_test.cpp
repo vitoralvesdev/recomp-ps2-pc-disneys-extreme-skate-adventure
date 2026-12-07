@@ -16,6 +16,7 @@
 #include <filesystem>
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
 #include "ps2_vu1_impl.inl"
+#include <limits>
 #include "ps2_runtime_macros.h"
 #include "ps2_collision_trace.h"
 #endif
@@ -1590,6 +1591,22 @@ static void recursiveGuest(uint8_t* ram,R5900Context* ctx,PS2Runtime* runtime) {
  (void)runtime->dispatchGuestBranch(ram,ctx,0x1018u,0x1018u,0x1020u,PS2Runtime::GuestBranchKind::DirectCall,"recursive-test");
 }
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
+static void testFpuConvertToWordTruncates() {
+ // 7.55 e o indice z de celula que, arredondado para 8, escondia a rampa da grade de colisao.
+ const struct { float in; int32_t out; } cases[] = {
+  {7.55f, 7}, {7.5f, 7}, {-7.55f, -7}, {0.999f, 0}, {-0.999f, 0},
+  {2147483520.0f, 2147483520}, {2147483648.0f, INT32_MAX}, {-2147483648.0f, INT32_MIN},
+  {-4.0e9f, INT32_MIN}, {std::numeric_limits<float>::infinity(), INT32_MAX},
+ };
+ for (const auto& c : cases) {
+  const int32_t got = FPU_CVT_W_S(c.in);
+  if (got != c.out) {
+   std::printf("FAIL: cvt.w.s(%.9g) = %d, expected %d\n", c.in, got, c.out);
+   std::exit(1);
+  }
+ }
+ std::puts("PASS: EE cvt.w.s truncates toward zero and saturates by sign");
+}
 static void testInvalidDmaAddresses() {
  PS2Memory memory;
  check(memory.initialize(),"invalid-DMA test initialized");
@@ -1938,6 +1955,7 @@ int main() {
  testVu0FlagRegisters();
  testVu0MacroRounding();
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
+ testFpuConvertToWordTruncates();
  testInvalidDmaAddresses();
  testVu0DataMemory(runtime,ram);
  testQuadwordForcedAlignment(runtime,ram);

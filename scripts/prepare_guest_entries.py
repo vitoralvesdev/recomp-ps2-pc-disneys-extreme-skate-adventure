@@ -279,6 +279,14 @@ def patch_collision_diagnostics():
         'FUN_00192660_0x192660.cpp': [
             (0x1926d8, 'ps2TraceCollisionEvent(rdram, ctx, "space_create", GPR_U32(ctx, 18), GPR_U32(ctx, 18), 0, READ32(ADD32(GPR_U32(ctx, 18), 4032)), READ32(ADD32(GPR_U32(ctx, 18), 4036)), READ32(ADD32(GPR_U32(ctx, 18), 4040)));'),
         ],
+        'FUN_001094f0_0x1094f0.cpp': [
+            # Fim do laco que percorre a lista do grid (0x109604..0x109644) e unico ponto do
+            # caminho que roda uma vez por consulta: $s3 saiu cursor advancement, entao
+            # (objeto - 0x372318) / 4 = iteracoes reais. Compara com o total de
+            # "spatial_candidates" para separar lista cortada por ponteiro nulo do gate
+            # virtual em 0x109624 que devolve zero e descarta o candidato sem registrar.
+            (0x109650, 'ps2TraceCollisionEvent(rdram, ctx, "grid_gate_exit", GPR_U32(ctx, 19), GPR_U32(ctx, 20), FAST_READ32(0x2FE4D8u), READ32(ADD32(GPR_U32(ctx, 20), 4032)), READ32(ADD32(GPR_U32(ctx, 20), 4036)), GPR_U32(ctx, 16));'),
+        ],
         'FUN_00109700_0x109700.cpp': [
             (0x109738, 'ps2TraceCollisionEvent(rdram, ctx, "space_register_static", GPR_U32(ctx, 5), GPR_U32(ctx, 4), 0, GPR_U32(ctx, 6), GPR_U32(ctx, 2), READ32(ADD32(GPR_U32(ctx, 4), 4040)));'),
         ],
@@ -307,22 +315,53 @@ def patch_collision_diagnostics():
         'FUN_001ab918_0x1ab918.cpp': [
             (0x1ab958, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_query_entry", GPR_U32(ctx, 17), 0, 0, GPR_U32(ctx, 23), GPR_U32(ctx, 21), 0, GPR_U32(ctx, 17), 0, GPR_U32(ctx, 23), READ32(ADD32(GPR_U32(ctx, 29), 32)));'),
             (0x1ab9d0, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_query_space", GPR_U32(ctx, 17), GPR_U32(ctx, 18), 0, READ32(ADD32(GPR_U32(ctx, 17), 212)), FAST_READ32(0x2FE4D8u), 0, GPR_U32(ctx, 17));'),
+            # $s5 (= $a2 do caller) escolhe o teste: 0 cai em FUN_0010a038 + FUN_0010a3f8, !=0 cai em
+            # FUN_0010a3c8/FUN_0010a820. Os tres pontos abaixo separam qual teste roda e o que ele devolve.
+            (0x1ab9e8, 'ps2TraceCollisionEvent(rdram, ctx, "sweep_gate", GPR_U32(ctx, 17), GPR_U32(ctx, 20), 0, GPR_U32(ctx, 21), GPR_U32(ctx, 23), GPR_U32(ctx, 18), GPR_U32(ctx, 17), ADD32(GPR_U32(ctx, 17), 16));'),
+            (0x1aba28, 'ps2TraceCollisionEvent(rdram, ctx, "sweep_static_v0", GPR_U32(ctx, 17), 0, 0, GPR_U32(ctx, 2), GPR_U32(ctx, 21), GPR_U32(ctx, 22), GPR_U32(ctx, 16), ADD32(GPR_U32(ctx, 29), 0));'),
+            (0x1aba48, 'ps2TraceCollisionEvent(rdram, ctx, "sweep_all_v0", GPR_U32(ctx, 17), 0, 0, GPR_U32(ctx, 2), GPR_U32(ctx, 21), GPR_U32(ctx, 22), GPR_U32(ctx, 16), ADD32(GPR_U32(ctx, 29), 0));'),
+            (0x1aba88, 'ps2TraceCollisionEvent(rdram, ctx, "sweep_dynamic_v0", GPR_U32(ctx, 17), 0, 0, GPR_U32(ctx, 2), GPR_U32(ctx, 21), GPR_U32(ctx, 22), GPR_U32(ctx, 16), ADD32(GPR_U32(ctx, 29), 0));'),
             (0x1abb34, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_query_return", GPR_U32(ctx, 17), 0, 0, GPR_U32(ctx, 4), READ32(ADD32(GPR_U32(ctx, 17), 192)), GPR_U32(ctx, 22), GPR_U32(ctx, 17));'),
         ],
         'FUN_0010a038_0x10a038.cpp': [
+            # $s1 = $a0 de entrada (o quadro com os 8 floats do segmento copiado por FUN_001ab918),
+            # $s3 = $a1 (a lista de candidatos, struct+0x30), $s2 = $a3. Usar $a0/$a1 aqui estaria errado:
+            # 0x10a05c/0x10a064 os reatribuem para o frame local e para $s1 antes deste ponto.
+            (0x10a078, 'ps2TraceCollisionEvent(rdram, ctx, "static_test_input", GPR_U32(ctx, 17), GPR_U32(ctx, 19), GPR_U32(ctx, 6), GPR_U32(ctx, 18), GPR_U32(ctx, 21), FAST_READ32(0x2FE4E8u), GPR_U32(ctx, 17), ADD32(GPR_U32(ctx, 17), 16), GPR_U32(ctx, 19));'),
+            # 0x10a114: bnez $s5 decide a grade. $s5 != 0 (caixa do segmento em 0x0/0x10($sp) contida na
+            # caixa do espaco $s2) percorre a lista em $s2+0x20 e nao chama FUN_001ad6a0.
+            (0x10a114, 'ps2TraceCollisionEvent(rdram, ctx, "static_grid_gate", GPR_U32(ctx, 17), GPR_U32(ctx, 19), GPR_U32(ctx, 18), GPR_U32(ctx, 21), GPR_U32(ctx, 18) ? READ32(ADD32(GPR_U32(ctx, 18), 4036)) : 0u, 0, GPR_U32(ctx, 29), ADD32(GPR_U32(ctx, 29), 16), GPR_U32(ctx, 18), READ32(ADD32(GPR_U32(ctx, 29), 64)), GPR_U32(ctx, 18) ? ADD32(GPR_U32(ctx, 18), 16) : 0u);'),
+            # 2) ponteiros das duas listas que o teste estatico pode percorrer.
+            (0x10a258, 'ps2TraceSpaceList(rdram, ctx);'),
+            (0x10a338, 'ps2TraceGridList(rdram, ctx, runtime);'),
             (0x10a398, 'ps2TraceCollisionEvent(rdram, ctx, "static_test_return", GPR_U32(ctx, 22), GPR_U32(ctx, 18), 0, GPR_U32(ctx, 22), GPR_U32(ctx, 19), 0, GPR_U32(ctx, 17));'),
         ],
         'FUN_0010a3f8_0x10a3f8.cpp': [
+            # 0x10a7ac e o PRIMEIRO jalr do teste dinamico: $v0 = *(*(obj+0xC)+0x7C). Em 140.564 linhas
+            # de 07/12 o segundo jalr (0x10a7c8) nunca executou, ou seja, este metodo devolve 0 e o
+            # beql de 0x10a7b4 pula o teste real. $v1 = a vtable; se for 0, o alvo e a RAM 0x7C.
+            (0x10a7ac, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_test_vmethod", GPR_U32(ctx, 16), GPR_U32(ctx, 3), 0, GPR_U32(ctx, 2), READ16(ADD32(GPR_U32(ctx, 3), 120)), GPR_U32(ctx, 19), GPR_U32(ctx, 4), ADD32(GPR_U32(ctx, 29), 48));'),
+            # $v0 aqui ja e o alvo do jalr (lw $v0,0x5C($v1) em 0x10a7c4): registra o metodo virtual
+            # resolvido, porque o teste dinamico devolve 0 em todas as chamadas de todas as builds.
+            (0x10a7c8, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_test_jalr", GPR_U32(ctx, 16), GPR_U32(ctx, 3), 0, GPR_U32(ctx, 2), GPR_U32(ctx, 21), GPR_U32(ctx, 19), GPR_U32(ctx, 4));'),
             (0x10a7f4, 'ps2TraceCollisionEvent(rdram, ctx, "dynamic_test_return", GPR_U32(ctx, 21), GPR_U32(ctx, 19), 0, GPR_U32(ctx, 21), GPR_U32(ctx, 18));'),
         ],
         'FUN_001ad6a0_0x1ad6a0.cpp': [
-            (0x1ada04, 'ps2TraceCollisionEvent(rdram, ctx, "spatial_candidates", 0, FAST_READ32(0x2FE4D8u), 0, FAST_READ32(0x2FE4E8u), 0x372318u, FAST_READ32(0x2FE4E4u));'),
+            # 0x2FE4E8 so recebe store quando global < $s3 (0x1ad9c0/0x1ad9cc): e marca de
+            # maximo, nunca o total desta varredura. O que a sessao de 0.6.0 precisa mostrar
+            # sao os valores vivos: $s3, o ponteiro da grade e as dimensoes dela.
+            (0x1ada04, 'ps2TraceCollisionEvent(rdram, ctx, "spatial_candidates", GPR_U32(ctx, 19), FAST_READ32(0x2FE4D8u), GPR_U32(ctx, 18), READ32(ADD32(GPR_U32(ctx, 18), 40)), READ32(ADD32(GPR_U32(ctx, 18), 44)), FAST_READ32(0x2FE4E4u), 0, 0, 0, READ32(ADD32(GPR_U32(ctx, 29), 64)));'),
         ],
         'FUN_0010e7d8_0x10e7d8.cpp': [
             (0x10e824, 'ps2TraceCollisionEvent(rdram, ctx, "broadphase_candidates", 0, 0, 0, GPR_U32(ctx, 3), GPR_U32(ctx, 2));'),
         ],
         'FUN_0010c228_0x10c228.cpp': [
             (0x10c298, 'ps2TraceCollisionEvent(rdram, ctx, "sweep_candidates", GPR_U32(ctx, 23), 0, READ32(ADD32(GPR_U32(ctx, 23), 8)), GPR_U32(ctx, 3));'),
+            # 0x10c34c jal func_109F48 / 0x10c354 beqz $v0: e aqui que ~600 mil testes por sessao
+            # viram ~20 mil acertos. FUN_00109f48 so carrega cinco float4 em VU0 e o veredito vem do
+            # microcodigo vcallms 0x7E8, entao a sonda grava os cinco (vertices $s0/$s1/$s2, $s5 e o
+            # slot 0x88($sp) que foi $a1), o candidato do snapshot e os indices do registro.
+            (0x10c354, 'ps2TraceTriangleTest(rdram, ctx, READ32(ADD32(GPR_U32(ctx, 23), 8)), Ps2CollisionTrace::traceRequested() ? runtime->collisionCandidateAt(ctx, GPR_U32(ctx, 19), rdram) : 0u, READ32(ADD32(GPR_U32(ctx, 29), 136)));'),
         ],
         'FUN_0010c908_0x10c908.cpp': [
             (0x10c9d8, 'ps2TraceCollisionEvent(rdram, ctx, "sweep_candidates", GPR_U32(ctx, 19), 0, READ32(ADD32(GPR_U32(ctx, 19), 8)), GPR_U32(ctx, 3));'),
@@ -378,8 +417,16 @@ def patch_collision_diagnostics():
         for address, call in entries:
             stage_match = re.search(r'"([^"]+)"', call)
             stage = stage_match.group(1) if stage_match else 'vu0_collision_result'
-            existing = re.compile(r'^\s*ps2Trace(?:CollisionEvent|VuCollision)\([^\n]*"' + re.escape(stage) +
-                                  r'"[^\n]*\);\s*$', re.MULTILINE)
+            strip = [r'^\s*ps2Trace\w*\([^\n]*"' + re.escape(stage) + r'"[^\n]*\);[^\n]*\n']
+            if not stage_match:
+                # Sondas que delegam para um helper (ps2TraceTriangleTest) nao carregam o nome do
+                # stage na linha injetada, entao o filtro por literal nunca as encontraria e cada
+                # execucao deste script empilharia uma copia. Pelo nome do helper identifica-se a
+                # chamada sem alcancar as ps2TraceCollisionEvent de outros estagios.
+                helper = re.match(r'\s*(ps2Trace\w*)\(', call)
+                if helper:
+                    strip.append(r'^\s*' + re.escape(helper.group(1)) + r'\([^\n]*\);[^\n]*\n')
+            existing = re.compile('|'.join(strip), re.MULTILINE)
             # O probe precisa existir em todo corpo que executa a instrucao, senao o log fica mudo
             # exatamente no caminho entry_* que a gameplay usa.
             for body in bodies_at(address, source):
