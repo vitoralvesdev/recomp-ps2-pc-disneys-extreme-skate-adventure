@@ -1606,6 +1606,15 @@ static void testFpuConvertToWordTruncates() {
   }
  }
  std::puts("PASS: EE cvt.w.s truncates toward zero and saturates by sign");
+ const float denormal = std::numeric_limits<float>::denorm_min();
+ const float inf = std::numeric_limits<float>::infinity();
+ const float nan = std::numeric_limits<float>::quiet_NaN();
+ if (!FPU_C_EQ_S(denormal, 0.0f) || FPU_C_LT_S(0.0f, denormal) || !FPU_C_LE_S(denormal, -0.0f) ||
+     !FPU_C_EQ_S(inf, std::numeric_limits<float>::max()) || !FPU_C_EQ_S(nan, nan) || !FPU_C_LT_S(1.0f, 2.0f)) {
+  std::puts("FAIL: EE c.cond.s compare semantics");
+  std::exit(1);
+ }
+ std::puts("PASS: EE c.cond.s treats denormals as zero and has no infinities or NaNs");
 }
 static void testInvalidDmaAddresses() {
  PS2Memory memory;
@@ -1641,6 +1650,14 @@ static void testInvalidDmaAddresses() {
   const auto causes=memory.consumeCompletedDmacCauses();
   check(causes.size()==1u && causes.front()==expected,"zero-payload END chain still completes");
   check((memory.read32(0x1000e010u)&(1u<<expected))!=0u,"valid END chain raises D_STAT");
+
+  // 5000 tags CNT vazios seguidos de END: mais longo que o antigo limite de 4096.
+  for(uint32_t i=0u;i<5000u;++i) { memory.write32(0x100000u+i*16u,0x10000000u); memory.write32(0x100004u+i*16u,0u); }
+  memory.write32(0x100000u+5000u*16u,0x70000000u);
+  memory.write32(channel+0x30u,0x100000u);
+  memory.write32(channel,0x105u);
+  const auto longCauses=memory.consumeCompletedDmacCauses();
+  check(longCauses.size()==1u && longCauses.front()==expected,"chain longer than 4096 tags completes");
  }
  std::puts("PASS: invalid GIF/VIF DMA addresses suppress completion while empty END chains complete");
 }

@@ -1418,7 +1418,7 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
                     uint32_t asp = (mode == 2u || tagResume) ? ((storedChcr >> 4) & 0x3u)
                                                              : ((chcr >> 4) & 0x3u);
                     const bool tieEnabled = (chcr & (1u << 7)) != 0u;
-                    const int kMaxChainTags = 4096;
+                    const int kMaxChainTags = 65536; // guarda contra cadeia sem END; 4096 cortava listas legitimas longas
                     std::vector<uint8_t> chainBuf;
                     bool chainCompleted = false;
                     bool chainFailed = false;

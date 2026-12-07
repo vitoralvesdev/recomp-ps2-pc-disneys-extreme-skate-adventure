@@ -956,3 +956,24 @@ Sessão `analysis/session-human-20261207f` (`exit=0`).
   e o `PASS` de `cvt.w.s` em `analysis/ctest-cvtws-20261207.log`. Manifesto não ressincronizado.
 - Um quarto cruzamento (`0x1e98690`, triângulo 19) tinha o objeto no cache e testado; não foi analisado.
 - Não se confirmou visualmente que essas faces são a rampa que o jogador empurrou.
+
+## Pacote de fidelidade ao R5900 trazido de outros ports (07/12/2026, compilado, sem sessão de jogo)
+
+Referência: [KIexster/god-of-war-recomp#12](https://github.com/KIexster/god-of-war-recomp/pull/12) (GPL-3.0), que lista
+as mesmas correções; o código aqui foi escrito do zero.
+
+- **Desvios `blez`/`bgtz`/`bltz`/`bgez` em 64 bits:** o recompilado comparava `GPR_S32`; o interpretador já usava 64.
+  Corrigido no emissor (`ps2xRecomp/src/lib/control_flow_emitter.cpp`) e na árvore já gerada, por substituição direta em
+  3.518 desvios de 2.576 arquivos (sem regenerar o AOT).
+- **`c.cond.s`:** `ps2_fcmp_operand` trata expoente zero como zero e expoente máximo como ±maior finito.
+- **Cadeia DMA:** limite de 4.096 para 65.536 tags. Nenhum log em `analysis/` registra o limite antigo estourando.
+- Testes novos no `runtime_flow_test` para `c.cond.s` e para uma cadeia de 5.000 tags. Os desvios não têm teste de
+  unidade.
+
+### O que **não** foi medido
+
+- Build `analysis/build-r5900-20261207.log`: `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`, CTest 4/4
+  (`analysis/ctest-r5900-20261207.log` com os `PASS` novos), exe de 92.507.136 bytes às 13:24:38.
+- Execução sem controle de 4.000 frames (`analysis/smoke-r5900-20261207`) chegou ao limite (`exit=75`). Não é
+  comparável em FPS com as sessões humanas anteriores. Manifesto não ressincronizado.
+- Sessão `analysis/session-perf-20261207b`: o jogador não viu bug novo; colisão segue boa; travadas e quedas de FPS continuam. Não há bug de gameplay observado que se saiba depender destes três pontos.
