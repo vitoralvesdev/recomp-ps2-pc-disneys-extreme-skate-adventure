@@ -1130,3 +1130,31 @@ scripts ou documentação, fora este histórico. Recuperáveis pelo histórico d
   da versão commitada, então precisa ser commitado antes de um clone limpo reproduzir a árvore." — o patch foi
   commitado em 07/12/2026.
 - Nada foi compilado nesta limpeza.
+
+## Preparação da versão 0.7.0 (07/12/2026, branch `release/0.7.0`, **nada** compilado)
+
+- **Versão:** `src/launcher/version.h` (`0.7.0`, `MINOR 7`), `launcher.rc` (`FILEVERSION`/`PRODUCTVERSION 0,7,0,0`
+  e as strings `0.7.0.0`), `launcher.manifest` (`0.7.0.0`) e `installer/DisneySkateLauncher.iss` (`MyAppVersion`
+  e `VersionInfoVersion`, que o empacotador também passa por `/D`). `Empacotar-Instalador.ps1`,
+  `Empacotar-Runtime.ps1` e `Testar-Pacote-Distribuicao.ps1` leem a versão de `version.h`
+  (`Get-DisneyPackageVersion`, `scripts/Package.Common.psm1:18`), então não precisaram de edição.
+- **Documentação de pacote:** nomes `0.6.0` → `0.7.0` em `installer/LEIA-ME.md`, `docs/BUILDING.md`,
+  `docs/DISTRIBUTION.md`, `docs/launcher.md` e nos passos de instalação do `README.md`. `dist/SHA256SUMS.txt`
+  continua com os hashes da 0.6.0 até o empacotamento regravá-lo.
+- **Histórico no launcher:** `historyTopics` (`src/launcher/update.cpp`) usa a seção `## Histórico de versões` de
+  qualquer release, mas a primeira ocorrência de cada versão vence e a lista vem da mais nova para a mais antiga.
+  O corpo da 0.7.0 em `docs/releases/0.7.0.md` repete `### 0.6.0` e `### 0.5.0` copiados literalmente dos corpos
+  publicados (lidos da API pública de releases em 07/12/2026) e acrescenta `### 0.7.0` com quatro tópicos — o
+  launcher mostra no máximo quatro por versão (`kHistoryTopicsPerRelease`). Os campos de hash e de validação do
+  corpo estão como `PENDENTE`.
+- **README:** a linha "Limpeza para a 0.7.0" da tabela Concluído foi fundida em "Preparação da 0.7.0". Texto
+  integral da linha substituída: "Removidos 3 scripts que geravam `.diff` sem uso, os 3 `.diff` e 6 relatórios do
+  Ghidra que nada chamava." — Validação: "Nenhuma referência restante no build, launcher ou docs".
+
+### O que **não** foi medido
+
+- Nenhum build: launcher, `DisneyLauncherTests`, `ps2EntryRunner`, CTest e empacotamento continuam pendentes. O
+  caminho rápido do `UNPACK` do VIF1 (seção acima) entra nesta versão e ainda não foi compilado.
+- O manifesto do pacote não foi ressincronizado depois dos executáveis de `cvt.w.s`, R5900 e thread de vídeo.
+- A autorização de redistribuição registrada em `docs/DISTRIBUTION.md` cobre a 0.5.0; a revisão para a 0.7.0 é do
+  responsável.
