@@ -45,6 +45,8 @@ list(FILTER kernel_sources EXCLUDE REGEX "/Kernel/Syscalls/System[.]cpp$")
 set_property(TARGET ps2_runtime PROPERTY SOURCES "${kernel_sources}")
 target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/kernel_system.cpp")
 target_sources(ps2EntryRunner PRIVATE src/host/platform_bridges.cpp)
+# Mod "idiomas": textos traduzidos e glifos novos servidos pelas pontes de CD/arquivo.
+target_sources(ps2EntryRunner PRIVATE src/host/mod_idiomas.cpp)
 target_sources(ps2EntryRunner PRIVATE src/host/guest_entries.cpp)
 target_sources(ps2EntryRunner PRIVATE src/host/mc_diagnostics.cpp)
 # Includes <windows.h>; must not see the runtime PCH (raylib/Win32 name clashes).

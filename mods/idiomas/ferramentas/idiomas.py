@@ -734,6 +734,130 @@ def preview(font, glyphs, path):
     im.resize((W * 4, H * 4), Image.NEAREST).save(path)
 
 
+# --------------------------------------------------------------------------- simulacao do runtime
+# Espelha src/host/mod_idiomas.cpp para validar offline o que o runtime vai servir.
+def lzss_encode(data):
+    n_ring, f_max, max_dist = 4096, 18, 4096 - 18
+    n = len(data)
+    head, prev = {}, [-1] * n
+    out = bytearray()
+
+    def insert(i):
+        if i + 2 < n:
+            key = data[i:i + 3]
+            prev[i] = head.get(key, -1)
+            head[key] = i
+
+    i = 0
+    while i < n:
+        flag_pos = len(out)
+        out.append(0)
+        flags = 0
+        for bit in range(8):
+            if i >= n:
+                break
+            best_len = best_pos = 0
+            if i + 2 < n:
+                j, chain = head.get(data[i:i + 3], -1), 0
+                while j >= 0 and i - j <= max_dist and chain < 256:
+                    ln = 0
+                    while ln < f_max and i + ln < n and data[j + ln] == data[i + ln]:
+                        ln += 1
+                    if ln > best_len:
+                        best_len, best_pos = ln, j
+                        if ln == f_max:
+                            break
+                    j, chain = prev[j], chain + 1
+            if best_len >= 3:
+                pos = (n_ring - f_max + best_pos) & (n_ring - 1)
+                out += bytes([pos & 0xFF, ((pos >> 4) & 0xF0) | (best_len - 3)])
+                for k in range(best_len):
+                    insert(i + k)
+                i += best_len
+            else:
+                flags |= 1 << bit
+                out.append(data[i])
+                insert(i)
+                i += 1
+        out[flag_pos] = flags
+    return bytes(out)
+
+
+def translate_qb(data, table):
+    toks = list(qb_tokens(data))
+    out = bytearray()
+    new_pos, fixes, count = {}, [], 0
+    for idx, (s, t, a) in enumerate(toks):
+        new_pos[s] = len(out)
+        if t == 0x1B and a in table:
+            rep = table[a]
+            out += b'\x1b' + struct.pack('<I', len(rep) + 1) + rep + b'\0'
+            count += 1
+            continue
+        end = toks[idx + 1][0] if idx + 1 < len(toks) else len(data)
+        if t == 0x2E or t in QB_RANDOM:
+            fixes.append((len(out), s, t))
+        out += data[s:end]
+    new_pos[len(data)] = len(out)
+    if not count:
+        return data, 0
+    for ns, os_, t in fixes:
+        if t == 0x2E:
+            tgt = os_ + 5 + struct.unpack_from('<I', data, os_ + 1)[0]
+            struct.pack_into('<I', out, ns + 1, new_pos[tgt] - (ns + 5))
+        else:
+            n = struct.unpack_from('<I', data, os_ + 1)[0]
+            for k in range(n):
+                f = 5 + 4 * k
+                tgt = os_ + f + 4 + struct.unpack_from('<I', data, os_ + f)[0]
+                struct.pack_into('<I', out, ns + f, new_pos[tgt] - (ns + f + 4))
+    return bytes(out), count
+
+
+def check_jumps(data):
+    toks = list(qb_tokens(data))
+    starts = {s for s, _t, _a in toks} | {len(data)}
+    for s, t, a in toks:
+        if t == 0x2E and s + 5 + struct.unpack_from('<I', data, s + 1)[0] not in starts:
+            return 'salto 0x%X' % s
+        if t in QB_RANDOM:
+            for k in range(a):
+                f = 5 + 4 * k
+                if s + f + 4 + struct.unpack_from('<I', data, s + f)[0] not in starts:
+                    return 'Random 0x%X' % s
+    return None
+
+
+def cmd_simular(args):
+    game = Game(args.pasta)
+    table = {}
+    for _ln, src, dst, _ctx in read_translation(args.traducao):
+        if dst:
+            table[src.encode('cp1252')] = dst.encode('cp1252')
+    files = game.pre('\\pre\\qb.pre')
+    total, changed, problems = 0, 0, 0
+    for name, data in files:
+        if not name.lower().endswith('.qb'):
+            continue
+        new, n = translate_qb(data, table)
+        if not n:
+            continue
+        total += n
+        changed += 1
+        err = check_jumps(new)
+        packed = lzss_encode(new)
+        if lzss_decode(packed, len(new)) != new:
+            err = (err or '') + ' LZSS nao confere'
+        got = [a for _s, t, a in qb_tokens(new) if t == 0x1B]
+        if sum(1 for v in got if v in table.values()) < n:
+            err = (err or '') + ' strings nao encontradas'
+        if err:
+            problems += 1
+            print('%s: %s' % (name, err))
+    print('qb.pre: %d strings trocadas em %d arquivos, %d problema(s)' % (total, changed, problems))
+    return 1 if problems else 0
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -747,8 +871,12 @@ def main(argv):
     c = sub.add_parser('conferir')
     c.add_argument('pasta')
     c.add_argument('traducao')
+    s = sub.add_parser('simular')
+    s.add_argument('pasta')
+    s.add_argument('traducao')
     args = ap.parse_args(argv)
-    return {'extrair': cmd_extrair, 'glifos': cmd_glifos, 'conferir': cmd_conferir}[args.cmd](args) or 0
+    return {'extrair': cmd_extrair, 'glifos': cmd_glifos, 'conferir': cmd_conferir,
+            'simular': cmd_simular}[args.cmd](args) or 0
 
 
 if __name__ == '__main__':
