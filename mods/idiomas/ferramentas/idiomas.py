@@ -858,6 +858,91 @@ def cmd_simular(args):
     return 1 if problems else 0
 
 
+def parse_recipe(path):
+    glyphs, aliases, cur = [], [], None
+    for line in open(path, encoding='utf-8'):
+        w = line.split('#')[0].split()
+        if not w:
+            continue
+        if w[0] == 'glifo':
+            kv = dict(x.split('=') for x in w[2:])
+            cur = {'code': int(w[1], 16), **{k: int(v) for k, v in kv.items()}}
+            glyphs.append(cur)
+        elif w[0] == 'apelido':
+            aliases.append((int(w[1], 16), int(w[2], 16)))
+    return glyphs, aliases
+
+
+def cmd_comparar(args):
+    """Compara os .pre gravados por tests/mod_idiomas_offline_test com a simulacao em Python."""
+    game = Game(args.pasta)
+    problems = 0
+    table = {}
+    for _ln, src, dst, _ctx in read_translation(args.traducao):
+        if dst:
+            table[src.encode('cp1252')] = dst.encode('cp1252')
+    got = dict(read_pre(open(os.path.join(args.saida, 'qb.pre'), 'rb').read()))
+    for name, data in game.pre('\\pre\\qb.pre'):
+        expected = translate_qb(data, table)[0] if name.lower().endswith('.qb') else data
+        if got.get(name) != expected:
+            print('qb.pre: %s difere da simulacao' % name)
+            problems += 1
+    print('qb.pre: %d arquivos conferidos' % len(got))
+    recipes = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fontes')
+    for pre in FONT_PRES:
+        leaf = pre.split('\\')[-1]
+        path = os.path.join(args.saida, leaf)
+        if not os.path.exists(path):
+            continue
+        out = dict(read_pre(open(path, 'rb').read()))
+        for name, data in game.pre(pre):
+            if not name.lower().endswith('.fnt.ps2') or name not in out:
+                continue
+            rp = os.path.join(recipes, '%016x.receita' % fnv64(data))
+            if not os.path.exists(rp):
+                if out[name] != data:
+                    print('%s: fonte sem receita foi alterada' % name)
+                    problems += 1
+                continue
+            orig, new = Font(data), Font(out[name])
+            glyphs, aliases = parse_recipe(rp)
+            have = {c for _b, c in orig.chars}
+            want = [g for g in glyphs if g['code'] not in have] + [a for a in aliases if a[0] not in have]
+            if len(new.chars) != len(orig.chars) + len(want):
+                print('%s: %d glifos, esperado %d' % (name, len(new.chars), len(orig.chars) + len(want)))
+                problems += 1
+                continue
+            # recompoe cada glifo com a receita em Python e compara com o atlas gerado pelo C++
+            recomposed = {}
+            sim_font = Font(data)
+            for t in sorted(TARGETS):
+                if t in have:
+                    continue
+                g = compose(sim_font, t)
+                if g:
+                    recomposed[t] = render(sim_font, g)
+            for g in glyphs:
+                gi = new.index(g['code'])
+                x, y, w, h = new.rects[gi]
+                if (x, y, w, h) != (g['x'], g['y'], g['w'], g['h']) or new.chars[gi][0] != g['base']:
+                    print('%s: glifo %02X fora da posicao' % (name, g['code']))
+                    problems += 1
+                    continue
+                atlas = [list(new.pix[(y + j) * new.w + x:(y + j) * new.w + x + w]) for j in range(h)]
+                if g['code'] in recomposed and atlas != recomposed[g['code']]:
+                    print('%s: pixels do glifo %02X diferem' % (name, g['code']))
+                    problems += 1
+            if new.pix[:orig.w * orig.h] != orig.pix and any(
+                    new.pix[i] != orig.pix[i] for i in range(orig.w * orig.h)
+                    if not any(gx <= i % orig.w < gx + gw and gy <= i // orig.w < gy + gh
+                               for gx, gy, gw, gh in ((g['x'], g['y'], g['w'], g['h']) for g in glyphs))):
+                print('%s: pixels originais do atlas foram alterados' % name)
+                problems += 1
+            print('%s: %d glifos novos conferidos' % (name, len(want)))
+    print('ok' if not problems else '%d problema(s)' % problems)
+    return 1 if problems else 0
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -874,9 +959,13 @@ def main(argv):
     s = sub.add_parser('simular')
     s.add_argument('pasta')
     s.add_argument('traducao')
+    k = sub.add_parser('comparar')
+    k.add_argument('pasta')
+    k.add_argument('traducao')
+    k.add_argument('saida')
     args = ap.parse_args(argv)
     return {'extrair': cmd_extrair, 'glifos': cmd_glifos, 'conferir': cmd_conferir,
-            'simular': cmd_simular}[args.cmd](args) or 0
+            'simular': cmd_simular, 'comparar': cmd_comparar}[args.cmd](args) or 0
 
 
 if __name__ == '__main__':

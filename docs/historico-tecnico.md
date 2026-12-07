@@ -1355,9 +1355,27 @@ Formato dos textos, evidência do Ghidra e formato das fontes em [docs/mod-tradu
   token, LZSS ida e volta) passaram para os dois idiomas. Todo caractere usado nas traduções existe, original ou por
   receita, em `dialog`, `helper`, `small` e `title` dos quatro temas. Prévias dos glifos conferidas visualmente.
 
+- **Build de 07/12/2026 (pedido nesta conversa, worktree `mod-traducao-8de871`)**:
+  - Launcher: `DisneySkateLauncher` e `DisneyLauncherTests` compilados sem erros nem avisos
+    (`analysis/build-launcher-idiomas-20261207.*`, `configure=0 launcher-build=0`); `DisneyLauncherTests.exe`
+    saiu com código 0 (o texto da saída fica truncado no primeiro acento quando redirecionado).
+  - Runtime: o build completo depende do checkout principal (PS2Recomp, `src/generated-ghidra`, lotes AOT), então
+    `mod_idiomas.cpp`, `platform_bridges.cpp` e `sdk_bridges.cpp` foram compilados com `cl /c` usando as includes,
+    definições e o `cmake_pch.hxx` do `ps2EntryRunner` de `build/port` (`analysis/build-runtime-tus-idiomas-20261207.*`,
+    `cl=0`). Restam só os avisos C4996 de `getenv`/`_wgetenv`, iguais aos que o código existente já tem.
+  - Teste offline do C++: `tests/mod_idiomas_offline_test.cpp` (compila sozinho, inclui `mod_idiomas.cpp`) simula
+    sceOpen/sceRead do HED, sceCdSearchFile do WAD e sceCdRead da área virtual com o padrão de `FUN_0026e460` (setores
+    inteiros e a sobra) sobre uma RAM falsa. Para `pt-BR` e `fr`: 344 strings em 26 scripts, 5 entradas do HED
+    redirecionadas (`qb.pre` com 975.392/975.432 bytes contra 974.728 do original; `hubpanel`, `lionking`, `tarzan`,
+    `toystory`), 326 glifos/apelidos em 16 fontes, leitura fora da área virtual recusada e `0x300be0` = 8/3.
+    `idiomas.py comparar` confirmou que os 188 scripts e os pixels, posições e bases de todos os glifos novos são
+    idênticos à simulação em Python (`analysis/mod-offline-comparar-20261207.log`).
+  - O LZSS nativo do jogo (`native/original/load/ps2_load_decompress.cpp`) usa o mesmo formato do codificador; o
+    dicionário inicial de espaços não interfere porque o codificador nunca referencia posições anteriores ao início.
+
 ### O que **não** foi medido
 
-- Nada foi compilado: runtime, launcher e testes do launcher ainda não passaram pelo compilador.
+- O executável do runtime não foi religado com o mod: falta o `entry-runner-build` no checkout principal.
 - Nenhuma sessão de jogo com o mod: não se sabe se o texto traduzido cabe nas caixas, se os glifos ficam alinhados
   na linha de base, nem o efeito da VRAM extra das duas fontes de 256×512.
 - O idioma do motor gravado em `0x300be0` depende de `FUN_0023c850` rodar uma vez só (há um único chamador estático).

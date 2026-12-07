@@ -1,4 +1,4 @@
-// Mod "idiomas" — veja src/host/mod_idiomas.h e docs/mod-traducao.md.
+// Mod "idiomas" - veja src/host/mod_idiomas.h e docs/mod-traducao.md.
 #include "mod_idiomas.h"
 
 #include "ps2_runtime.h"
@@ -46,6 +46,11 @@ std::string utf8(const fs::path& p)
 {
     const auto u = p.u8string();
     return std::string(u.begin(), u.end());
+}
+
+fs::path fromUtf8(const std::string& s)
+{
+    return fs::path(std::u8string(s.begin(), s.end()));
 }
 
 std::string lower(std::string s)
@@ -567,7 +572,7 @@ fs::path envPath(const char* name)
     std::wstring wname(name, name + std::strlen(name));
     if (const wchar_t* v = _wgetenv(wname.c_str()); v && *v) return fs::path(v);
 #else
-    if (const char* v = std::getenv(name); v && *v) return fs::u8path(v);
+    if (const char* v = std::getenv(name); v && *v) return fromUtf8(v);
 #endif
     return {};
 }
@@ -592,9 +597,9 @@ void configure(State& s)
     for (const auto& l : langs->a) {
         if (lower(l.str("codigo")) != lower(s.language)) continue;
         s.engineLanguage = l.num("motor", 0);
-        s.textsPath = s.modDir / fs::u8path(l.str("textos"));
+        s.textsPath = s.modDir / fromUtf8(l.str("textos"));
         const std::string fonts = root.str("fontes");
-        s.recipesDir = s.modDir / fs::u8path(fonts.empty() ? "fontes" : fonts);
+        s.recipesDir = s.modDir / fromUtf8(fonts.empty() ? "fontes" : fonts);
         s.enabled = true;
         logf("idioma %s (motor %d), textos %s", s.language.c_str(), s.engineLanguage, utf8(s.textsPath).c_str());
         return;
