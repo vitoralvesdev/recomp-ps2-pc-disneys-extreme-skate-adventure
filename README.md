@@ -55,6 +55,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Temporização e IOP**   | Vblank reancorado no relógio do host; `Timrman` e `DelayThread` com o tempo certo.                                          | Teste; melhora do engasgo não vista em jogo                |
 | **Vídeos**               | Os cinco `.PSS` da abertura como MPEG-2 com áudio PCM 48 kHz entregues ao backend Windows.                                  | Offline                                                    |
 | **Launcher e saves**     | Manifesto SHA-256, `--verificar`, desinstalação que preserva saves e memory card sem caminhos fora da pasta.                | Teste                                                      |
+| **Memory card no PC**    | Salvar, apagar e carregar funcionam: todo o libmc é nativo e a pasta de saves aceita o runtime em integridade baixa (rótulo do sandbox do Codex). | Jogado em 07/12/2026: goal salvo e recarregado |
 | **Controles**            | Teclado e até dois gamepads por porta do PlayStation 2.                                                                     | Jogado com um controle; dois só em teste simulado          |
 | **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
@@ -86,7 +87,7 @@ Ordem pelo efeito em gameplay, FPS e travadas. Cada item diz o próximo passo co
 8. **Gráficos:** fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
 9. **Áudio:** mixagem em partidas completas e evidência das vozes faladas (`11a398`, `11a168`, `11a998`, `11a8c8`).
 10. **Vídeos:** frames, sincronização e áudio das cutscenes no fluxo do jogo.
-11. **Saves:** salvar e carregar uma partida completa do começo ao fim.
+11. **Saves:** salvar e carregar já funcionam; falta uma partida longa com vários saves e o slot 2 do memory card.
 
 ### Leve — conferências
 

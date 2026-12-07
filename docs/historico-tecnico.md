@@ -1130,3 +1130,191 @@ scripts ou documentação, fora este histórico. Recuperáveis pelo histórico d
   da versão commitada, então precisa ser commitado antes de um clone limpo reproduzir a árvore." — o patch foi
   commitado em 07/12/2026.
 - Nada foi compilado nesta limpeza.
+
+## Memory card: libmc inteiro no caminho nativo e saves em integridade baixa (07/12/2026, branch `fix/memory-card-save`, jogado)
+
+### Sintoma relatado
+
+Na tela "SAVE GAME" aparecia uma entrada "DAMAGED FILE!" (Files 1/50) e, ao apagá-la com Quadrado, o jogo
+mostrava "Delete failed! Please check memory card (8MB) ... in MEMORY CARD slot 1". O jogo não salvava.
+
+### O que o disco e o log mostraram
+
+- A pasta de saves do runtime (linha `[native-save] Windows files:` de `analysis/game-session.log`) é
+  `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\Saves\profile-1`. Ela contém só
+  `BASLUS-20607rpbnvzla\icon.sys` (964 bytes, 25/10/2026 15:44): um save interrompido depois do primeiro arquivo.
+  É essa pasta que o jogo lista como "DAMAGED FILE!".
+- No log da sessão de 07/12/2026: `[MC] GetDir port=0 '*' maxent=32 -> result=3` (".", ".." e a pasta acima), e em
+  seguida `[MC] Sync cmd=2 result=-4` — o `sceMcOpen` de um arquivo de dados que não existe dentro da pasta.
+- Nenhuma linha de `Delete` aparece no log, e as pastas `mc0/` do repositório (`mc0`, `build/port/mc0`,
+  `original/extracted/mc0`, `runtime/mc0`) estão vazias.
+
+### Causa
+
+`registerDisneyNativeSaves` (`src/host/guest_entries.cpp`) trocava por `ps2_stubs::sceMc*` do PS2Recomp só 14 das
+21 entradas do libmc listadas em `recomp/initial.toml`, entre elas `sceMcSync` (`0x2bf198`). As sete restantes
+continuavam como código EE original:
+
+| Função | Endereço | Corpo original |
+| --- | --- | --- |
+| `sceMcMkdir` | `0x2bec40` | chama `sceMcOpen` com `$a3 = 0x40` e, se retornar 0, grava `0xB` em `0x301178` (palavra de comando do libmc) |
+| `sceMcDelete` | `0x2bf8a0` | RPC SIF (`FUN_002bf8a0_0x2bf8a0.cpp`, 0x2bf8a0–0x2bf9b8) |
+| `sceMcFlush` | `0x2bf9b8` | RPC SIF |
+| `sceMcSetFileInfo` | `0x2bfa70` | RPC SIF |
+| `sceMcRename` | `0x2bfc38` | RPC SIF |
+| `sceMcUnformat` | `0x2bfd90` | RPC SIF |
+| `sceMcGetEntSpace` | `0x2bfe60` | RPC SIF |
+
+O `sceMcSync` nativo só conhece os comandos registrados no estado do próprio `MemoryCard.cpp`
+(`g_mcCommandPending`). Um `Delete`, `SetFileInfo` ou `Flush` feito pelo RPC original não marca esse estado, então o
+`Sync` responde `-1` ("nenhum comando em execução"), e o jogo trata isso como falha. Isso explica o "Delete failed!"
+e é a explicação mais provável para o save que parou em `icon.sys` — mas o save de 25/10/2026 foi gravado por uma
+versão anterior do runtime e o trajeto exato daquele save **não** foi reconstruído.
+
+O `sceMcMkdir` original funcionava (o `sceMcOpen` nativo trata a flag `0x40`), mas o `Sync` nativo informava o
+comando `2` (Open) em vez do `0xB` que o libmc original gravaria.
+
+### Como o PS2Recomp resolve
+
+`tools/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/MemoryCard.cpp` não emula o cartão de 8 MB nem o sistema de
+arquivos do MCMAN: cada `sceMc*` age direto numa pasta do Windows (`IoPaths::mcRoot`, `mc0/` para a porta 0 e
+`mc1/` para a 1), com caminhos presos à raiz, e grava `(comando, resultado)` num estado único que o `sceMcSync`
+devolve no modelo "termina na hora" (`1` = concluído, `-1` = nada pendente). Por isso todas as entradas do libmc
+precisam passar por ele.
+
+### Alteração
+
+`src/host/guest_entries.cpp`, `registerDisneyNativeSaves`: registradas também `sceMcMkdir`, `sceMcDelete`,
+`sceMcFlush`, `sceMcSetFileInfo`, `sceMcRename`, `sceMcUnformat` e `sceMcGetEntSpace`, pelo mesmo
+`nativeMcSdk<>` das demais. Endereços conferidos com `recomp/initial.toml` e com o intervalo dos arquivos em
+`src/generated-ghidra`. A serialização, os checksums e as telas do jogo continuam sendo o código original.
+
+### Build
+
+Pedido explicitamente nesta conversa e executado por `build\run-build-memcard-20261207.ps1` (`TMP`/`TEMP` em
+`build\msbuild-temp`, MSBuild `-m:1 /nodeReuse:false`), log em `analysis\build-memcard-20261207.log` e códigos em
+`analysis\build-memcard-20261207.exit`: `configure=0 entry-runner-build=0`. Só `guest_entries.cpp` foi recompilado;
+`runtime\DisneySkateRuntime.exe` relinkado às 15:23:34 (92.507.136 bytes), 32 s de build.
+
+### Primeira sessão com o runtime de 15:23 (07/12/2026): ainda falha
+
+O jogador abriu a tela de saves, tentou apagar o "DAMAGED FILE!" e criar um save novo; as duas operações
+falharam ("Delete failed!"). O `analysis/game-session.log` mostra que agora os comandos chegam ao `Sync` nativo:
+
+- **Apagar:** quatro `sceMcDelete` (cmd 15) com resultados `-4`, `-5`, `-4`, `-6`. Um arquivo existente recusou a
+  remoção (`-5`) e por isso a pasta ficou não vazia (`-6`). A pasta continua só com `icon.sys` (964 bytes, sem
+  atributo somente leitura).
+- **Criar:** `sceMcOpen` `-4` três vezes, um `Open` que devolveu o fd `1`, `Flush` `0`, `Close` `0` e mais um
+  `Open` `-4`. Nenhum `Mkdir` (cmd 11) nem `Write` (cmd 6) aparece.
+- Strings do ELF usadas para montar os caminhos: `/%s/%s` (`0x229780`), `%s/icon.sys` (`0x2298c8`), os ícones
+  `DESA.ico`, `net.ico`, `cas.ico`, `parked.ico`, `replay.ico`, `/%s%s/%s%s` (`0x229a60`), `mc0:` (`0x22b248`) e
+  `BASLUS-20607` (`0x230b38`).
+
+Os caminhos pedidos não aparecem no log (o `MemoryCard.cpp` do PS2Recomp só registra `GetInfo`, `GetDir`, `Chdir`
+e `Sync`). Para a próxima sessão, `nativeMcSdk` em `src/host/guest_entries.cpp` passou a imprimir uma linha
+`[mc-req]` por requisição (caminho e flags para `Open`/`Mkdir`/`Delete`/`GetDir`/`Chdir`/`SetFileInfo`/`Rename`/
+`GetEntSpace`, fd e tamanho para `Read`/`Write`/`Seek`/`Close`/`Flush`); a linha `[MC] Sync` seguinte traz o
+resultado. Hipótese principal para o `-5`, **não** confirmada: o `remove` do Windows falha com o arquivo ainda
+aberto por um `FILE*` sem `FILE_SHARE_DELETE`.
+
+Build do traço `[mc-req]`, pedido nesta conversa: a primeira tentativa (`analysis\build-memcard2-20261207.*`)
+compilou `guest_entries.cpp`, mas o link falhou com `LNK1104` ao abrir `runtime\DisneySkateRuntime.exe`, que segundos
+depois já estava livre (bloqueio passageiro; nenhum processo do jogo aberto; um `vctip.exe` órfão foi encerrado antes).
+A repetição (`analysis\build-memcard3-20261207.*`) fechou com `configure=0 entry-runner-build=0`, exe relinkado às
+15:44:38 (92.510.208 bytes). `--atualizar-manifesto` e `--verificar` passaram: 7.568 arquivos, "pacote pronto para
+jogar".
+
+### Sessão com o traço `[mc-req]` (`scripts/Testar-Save.ps1`, 07/12/2026)
+
+`analysis/save-test-mc.txt` deu os caminhos exatos:
+
+- **Apagar** (rotina `0x23ed98`, wrapper `0x273618` que aceita `0` e `-4`): `Delete '/BASLUS-20607rpbnvzla/BASLUS-20607rpbnvzla'`
+  `-4`, `'/BASLUS-20607rpbnvzla/icon.sys'` **`-5`**, `'/BASLUS-20607rpbnvzla/DESA.ico'` `-4`, `'/BASLUS-20607rpbnvzla'` `-6`.
+- **Salvar:** `Open` do `icon.sys` com `flags=0x1` devolve o fd 1, `Flush` e `Close` dão `0`; em seguida
+  `Open '/BASLUS-20607rpbnvzla/BASLUS-20607rpbnvzla' flags=0x202` (escrita + `O_CREAT`, constantes conferidas em
+  `ps2xRuntime/include/runtime/ps2_memory.h`) devolve `-4`, ou seja, o `fopen(..., "wb")` de `MemoryCard.cpp` falhou.
+
+Descartado, com medição:
+
+- ACLs da pasta e do `icon.sys`: controle total para o usuário; o PowerShell (integridade média) cria e apaga um
+  arquivo de teste na mesma pasta e abre o `icon.sys` com acesso `DELETE`.
+- Acesso controlado a pastas do Defender desligado (`EnableControlledFolderAccess=0`); nenhum evento do Defender cita
+  o runtime; só o Defender está instalado.
+- O código da STL: um programa de prova compilado com o mesmo MSVC
+  (`weakly_canonical` + `std::filesystem::remove` + `fopen "wb"`) funcionou numa cópia da pasta.
+- As pastas `mc0` do repositório estão vazias (inclusive itens ocultos); a raiz em uso é a de `%LOCALAPPDATA%`.
+- O build compila o `tools/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/MemoryCard.cpp` lido.
+
+Logo a escrita falha só dentro do processo do jogo. Para a próxima sessão, `src/host/mc_diagnostics.cpp` (novo,
+fora do PCH por causa de `<windows.h>`) imprime linhas `[mc-diag]` quando um `Delete` ou um `Open` de escrita falha:
+atributos do alvo, `GetLastError` de uma abertura com `DELETE` (exclusão) ou de uma criação `CREATE_NEW` com
+`FILE_FLAG_DELETE_ON_CLOSE` (escrita), e a lista de processos que seguram o arquivo pela Restart Manager. Nenhuma das
+sondas altera arquivo.
+
+Build pedido nesta conversa (`analysis\build-memcard4-20261207.*`): `configure=0 entry-runner-build=0`, compilou
+`guest_entries.cpp` e `mc_diagnostics.cpp`, exe relinkado às 16:17:27 (92.515.328 bytes) em 35 s.
+`--atualizar-manifesto` e `--verificar` passaram (7.568 arquivos).
+
+### Causa encontrada: o runtime roda com integridade baixa (07/12/2026, 16:35)
+
+A sessão com `[mc-diag]` mostrou `DELETE-access probe: FAILED err=5` (`ERROR_ACCESS_DENIED`) para o `icon.sys` e
+para a pasta, e `RmStartSession failed` — dentro do processo do jogo, enquanto o mesmo acesso funciona do shell.
+Medição dos tokens com um programa de prova (`OpenProcessToken`/`TokenIntegrityLevel`, fora do repositório):
+
+- Shells do usuário, terminal do app e `explorer.exe`: integridade média (`0x2000`), token sem restrição.
+- `DisneySkateRuntime.exe` aberto de um shell de integridade média: **integridade baixa (`0x1000`)** desde os
+  primeiros segundos, sem nenhum thread personificando outro token.
+- `icacls`: a raiz do repositório tem o rótulo **explícito** "Nível Obrigatório Baixo" `(OI)(CI)(NW)`, além de ACEs
+  `HighSkyPC\CodexSandboxUsers` (RX), `S-1-4-407727506-132999102` (W,D,DC) e `Todos: (DENY)(DC)` — aplicados pelo sandbox
+  do Codex. Tudo abaixo herda, inclusive `runtime\DisneySkateRuntime.exe` e o launcher. As pastas acima do repositório
+  não têm o rótulo.
+
+Um executável com rótulo baixo inicia como processo de integridade baixa, e o Windows impede esse processo de criar
+ou apagar arquivos em `%LOCALAPPDATA%` (integridade média) — leitura continua permitida. Isso explica todo o padrão
+observado (`fopen "wb"` → `-4`, `remove` → `-5`). O código do memory card não tem defeito; uma instalação fora desta
+pasta não herda o rótulo. O save de 25/10/2026 provavelmente foi gravado antes do rótulo ser aplicado (**não**
+verificado).
+
+### Correção aplicada (escolha do responsável: rotular só a pasta de saves)
+
+- Ambiente: `icacls "%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\Saves" /setintegritylevel (OI)(CI)L /T`
+  (5 itens processados). A pasta do projeto e as ACEs do Codex ficaram intactas. Prova: um executável copiado para
+  `build\msbuild-temp` (herda o rótulo baixo) rodou com `IL=0x1000` e conseguiu `fopen "wb"`, `remove`,
+  `create_directory` e remoção da pasta em `profile-1`, com arquivos de teste próprios.
+- Código: `disneyMcReportIntegrity` em `src/host/mc_diagnostics.cpp`, chamado por `registerDisneyNativeSaves`, testa
+  na abertura se o runtime está abaixo da integridade média e se consegue criar um arquivo `DELETE_ON_CLOSE` na raiz
+  dos saves; se não conseguir, imprime `[native-save]` com o comando `icacls` acima. **Não** compilado ainda.
+- O diagnóstico `[mc-diag]` e o traço `[mc-req]` continuam no runtime; avaliar remover ou reduzir agora que o save
+  foi confirmado em jogo.
+
+### Validação em jogo (07/12/2026, runtime de 16:17, `scripts/Testar-Save.ps1`)
+
+Relato do jogador: fez um goal, salvou, fechou e reabriu o jogo; o progresso estava salvo (Andy's Room 1/18).
+`analysis/save-test-mc.txt` da mesma sessão:
+
+- Exclusão do save danificado `BASLUS-20607rpbnvzla`: `-4` (dados ausentes), `0` (`icon.sys`), `-4` (`DESA.ico`
+  ausente), `0` (pasta). Nenhuma linha `[mc-diag]`.
+- Save novo: `Mkdir` (cmd 11) `0` e `Write` (cmd 6) de 964, 46.648, 23.174 e 37.242 bytes.
+- Ao salvar de novo, o jogo apaga os três arquivos e a pasta (`0` em todos) e recria.
+- Pasta resultante: `BASLUS-20607wltwuona\` com `BASLUS-20607wltwuona` (60.416 bytes = 23.174 + 37.242), `DESA.ico`
+  (46.648) e `icon.sys` (964), todos de 16:43:20.
+
+Build do aviso de integridade, pedido nesta conversa: a primeira tentativa (`analysis\build-memcard5-20261207.*`)
+compilou `guest_entries.cpp` e `mc_diagnostics.cpp`, mas o link deu `LNK1104` porque o jogo estava aberto; a repetição
+com o jogo fechado (`analysis\build-memcard6-20261207.*`) fechou com `configure=0 entry-runner-build=0`, exe relinkado
+às 16:55:28 (92.516.864 bytes). `--atualizar-manifesto` e `--verificar` passaram (7.568 arquivos).
+
+O que **não** foi medido: partida longa com vários saves, o slot 2 (`profile-1_slot1`), e a saída real do aviso de
+integridade baixa em jogo (compilado, ainda não visto no log; com a pasta de saves já rotulada ele deve imprimir
+`save folder writable: yes`).
+
+### O que **não** foi medido
+
+- Salvar e apagar continuam falhando no jogo. `runtime_flow_test`, CTest, pacote e manifesto (`--atualizar-manifesto`/`--verificar`) não foram
+  rodados neste build; o SHA-256 do runtime no manifesto ficou desatualizado.
+- Se o jogo apaga a pasta inteira pela tela (arquivos e depois a pasta) com o `sceMcDelete` nativo, que devolve
+  `-6` para pasta não vazia e `-4` para arquivo ausente, como o MCMAN.
+- O `sceMcSetFileInfo` do PS2Recomp só confere se o arquivo existe; atributos e datas pedidos pelo jogo não são
+  gravados no Windows.
+- Salvar, sair e carregar uma partida do começo ao fim.
+
