@@ -1105,3 +1105,28 @@ O detalhamento técnico de cada item — arquivos e linhas, números medidos, co
 13. **Builds fechadas em 06/12/2026:** as edições de 05/12 e 06/12 compilaram — `runtime_flow_test` sem erros, CTest 4/4, `ps2EntryRunner`, o interpretador EE em `ps2_runtime` e a sub-build da `DisneyOriginalIop.lib` — e o relink de 20:29 produziu o executável de 92.397.056 bytes do pacote 0.6.0.
 14. **Leituras que ainda nenhum log tem:** `[quad-align]`, `[vif-gs-parity]`, `[ee-interp]`, `[setup-thread]`, `[irq-register]`, `[hang-dma] modes=`, `[vif0] unpack dropped` e `[irq-gated]`. Cada linha decide se o caminho correspondente dispara em jogo ou pode ser arquivado.
 15. **Arquitetura ainda aberta:** entrada do jogo no `games_database` do upstream, DMAC em modo MFIFO e `GIF` em `PATH3`. Os "59 alvos de despacho sem prólogo" caíram no censo de 06/12/2026: dos 368 alvos apontados por ponteiro no grafo, 366 têm prólogo e os 2 restantes já têm corpo AOT. A população real é outra — 482 corpos `entry_*` fora de toda função do Ghidra (222 sem prólogo). O bloco mais quente deles, `0x15a4c0`–`0x15aad8`, foi functionizado em 07/12/2026: 1.560 bytes, 272 instruções, **nenhum chamador** (só despacho dinâmico), e `0x15a7d4`/`0x15a548` — 58,78% do calor já registrado em log — são cabeças de caminho que terminam em `sw 0x145 → 0x10009000`, o kick do VIF1; a barreira `FUN_002dab08` tem 27 sítios `jal` de 13 funções e nenhuma aresta com o bloco. Metodística e números em [`docs/historico-tecnico.md`](docs/historico-tecnico.md).
+
+## Limpeza do projeto antes da 0.7.0 (07/12/2026, branch `chore/limpeza-0.7.0`)
+
+Critério: arquivo versionado sem nenhuma referência por nome em build (CMake), launcher (`src/`), workflows,
+scripts ou documentação, fora este histórico. Recuperáveis pelo histórico do git.
+
+- **Cadeia de `.diff` sem consumidor:** `scripts/prepare_runtime_fix.py`, `prepare_scheduler_fix.py` e
+  `prepare_service_memory.py` só escreviam `docs/runtime-checkpoint-fix.diff`, `runtime-gs-interrupt-fix.diff` e
+  `runtime-service-memory-fix.diff`; nenhum script aplicava esses arquivos. O patch aplicado pelo bootstrap é
+  `vendor/PS2Recomp-port.patch`. Os seis foram removidos.
+- **Relatórios do Ghidra sem chamador:** `ps2_audio_report`, `ps2_heap_report`, `ps2_initial_report`,
+  `ps2_main_report`, `ps2_xref_report` e `ps2_multi_decompile` (`.java`).
+- **Mantidos de propósito**, apesar de zero ou poucas referências: os `.ps1` `Analisar-ELF`, `Compilar-Nativo`,
+  `Compilar-Port`, `Instalar-DisneySkate` e `Medir-Desempenho-Nativo-Offline`, e os scripts da análise de colisão
+  (`ray_caller_split`, `ray_probe_stats`, `sweep_cross`, `triangle_stats`, `patch_movz_movn_64bit`) — decisão do
+  responsável.
+- **Fora do git (Lixeira do Windows, restauráveis até esvaziar):** `publicacao-candidata/` (cópia antiga do
+  repositório), as pastas vazias `x/` e `launcher-tests-work/` e `analysis/experiments/` (4,6 GB, rodadas de
+  colisão de 28–30/11/2026). As seções deste histórico que citam caminhos em `analysis/experiments/` perderam os
+  arquivos de evidência; o texto foi mantido. O runtime recria a pasta ao gravar `collision-events.csv`.
+- **README:** removido um cabeçalho de tabela vazio duplicado em "Controles de jogo homologados". A frase
+  substituída na seção "Runtime e instalador local" era: "O patch do diretório de trabalho tem 43 seções contra 40
+  da versão commitada, então precisa ser commitado antes de um clone limpo reproduzir a árvore." — o patch foi
+  commitado em 07/12/2026.
+- Nada foi compilado nesta limpeza.

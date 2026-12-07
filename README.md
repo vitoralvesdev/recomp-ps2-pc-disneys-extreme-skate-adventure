@@ -59,6 +59,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
 | **Ferramentas de análise** | Grafo do Ghidra offline (`scripts/re_graph.py`), Cppcheck sem erros e sondas de diagnóstico de colisão, DMA e despacho.   | Offline                                                    |
+| **Limpeza para a 0.7.0** | Removidos 3 scripts que geravam `.diff` sem uso, os 3 `.diff` e 6 relatórios do Ghidra que nada chamava.                  | Nenhuma referência restante no build, launcher ou docs     |
 | **Pull request automático** | Um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`).    | Ainda não executado                                        |
 
 Arquivos e linhas, números medidos e **o que não foi medido** de cada item estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
@@ -137,9 +138,6 @@ raylib expõe. O teclado continua ativo junto com o controle e pertence ao jogad
 analógicos têm zona morta de 18%. As posições de botão estão em [`docs/controles.md`](docs/controles.md).
 
 ### Controles de jogo homologados
-
-| Controle | Conexão | Estado |
-| -------- | ------- | ------ |
 
 | Controle                        | Conexão                                                 | Estado                                                                                                                                                                  |
 | ------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -230,7 +228,7 @@ Se o `Bootstrap-PS2Recomp.ps1` não reconhecer o checkout de `tools\PS2Recomp` c
 cmake --build build\port --config Release --target ps2EntryRunner --parallel 2
 ```
 
-O patch do diretório de trabalho tem 43 seções contra 40 da versão commitada, então precisa ser commitado antes de um clone limpo reproduzir a árvore. Os detalhes dessa verificação estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
+O `vendor\PS2Recomp-port.patch` está commitado com as alterações de 07/12/2026; os detalhes da verificação do patch estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 
 Com o pacote pronto, também é possível abrir o runtime diretamente:
 
