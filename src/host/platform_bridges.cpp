@@ -1,6 +1,7 @@
 #include "ps2_runtime.h"
 #include "ps2_stubs.h"
 #include "ps2_recompiled_functions.h"
+#include "mod_idiomas.h"
 void FUN_002c4628_0x2c4628(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::scePadInit(ram,ctx,rt); }
 void FUN_002c4768_0x2c4768(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::scePadInit2(ram,ctx,rt); }
 void FUN_002c4808_0x2c4808(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::scePadEnd(ram,ctx,rt); }
@@ -28,10 +29,10 @@ void FUN_002c57d8_0x2c57d8(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ct
 void FUN_002c5840_0x2c5840(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::scePadSetWarningLevel(ram,ctx,rt); }
 void FUN_002c5f28_0x2c5f28(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceFsInit(ram,ctx,rt); }
 void FUN_002c61c0_0x2c61c0(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceFsReset(ram,ctx,rt); }
-void FUN_002c61f8_0x2c61f8(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceOpen(ram,ctx,rt); }
-void FUN_002c6480_0x2c6480(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceClose(ram,ctx,rt); }
+void FUN_002c61f8_0x2c61f8(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); const uint32_t path=getRegU32(ctx,4); ps2_stubs::sceOpen(ram,ctx,rt); DisneyMods::onOpen(ram,path,static_cast<int32_t>(getRegU32(ctx,2))); }
+void FUN_002c6480_0x2c6480(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); const int32_t fd=static_cast<int32_t>(getRegU32(ctx,4)); ps2_stubs::sceClose(ram,ctx,rt); DisneyMods::onClose(fd); }
 void FUN_002c6600_0x2c6600(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceLseek(ram,ctx,rt); }
-void FUN_002c6838_0x2c6838(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceRead(ram,ctx,rt); }
+void FUN_002c6838_0x2c6838(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); const int32_t fd=static_cast<int32_t>(getRegU32(ctx,4)); const uint32_t buf=getRegU32(ctx,5); ps2_stubs::sceRead(ram,ctx,rt); DisneyMods::onRead(ram,fd,buf,static_cast<int32_t>(getRegU32(ctx,2))); }
 void FUN_002c6a98_0x2c6a98(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceWrite(ram,ctx,rt); }
 void FUN_002c6d58_0x2c6d58(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceIoctl(ram,ctx,rt); }
 void FUN_002cd648_0x2cd648(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceCdDelayThread(ram,ctx,rt); }
@@ -42,7 +43,7 @@ void FUN_002ce268_0x2ce268(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ct
 void FUN_002ce448_0x2ce448(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceCdInit(ram,ctx,rt); }
 void FUN_002ce728_0x2ce728(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceCdDiskReady(ram,ctx,rt); }
 void FUN_002ce910_0x2ce910(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceCdMmode(ram,ctx,rt); }
-void FUN_002ce9e0_0x2ce9e0(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceCdRead(ram,ctx,rt); }
+void FUN_002ce9e0_0x2ce9e0(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); if(DisneyMods::serveCdRead(ram,getRegU32(ctx,4),getRegU32(ctx,5),getRegU32(ctx,6))) { setReturnS32(ctx,1); return; } ps2_stubs::sceCdRead(ram,ctx,rt); }
 void FUN_002d0280_0x2d0280(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceMpegInit(ram,ctx,rt); }
 void FUN_002d0330_0x2d0330(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceMpegCreate(ram,ctx,rt); }
 void FUN_002d0588_0x2d0588(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::sceMpegGetPicture(ram,ctx,rt); }

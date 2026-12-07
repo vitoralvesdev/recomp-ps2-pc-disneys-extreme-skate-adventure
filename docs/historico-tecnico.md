@@ -1422,3 +1422,76 @@ quantidade de texturas, candidatos **não** confirmados:
 
 Próximo passo: sessão no Pizza Planet com o diagnóstico de travamentos ligado, comparando `[hang-progress]`
 (`logicEntry` por segundo) e `[hang-hot-time]` antes e depois de ativar os brinquedos.
+
+## Mod de idiomas (07/12/2026)
+
+Formato dos textos, evidência do Ghidra e formato das fontes em [docs/mod-traducao.md](mod-traducao.md).
+
+- **Mod**: `mods/idiomas/` com `mod.json` (idiomas `pt-BR`, motor 8, e `fr`, motor 3), `textos/pt-BR.tsv` e
+  `textos/fr.tsv` (158 textos de menu cada, gerados com ajuda de IA: pausa, opções, som, controles, modos, recordes,
+  progresso, mensagens de memory card) e 11 receitas `fontes/<fnv64>.receita`, uma por fonte distinta dos pacotes
+  `hubpanel`, `lionking`, `tarzan` e `toystory`. As receitas guardam só códigos, coordenadas, máscaras de 1 bit e
+  índices de paleta; a ferramenta `ferramentas/idiomas.py glifos` as gera a partir da ISO do usuário.
+- **Glifos**: o diacrítico vem de um glifo doador da própria fonte (til de `ñ`/`Ñ`, circunflexo de `ê`/`Ê`,
+  cedilha de `ç`), por diferença entre o glifo acentuado e a letra base alinhada, ou pelos componentes do
+  preenchimento claro; sem doador separável, o agudo é a crase espelhada (e vice-versa), o til é sintetizado com as
+  cores do circunflexo e a cedilha usa a vírgula. Caractere sem doador vira "apelido" da letra base (títulos das
+  fases, que só têm A–Z, e o til do `helper` de Lion King). `small` e `title` do HUB não tinham espaço no atlas e
+  passam para 256×512; o carregador `FUN_0014e678` lê `w,h` do cabeçalho, aloca a VRAM pelo tamanho real e calcula
+  `TH = log2(h)`.
+- **Runtime**: `src/host/mod_idiomas.{h,cpp}`, ligado a `CMakeLists.legacy.txt`. As pontes `sceOpen`/`sceRead`/
+  `sceClose` (`FUN_002c61f8`, `FUN_002c6838`, `FUN_002c6480`) reconhecem a leitura do `SKATE4.HED` e trocam offset e
+  tamanho de `\pre\qb.pre` e dos `.pre` de fonte por uma área virtual que começa 3,5 GiB depois do início do WAD; a
+  ponte `sceCdSearchFile` (`FUN_002cdc88`) guarda o LSN do `SKATE4.WAD` e a ponte `sceCdRead` (`FUN_002ce9e0`) atende
+  essa área com os bytes reconstruídos. O `qb.pre` é refeito em memória: cada QB com string traduzida é reescrito
+  com os saltos `0x2E` e `Random` recalculados e recomprimido em LZSS (com conferência por descompressão; sem ganho,
+  vai sem compressão, caminho que `LoadPre` aceita). Na primeira leitura do `qb.pre`, depois de `FUN_0023c850` já ter
+  escolhido o pacote, o runtime grava o idioma do motor em `0x300be0`, e os scripts passam a usar os layouts
+  `if not English`.
+- **Launcher**: `src/launcher/mods.{h,cpp}` lê `mods/idiomas/mod.json`; Configurações ganhou a linha **Idioma**
+  (Inglês nativo + idiomas do mod), gravada como `language=` no `config.ini` e passada como `DISNEY_IDIOMA` com
+  `DISNEY_MODS_DIR=<pasta do launcher>\mods`. Para caber a sexta opção, as linhas passaram de 66 para 62 px, o botão
+  de desinstalar desceu para o rodapé e a altura mínima da janela subiu de 660 para 720. O teste de configuração
+  cobre `language`. O instalador copia `mods/` e `Testar-Pacote-Distribuicao.ps1` aceita `.json/.tsv/.receita/.md/.py`
+  dentro de `mods/<mod>/`.
+- **Validação offline**: `idiomas.py conferir` (todos os 158 originais existem no `qb.pre`, só caracteres cp1252,
+  mesmos `%s/%d/%i`) e `idiomas.py simular` (344 ocorrências trocadas em 26 scripts, saltos caindo em início de
+  token, LZSS ida e volta) passaram para os dois idiomas. Todo caractere usado nas traduções existe, original ou por
+  receita, em `dialog`, `helper`, `small` e `title` dos quatro temas. Prévias dos glifos conferidas visualmente.
+
+- **Build de 07/12/2026 (pedido nesta conversa, worktree `mod-traducao-8de871`)**:
+  - Launcher: `DisneySkateLauncher` e `DisneyLauncherTests` compilados sem erros nem avisos
+    (`analysis/build-launcher-idiomas-20261207.*`, `configure=0 launcher-build=0`); `DisneyLauncherTests.exe`
+    saiu com código 0 (o texto da saída fica truncado no primeiro acento quando redirecionado).
+  - Runtime: o build completo depende do checkout principal (PS2Recomp, `src/generated-ghidra`, lotes AOT), então
+    `mod_idiomas.cpp`, `platform_bridges.cpp` e `sdk_bridges.cpp` foram compilados com `cl /c` usando as includes,
+    definições e o `cmake_pch.hxx` do `ps2EntryRunner` de `build/port` (`analysis/build-runtime-tus-idiomas-20261207.*`,
+    `cl=0`). Restam só os avisos C4996 de `getenv`/`_wgetenv`, iguais aos que o código existente já tem.
+  - Teste offline do C++: `tests/mod_idiomas_offline_test.cpp` (compila sozinho, inclui `mod_idiomas.cpp`) simula
+    sceOpen/sceRead do HED, sceCdSearchFile do WAD e sceCdRead da área virtual com o padrão de `FUN_0026e460` (setores
+    inteiros e a sobra) sobre uma RAM falsa. Para `pt-BR` e `fr`: 344 strings em 26 scripts, 5 entradas do HED
+    redirecionadas (`qb.pre` com 975.392/975.432 bytes contra 974.728 do original; `hubpanel`, `lionking`, `tarzan`,
+    `toystory`), 326 glifos/apelidos em 16 fontes, leitura fora da área virtual recusada e `0x300be0` = 8/3.
+    `idiomas.py comparar` confirmou que os 188 scripts e os pixels, posições e bases de todos os glifos novos são
+    idênticos à simulação em Python (`analysis/mod-offline-comparar-20261207.log`).
+  - O LZSS nativo do jogo (`native/original/load/ps2_load_decompress.cpp`) usa o mesmo formato do codificador; o
+    dicionário inicial de espaços não interfere porque o codificador nunca referencia posições anteriores ao início.
+
+  - Runtime religado no checkout principal (pedido nesta conversa), com o checkout em *detached HEAD* no commit
+    `7083999` e devolvido depois à branch `fix/launcher-botoes-abrir`: `analysis/build-idiomas-20261207.*` com
+    `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`, CTest 4/4, `mod_idiomas.cpp` compilado no
+    `ps2EntryRunner` e `runtime/DisneySkateRuntime.exe` com 92.576.256 bytes às 20:33:28. Cópia anterior em
+    `build/DisneySkateRuntime-pre-idiomas-20261207.exe`.
+
+### O que **não** foi medido
+
+- `--atualizar-manifesto`/`--verificar` não foram rodados depois do relink; o SHA-256 do runtime no manifesto ficou
+  desatualizado.
+- O launcher do checkout principal (branch `fix/launcher-botoes-abrir`) não tem o seletor de idioma; até a fusão,
+  o mod só liga com `DISNEY_MODS_DIR` e `DISNEY_IDIOMA` definidos à mão ou com o launcher desta branch.
+- Nenhuma sessão de jogo com o mod: não se sabe se o texto traduzido cabe nas caixas, se os glifos ficam alinhados
+  na linha de base, nem o efeito da VRAM extra das duas fontes de 256×512.
+- O idioma do motor gravado em `0x300be0` depende de `FUN_0023c850` rodar uma vez só (há um único chamador estático).
+- `title` do HUB: til e agudo saíram pequenos; o `helper` tem til sintetizado. Revisar no jogo.
+- Scripts das fases (`Levels\<fase>\*_scripts.qb`), metas, dicas e Create-A-Skater continuam em inglês.
+- O pacote portátil (`Empacotar-Runtime.ps1`) não foi revisado para copiar `mods/`.

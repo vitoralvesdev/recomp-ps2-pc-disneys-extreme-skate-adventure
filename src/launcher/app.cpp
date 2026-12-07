@@ -4,6 +4,7 @@
 #include "install.h"
 #include "layout.h"
 #include "log.h"
+#include "mods.h"
 #include "package.h"
 #include "child_process.h"
 #include "resource.h"
@@ -101,6 +102,7 @@ enum Action {
     ActDiagOff,
     ActUpdatesOn,
     ActUpdatesOff,
+    ActLanguage,
     ActCheckUpdates,
     ActOpenRelease,
     ActDownloadInstaller,
@@ -322,6 +324,10 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     SetEnvironmentVariableW(L"DISNEY_NATIVE_VBLANK", settings.nativeVblank ? L"1" : L"0");
     SetEnvironmentVariableW(L"PS2X_GS_HW_SCALE", std::to_wstring(settings.renderScale).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"0");
+    // Mod idiomas: o runtime lê mods/idiomas e aplica o idioma escolhido (vazio = inglês nativo).
+    SetEnvironmentVariableW(L"DISNEY_MODS_DIR", modsDirectory(layout.exeDir).wstring().c_str());
+    SetEnvironmentVariableW(L"DISNEY_IDIOMA",
+                            settings.language.empty() ? nullptr : settings.language.c_str());
     // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI). Only override it
     // when the path is ASCII; otherwise its own default below the user profile
     // is safer than a mojibake path.
@@ -472,6 +478,7 @@ private:
     Config config_;
     Settings settings_;
     Settings draft_;
+    std::vector<LanguageOption> languages_;
     PackageReport report_;
     int page_ = PageHome;
 
@@ -596,6 +603,7 @@ bool App::Impl::initialize(HINSTANCE instance, bool diagnosticsMode) {
     }
     settings_ = config_.settings();
     draft_ = settings_;
+    languages_ = listLanguages(modsDirectory(layout_.exeDir));
     isoPath_ = settings_.lastIsoPath;
 
     report_ = inspectPackageForLaunch(layout_);
@@ -768,7 +776,7 @@ LRESULT App::Impl::handleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     case WM_GETMINMAXINFO: {
         auto* info = reinterpret_cast<MINMAXINFO*>(lParam);
         info->ptMinTrackSize.x = static_cast<LONG>(S(980));
-        info->ptMinTrackSize.y = static_cast<LONG>(S(660));
+        info->ptMinTrackSize.y = static_cast<LONG>(S(720));
         return 0;
     }
     case WM_MOUSEMOVE: {
@@ -1430,9 +1438,28 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
         ui::drawText(graphics, hint, *fonts_.smallText, ui::color(kFaint),
                      R(x, y + 19, leftWidth, 16));
         pills(y + 34);
-        y += 66;
+        y += 62;
     };
 
+    optionRow(L"Idioma",
+              languages_.empty()
+                  ? L"Nenhum mod de idioma encontrado em mods\\idiomas."
+                  : L"Textos dos menus pelo mod mods\\idiomas; o que não foi traduzido fica em inglês.",
+              [&](float pillY) {
+                  float px = x;
+                  auto pill = [&](const std::wstring& label, bool selected, int value) {
+                      const float pw = std::min(leftWidth - (px - x),
+                                                28.0f + 7.5f * static_cast<float>(label.size()));
+                      if (pw < 40) return;
+                      drawPill(graphics, R(px, pillY, pw, 30), label, selected, ActLanguage, value);
+                      px += pw + 8;
+                  };
+                  pill(L"Inglês (nativo)", draft_.language.empty(), 0);
+                  for (size_t i = 0; i < languages_.size(); ++i)
+                      pill(languages_[i].name,
+                           _wcsicmp(draft_.language.c_str(), languages_[i].code.c_str()) == 0,
+                           static_cast<int>(i + 1));
+              });
     optionRow(L"Qualidade de renderização", L"Aumenta a resolução interna do GS; 1x é o mais leve.",
               [&](float pillY) {
                   drawPill(graphics, R(x, pillY, 86, 30), L"1x", draft_.renderScale == 1,
@@ -1473,7 +1500,9 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
 
     const bool uninstallEnabled = !gameRunning_ && !installing_ && !uninstalling_ &&
                                   !externalGameRunning_;
-    drawButton(graphics, R(x, y + 8, 190, 36), L"Desinstalar jogo", 2, uninstallEnabled,
+    const float buttonsY = top + cardHeight - 58;
+    // Fica na linha dos botões de rodapé para dar lugar às seis opções da coluna esquerda.
+    drawButton(graphics, R(x, buttonsY + 2, 190, 36), L"Desinstalar jogo", 2, uninstallEnabled,
                ActUninstall);
     std::wstring uninstallHint = L"Remove dados e assets; saves, configuração, logs e runtime são mantidos.";
     if (uninstalling_) uninstallHint = L"Aguarde a conclusão da desinstalação.";
@@ -1483,7 +1512,8 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
                             : firstLine(runtimeCheckError_);
     }
     ui::drawText(graphics, uninstallHint, *fonts_.smallText, ui::color(kFaint),
-                 R(x + 202, y + 10, leftWidth - 202, 34), ui::TextAlign::Left, true);
+                 R(x + 202, buttonsY + 2, std::max(60.0f, w - 272 - 202 - 16), 36),
+                 ui::TextAlign::Left, true);
 
     ui::drawText(graphics, L"Pastas", *fonts_.subheading, ui::color(kText),
                  R(rightX, top + 68, rightW, 24));
@@ -1514,7 +1544,6 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
                  fonts_.smallText, ui::color(kFaint), R(rightX, top + 348, rightW, 36),
                  ui::TextAlign::Left, true);
 
-    const float buttonsY = top + cardHeight - 58;
     drawButton(graphics, R(x + w - 130, buttonsY, 130, 40), L"Salvar", 0, !uninstalling_,
                ActSaveSettings);
     drawButton(graphics, R(x + w - 272, buttonsY, 130, 40), L"Cancelar", 1, !uninstalling_,
@@ -1523,9 +1552,10 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
         draft_.gpuRenderer != settings_.gpuRenderer ||
         draft_.nativeVblank != settings_.nativeVblank ||
         draft_.hangDiagnostics != settings_.hangDiagnostics ||
-        draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart) {
+        draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart ||
+        draft_.language != settings_.language) {
         ui::drawText(graphics, L"Alterações não salvas", *fonts_.smallText, ui::color(kWarning),
-                     R(x, buttonsY + 10, w - 300, 20));
+                     R(x + w - 272, buttonsY - 24, 272, 20), ui::TextAlign::Right);
     }
 }
 
@@ -2633,6 +2663,10 @@ void App::Impl::onAction(int action, int value) {
     case ActDiagOff: draft_.hangDiagnostics = false; break;
     case ActUpdatesOn: draft_.checkUpdatesOnStart = true; break;
     case ActUpdatesOff: draft_.checkUpdatesOnStart = false; break;
+    case ActLanguage:
+        if (value == 0) draft_.language.clear();
+        else if (value <= static_cast<int>(languages_.size())) draft_.language = languages_[value - 1].code;
+        break;
     case ActCheckUpdates:
         startUpdateCheck(true);
         break;

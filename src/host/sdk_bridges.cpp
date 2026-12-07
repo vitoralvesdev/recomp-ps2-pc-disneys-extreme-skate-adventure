@@ -2,6 +2,7 @@
 #include "hang_diagnostics.h"
 #include "ps2_stubs.h"
 #include "ps2_recompiled_functions.h"
+#include "mod_idiomas.h"
 // USA SLUS_206.07: SDK signature match plus observed SIF boot wait at 0x2ced18.
 void FUN_002cebc0_0x2cebc0(uint8_t* rdram, R5900Context* ctx, PS2Runtime* runtime) {
     ps2_stubs::sceSifInitRpc(rdram, ctx, runtime);
@@ -55,5 +56,7 @@ void FUN_002d7100_0x2d7100(uint8_t* ram,R5900Context* ctx,PS2Runtime* rt) { load
 void FUN_002cdc88_0x2cdc88(uint8_t* ram,R5900Context* ctx,PS2Runtime* rt) {
  ctx->pc=getRegU32(ctx,31);
  if(getRegU32(ctx,6)!=0) { setReturnS32(ctx,0); return; }
+ const uint32_t file=getRegU32(ctx,4), name=getRegU32(ctx,5);
  ps2_stubs::sceCdSearchFile(ram,ctx,rt);
+ DisneyMods::onCdSearchFile(ram,file,name,static_cast<int32_t>(getRegU32(ctx,2)));
 }
