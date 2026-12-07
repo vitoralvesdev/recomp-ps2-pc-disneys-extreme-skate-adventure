@@ -113,3 +113,7 @@ analysis/
 # Saídas do .NET e de ferramentas auxiliares.
 **/bin/
 **/obj/
+
+# Bytecode das ferramentas Python dos mods.
+__pycache__/
+*.pyc
