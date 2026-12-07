@@ -1,0 +1,12 @@
+{
+  "id": "idiomas",
+  "nome": "Idiomas",
+  "versao": "0.1.0",
+  "descricao": "Traduz os menus de Disney's Extreme Skate Adventure e completa as fontes com os acentos que faltam. Só contém texto e receitas; os dados do jogo vêm da ISO do usuário.",
+  "jogo": "SLUS_206.07",
+  "fontes": "fontes",
+  "idiomas": [
+    { "codigo": "pt-BR", "nome": "Português (Brasil)", "motor": 8, "textos": "textos/pt-BR.tsv" },
+    { "codigo": "fr", "nome": "Français", "motor": 3, "textos": "textos/fr.tsv" }
+  ]
+}
