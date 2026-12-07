@@ -1,0 +1,39 @@
+name: Pull request automatico
+
+on:
+  push:
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: auto-pr-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  abrir-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Abrir pull request para main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-list --count "origin/main..HEAD")" = "0" ]; then
+            echo "Sem commits alem da main; nada a abrir."
+            exit 0
+          fi
+          existente="$(gh pr list --head "$BRANCH" --base main --state open --json number --jq length)"
+          if [ "$existente" != "0" ]; then
+            echo "Ja existe um pull request aberto para $BRANCH."
+            exit 0
+          fi
+          gh pr create --base main --head "$BRANCH" --fill

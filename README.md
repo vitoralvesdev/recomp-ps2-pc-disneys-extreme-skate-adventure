@@ -63,6 +63,7 @@ O marco de **100% do EE** é de exportação/geração, não de fidelidade nem d
 - **Análise estática do C++ do port:** Cppcheck 2.22.0 varre `src/host` e `native/original` sem compilar nem jogar (34 achados, nenhum erro). Os 27 membros de estrutura sem inicializador foram triados caso a caso em 06/12/2026 — nenhum é lido antes de receber valor — e os inicializadores foram adicionados mesmo assim: a varredura reexecutada fecha com 7 achados e o alinhamento de 16 bytes do `Vu1NormShadow` virou `static_assert` compilado no build de 07/12/2026. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 
 O detalhamento técnico de cada item — arquivos e linhas, números medidos, como foi validado e **o que não foi medido** — está em [docs/historico-tecnico.md](docs/historico-tecnico.md).
+- **Pull request automático:** um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`); ainda não executado.
 
 ## O que ainda precisa melhorar
 
