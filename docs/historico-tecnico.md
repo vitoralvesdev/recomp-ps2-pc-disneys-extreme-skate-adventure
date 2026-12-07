@@ -161,3 +161,11 @@ O manifesto do launcher também foi ressincronizado. Depois do relink de `runtim
 _(texto integral das linhas 270–270 do `README.md` anterior a 06/12/2026)_
 
 O resultado fica em `dist\DisneySkateSetup-0.6.0.exe`, `dist\DisneySkate-0.6.0-portable.zip` e `dist\SHA256SUMS.txt`. O script compila launcher, COL8 autocontido e recuperador de música, incorpora Python 3.12.10 e Neversoft Multitool CLI v1.3.4 com hashes fixados, valida allowlist/PE x64/manifesto e só então gera os dois pacotes. Não inclui ISO, dados extraídos, áudio derivado, assets gerados, saves, logs, PDBs ou capas soltas; a capa do launcher é incorporada ao executável.
+
+## Pull request automático (07/12/2026)
+
+`.github/workflows/auto-pull-request.yml` roda em `push` fora da `main`, com o `GITHUB_TOKEN` do próprio workflow
+(`pull-requests: write`). Não abre PR se a branch não tem commits além da `main` ou se já há um PR aberto.
+Depende de *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*.
+O GitHub usa o arquivo presente na branch enviada, então branches antigas precisam receber a `main`.
+**Não** executado ainda. PRs criados com `GITHUB_TOKEN` não disparam outros workflows automaticamente.

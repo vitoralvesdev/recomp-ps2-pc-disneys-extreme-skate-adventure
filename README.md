@@ -60,6 +60,7 @@ O marco de **100% do EE** é de exportação/geração, não de fidelidade nem d
 - **Observabilidade:** entraram as sondas `[quad-align]`, `[vif-gs-parity]`, `[ee-interp]`, `[dispatch-yield]`, `[setup-thread]`, `[hang-dma] modes=` e `[collision-snapshot][stats]` — nenhuma tem leitura em sessão ainda.
 
 O detalhamento técnico de cada item — arquivos e linhas, números medidos, como foi validado e **o que não foi medido** — está em [docs/historico-tecnico.md](docs/historico-tecnico.md).
+- **Pull request automático:** um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`); ainda não executado.
 
 ## O que ainda precisa melhorar
 
