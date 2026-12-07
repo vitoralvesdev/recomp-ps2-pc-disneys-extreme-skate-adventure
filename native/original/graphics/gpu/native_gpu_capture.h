@@ -13,7 +13,7 @@ namespace DisneyCapture {
 enum Op:uint32_t {Init=1,Reset,Submit,Clut,Transfer,Upload,Flush,TexFlush,Sync,Present,Clear,Write};
 struct Header {char magic[8]={'D','I','S','G','S','0','0','1'};uint32_t batch=sizeof(GSPrimitiveBatch),request=sizeof(GSPresentationRequest),context=sizeof(GSContext),transfer=sizeof(GSTransferCommand);};
 struct ClutData {GSTex0Reg tex;GSTexClutReg clut;};
-struct ClearData {GSContext context;uint32_t rgba;};
+struct ClearData {GSContext context;uint32_t rgba = 0;};
 struct WriteData {uint32_t psm,base,bw,x,y,value;};
 class Writer {
  std::ofstream f;size_t total=0;bool stopped=false;

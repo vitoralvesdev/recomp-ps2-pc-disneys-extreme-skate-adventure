@@ -17,6 +17,7 @@
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
 #include "ps2_vu1_impl.inl"
 #include <limits>
+#include <chrono>
 #include "ps2_runtime_macros.h"
 #include "ps2_collision_trace.h"
 #endif
@@ -1591,6 +1592,44 @@ static void recursiveGuest(uint8_t* ram,R5900Context* ctx,PS2Runtime* runtime) {
  (void)runtime->dispatchGuestBranch(ram,ctx,0x1018u,0x1018u,0x1020u,PS2Runtime::GuestBranchKind::DirectCall,"recursive-test");
 }
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
+// O mesmo UNPACK com MASK ligado e STMASK zerado tem o mesmo significado e sempre usa o caminho
+// generico: serve de referencia byte a byte e de base de tempo para o caminho rapido com salto.
+static void testVif1SkippingUnpackMatchesGeneralPath() {
+ PS2Memory memory;
+ check(memory.initialize(),"skipping-UNPACK test initialized");
+ uint8_t* vu=memory.getVU1Data();
+ const struct { const char* name; uint32_t opcode, stmod, bytes; } formats[]={
+  {"V3-32",0x68u,0u,12u},{"V2-16",0x65u,0u,4u},{"V4-8",0x6Eu,0u,4u},{"V4-16 row",0x6Du,1u,8u},{"V4-32",0x6Cu,0u,16u},
+ };
+ const uint32_t cycles[][2]={{4u,1u},{3u,1u},{4u,2u},{1u,1u}};
+ for(const auto& f:formats) for(const auto& c:cycles) {
+  const uint32_t num=200u;
+  auto packet=[&](bool masked) {
+   std::vector<uint32_t> words={0x01000000u|(c[1]<<8)|c[0],0x20000000u,0u,0x30000000u,100u,200u,300u,400u,
+                                0x05000000u|f.stmod,((f.opcode|(masked?0x10u:0u))<<24)|(num<<16)|0x3F0u};
+   const size_t head=words.size();
+   words.resize(head+(num*f.bytes+3u)/4u);
+   for(size_t i=head;i<words.size();++i) words[i]=static_cast<uint32_t>(i)*0x9E3779B9u;
+   return words;
+  };
+  std::vector<uint8_t> result[2];
+  double nanos[2]={0.0,0.0};
+  for(int masked=0;masked<2;++masked) {
+   const auto words=packet(masked!=0);
+   const auto* data=reinterpret_cast<const uint8_t*>(words.data());
+   const uint32_t size=static_cast<uint32_t>(words.size()*4u);
+   std::memset(vu,0xA5,PS2_VU1_DATA_SIZE);
+   memory.processVIF1Data(data,size);
+   result[masked].assign(vu,vu+PS2_VU1_DATA_SIZE);
+   const auto start=std::chrono::steady_clock::now();
+   for(int i=0;i<2000;++i) memory.processVIF1Data(data,size);
+   nanos[masked]=std::chrono::duration<double,std::nano>(std::chrono::steady_clock::now()-start).count()/(2000.0*num);
+  }
+  check(result[0]==result[1],"fast skipping UNPACK matches the general path");
+  std::printf("[vif1-unpack] %s cl=%u wl=%u fast=%.2f ns/vector general=%.2f ns/vector\n",f.name,c[0],c[1],nanos[0],nanos[1]);
+ }
+ std::puts("PASS: VIF1 skipping UNPACK fast path matches the general path");
+}
 static void testFpuConvertToWordTruncates() {
  // 7.55 e o indice z de celula que, arredondado para 8, escondia a rampa da grade de colisao.
  const struct { float in; int32_t out; } cases[] = {
@@ -1973,6 +2012,7 @@ int main() {
  testVu0MacroRounding();
 #if defined(DISNEY_TEST_ORIGINAL_AOT)
  testFpuConvertToWordTruncates();
+ testVif1SkippingUnpackMatchesGeneralPath();
  testInvalidDmaAddresses();
  testVu0DataMemory(runtime,ram);
  testQuadwordForcedAlignment(runtime,ram);
