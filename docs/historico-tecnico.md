@@ -1350,6 +1350,56 @@ mostrou "Abrir Arquivo - Aviso de Segurança" (o exe não tem `Zone.Identifier`)
 e o teste ficou para o jogador. O código de erro original do `ShellExecuteW` continua desconhecido e só aparecerá no
 `launcher.log` se o `ShellExecuteExW` também falhar.
 
+#### Causa medida: integridade baixa herdada da pasta do repositório (sessão seguinte, 07/12/2026)
+
+A raiz do repositório tem o rótulo explícito `Nível Obrigatório Baixo:(OI)(CI)(NW)` (sandbox do Codex), herdado
+pelo `Disney's Extreme Skate Adventure.exe` (`(I)(NW)`). O Windows cria o processo com o menor nível entre o
+usuário e o arquivo, então o launcher da raiz roda em `0x1000`.
+
+Sondas com `ShellExecuteExW` (verbo padrão, `SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI`) a partir de uma cópia do
+`powershell.exe` rotulada como baixa no scratchpad, comparadas com o `powershell.exe` normal:
+
+| Alvo | Integridade baixa (`0x1000`) | Integridade média (`0x2000`) |
+| --- | --- | --- |
+| `%LOCALAPPDATA%\HighSky` | erro 5 (acesso negado) | abriu (janela do Explorer listada em `Shell.Application.Windows()`) |
+| `<repo>\original\extracted` | erro 5 | abriu |
+| URL de releases do GitHub | `TRUE` | não medido |
+| `docs\controles.md` | `TRUE` | não medido |
+
+Também com integridade baixa: o `explorer.exe` filho do recurso do WIP termina com `0xC0000142`
+(`STATUS_DLL_INIT_FAILED`), mas o `CreateProcessW` devolve sucesso, então o launcher do WIP acusava "aberto" sem abrir
+nada; `Shell.Application.Windows()` dá acesso negado (o atalho via shell da área de trabalho fica bloqueado) e
+`Shell.Application.Open` não abre janela. Não existe recurso que funcione dentro do processo de integridade baixa.
+
+Correção em `src/launcher/app.cpp`:
+
+- `processIntegrityRid()` / `integrityName()`: lêem `TokenIntegrityLevel`; a abertura do launcher registra
+  `Integridade do processo: <nível> (0x....)` e, abaixo de média, um aviso de que os botões de pasta serão
+  bloqueados.
+- `App::Impl::openPath`: o recurso ao `explorer.exe` saiu. Se o `ShellExecuteExW` falhar, registra `[ERRO]` com o erro
+  e a integridade, copia o caminho para a área de transferência e mostra o erro; em integridade baixa a mensagem
+  explica o rótulo da pasta.
+- `copyToClipboard()`: extraído de `copyDiagnostics`, que agora avisa quando a cópia falha.
+
+Build pedido: `build/run-build-launcher-botoes-20261207.ps1` →
+`analysis/build-launcher-botoes-20261207.log` com `configure=0 launcher-build=0` (MSBuild serial,
+`DisneySkateLauncher` + `DisneyLauncherTests`), exe de 1.444.352 bytes. `DisneyLauncherTests` foi compilado mas
+**não** executado.
+
+Cliques do jogador:
+
+- Cópia do launcher no scratchpad, sem rótulo, com junções para `original`, `runtime`, `assets` e `docs` do repositório
+  (modo portátil): log `Integridade do processo: média (0x2000)`. Pasta do jogo, Abrir de Dados do jogo, Saves e
+  Logs, guia de controles, Pasta e Copiar diagnóstico em Logs, Verificar e página da versão em Atualizações:
+  todos funcionaram, sem `[ERRO]` no log.
+- Launcher da raiz: log `[AVISO] Integridade do processo: baixa (0x1000)` e, no botão de pasta clicado (o alvo registrado é a pasta do jogo),
+  `[ERRO] ShellExecuteEx falhou ao abrir ...\original\extracted: Acesso negado. (integridade baixa)`; o caminho
+  ficou na área de transferência. O jogador relatou ver "acesso negado".
+
+O que **não** foi conferido: Jogar, Instalar, Desinstalar e a execução do instalador baixado (também passa por
+`openPath`) não foram clicados nesta sessão; com integridade baixa, abrir pastas continua impossível dentro do
+repositório enquanto a raiz mantiver o rótulo baixo.
+
 ### Qualidade de renderização 2x/3x (só leitura; nada alterado)
 
 - O launcher grava `render_scale` em `analysis\launcher\config.ini` e passa `PS2X_GS_HW_SCALE`; o backend lê a

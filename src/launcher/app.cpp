@@ -160,6 +160,54 @@ struct UninstallOutcome {
 
 int hitId(int action, int value) { return action * 16 + value; }
 
+// Mandatory integrity RID of this process (SECURITY_MANDATORY_*_RID), or 0 if
+// the token cannot be read. A launcher started from a folder labeled Low (the
+// Codex sandbox labels the repository that way) runs at 0x1000, where the shell
+// refuses to open folders.
+DWORD processIntegrityRid() {
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return 0;
+    DWORD rid = 0;
+    DWORD size = 0;
+    GetTokenInformation(token, TokenIntegrityLevel, nullptr, 0, &size);
+    std::vector<uint8_t> buffer(size);
+    if (size != 0 &&
+        GetTokenInformation(token, TokenIntegrityLevel, buffer.data(), size, &size)) {
+        const auto* label = reinterpret_cast<const TOKEN_MANDATORY_LABEL*>(buffer.data());
+        const UCHAR count = *GetSidSubAuthorityCount(label->Label.Sid);
+        if (count > 0) rid = *GetSidSubAuthority(label->Label.Sid, count - 1);
+    }
+    CloseHandle(token);
+    return rid;
+}
+
+bool copyToClipboard(HWND owner, const std::wstring& text) {
+    if (!OpenClipboard(owner)) return false;
+    EmptyClipboard();
+    bool copied = false;
+    const size_t bytes = (text.size() + 1) * sizeof(wchar_t);
+    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    if (memory) {
+        void* destination = GlobalLock(memory);
+        if (destination) {
+            std::memcpy(destination, text.c_str(), bytes);
+            GlobalUnlock(memory);
+            copied = SetClipboardData(CF_UNICODETEXT, memory) != nullptr;
+        }
+        if (!copied) GlobalFree(memory);
+    }
+    CloseClipboard();
+    return copied;
+}
+
+std::wstring integrityName(DWORD rid) {
+    if (rid == 0) return L"desconhecida";
+    if (rid < SECURITY_MANDATORY_LOW_RID) return L"não confiável";
+    if (rid < SECURITY_MANDATORY_MEDIUM_RID) return L"baixa";
+    if (rid < SECURITY_MANDATORY_HIGH_RID) return L"média";
+    return L"alta";
+}
+
 std::wstring firstLine(const std::wstring& text) {
     const size_t newline = text.find(L'\n');
     std::wstring line = newline == std::wstring::npos ? text : text.substr(0, newline);
@@ -530,6 +578,18 @@ bool App::Impl::initialize(HINSTANCE instance, bool diagnosticsMode) {
     }
     logInfo(L"Launcher " DISNEY_LAUNCHER_VERSION_STRING L" iniciado");
     logInfo(layout_.describe());
+    {
+        const DWORD rid = processIntegrityRid();
+        wchar_t ridText[16]{};
+        swprintf_s(ridText, L"0x%04lX", static_cast<unsigned long>(rid));
+        const std::wstring line =
+            L"Integridade do processo: " + integrityName(rid) + L" (" + ridText + L")";
+        if (rid != 0 && rid < SECURITY_MANDATORY_MEDIUM_RID) {
+            logWarning(line + L"; os botões Abrir de pastas serão bloqueados pelo Windows.");
+        } else {
+            logInfo(line);
+        }
+    }
 
     if (!config_.load(layout_.configPath, error)) {
         setNotice(L"Não foi possível ler as configurações: " + error, NoticeWarning);
@@ -2332,12 +2392,12 @@ void App::Impl::handleDownloadDone(std::unique_ptr<DownloadOutcome> outcome) {
 
 bool App::Impl::openPath(const fs::path& path) {
     const std::wstring target = path.wstring();
-    // ShellExecuteW(hwnd_, L"open", ...) returned <= 32 inside the launcher for
-    // folders, the release URL and the controls guide on 07/12/2026, while the
-    // same call from another process opened them. Use the default verb with
-    // SEE_MASK_NOASYNC (the launcher thread may return to its loop before the
-    // shell finishes) and fall back to explorer.exe, which opens folders, URLs
-    // and files through their associations without the launcher's window.
+    // Default verb with SEE_MASK_NOASYNC (the launcher thread may return to its
+    // loop before the shell finishes). Measured on 07/12/2026: from a Low
+    // integrity process the shell denies folders with ERROR_ACCESS_DENIED and a
+    // child explorer.exe dies at start (0xC0000142), so there is no fallback
+    // that works; at Medium integrity (a normal install) this call opens
+    // folders, URLs and files.
     SHELLEXECUTEINFOW info{};
     info.cbSize = sizeof(info);
     info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
@@ -2346,32 +2406,21 @@ bool App::Impl::openPath(const fs::path& path) {
     info.nShow = SW_SHOWNORMAL;
     if (ShellExecuteExW(&info)) return true;
     const DWORD shellError = GetLastError();
-    logWarning(L"ShellExecuteEx falhou ao abrir " + target + L": " +
-               windowsErrorMessage(shellError));
+    const DWORD rid = processIntegrityRid();
+    const bool lowIntegrity = rid != 0 && rid < SECURITY_MANDATORY_MEDIUM_RID;
+    logError(L"ShellExecuteEx falhou ao abrir " + target + L": " +
+             windowsErrorMessage(shellError) + L" (integridade " + integrityName(rid) + L")");
 
-    wchar_t windowsDir[MAX_PATH]{};
-    const UINT dirLength = GetWindowsDirectoryW(windowsDir, MAX_PATH);
-    const fs::path explorer = (dirLength > 0 && dirLength < MAX_PATH)
-                                  ? fs::path(windowsDir) / L"explorer.exe"
-                                  : fs::path(L"explorer.exe");
-    std::wstring command = L"\"" + explorer.wstring() + L"\" \"" + target + L"\"";
-    STARTUPINFOW startup{};
-    startup.cb = sizeof(startup);
-    PROCESS_INFORMATION process{};
-    if (CreateProcessW(explorer.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr,
-                       nullptr, &startup, &process)) {
-        CloseHandle(process.hThread);
-        CloseHandle(process.hProcess);
-        return true;
+    const bool copied = copyToClipboard(hwnd_, target);
+    std::wstring message = L"Não foi possível abrir:\n" + target + L"\n\n" +
+                           windowsErrorMessage(shellError);
+    if (lowIntegrity) {
+        message += L"\n\nO launcher está rodando com integridade baixa porque a pasta de onde "
+                   L"ele foi aberto tem o rótulo de integridade baixa, e o Windows não deixa "
+                   L"um processo assim abrir pastas. Isso não acontece numa instalação normal.";
     }
-    const DWORD explorerError = GetLastError();
-    logError(L"explorer.exe também falhou ao abrir " + target + L": " +
-             windowsErrorMessage(explorerError));
-    MessageBoxW(hwnd_,
-                (L"Não foi possível abrir:\n" + target + L"\n\n" +
-                 windowsErrorMessage(shellError))
-                    .c_str(),
-                kWindowTitle, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    if (copied) message += L"\n\nO caminho foi copiado para a área de transferência.";
+    MessageBoxW(hwnd_, message.c_str(), kWindowTitle, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
     return false;
 }
 
@@ -2453,22 +2502,13 @@ std::wstring App::Impl::diagnosticsText() const {
 }
 
 void App::Impl::copyDiagnostics() {
-    const std::wstring text = diagnosticsText();
-    if (!OpenClipboard(hwnd_)) return;
-    EmptyClipboard();
-    const size_t bytes = (text.size() + 1) * sizeof(wchar_t);
-    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
-    if (memory) {
-        void* destination = GlobalLock(memory);
-        if (destination) {
-            std::memcpy(destination, text.c_str(), bytes);
-            GlobalUnlock(memory);
-            SetClipboardData(CF_UNICODETEXT, memory);
-        } else {
-            GlobalFree(memory);
-        }
+    if (!copyToClipboard(hwnd_, diagnosticsText())) {
+        logWarning(L"Não foi possível copiar o diagnóstico: " +
+                   windowsErrorMessage(GetLastError()));
+        setNotice(L"Não foi possível copiar o diagnóstico para a área de transferência.",
+                  NoticeError);
+        return;
     }
-    CloseClipboard();
     setNotice(L"Diagnóstico copiado para a área de transferência.", NoticeSuccess);
 }
 
