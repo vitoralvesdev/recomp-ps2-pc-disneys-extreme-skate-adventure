@@ -1373,9 +1373,18 @@ Formato dos textos, evidência do Ghidra e formato das fontes em [docs/mod-tradu
   - O LZSS nativo do jogo (`native/original/load/ps2_load_decompress.cpp`) usa o mesmo formato do codificador; o
     dicionário inicial de espaços não interfere porque o codificador nunca referencia posições anteriores ao início.
 
+  - Runtime religado no checkout principal (pedido nesta conversa), com o checkout em *detached HEAD* no commit
+    `7083999` e devolvido depois à branch `fix/launcher-botoes-abrir`: `analysis/build-idiomas-20261207.*` com
+    `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`, CTest 4/4, `mod_idiomas.cpp` compilado no
+    `ps2EntryRunner` e `runtime/DisneySkateRuntime.exe` com 92.576.256 bytes às 20:33:28. Cópia anterior em
+    `build/DisneySkateRuntime-pre-idiomas-20261207.exe`.
+
 ### O que **não** foi medido
 
-- O executável do runtime não foi religado com o mod: falta o `entry-runner-build` no checkout principal.
+- `--atualizar-manifesto`/`--verificar` não foram rodados depois do relink; o SHA-256 do runtime no manifesto ficou
+  desatualizado.
+- O launcher do checkout principal (branch `fix/launcher-botoes-abrir`) não tem o seletor de idioma; até a fusão,
+  o mod só liga com `DISNEY_MODS_DIR` e `DISNEY_IDIOMA` definidos à mão ou com o launcher desta branch.
 - Nenhuma sessão de jogo com o mod: não se sabe se o texto traduzido cabe nas caixas, se os glifos ficam alinhados
   na linha de base, nem o efeito da VRAM extra das duas fontes de 256×512.
 - O idioma do motor gravado em `0x300be0` depende de `FUN_0023c850` rodar uma vez só (há um único chamador estático).
