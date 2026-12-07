@@ -88,7 +88,7 @@ _(texto integral das linhas 83–99 do `README.md` anterior a 06/12/2026)_
 13. **Build das edições de 05/12/2026:** fechado em 06/12/2026 — `runtime_flow_test` compilou sem erros e o CTest passou 4/4 às 20:43, com `ps2EntryRunner` relinkado antes disso. O que o build cobriu: `scripts/Bootstrap-PS2Recomp.ps1` aplica `vendor/PS2Recomp-port.patch`, hoje com 43 seções contra 40 da versão commitada, então o patch do diretório de trabalho tem de ser commitado antes de qualquer clone limpo reproduzir a árvore; em seguida o alvo `ps2EntryRunner` e o alvo `runtime_flow_test` — as três funções de `tests/test_vif_parity.inl`, 20 `check()`, entram sob `DISNEY_TEST_ORIGINAL_AOT` — mais o CTest completo, com MSBuild serial, `TMP`/`TEMP` em `build/msbuild-temp` e saída redirecionada para log em `analysis/`. `scripts/prepare_batches.py` **não** precisa ser reexecutado pela reescrita `MOVZ`/`MOVN`: os 2.501 sítios mudaram corpos de função, não a lista de arquivos que os 328 batches de `build/guest-batches` incluem por `#include`. Depois do relink, o manifesto do launcher exige `--atualizar-manifesto` e `--verificar` porque o tamanho do executável muda. Numa sessão limitada, as linhas que ainda não têm nenhuma leitura são `[quad-align]` (qualquer contagem não nula prova que o caminho de alinhamento quadword dispara em jogo), `[vif-gs-parity]` (`mpg_wrapped`, `pmode_via_gif`), `[setup-thread]` (diz qual âncora de pilha o jogo espera, antes de portar o resto do PR #398), `[irq-register]` (resolve o PR #367 empiricamente) e `[hang-dma] modes=` (prova ou descarta a necessidade de cross-chain/MFIFO). Por fim, `runtime/DisneySkateRuntime.exe` voltou a existir: o relink de 06/12/2026 às 20:29 produziu o executável de 92.397.056 bytes que está no pacote 0.6.0.
 14. **Build do interpretador EE de contingência:** fechado em 06/12/2026 — `ps2_ee_interpreter.cpp` compilou e as quatro funções de `tests/test_ee_interpreter.inl` (42 `check()`) rodam no CTest. O que o build cobriu: a transcrição unitária nova entra em `ps2_runtime` por `CMakeLists.legacy.txt:55`, então o alvo `ps2EntryRunner` e todo target que linka `ps2_runtime` (inclusive `runtime_flow_test`) recompila; a mudança em `native/original/vu/include/ps2_runtime.h` toca o header usado como PCH, o que invalida o `CMAKE_PCH.PCH` de todas as TUs do runtime — se aparecer `MSB6003 ... usado por outro processo`, são `cl.exe`/`vctip.exe` órfãos da build interrompida em 05/12. As quatro funções novas de `tests/test_ee_interpreter.inl` (42 `check()`, incluindo as 17 da paridade MMI/COP2/`LQC2`/`SQC2` de 05/12/2026) só rodam sob `DISNEY_TEST_ORIGINAL_AOT`. Depois do relink, o manifesto do launcher exige `--atualizar-manifesto` e `--verificar` porque o tamanho do executável muda. As linhas `[ee-interp]` não têm nenhuma leitura ainda, e a decisão de projeto depende delas: `entries>0` com `exits recompiled>0` significa que existe código em RAM executando e voltando para o AOT (o caminho que antes morria em `reportMissingFunction`); `entries=0` significa que o interpretador é inerte neste jogo e o item 4 pode ser arquivado; `exits unwound>0` alto com `entries=1` indica recursão sem progresso, caso em que o correto é abaixar o checkpoint ou desligar com `DISNEY_NO_EE_INTERPRETER`. O `first=` da linha de contadores é o primeiro PC interpretado — é o endereço que deve virar alvo de `FUN_*`/`patch_missing_*` no passo seguinte, não um número para celebrar. Desde 05/12/2026 essa build também cobre o bloco novo de `tests/test_quad_align.inl`: as 4 asserções da rota interpretada chamam `ps2InterpretGuestCode` e `runtime.canInterpretGuestCode` direto, então dependem da transcrição unitária de `src/host/ps2_ee_interpreter.cpp` em `ps2_runtime` e do mesmo gate `DISNEY_TEST_ORIGINAL_AOT`.
 15. **Build da lib de IOP:** as duas correções de IOP de 05/12/2026 (`iop_timrman.cpp` e `iop_kernel.cpp`) alcançaram o executável: a sub-build de `native/` regenerou `build/native/native/original/iop/Release/DisneyOriginalIop.lib` em 06/12/2026 às 14:05, e `CMakeLists.original-aot.txt:57` consome esse arquivo como biblioteca pré-compilada importada — linkar o runtime sem rodar aquela sub-build produziria um executável sem as duas mudanças. O glob `CONFIGURE_DEPENDS` de `native/original/iop/CMakeLists.txt:5` pega os arquivos sozinha; `scripts/Testar-Inicializacao-Original.ps1:17` é o caminho que compila o alvo, e a mesma sub-build precisa de MSBuild serial com `TMP`/`TEMP` em `build/msbuild-temp`. Como nenhuma das duas tem teste, a única verificação disponível é a sessão de jogo com os contadores de temporizador do IOP já existentes.
-16. **Itens da lista de arquitetura ainda abertos:** a entrada do Disney no `games_database` do upstream (PR #388) depende de valores conferíveis no `SLUS_206.07` — nada foi escrito com número não medido; o caminho de DMAC em modo MFIFO (PR #372) e o `GIF` em `PATH3` (PRs #419/#380) seguem presos à leitura de `[hang-dma] modes=` em sessão, que ainda não existe em nenhum log conservado em `analysis/`. Os 59 alvos de despacho sem prólogo continuam esperando o censo de alcançabilidade antes de qualquer edição. Em 06/12/2026 a conferência item por item da lista de 05/12 derrubou dois itens: "nenhum interrupt de DMAC é entregue" e "não existe modelo de TLB" — a tabela de handlers, o `D_STAT` e o despacho de causa já existiam, e `tlbRead`/`tlbWrite` são usados pelo COP0; as correções efetivas do caminho de DMA estão na entrada correspondente de 06/12/2026 acima.
+16. **Itens da lista de arquitetura ainda abertos:** a entrada do Disney no `games_database` do upstream (PR #388) depende de valores conferíveis no `SLUS_206.07` — nada foi escrito com número não medido; o caminho de DMAC em modo MFIFO (PR #372) e o `GIF` em `PATH3` (PRs #419/#380) seguem presos à leitura de `[hang-dma] modes=` em sessão, que ainda não existe em nenhum log conservado em `analysis/`. Os 59 alvos de despacho sem prólogo **não existem como contagem**: o censo de alcançabilidade rodado em 06/12/2026 (seção própria abaixo) aplicou a regra `LooksLikeCallableEntry` do recompiler aos 368 alvos apontados por ponteiro no grafo e achou 366 com prólogo e 2 sem — ambos já com corpo AOT. A população real do item são 482 corpos `entry_*` que caem fora de toda função do Ghidra, 222 deles sem prólogo, e dentro deles estão os dois blocos mais quentes de todos os logs conservados. Em 06/12/2026 a conferência item por item da lista de 05/12 derrubou dois itens: "nenhum interrupt de DMAC é entregue" e "não existe modelo de TLB" — a tabela de handlers, o `D_STAT` e o despacho de causa já existiam, e `tlbRead`/`tlbWrite` são usados pelo COP0; as correções efetivas do caminho de DMA estão na entrada correspondente de 06/12/2026 acima.
 17. **Build das edições de 06/12/2026 (DMAC, UNPACK do VIF0 e gate de Status):** compilado em 06/12/2026 e ainda sem sessão de jogo — `runtime_flow_test` passou no CTest com as três funções de `tests/test_vif_parity.inl` (20 `check()`). O que o build cobriu: `ps2_runtime` leva o decoder compartilhado de `tools/PS2Recomp/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp` e as duas declarações novas de `ps2xRuntime/include/runtime/ps2_memory.h` (`raiseDmacInterrupt`, `m_dmaChainParked`), então `scripts/Bootstrap-PS2Recomp.ps1` tem de reaplicar o `vendor/PS2Recomp-port.patch` regenerado — continuam 43 seções, mas as duas citadas mudaram de conteúdo, e um clone limpo com o patch commitado não tem nenhuma das correções; `native/original/graphics/native_memory.cpp`, `src/host/pc_scheduler.cpp`, `src/host/hang_diagnostics.h` e `native/original/diagnostic_flags.h` entram no mesmo alvo e em `runtime_flow_test`, cujo bloco novo `testVif0UnpackWidths` só roda sob `DISNEY_TEST_ORIGINAL_AOT`. Depois do relink, `--atualizar-manifesto` e `--verificar`. Leituras que estas edições produzem e que hoje não existem em log nenhum: `[vif0] unpack dropped ...` e `[vif0] unhandled opcode ...` (uma linha já prova que há pacote VIF0 fora do modelo, antes era silêncio), `[irq-gated] dmac=... status=...` (exige `DISNEY_IRQ_STATUS_GATE` com `DISNEY_PORT_DIAGNOSTICS`) e os campos `irqSeen`/`irqSuppDmac`/`irqSuppIntc` da linha `[hang-queue]` com `DISNEY_HANG_DIAGNOSTICS`; se `irqSeen` dominar e `irqSuppDmac`/`irqSuppIntc` ficarem perto de zero, a regra de Status não muda nada neste jogo e o gate pode ser arquivado, e se `irqStatusUnknown` for alto nenhum contexto escreveu `Status` e habilitar o gate cortaria todos os handlers. `[hang-dma] modes=` passa a contar toda gravação de `CHCR`, não apenas as que trazem `TAG`, então a leitura do MFIFO (item 16) deixa de ser enviesada. Nada disso tem medição em jogo, e a regressão de colisão existente não cobre o UNPACK do VIF0: o efeito na colisão de `ToyStory_Bedroom` continua sem prova.
 
 ## Validação offline dos pacotes 0.5.0 (27/11/2026) e 0.6.0 (06/12/2026), com hashes dos artefatos publicados
@@ -161,3 +161,819 @@ O manifesto do launcher também foi ressincronizado. Depois do relink de `runtim
 _(texto integral das linhas 270–270 do `README.md` anterior a 06/12/2026)_
 
 O resultado fica em `dist\DisneySkateSetup-0.6.0.exe`, `dist\DisneySkate-0.6.0-portable.zip` e `dist\SHA256SUMS.txt`. O script compila launcher, COL8 autocontido e recuperador de música, incorpora Python 3.12.10 e Neversoft Multitool CLI v1.3.4 com hashes fixados, valida allowlist/PE x64/manifesto e só então gera os dois pacotes. Não inclui ISO, dados extraídos, áudio derivado, assets gerados, saves, logs, PDBs ou capas soltas; a capa do launcher é incorporada ao executável.
+
+## Grafo offline do Ghidra em TSV e a barreira de DMA de 13 sítios (06/12/2026)
+
+### Por que isto existe
+
+As perguntas abertas (kick de DMA, colisão, congelamento) eram respondidas com sessão de jogo e print de tela, e cada pergunta nova ao Ghidra custava uma execução headless avulsa por endereço — o rastro está em `analysis\xref-10c0b8.txt`, `analysis\xref-197450.txt`, `analysis\decompile-270f58.txt`. A mudança foi exportar o programa inteiro **uma** vez e passar a consultar o resultado offline, sem abrir o Ghidra e sem abrir o jogo.
+
+### Ferramenta escolhida, das três candidatas
+
+- **Graphviz** — instalado: `winget install --id Graphviz.Graphviz`, versão 16.1.3, binário em `C:\Program Files\Graphviz\bin\dot.exe` (verificado com `dot -V` e com um SVG de teste). É o que transforma o resultado de `chain`/`dot` em PNG para leitura humana.
+- **RenderDoc** — não instalado. O depurador só enxerga as chamadas de renderização do **host**; a verdade do port está no caminho GIF/VIF/VU e na memória do convidado, e capturar um frame exige exatamente a sessão de jogo que se quer abolir. Não atende nenhum item aberto, nem o de fidelidade de cor, cuja causa está antes do OpenGL.
+- **Ghidra Function Graph** — nada a instalar: o Ghidra 12.1.4 já está em `C:\Users\vitor\OneDrive\Documentos\ChatGPT\REA\tools\ghidra-12.1.4\ghidra_12.1.4_PUBLIC`, com a extensão `ghidra-emotionengine-reloaded` carregada (é dela que vêm os símbolos `REG_DMAC_1_VIF1_CHCR`, `REG_VIF1_STAT`). O grafo da interface GUI serve a olho humano; para agente o que presta é a API de programa em modo headless, que é o que o export novo usa.
+
+### Arquivos e comando
+
+`scripts\ps2_graph_export.java` (novo) escreve três TSVs em `analysis\regraph\`:
+
+| arquivo | bytes | conteúdo |
+| --- | --- | --- |
+| `ghidra-edges.tsv` | 11.024.946 | 113.075 referências, com função de origem, alvo, tipo, leitura/escrita e mnemônico |
+| `ghidra-hw.tsv` | 129.047 | 1.850 acessos a registrador de hardware, com origem `REF`, `CONST`, `ADDR`, `LUI` ou `BASE` |
+| `ghidra-functions.tsv` | 408.394 | entrada, nome, tipo e tamanho de cada função |
+
+A execução medida foi `instrucoes=495210 referencias=113075 linhasHw=1850`. A linha de comando que funciona neste projeto (o `-process` **não** aceita barra no início, senão o Ghidra morre em `invalid filename specified`):
+
+```powershell
+& "$headless" "$PWD\analysis" DisneySkate -process SLUS_206.07 -noanalysis `
+    -scriptPath "$PWD\scripts" -postScript ps2_graph_export.java "$PWD\analysis\regraph"
+```
+
+`scripts\re_graph.py` (novo, só biblioteca padrão do Python 3.11.9) carrega os TSVs e responde `stats`, `callers`, `callees`, `chain`, `reach --up --depth N --list`, `hw <registrador>` e `dot ... --out arquivo.png`, este último chamando o `dot` do Graphviz.
+
+Detalhes de API que custaram três tentativas de compilação e valem ficar registrados: `Instruction` não tem `getReferences()`, o nome é `CodeUnit.getReferencesFrom()`; não existe `Reference.isReadAccess()`/`isWriteAccess()`, então leitura/escrita é deduzida do mnemônico e do `RefType`; `Memory.getAddressMap()` não existe, os intervalos vêm de `Memory.getBlocks()`; o operando dobrado de `lui`+deslocamento chega como `Address` e não como `Scalar`, e `Scalar` usa `getValue()`.
+
+### O que o grafo respondeu no mesmo dia
+
+1. **A cobertura de `lui`+deslocamento era o problema.** Sem a origem `BASE`, o arquivo de hardware tinha ~90 linhas e `0x10009000` (`CHCR1`) aparecia com **zero** acessos, contradizendo a medição de sessão de 322 kicks/s. Com o rastreamento de base, `CHCR1` passou a ter 2 sítios estáticos e o total de registradores distintos chegou a 311.
+2. **`FUN_00161048` (`0x161048`) é o kick de VIF1 e ele é síncrono por construção.** O corpo decompilado:
+
+```c
+lVar1 = FUN_001540c8(0x362550);
+if (lVar1 != 0) {
+  FUN_002db008(1); FUN_002daa68(); FUN_002d3998(1); FUN_00161138(); FUN_002cd278(0);
+  FlushCache(0);
+  REG_DMAC_1_VIF1_QWC = 0;
+  REG_DMAC_1_VIF1_TADR = *(undefined4 *)(DAT_00346b44 + 4);
+  REG_DMAC_1_VIF1_CHCR = 0x145;
+  FUN_002dab08(0,0);          // espera
+  FUN_00162798(1,0,0,0);
+}
+```
+
+3. **`FUN_002dab08` (`0x2dab08`) é a barreira.** O laço relê `REG_DMAC_1_VIF1_CHCR & 0x100`, `REG_DMAC_2_GIF_CHCR & 0x100`, `REG_VIF1_STAT & 3`, `_cfc2(in_vc13) & 0x100` e `REG_GIF_STAT & 0xc00` e só retorna quando todos zeram. Ela é chamada de **13 funções** (`0x114988`, `0x114f70`, `0x15c0d8`, `0x160d28`, `0x161048`, `0x166928`, `0x1690b8`, `0x170020`, `0x170358`, `0x170fb0`, `0x1742b0`, `0x183d18`, `0x184ac8`), com 26 sítios de chamada somados.
+4. Consequência direta para o item 3 das pendências: a hipótese de trabalho de que "o jogo não consulta `VIF1_STAT`, então adiar o kick compensa" **não se sustenta**. O convidado consulta `VIF1_STAT` e os bits `STR` de `CHCR1`/`CHCR2` dentro de um laço; adiar o kick sem manter `STR` armado até o fim da transferência faz a espera retornar cedo e o jogo segue com a cadeia pela metade. O desenho do kick assíncrono tem de ser: armar `STR` no `sw` em `CHCR`, executar a cadeia fora da thread do EE e só limpar `STR`/`VIF1_STAT` quando ela terminar.
+5. A cadeia completa do kick, com 57 nós, foi desenhada em `analysis\regraph\dma-vif1-kick.png` e o caminho mínimo `FUN_00115570 → FUN_00114988 → FUN_002dab08` em `analysis\regraph\cadeia-kick-espera.png`, gerados pelo `dot` do Graphviz.
+
+### O que **não** foi medido
+
+- Nenhuma compilação, nenhum teste e nenhuma sessão de jogo foram executados nesta entrega; as quatro edições (dois scripts novos, `README.md` e este arquivo) não passaram por build.
+- A contagem de sítios estáticos de `CHCR1` (2) não bate com os 322 kicks/s medidos em sessão, e a diferença não foi explicada: o rastreamento de base é intra-função e não resolve base indexada por tabela nem base carregada de memória, então há sítios que o export não vê. Não há número para essa cota.
+- `_cfc2(in_vc13)` dentro da barreira não foi interpretado: não foi confirmado qual registrador de controle do VU0 o convidado lê aí, nem se o port devolve o valor certo.
+- Os 496 alvos de dados que caem dentro de função (ponteiro para função, o despachante do item 15 das pendências) foram exportados mas ainda não foram consultados.
+- O `FlushCache(0)` antes do kick é visível no corpo decompilado; se o port o implementa como no-op não foi conferido aqui.
+
+## Triagem das ferramentas de desenvolvimento em C++ e primeira varredura do Cppcheck (06/12/2026)
+
+### O que foi medido antes de escolher
+
+| Candidato | Evidência coletada na árvore | Decisão |
+| --- | --- | --- |
+| Cppcheck | 175 arquivos escritos à mão: `src/host` 13, `src/launcher` 30, `native/original` 108, `tests` 24 | instalado |
+| clangd + clang-tidy | nenhum `compile_commands.json` em `build`, sem Ninja, sem `CMakePresets.json`; o fluxo é MSBuild serial e `find` conta 51.696 `.cpp/.h/.inl`, quase todos stubs AOT de `src\generated-ghidra` e `src\generated-initial` | adiado |
+| Doxygen | `grep` por `///`, `//!` ou `@brief` em `src`, `native`, `runtime`: **0 arquivos** | rejeitado |
+| Tracy Profiler | já existe instrumento offline: `dist\native-tools\Release\DisneyOriginalGraphicsReplay.exe` (6.257.152 bytes, 01/12) com `--profile-captured`, `--benchmark-vu` e `--qualify-gpu`, despachados em `tests\native_original_graphics_replay.cpp:68-70`, e a receita `scripts\Medir-Desempenho-Nativo-Offline.ps1` | adiado |
+| Catch2 | `tests\runtime_flow_test.cpp:30` tem harness próprio (`check()` com `FAIL:` em stderr e `exit(1)`) com mais de 100 asserções de VU0, colisão, orçamento de ciclos, COL/BSP e syscall, e CTest fecha 4/4 | rejeitado |
+| Ghidra + scripts de exportação | entregue no item acima (`ps2_graph_export.java` + `re_graph.py`) | já coberto |
+| MCP | esta sessão já carrega REA (207 ferramentas), browser-use e node-repl | já em uso |
+
+### Instalação e comando
+
+`winget install --id Cppcheck.Cppcheck` levou a versão 2.22.0. A primeira tentativa terminou com código 1602 (`Você cancelou a instalação`) porque o MSI pede elevação e o prompt foi encerrado; a segunda tentativa, com o UAC aceito, instalou em `C:\Program Files\Cppcheck\cppcheck.exe`. A varredura não compila nada e não abre o jogo:
+
+```powershell
+& 'C:\Program Files\Cppcheck\cppcheck.exe' --std=c++20 --enable=warning,portability,performance `
+    --inline-suppr --quiet -j 4 --suppress=missingInclude --suppress=unmatchedSuppression `
+    --suppress=useStlAlgorithm `
+    -i native/original/iop/generated -i native/original/vu/generated `
+    src/host native/original
+```
+
+Saída em `analysis\cppcheck-2026-12-06.err.txt` (108 linhas) e `analysis\cppcheck-2026-12-06.txt` (vazia — o Cppcheck escreve os achados em stderr).
+
+### Os 34 achados
+
+Nenhum `error`. Por identificador: `uninitMemberVarNoCtor` 27, `invalidPointerCast` 4, `returnByReference` 1, `passedByValue` 1, `identicalConditionAfterEarlyExit` 1.
+
+1. **O único candidato a defeito de lógica é falso positivo inofensivo.** Em `native\original\graphics\native_memory.cpp:1634` o segundo `if (chainFailed)` vem depois do mesmo teste em 1629. A variável é local (`bool chainFailed = false;` em 1424) e só recebe `true` em 1430, antes dos dois; `appendData` não a altera. O guard de 1634 é inalcançável — código redundante, não bug, e a cadeia DMAtag do VIF1 não está errada por isso.
+2. **Os quatro `invalidPointerCast` são type-punning deliberado de SSE**, em `native\original\vu\ps2_vu1_impl.inl:1623`, `:2469`, `:2498` e `:2552` (`reinterpret_cast<const float *>` sobre `kDestMaskBits`, `lanes`, `mem + address`). Em C++20 o equivalente sem UB é `std::bit_cast`, que gera a mesma instrução, mas nada foi alterado nesta entrega.
+3. **Os 27 membros sem inicializador** se concentram em `gs_hw_backend.cpp` (12, o `HwVertex` com `x/y/z/r/...`), `ps2_vu1_impl.inl` (10), `native_memory.cpp` (4) e `native_gpu_capture.h` (1, `ClearData::rgba`). É a classe de achado que importa aqui: se algum campo for lido antes de escrito, o sintoma é nondeterminístico.
+
+### A triagem caso a caso dos 27 (mesma data)
+
+**Nenhum dos 27 é leitura antes de escrita.** Os 27 foram conferidos um a um contra o producer de cada struct, lido no arquivo; a tabela diz o sítio e o motivo:
+
+| achado | qtd | producer | por que não há leitura antes da escrita |
+|---|---|---|---|
+| `HwVertex::x,y,z,r,g,b,a,s,t,q,u,v` | 12 | `addVertex`, `native\original\graphics\gpu\gs_hw_backend.cpp:1321-1332` | escreve os doze campos e só então faz `pending.push_back(h)`; o consumidor OpenGL pega os campos por `offsetof(HwVertex, x/z/r/s/u/cu0)` em `:671-676`, sempre sobre vértices já empurrados. Os outros quatro campos (`cu0/cv0/cu1/cv1`) já tinham inicializador de sentinela |
+| `Vu1FlagRecord::ready,mac,status,extra,clip,writes` | 6 | `statusPush` (`native\original\vu\ps2_vu1_impl.inl:1892-1904`), `clipPush` (`:1906-1918`), `loadFlags` (`:1920-1952`) | os três producers cobrem os seis campos, e toda leitura do anel está limitada por `[flagHead,flagTail)` / `[clipHead,clipTail)` — faixa que só contém registros empurrados |
+| `Vu1FastCtx::flags`, `Vu1FastCtx::clips` | 2 | idem aos três acima | são vetores de `Vu1FlagRecord` (`:1267-1268`), então herdam o estado zerado do registro. `Vu1FastCtx ctx;` em `:2724` é de fato o único objeto de pilha indeterminado da lista, mas `ctx.norm` recebe a sombra (`:2727`) e o anel só é lido via head/tail |
+| `Vu1NormShadow::norm` | 1 | `syncAllNorm` (`:1712-1716`) | as duas instâncias são globais `inline` (`vu1NormShadow`, `vu0NormShadow`) → inicialização estática zero; `syncAllNorm` regride as 33×4 floats sempre que `owner != &vu` ou `!valid` |
+| `FmacCore::safe` | 1 | `fmacCore` retorna por agregado (`:2255-2256`) | não existe `FmacCore` construído vazio em lugar nenhum; o `return {s, t, result, product, resultZero, productZero, …}` lista os sete membros |
+| `Sink::arbiter,path2DirectHl,direct,queued` | 4 | `native\original\graphics\native_memory.cpp:2130`: `} sink{m_gifArbiter, pathId, path2DirectHl, drainImmediately, false};` | único sítio de construção, já agregado e completo |
+| `ClearData::rgba` | 1 | `native\original\graphics\gpu\native_gpu_worker.cpp:157`: `DisneyCapture::ClearData{c,rgba}` | única construção; o `rgba` vem do parâmetro de `ClearFramebuffer` |
+
+Os inicializadores padrão foram adicionados **mesmo assim**, em quatro arquivos (`gs_hw_backend.cpp:435-438`, `ps2_vu1_impl.inl:1241-1246`/`:1276`/`:2195`, `native_memory.cpp:2125-2129`, `native_gpu_capture.h:16`), para que o Cppcheck vire porta de regressão limpa em vez de ruído constante. Duas coisas foram conferidas por leitura antes de editar: `ClearData` e `HwVertex` continuam trivially copyable (o `static_assert` do `record<T>` da captura exige isso, e NSDMI não remove a trivialidade de cópia), e `Vu1NormShadow::norm` é `alignas(16)`, valor que o `= {}` preserva.
+
+A varredura foi reexecutada com o **mesmo comando** da seção anterior e o resultado está em `analysis\cppcheck-2026-12-06-pos-triage.err.txt`: código de saída 0, **zero** `uninitMemberVarNoCtor`, **7** achados no total — 4 `invalidPointerCast`, 1 `returnByReference`, 1 `passedByValue`, 1 `identicalConditionAfterEarlyExit`. São exatamente os sete que já existiam: de 34 para 7 saíram apenas os 27 triados, nenhum outro apareceu.
+
+### O que **não** foi medido
+
+- Nenhuma compilação, teste ou sessão: as edições desta entrega são só `README.md`, este arquivo e dois artefatos novos em `analysis\`.
+- As árvores geradas ficaram fora da varredura por decisão (`-i` nos dois `generated`), então o Cppcheck não viu os stubs AOT nem o IRX do IOP gerado.
+- O custo real de cada achado foi triado por leitura na subseção acima, e nenhum `inline-suppr` foi adicionado ao código — a correção é o inicializador de membro, não a supressão.
+- A triagem dos 27 é estática: não houve compilação, então o `= 0` / `= {}` novo ainda não foi validado por `cl.exe`, e os quatro arquivos tocados entram em `ps2_runtime` (logo em `runtime_flow_test`, `ps2EntryRunner` e no executável do pacote).
+- `clangd` continua sem caminho: o gerador Visual Studio não escreve `compile_commands.json`, e uma configuração Ninja exigiria `vcvars` mais o escopo dos 51.696 stubs. Nada foi tentado nessa direção.
+- As duas workflows de CI (`windows-source-build.yml`, `windows-release.yml`) não receberam etapa nova; rodar o Cppcheck no CI é mudança de infraestrutura compartilhada e depende de aprovação.
+
+## Censo de alcançabilidade dos alvos de despacho e o número "59" (06/12/2026)
+
+### Por que o censo foi feito
+
+O `README.md` (item 15) e o item 16 desta lista carregavam "os 59 alvos de despacho sem prólogo" como pendência de arquitetura, e o item 16 dizia que eles "continuam esperando o censo de alcançabilidade antes de qualquer edição". `git log -S"59 alvos"` mostra que o número entrou nos dois arquivos em 06/12/2026 (`413dc71`, `6c1574e`) e **nenhum artefato do repositório o produz**: não há script, log, CSV ou TSV de onde 59 saia de uma contagem. O censo abaixo foi rodado para decidir se o número existia e, se não, qual é a população real.
+
+### Metodologia (dois scripts novos, tudo offline)
+
+`scripts/fnptr_census.py` conta as arestas `kind=DATA` de `analysis/regraph/ghidra-edges.tsv` cujo alvo é uma função do grafo e cruza com os chamadores `kind=FLOW`. `scripts/fnptr_prologue_census.py` lê `original/extracted/SLUS_206.07` pelos program headers, pega as 12 primeiras palavras de cada alvo e aplica a regra de entrada do próprio recompiler — `LooksLikeCallableEntry` de `tools/PS2Recomp/ps2xRecomp/src/lib/elf_parser.cpp:502`, com `kStandardProbeWords = 8` (`:520`) e `kDelayedPrologueProbeWords = 12` (`:525`): `addiu`/`daddiu sp,sp,-N`, `sw`/`sd`/`sq ra,off(sp)`, `jr ra`, `j`. A saída textual fica em `analysis/regraph/fnptr-prologue-census.txt` e as linhas em `analysis/regraph/fnptr-prologue-census.csv`. `scripts/fnptr_hot_cross.py` faz o cruzamento final: reconstrói a população de órfãos e soma as linhas `[hang-hot-time]` de todo `.log` em `analysis\`, endereço por endereço — é a procedência da tabela abaixo.
+
+### O que o grafo realmente tem de ponteiros
+
+496 referências brutas, 401 pares distintos `srcFn`→`dstFn`, 368 funções-alvo distintas, 207 funções-fonte. Por tipo de referência: `PARAM` 345, `DATA` 134, `READ` 16, `WRITE` 1. Por origem: 494 `in-function`, 2 `literal`. **348 dos 368 alvos não têm nenhum chamador `FLOW`.**
+
+A classe dominante (`PARAM`, 345) obriga a uma ressalva que os "496 ponteiros" não tinham: em `0x16114c`, dentro de `FUN_00161138`, a instrução é `addiu $a1, $a1, -0x5B40` (`0x24a5a4c0`) e o Ghidra registrou para ela uma referência `PARAM` para `0x15a4c0` — é o imediato `0xa4c0` lido como endereço, não um ponteiro. Parte dos 496 é, portanto, falso positivo de recuperação de constante, e o número nunca foi censo de tabela de despacho.
+
+### Os 368 alvos contra a regra de prólogo
+
+Todos os 368 caem dentro de `.text` (`0x100000`–`0x2f63a0`). Veredito: **366 aceitos** por `stack-prologue`, **2 sem prólogo reconhecido** — `0x24a618` e `0x24a760` — e ambos **já têm corpo AOT** (`src/generated-initial/sub_0024A618_0x24a618.cpp`, `sub_0024A760_0x24a760.cpp`). Zero alvos "sem prólogo e sem corpo", que é justamente a categoria que o item 15 descrevia. A população de ponteiros do grafo está coberta; o número 59 não aparece em nenhum corte dela.
+
+### A população real por trás do item: os `entry_*` fora de toda função
+
+Cruzando os corpos AOT com as faixas de função do Ghidra (`analysis/regraph/ghidra-functions.tsv`, 9.390 `INTERNAL`):
+
+- **31.434** corpos `entry_*` no total;
+- **30.950** dentro de uma `FUN_` do Ghidra — o `entry_<addr>` legítimo de re-entrada interna, gerado em `tools/PS2Recomp/ps2xRecomp/src/lib/ps2_recompiler.cpp:498` a partir de `externalEntryPoints`/`resumeEntryPoints` do `ControlFlowAnalyzer`;
+- **482** fora de toda `FUN_` do Ghidra;
+- **222** arquivos desses sem prólogo reconhecido, que são **221 endereços distintos** (um endereço tem dois arquivos, um em `generated-ghidra` e outro em `generated-initial`).
+
+Agrupados por bloco de 4 KB: `0x1ca000` 52, `0x133000` 34, `0x2df000` 29, `0x122000` 23, `0x15a000` 14, `0x2e3000` 6, depois `0x29b000`/`0x2be000`/`0x225000`/`0x2cd000` 5, `0x2cb000` 4, `0x2f1000` 3. O cluster `0x133000` já era conhecido por outro caminho: `src/host/guest_entries.cpp:70-79` registra à mão dez entradas dele (`if (!runtime.hasFunction(0x1338xxu)) runtime.registerFunction(...)`), ou seja, alguém já esbarrou nessa faixa e resolveu caso a caso.
+
+Nada disso é inalcançável em tempo de execução: os quatro mais quentes estão na tabela de despacho — `src/generated-ghidra/register_functions.cpp:21478` (`0x15a4ac`), `:21479` (`0x15a4c0`), `:21481` (`0x15a548`), `:21490` (`0x15a7d4`), `:21493` (`0x15a89c`). A orfandade é **lacuna da análise estática do Ghidra**, não do AOT.
+
+### O encontro com os blocos quentes dos logs
+
+Somando todas as linhas `[hang-hot-time]` dos `.log` conservados em `analysis\` — 195 linhas, 116 endereços distintos, acúmulo entre sessões diferentes —, **8 dos endereços quentes são órfãos sem prólogo**, e os dois maiores do corpus inteiro vêm do cluster `0x15a000`:
+
+| endereço | ms acumulados | corpo |
+|---|---|---|
+| `0x15a7d4` | 42.602,1 | `entry_0015a7d4_0x15a7d4.cpp` |
+| `0x15a548` | 37.418,8 | `entry_0015a548_0x15a548.cpp` |
+| `0x15a760` | 2.624,8 | `entry_0015a760_0x15a760.cpp` |
+| `0x15a624` | 2.581,6 | `entry_0015a624_0x15a624.cpp` |
+| `0x15a844` | 1.844,2 | `entry_0015a844_0x15a844.cpp` |
+| `0x15a5d0` | 1.516,3 | `entry_0015a5d0_0x15a5d0.cpp` |
+| `0x274a80` | 126,3 | `entry_00274a80_0x274a80.cpp` |
+| `0x274a28` | 80,7 | `entry_00274a28_0x274a28.cpp` |
+
+Os dois primeiros só perdem entre si e ganham de todo o resto: o terceiro da lista geral é `0x2c9e10` (`RotateThreadReadyQueue`) com 11.525,7 ms.
+
+### O que o bloco 0x15a4c0–0x15aad8 faz (desmontagem estática)
+
+O Ghidra tem `FUN_0015a468` com corpo de 88 bytes — que termina em `0x15a4c0` exatamente — e a função seguinte só existe em `FUN_0015aad8`. **Não há nenhuma função cobrindo os 1.560 bytes (≈390 instruções) entre as duas.** A desmontagem dessa faixa, conferida contra os mnemonics que o próprio Ghidra gravou nos corpos AOT (ex.: `src/generated-ghidra/entry_0015a89c_0x15a89c.cpp:23-74`), é o caminho de submissão de DMA do jogo, repetido para cada variante:
+
+```
+lui  $v0, 0x1000 ; ori $v0, $v0, 0x9020 ; sw $zero, 0x0($v0)        // 0x10009020 = 0
+ori  $a0, $a0, 0x9030 ; lw $v0, 0x0($a1) ; sw $v0, 0x0($a0)         // 0x10009030 = endereço da lista de tags
+ori  $v1, $v1, 0x9000 ; addiu $a3, $zero, 0x145 ; sw $a3, 0x0($v1)  // 0x10009000 = 0x145 → kick do VIF1
+ori  $v0, $v0, 0xa020 ; sw $zero, 0x0($v0)                          // idem para o GIF:
+ori  $v1, $v1, 0xa030 ; sw $v0, 0x0($v1)                            // 0x1000A030 = endereço
+ori  $v0, $v0, 0xa000 ; addiu $a0, $zero, 0x105 ; sw $a0, 0x0($v0)  // 0x1000A000 = 0x105 → kick do GIF
+lui  $t0, 0x36 ; sw $zero, 0x2614($t0)                              // flags próprias em 0x36002610 / 0x36002614
+```
+
+`analysis/regraph/ghidra-hw.tsv` registra 17 instruções da faixa com `hwAddr = 0x10000000` e `fn = "-"` — o Ghidra viu o acesso ao bloco de I/O `0x1000_xxxx` mas nunca criou a função que o faz. No port, `0x10009000` e `0x1000A000` são as bases de CHCR de VIF1 e GIF (casos em `native/original/graphics/native_memory.cpp:1143` e `:1145`, faixa tratada a partir de `:1334`), e `0x145`/`0x105` carregam o bit 0 (`CHCR.STR` na convenção do port, comentada em `:1349-1352`) mais o bit 8 (`TAG`), então a gravação cai no caminho que **termina a transferência dentro da própria escrita** — o comentário em `:1362-1364` diz isso literalmente ("The port finishes the transfer inside this write, so STR has already self-cleared"). O endereço da lista de tags vai em `+0x30`, que é de onde `:1415` lê `tagAddr`. O kick assíncrono que a pendência pede passa, portanto, por esse bloco que o Ghidra não functionizou.
+
+A mesma faixa ainda mexe na janela de registradores do GS: em `0x15a690`–`0x15a6dc` os mnemonics gravados no corpo AOT (`src/generated-ghidra/entry_0015a690_0x15a690.cpp:23-56`) são `lui $v0,0x1200` + `ori $v0,0x1010` + `sd $v1,0x0($v0)` com `$v1 = 0xFF00`, `ld $v1,0x0($a1)` sobre `0x12001000` e `ori $a0,0x1080` — 0x12000000 é `PS2_GS_BASE` (`tools/PS2Recomp/ps2xRuntime/include/runtime/ps2_memory.h:48`), e o port trata essa janela em `isGsPrivReg`. É, portanto, uma rotina completa de submissão gráfica: kick de VIF1, kick de GIF, poke de registrador do GS por `ld`/`sd` de 64 bits, e no fim `sync` (`0x15a67c`), `ei` (`0x15a680`) e `jr $ra` (`0x15a684`), como o próprio passe inicial decodificou em `src/generated-initial/sub_0015A4C0_0x15a4c0.cpp:473-481`. O bloco **retorna** sem esperar nada em registrador de status: a marcação de ocupado é a flag própria em `0x36002610`/`0x36002614`. Isso é compatível com a medição já registrada de que a espera existe, mas em outro sítio (`FUN_002dab08`, 13 chamadores).
+
+### Consequência para o item 15
+
+O item deixa de ser "59 alvos de despacho sem prólogo" (número sem procedência) e passa a ser duas coisas concretas: **(a)** functionizar no Ghidra o bloco `0x15a4c0`–`0x15aad8`, que é o kick de DMA VIF1/GIF e o maior consumidor de tempo já registrado em log; **(b)** olhar os quatro clusters grandes restantes (`0x1ca000`, `0x133000`, `0x2df000`, `0x122000`), 138 endereços, para os quais nenhum log aponta calor.
+
+### O que **não** foi medido
+
+- Nenhuma compilação, nenhum teste, nenhuma sessão de jogo: tudo aqui saiu de `analysis/regraph/*.tsv`, do `SLUS_206.07` e de arquivos já gerados.
+- Os milissegundos de `[hang-hot-time]` são **acúmulo entre sessões diferentes** conservadas em `analysis\` — não são uma execução única nem fração de tempo de parede.
+- A classificação de prólogo só vê o que o Ghidra exportou: se o grafo não registrou um ponteiro, o censo não conta. É exatamente o caso dos `entry_*` órfãos — três dos quatro alvos quentes só têm arestas `CONDITIONAL_JUMP` internas ao próprio bloco (`0x15a500`→`0x15a548`, `0x15a548`→`0x15a624`, `0x15a778`→`0x15a7d4`, `0x15a884`→`0x15a89c`).
+- A leitura do bloco `0x15a4c0`+ é desmontagem estática conferida contra os corpos AOT; nada foi executado nesta entrega e nenhuma instrução do bloco foi vista em log com valor de registrador.
+- Os offsets `+0x10`/`+0x20`/`+0x30` são citados pelos números que aparecem nas instruções e pelo layout que o próprio port usa (`madr` em `+0x10`, `qwc` em `+0x20`, `tagAddr` em `+0x30`); nada foi confrontado com a documentação de hardware do EE nesta sessão.
+
+
+## Compilação dos inicializadores de membro, o `alignas(16)` do `Vu1NormShadow` e o manifesto de 07/12/2026
+
+### A compilação pedida, passo a passo
+
+Até aqui nenhuma compilação tinha coberto os quatro arquivos que receberam inicializadores de membro na triagem do Cppcheck de 06/12/2026. A compilação foi autorizada explicitamente nesta conversa e executada por `build\run-build-20261207.ps1`, com `TMP`/`TEMP` apontando para `build\msbuild-temp`, MSBuild serial (`--parallel 1 -- /nodeReuse:false`) e saída redirecionada para log — nunca em pipe:
+
+| passo | alvo | exit | tempo |
+|---|---|---|---|
+| configure | `build/port` com `DISNEY_BUILD_ORIGINAL_AOT_CANDIDATE=ON` | 0 | 9 s |
+| flow-test-build | `runtime_flow_test` | 0 | 147 s |
+| ctest | `--test-dir build/port -C Release --output-on-failure` | 0 | 7 s |
+| entry-runner-build | `ps2EntryRunner` | 0 | 52 s |
+
+Registro em `analysis\build-nsDMI-20261207.log` e `analysis\build-nsDMI-20261207.exit` (`configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`). Os quatro arquivos editados entraram na compilação: `native_memory.cpp` e `ps2_vu1_core.cpp` (que inclui `ps2_vu1_impl.inl`) no passo 2, `gs_hw_backend.cpp` e `native_gpu_worker.cpp` (que inclui `native_gpu_capture.h`) no passo 4. O CTest fechou 4/4 — `runtime_flow` 0,39 s, `graphics_driver` 0,46 s, `native_load_decompress` 0,30 s, `DisneyLauncherTests` 5,52 s.
+
+O relink produziu `runtime\DisneySkateRuntime.exe` de **92.398.080** bytes às 00:11 (antes: 92.397.056, +1.024), gravado pelo próprio alvo `ps2EntryRunner` porque o passo 4 usou `-DDISNEY_RUNTIME_OUTPUT_DIR=runtime`. O binário anterior ficou em `build\DisneySkateRuntime-pre-nsDMI-20261207.exe`. A armadilha da `DisneyOriginalIop.lib` obsoleta não se aplicou: a biblioteca pré-compilada indicada em `DISNEY_ORIGINAL_IOP_LIBRARY` não foi recompilada e nenhum código de IOP foi editado.
+
+Depois do relink, o manifesto do pacote foi sincronizado com o executável novo, como `docs/launcher.md` exige:
+
+- `"Disney's Extreme Skate Adventure.exe" --atualizar-manifesto` → exit 0, `analysis\manifest-update-20261207.log` com `RESULTADO: manifesto SHA-256 atualizado para o pacote atual.`; `analysis\launcher\package-manifest.sha256` reescrito às 00:15 com 1.141.920 bytes e 7.569 linhas.
+- `--verificar` → exit 0, `analysis\manifest-verify-20261207.log`: `[OK] Runtime do jogo: DisneySkateRuntime.exe, 92,4 MB, 07/12/2026` e `Manifesto SHA-256: 7568 arquivos com tamanho e SHA-256 verificados`, encerrando com `RESULTADO: pacote pronto para jogar.`
+
+### O que a sessão de 00:15 prova e o que ela não prova
+
+O `analysis\launcher.log` registra três aberturas do executável recém-linkado pelo launcher (00:15:07 PID 27668, 00:15:24 PID 22868, 00:15:34 PID 3776) e o launcher encerrado às 00:16:11. A última sessão conservada em `analysis\game-session.log` dura ~2,0 s de parede: 136 linhas `[gs-hw-present]` alternando `dispfb2_fbp=0/80` (flip duplo ativo), `vblank=121`, `cycle` avançando, e termina com `[run] window close requested, breaking out` — fechamento manual, não queda. Nada de gameplay: `logicEntry=0 drawEntry=0`, `[ee-interp] entries=0`, `[collision-snapshot][stats]` zerados, e o bloco `0x15a4c0`–`0x15aad8` não aparece nas linhas `[hang-hot-time]` dessa janela (o calor ali exige fase carregada). A compilação e o boot estão provados; nenhum efeito jogável das edições foi observado — nem poderia ser, já que os inicializadores só dão valor determinístico a campos que já eram escritos antes de qualquer leitura.
+
+### O `alignas(16)` de `Vu1NormShadow::norm`
+
+A dúvida era se `= {}` no membro aliviaria o alinhamento exigido. Não alivia: alinhamento é propriedade da **declaração** — o `alignas(16)` em `native\original\vu\ps2_vu1_impl.inl:1276` — e um inicializador por padrão não reescreve o layout do tipo. O arranjo continua `owner` (8 bytes) em 0, `valid` em 8, sete bytes de preenchimento e `norm` começando em 16; `33 × 16 = 528` bytes terminam em 544, que já é múltiplo de 16, então `sizeof(Vu1NormShadow) = 544` sem preenchimento final. Os dois usuários são objetos `inline` de armazenamento estático (`vu1NormShadow` em `:1281`, `vu0NormShadow` em `:1284`), e armazenamento estático já é zero-inicializado pela regra da linguagem — o `= {}` torna a intenção explícita para o leitor e para o Cppcheck, nada mais.
+
+O que vale para as stores SSE empacotadas é o alinhamento do **array apontado**, porque `Vu1FastCtx::norm` é `float (*norm)[4]` (`:1269`) e recebe `normShadow.norm` (`:2726`). Para não deixar isso dependente de leitura humana, entrou a checagem de máquina na mesma entrega:
+
+```cpp
+static_assert(alignof(Vu1NormShadow) >= 16, "norm is written with packed SSE stores");
+```
+
+em `native\original\vu\ps2_vu1_impl.inl:1279`. Ela foi compilada pelo `cl.exe` do passo 2 (00:07–00:10, exit 0) com o arquivo já modificado, o que converte a conferência "por leitura" em fato de build.
+
+### O que **não** foi medido
+
+- Desempenho: nenhum cronômetro e nenhuma comparação de `cycle`/`logicEntry` entre o binário de 20:29 e o de 00:11. As edições são de determinismo, não de velocidade.
+- Alinhamento em tempo de execução: só o `static_assert` de compilação; nenhum endereço real de `vu1NormShadow` foi inspecionado em sessão.
+- As outras duas sessões de 00:15 (PIDs 27668 e 22868) sobrescreveram o log uma na outra — só a última está conservada, e ela é de boot.
+- `--atualizar-manifesto`/`--verificar` conferem tamanho e SHA-256; não executam o runtime nem abrem fase.
+
+## `0x15a4c0`–`0x15aad8` functionizado no Ghidra headless (07/12/2026)
+
+Promessa aberta pelo item 15: transformar a faixa que o Ghidra nunca mapeou em função e conferir, contra ela, os chamadores da barreira. Rodou só contra o binário — nenhuma compilação, nenhum teste, nenhuma sessão.
+
+### Como rodou
+
+`scripts/ps2_block_function.java` (novo) recebe `saida inicio fim`, cria a função com `CreateFunctionCmd(nome, entrada, AddressSet, USER_DEFINED)` e despeja cobertura da listagem, arestas entrantes, saídas, desmontagem com as constantes de I/O dobradas (`lui`+`ori`/`addiu`, a mesma técnica de `scripts/ps2_graph_export.java`) e o pseudocódigo. `build/ghidra-block-15a4c0-20261207.ps1` copieia `analysis/DisneySkate.gpr` + `.rep` (61 MB) para `analysis/scratch-block/` e roda o headless contra a **cópia**, porque esta versão do `analyzeHeadless` não aceita `-no-save` e grava sozinha o programa processado — assim `analysis/DisneySkate` e os TSVs exportados dele ficam intactos. Saída: `analysis/ghidra-block-15a4c0.txt` (423 linhas, exit 0, `analysis/ghidra-block-15a4c0.exit`), log do script em `analysis/ghidra-block-15a4c0-run.log`. A primeira passada, com a dobra de constante errada, está conservada em `analysis/ghidra-block-15a4c0-pass1.txt`.
+
+Armadilhas do Ghidra 12.1.4 encontradas no caminho, todas corrigidas em `scripts/ps2_block_function.java`: as instruções de delay slot chegam com a marca dentro do mnemonic (`_lui`, `_sw`) — precisa descartar o prefixo `^_+` ou a coluna de I/O fica vazia; o lspec do R5900 expõe o mesmo par como `V1` e `V1_QW`, e `getBaseRegister()` do operando de 128 bits não bate com o nome de 32 bits — `name()` corta no `_`; e a dobra precisa **ler a base antes de descartar o destino**, porque `ori $v0,$v0,im` edita o próprio registrador (sem isso, `lui 0x1000` + `ori 0xa020` + `sw zero,0x0($v0)` sai como "base V0 desconhecida").
+
+### A functionização
+
+- `funcoes antes: 9390` → `funcoes depois: 9391`; `Funcao existente contendo o inicio: null` — a faixa estava mesmo fora de toda função. (Números da primeira passada, gravados em `analysis/ghidra-block-15a4c0-pass1.txt`: o segundo relatório, gerado sobre a mesma cópia que já tinha a função, abre com `antes: 9391` e `Funcao existente contendo o inicio: block_0015a4c0` — não é contradição, é o efeito de rodar duas vezes na cópia.)
+- Corpo aceito: **1.560 bytes numa única faixa** `0x15a4c0`–`0x15aad7`. Conteúdo decodificado na faixa: **272 instruções (1.088 bytes) e 472 itens de dados (472 bytes)** — o rabo do bloco é tabela/dado, não código, e os 472 bytes não foram interpretados.
+- A desmontagem cobre as 272 instruções (`instrucoes montadas no bloco: 272`).
+
+### Entradas: nenhum chamador, e a leitura anterior estava errada
+
+Referências de todo o programa para dentro da faixa: 21 `CONDITIONAL_JUMP`/`UNCONDITIONAL_JUMP` **internas** e duas `PARAM` de `FUN_00161138` (`0x16114c`→`0x15a4c0`, `0x1611a0`→`0x15a690`). A conferência no grafo exportado (`analysis/regraph/ghidra-edges.tsv`, 113.075 arestas lidas) para os 14 endereços de entrada do bloco dá o mesmo, com nome e mnemonic:
+
+```
+alvo 0x15a7d4 <- 1   de 0x15a778  CONDITIONAL_JUMP/FLOW  mnem=bne
+alvo 0x15a8e8 <- 5   de 0x15a6e4 beql / 0x15a7cc b / 0x15a838 bnel / 0x15a878 b / 0x15a894 b
+```
+
+Nenhuma `jal`/`jalr` de fora. A prova de que o método enxerga chamada quando ela existe é a função logo adiante: `0x15aad8` tem **2 chamadores reais** — `FUN_0015b1d0:0x15b1e8` e `FUN_00173af0:0x173b30`, ambos `UNCONDITIONAL_CALL`/`jal`. Sobre as duas `PARAM`: conferido no código gerado, em `src/generated-ghidra/FUN_00161138_0x161138.cpp:50` a instrução é `addiu $a1, $a1, -0x5B40` (`0x24a5a4c0`) e em `:153` é `addiu $a1, $a1, -0x5970` (`0x24a5a690`) — o imediato negativo lido como endereço. **`FUN_00161138` não é produtor nem chamador do bloco**; a nota anterior que o tratava como produtor da fila está revogada.
+
+Também revogada: a ideia de que a entrada vem do `ctx->pc = 0x15A4C0u` no fim de `src/generated-ghidra/FUN_0015a468_0x15a468.cpp:152` — aquele arquivo termina em `jr $ra` com `return` dentro do bloco do delay slot; a atribuição é código morto de bookkeeping do gerador (mesma forma em `entry_0015a4ac:51` e `entry_0015a67c:53`). A entrada real é **dinâmica**, pela tabela de despacho: `src/generated-ghidra/register_functions.cpp:21479` (`0x15a4c0`), `:21481` (`0x15a548`), `:21490` (`0x15a7d4`), cada um registrando o `entry_*` correspondente.
+
+### O que a desmontagem dobra: quatro sítios de VIF1, três de GIF
+
+Cada caminho do bloco termina na mesma sequência, com a constante de I/O resolvida pela anotação `[&...]`:
+
+| caminho | `qwc ← 0` | `tadr ← tag` | **`chcr`** | valor |
+|---|---|---|---|---|
+| cabeça `0x15a548` | `0x15a568` → `0x10009020` | `0x15a598` → `0x10009030` | `0x15a59c` → `0x10009000` | `li a2,0x145` em `0x15a584` |
+| cabeça `0x15a624` | `0x15a63c` | `0x15a670` | `0x15a674` | `0x145` |
+| cabeça `0x15a7d4` | `0x15a7e0`* | `0x15a80c` | `0x15a810` | `li a2,0x145` em `0x15a7f8` |
+| cabeça `0x15a89c` | `0x15a8ac` | `0x15a8d8` | `0x15a8dc` | `li a3,0x145` em `0x15a8c4` |
+| GIF | `0x15a5dc`/`0x15a78c`/`0x15a850` → `0x1000a020` | `0x15a5fc`/`0x15a7bc`/`0x15a86c` → `0x1000a030` | `0x15a600`/`0x15a7c0`/`0x15a870` → `0x1000a000` | `0x105` (`li t0,0x105` `0x15a7a4`, `li a0,0x105` `0x15a868`) |
+
+As flags próprias aparecem como `sw`/`lw` em `0x00362610` (`0x15a604`, `0x15a618`, `0x15a7c4`, `0x15a874`) e `0x00362614` (`0x15a5a0`, `0x15a678`, `0x15a7c8`, `0x15a814`, `0x15a890`, `0x15a8e0`). Ou seja: **os dois endereços mais quentes já registrados em log, `0x15a7d4` e `0x15a548`, são cabeças de caminho que terminam num `sw 0x145 → 0x10009000`** — o tempo medido ali é o da transferência rodando dentro da gravação, não o de espera.
+
+`*` Duas anotações da tabela são artefato da dobra linear e não são endereços novos: `0x15a7e0` sai como `[&0x12009020] <- sem conteudo no arquivo` e `0x15a880` como `[&0x12006b30]`. A causa é o `_lui $v0,0x1200` que fica em delay slot dos ramos que voltam para `0x15a8e8` — ele é vivo no caminho do ramo (casa com o `ori $v0,$v0,0x1010` de `0x15a8ec`), mas a dobra linha a linha o aplica também no caminho que entrou por `bne 0x15a778`/`beq 0x15a76c`, onde a base viva é `0x1000` (`0x10009020`) e `0x34` (`0x346b30`). O mesmo vale para `lw $v0,0x40($t0)` → `[&0x00000145]` em `0x15a818`: `$t0` é ponteiro de nó nesse caminho; o `li $t0,0x105` pertence ao caminho do GIF.
+
+### A janela do GS, pelo nome que o próprio port dá a ela
+
+`0x15a690` — que já é corpo AOT próprio, `src/generated-ghidra/entry_0015a690_0x15a690.cpp`, faixa `0x15a690`–`0x15a730` — abre com acessos de 64 bits à página do GS:
+
+```
+0x15a6a0  sd $v1,0x0($v0)   ; [&0x12001010]   $v1 = 0xff00
+0x15a6b0  ld $v1,0x0($a1)   ; [&0x12001000]   → 0x15a6c0 and 0xfffffcf0 → 0x15a6c8 or 1 → 0x15a6d0 sd
+0x15a6d4  ld $v0,0x0($a0)   ; [&0x12001080]   → 0x15a6d8 and ~2          → 0x15a6dc sd
+...
+0x15a8e8  ori $v1,$zero,0xfe00 ; 0x15a8f0 sd $v1,[&0x12001010] ; 0x15a8f4 sync ; 0x15a8f8 ei ; 0x15a8fc jr $ra
+```
+
+Os nomes não são suposição: `native/original/graphics/native_memory.cpp:92-97` mapeia `0x1010` → `gs.imr`, `0x1040` → `gs.busdir`, `0x1080` → `gs.siglblid`, e o comentário em `:88-91` diz que `0x1000` é o **CSR**, tratado por atômicos fora de `gsRegPtr` (`kGsCsrRegOffset` em `:103`, `writeCsrHalf` em `:111`). A leitura direta é: o bloco **mascara o registrador de interrupção do GS (`imr` ← `0xff00`), mexe em bits de `csr`/`siglblid` e restaura `imr` ← `0xfe00` no rabo, em todas as saídas**. Para o kick adiado isso é restrição, não detalhe: o jogo acredita que está com interrupção do GS mascarada enquanto arma `STR`, e o `sync` + `ei` do fim é o ponto em que ele reabre a janela.
+
+### Reconferência dos 13 chamadores da barreira contra o bloco
+
+No grafo exportado, as arestas com `dstFn = 0x2dab08` são **27 sítios `jal` de 13 funções distintas** (mais um `bne` que a própria função dá em si mesma): `0x114988` (3), `0x114f70` (3), `0x15c0d8` (2), `0x160d28` (2), `0x161048`, `0x166928`, `0x1690b8`, `0x170020` (2), `0x170358` (7), `0x170fb0` (2), `0x1742b0` (2), `0x183d18`, `0x184ac8` — o "13 chamadores" confirmado como 13 funções, com 27 sítios. Dessas, **nenhuma aponta para dentro de `0x15a4c0`–`0x15aad8`**, e o bloco tem **zero arestas `CALL` saindo** (as saídas são todas de dados: `0x346b30`, `0x346b34`, `0x362610`, `0x362614`, `0x36778c`). Barreira e bomba de kick são duas rotinas sem nenhuma aresta entre si, nos dois sentidos. `0x166928` continua sendo as duas coisas ao mesmo tempo: um dos 13 chamadores da barreira e endereço sondado pelo diagnóstico.
+
+### Preço da correção, recomputado hoje
+
+Somando as linhas `[hang-hot-time]` recursivamente em `analysis/**/*.log`: **129 linhas em 2 arquivos** (`analysis/session-20261206/game-stderr.log` com 127, `analysis/game-session.log` com 2), **110 endereços distintos**, **116.498,4 ms** acumulados. Dentro de `0x15a4c0`–`0x15aad7` caem **8 endereços = 68.478,3 ms = 58,78%** do total:
+
+| endereço | ms | papel |
+|---|---|---|
+| `0x15a7d4` | 36.027,1 | cabeça do caminho que termina em `sw 0x145 → 0x10009000` (`0x15a810`) |
+| `0x15a548` | 26.189,8 | cabeça do caminho que termina em `sw 0x145 → 0x10009000` (`0x15a59c`) |
+| `0x15a624` | 2.581,6 | terceira cabeça de VIF1 |
+| `0x15a760` | 1.170,1 | leitura de `0x362610` |
+| `0x15a67c` | 970,1 | `sync` + `ei` + `jr $ra` |
+| `0x15a844` | 910,8 | cabeça do GIF (`0x105 → 0x1000a000` em `0x15a870`) |
+| `0x15a5d0` | 604,5 | caminho do GIF |
+| `0x15a8e8` | 24,3 | restauração de `imr ← 0xfe00` |
+
+`0x2dab08`, a barreira, tem **0,0 ms** nesse corpus inteiro. Divergência assumida: a tabela de 06/12 desta página registrava `42.602,1` e `37.418,8` ms para os dois primeiros; o corpus daquele cálculo tinha logs que não estão mais em `analysis\`, e os números acima são os reproduzíveis hoje com os dois arquivos conservados. A ordem de grandeza e a conclusão não mudam.
+
+### O que o port já instrumenta ali, e por que não precisou acrescentar nada
+
+- `src/host/boot_diagnostics.cpp:87-96`: `queueProbe<Address>` grava `DisneyHang::gsEvent(4/5, endereço, flags)` logo antes e logo depois do corpo original (`originalQueueBlock<Address> = rt.lookupFunction(...); rt.replaceFunction(...)`), lendo `0x362610`/`0x362614` em `queueProbeFlags` (`:89`).
+- `src/host/boot_diagnostics.cpp:101-119`: `installQueueProbe` instalado em **17 endereços** da faixa — `0x15a4c0`, `0x15a518`, `0x15a548`, `0x15a5d0`, `0x15a610`, `0x15a614`, `0x15a624`, `0x15a67c`, `0x15a690`, `0x15a730`, `0x15a760`, `0x15a7d4`, `0x15a844`, `0x15a880`, `0x15a89c`, `0x15a8e4`, `0x15a8e8` — mais `0x166928`. São exatamente as cabeças de bloco que a desmontagem acima identifica.
+- `src/host/pc_scheduler.cpp:321`: rastro condicionado a `pc >= 0x15a4c0 && pc < 0x15a900`, a mesma faixa.
+
+Ou seja, o instrumento que a previsão falsificável pede já existe e está ligado ao gate `DISNEY_HANG_DIAGNOSTICS`: com o kick adiado, as linhas `[hang-hot-time]` de `0x15a7d4`/`0x15a548` têm de despencar e a taxa de `logicEntry` subir.
+
+### O que **não** foi medido
+
+- Nada foi compilado nem executado nesta entrega: a functionização, a dobra de I/O e o cruzamento de arestas são saída de Ghidra sobre o `SLUS_206.07` e de contagem sobre TSVs/logs já gravados.
+- A previsão falsificável continua **em aberto**: precisa de build com o kick adiado + sessão com fase carregada. A sessão de 00:15 deste dia (`analysis/game-session.log`) é de boot, 2,0 s, `logicEntry=0` e o bloco não aparece nas 2 linhas `[hang-hot-time]` dela.
+- Os 472 bytes de dados no rabo da faixa não foram interpretados; o corpo da função inclui código e tabela juntos.
+- Nenhum valor de registrador do bloco foi visto em execução: `qwc`, `tadr` e o conteúdo de `0x346b30`/`0x346b34` continuam desconhecidos fora do que a desmontagem mostra.
+- A identidade dos bits de `imr` (`0xff00`/`0xfe00`) e de `csr` (máscara `0x310` ligando bit 0) é a que o port registra em `native_memory.cpp`; não foi confrontada com a documentação de hardware do GS nesta sessão.
+- O grafo usado na reconferência foi exportado **antes** da functionização, então as arestas internas do bloco aparecem com `srcFn`/`dstFn` vazios (`-`); por isso a contagem de entradas foi refeita pelo `getReferenceManager()` dentro da cópia functionizada, e as duas bateram.
+
+
+## Colisão de objetos: a truncagem do snapshot era hipótese, e foi refutada (07/12/2026)
+
+### O sintoma e a hipótese que entrou em cena
+
+Relato do jogador no build de 07/12/2026: nas fases do Woody/Buzz o personagem **passa pelas rampas e pelos
+objetos como se não existissem**; na floresta a colisão funciona melhor. A hipótese inicial veio do patch
+injetado no AOT por `scripts/prepare_guest_entries.py:204-247`:
+
+- captura antes de `0x1ada04`: `runtime->captureSpatialCandidates(ctx, rdram, 0x372318u, GPR_U32(ctx, 19), ADD32(GPR_U32(ctx, 29), 0xd0u));`,
+  presente em `FUN_001ad6a0_0x1ad6a0.cpp:940` **e** em `entry_001ada04_0x1ada04.cpp:24`. Dos dois corpos com o
+  marcador, o que executa é o registrado em `src/generated-ghidra/register_functions.cpp:38900`
+  (`g_ps2RecompiledFunctionTable[177793] = entry_001ada04_0x1ada04; // 0x1ada04`).
+- quatro `lw` do concorda substituídos por `spatialCandidateAt`: `0x109604`/`0x109640` (registrador 19,
+  `FUN_001094f0_0x1094f0.cpp`) e `0x10a338`/`0x10a388` (registrador 20, `FUN_0010a038_0x10a038.cpp`).
+- liberação em `0x1096f4`/`0x10a398`.
+
+A varredura visada é o laço `0x109618`–`0x10964c`: `0x109640: lw $s0, 0x0($s3)` e
+`0x109644: bnel $s0, $zero, 0x109618` — se a leitura devolve zero, o laço acaba na primeira iteração. O
+raciocínio falso foi: `guestSnapshotSpan(rdram, base, 0)` não devolve nulo, `buffer.pointers.assign(entries+1u, 0u)`
+vira `{0}`, o frame fica registrado sob a chave `sp+0xd0`, e como o `source` fixo `0x372318` é exatamente o
+endereço da primeira leitura, o índice 0 entregaria o zero fabricado. Apoio aparentemente decisivo vinha de
+`analysis/session-20261206/experiments/collision-events.csv`: a coluna `object` (que a sonda de `0x1ada04` preenche
+com `GPR_U32(ctx, 19)`) vale `0x00000000` em **765/765** linhas.
+
+Confirmou-se antes de apostar que o patch estava mesmo no binário jogado: dos 330 objetos de `ps2EntryRunner`,
+quatro são mais novos que o patch (`guest_0011`, `guest_0086`, `guest_0255`, `guest_0281`, 00:10–00:11) e três deles
+incluem os corpos alterados — os batches `build/guest-batches/guest_NNNN.cpp` têm mtime 01/12 porque só fazem
+`#include`. O exe de 07/12 00:11:02 continha a injeção.
+
+### A correção que chegou a ser escrita — e por que foi desfeita
+
+Foi aplicada em `src/host/pc_runtime.cpp` uma saída antecipada em `captureSpatialCandidates` para `entries == 0`
+(com `erase` do frame) e quatro `check` novos em `testSpatialCandidateSnapshot`. Build incremental de 47 s:
+`pc_runtime.obj` 01:22:45, `runtime_flow_test.exe` 01:22:49, `runtime/DisneySkateRuntime.exe` 01:23:03; `ctest`
+exit=0 e o binário de teste impressindo
+`PASS: spatial candidate snapshots survive context relocation, nesting, overwrite, release and empty captures`.
+
+**Tudo foi revertido.** `git diff src/host/pc_runtime.cpp tests/runtime_flow_test.cpp` está vazio contra HEAD.
+
+### O que derrubou a hipótese
+
+1. **`GPR 19` é o contador de preenchimento, não um registrador alheio.** Em `src/generated-ghidra/FUN_001ad6a0_0x1ad6a0.cpp`:
+   linha 80 zera `$s3` (`daddu $s3, $zero, $zero`), a linha 819 guarda o ponteiro do candidato
+   (`0x1ad9ac: sw $v1, 0x0($a3)`), a 827 incrementa `$s3` (`0x1ad9b4: addiu $s3, $s3, 1`) e as linhas 831-836 comparam
+   `$s3` com `READ32(0x2FE4E8)` (`0x1ad9bc: lw $v0, -0x1B18($a2)` + `slt`) como limite do laço. Logo `entries` **é** o
+   número de candidatos escritos; `entries == 0` quer dizer "a grade não anexou nada naquela consulta", e o slot
+   extra `{0}` que o runtime acrescenta é exatamente o terminador que o convidado grava em `0x1ada34` — servir
+   aquele zero é **correto**, não truncar. A guarda, além de inútil, seria pior: no ponto de captura o convidado
+   ainda não escreveu o terminador, então a leitura viva poderia devolver o ponteiro da consulta anterior.
+2. **A sessão medida com a guarda não exerceu o caso.** `analysis/session-guard-20261207/` (sessão desassistida,
+   6500 quadros, `exit=75`, fase carregada a partir do quadro ~3000):
+   `[collision-snapshot][stats] path=spatial captures=609 entries=16266 hits=16875 frame-misses=0 outside-misses=0 releases=609 buffers=1 frames-peak=1`.
+   `hits = entries + captures` com exatidão (16266 + 609 = 16875) → cada varredura leu `count+1` palavras, ou seja,
+   percorreu a lista inteira. No CSV da mesma sessão a coluna `object` de `spatial_candidates` vale `0x1d`=29 em 526
+   linhas, `0x0f`=15 em 59, `0x07`=7 em 11 — **nunca zero**.
+3. **O A/B contra o binário jogado fecha a porta.** Copiei o exe pré-guarda para
+   `build/DisneySkateRuntime-pre-spatial-guard-20261207.exe`, apontei `runtime/DisneySkateRuntime-prefixguard.exe`
+   para ele e rodei `build/session-prefixguard-20261207.ps1` com ambiente idêntico e os mesmos 6500 quadros:
+   `path=spatial captures=801 entries=21703 hits=22504 frame-misses=0` e `path=pool captures=12423 entries=189067
+   hits=195130`. O build que o usuário jogou **nunca truncou** a varredura.
+
+### As três sessões comparadas (mesma sonda, mesmas colunas)
+
+| etapa | guarda (07/12) | pré-guarda (07/12) | jogado (06/12) |
+|---|---|---|---|
+| linhas totais no CSV | 73.452 | 96.900 | 105.741 |
+| `spatial_candidates` | 609 | 801 | 765 |
+| `sweep_candidates` | 9.437 | 12.423 | 17.342 |
+| `space_register_static` | 16.083 | 21.432 | 4.943 |
+| objetos distintos anexados | 42 | 42 | 62 |
+| `static_test_return` com acerto | 1.183 / 2.986 | 1.555 / 3.923 | 1.472 / 8.008 |
+| `narrowphase_return` com acerto | 3.525 / 3.527 | 4.641 / 4.645 | 2.195 / 2.202 |
+| `dynamic_test_return` com acerto | **0 / 353** | **0 / 375** | **0 / 4.684** |
+| `forward_collision_adjust` (`0x204e20`) | 0 linhas | 0 linhas | 0 linhas |
+
+A penúltima linha corrige a leitura desta própria seção, escrita antes da conferência: ver **A segunda leitura
+errada: a coluna, não o jogo** abaixo. O invariante que atravessa os três executáveis é o da tabela inteira
+`dynamic_test_return` → `forward_collision_adjust`: a fase dinâmica nunca acha nada e o bloco de resposta do
+skater nunca roda.
+
+Observação pendente de conferência: na sonda `space_register_static` (`0x109738`) a coluna `value2`
+(`READ32($a0+0xFC8)`) vale 0 em todas as 16.083/21.432/4.943 linhas das três sessões — não confirmei se `+0xFC8` é
+de fato o campo de contagem, ou se a contagem é o par `+0xFC0`/`+0xFC4` que `FUN_00109700` usa. Sem essa
+conferência o número não sustenta conclusão nenhuma.
+
+### A segunda leitura errada: a coluna, não o jogo
+
+A tabela acima já circulou esta seção uma vez com a afirmação contrária ("a fase estreita devolve zero em todas
+as chamadas"). Ela era falsa, e o motivo é de ferramenta, não do convidado:
+
+- `native/original/vu/include/ps2_collision_trace.h:192-196` — a assinatura é
+  `(..., stage, object, space, descriptor, value0, value1, value2, position, result, motion, caller, velocity)`.
+  As linhas 204-209 preenchem `a0`…`a3`, `sp` e `v0` **vivos** do contexto (`row.v0 = GPR_U32(ctx, 2)`), e só
+  `object`/`space`/`descriptor`/`value0`/`value1`/`value2` vêm dos argumentos da sonda. Ler a coluna `v0` como se
+  fosse "o que a sonda quis medir" está errado em toda sonda que não passe `$v0`.
+- A sonda de `0x109f0c` (`scripts/prepare_guest_entries.py:346`) passa `GPR_U32(ctx, 23)` na quarta posição
+  posicional → o valor de retorno cai em **`value0`**, não em `v0`.
+- `src/generated-ghidra/FUN_00109c10_0x109c10.cpp:1256-1289`: `0x109f04: beqz $s6, 0x109f10` tem como delay slot
+  `0x109f08: daddu $v0, $zero, $zero`, e só a instrução seguinte (`0x109f0c: daddu $v0, $s7, $zero`) escreve o
+  resultado. A sonda é inserida **antes** dessa instrução, então `v0 = 0` em 100% das linhas por construção — o
+  número não carregava informação nenhuma.
+- Relido pela coluna certa, `$v0` devolvido (`$s7`) vale `0x00000001` em 3.525/3.527, 4.641/4.645 e 2.195/2.202.
+  **A fase estreita acerta**, nas três builds.
+- A mesma correção vale para `grid_gate_exit` (`0x109650`), que tinha "nenhuma linha" e passou a ter 588/774: a
+  coluna `value0` é `READ32($a1+0xFC0)` e vale 29 em 709/774 linhas e 62 em 62 — é a contagem do espaço, o par
+  `+0xFC0`/`+0xFC4` que `FUN_00109700` usa. `+0xFC8` segue sem função confirmada.
+
+### Onde a resposta do skater realmente morre
+
+Só a sessão humana de 06/12 exerce o sintoma. Nas duas de 07/12 a coluna `position_x` de `forward_collision_delta`
+fica congelada em `-683.47, 32.44, -64.00` da linha 8.016 à 96.146 e `$f0` (coluna `value0` da mesma etapa) vale
+`0.0f` em 771/775: **o personagem não andou**, a varredura direta não tinha deslocamento a testar. Os quatro
+números não-zero das sessões de 07/12 são os mesmos quatro das linhas 122/148/243/269 da sessão humana — material
+de menu. Cadeia medida no CSV de 06/12 (105.741 linhas):
+
+1. `FUN_00204ab8` chama `FUN_00203e68` em `0x204d58` (retorno `0x204d60`) e testa `$v0` no `beqz` de `0x204d60`:
+   **786 de 787** saltam para `0x204ee0`, pulando `0x204e20` — a sonda `forward_collision_adjust`, o passo que
+   empurraria o skater para fora do obstáculo — e `0x204e38` (`forward_collision_result`, **1** linha).
+2. Na sonda `collision_query_raw` (`0x203ec4`) a coluna `value0` é o `$v0` devolvido por `FUN_001ab918`: zero em
+   3.240/4.683. `beqz $s4` em `0x203ec8` leva essas chamadas ao epílogo de `0x203fd0`, que devolve `$v0 = $s4 = 0`.
+3. `FUN_001ab918` (`src/generated-ghidra/FUN_001ab918_0x1ab918.cpp`) chama, nesta ordem, `0x10A3C8` (`0x1aba08`),
+   `0x10A038` (`0x1aba28`, o teste estático que acha 1.472), `0x10A820` (`0x1aba48`) e `0x10A3F8` (`0x1aba88`, o
+   teste dinâmico), com os predicados `0x12EB50`/`0x12EB30` entre eles.
+4. `dynamic_test_return` (`0x10a7f4`, `FUN_0010a3f8`) devolve `$s5` — a sonda passa `GPR_U32(ctx, 21)` → coluna
+   `value0` — igual a **zero em 4.684/4.684**, e também em 353/353 e 375/375 nas outras duas builds. `$s5` vem do
+   `jalr $v0` de `0x10a7c8`, com `$v0 = READ32(READ32($s0+0xC)+0x5C)` e `$a0 = $s0 + lh(READ32($s0+0xC)+0x58)`:
+   mesmo formato de despacho virtual do gate `*(*(obj+0xC)+0x74)` da grade.
+
+O que isso muda no diagnóstico: o acerto existe na fase estreita (2.195) e existe no teste estático (1.472), mas a
+consulta que o skater usa devolve zero em 786/787 — falta dizer **qual** salto dentro de `FUN_001ab918` descarta o
+acerto, ou se o caminho do skater só consulta a lista dinâmica. Próximo passo é sonda, não suposição: gravar o
+`$v0` na saída de cada `jal` de `FUN_001ab918` (`0x1aba08`, `0x1aba28`, `0x1aba48`, `0x1aba88`) e o alvo resolvido
+do `jalr` de `0x10a7c8`, e rodar isso numa **sessão humana** — as desassistidas não andam o personagem.
+
+### As sondas novas rodaram: o teste dinâmico nunca chega ao método de teste
+
+Build das sondas: `analysis/build-probes-20261207.log` com `configure=0 flow-test-build=0 ctest=0
+entry-runner-build=0`, exe 92.399.104 às 08:17; manifesto re-sincronizado e verificado em
+`analysis/manifest-probes-20261207.log` (7.568 arquivos, `RESULTADO: pacote pronto para jogar`). As cinco
+sondas entraram no binário e emitiram linhas.
+
+Sessão `analysis/session-human-20261207/experiments/collision-events.csv` — 140.564 linhas. A janela do nível
+começa perto de seq 85.000: antes disso o personagem está congelado em (-683, 45, -64) com 29 estáticos
+(`READ32(0x2FE4E8)=0x1D`); depois o registro sobe para 180 e 260 e a posição anda de (-1111, 433, 1139) até
+(1514, 7, 2319). A sessão terminou por **fechamento da janela** (`window close requested`, ~66 s,
+`game exit=0`), não pelo teto de 20.000 quadros — houve trânsito, mas pouco contato com rampas.
+
+- `sweep_gate` (`0x1ab9e8`): 6.000 linhas com `$s5 = 0` em **6.000/6.000** → nenhum varredimento toma o ramo
+  `func_10A3C8`/`func_10A820`; todos chamam o teste estático **e** o dinâmico.
+- `sweep_static_v0` (`0x1aba28`): `$v0 ≠ 0` em 1.899/6.000. `sweep_dynamic_v0` (`0x1aba88`): **0/6.000**.
+- Pares `static_test_input` → `static_test_return` por sequência, apenas na janela do nível: `0x202b7c`
+  450/450, `0x204d60` (frontal do skater) **1/450**, `0x2069d4` 26/658, `0x21033c` 262/1.327.
+- A taxa acompanha o comprimento do segmento: 213 → 450/450; 4808 → 259/259; 10–30 → 24/484; 30–60 → 1/223;
+  60–150 → 1/280; 150–400 → 2/174. O segmento frontal mediana 30,13, máximo 68,56 — nunca degenerado.
+- `$a3` de `FUN_0010a038` é o ponteiro do espaço (`0x008b2290`), não uma contagem: a coluna que a tabela do
+  script tratava como `n` está sempre em `0x008b2290`. `$a0` é o frame de pilha do varredimento e `$a1`,
+  `struct+0x30` — que contém um float4 `(0.0, 1.0, 0.0, 0.0)`, não ponteiros de candidatos.
+- **`dynamic_test_jalr` (`0x10a7c8`): 0 linhas.** `dynamic_test_return` (`0x10a7f4`): 2.858. O corpo AOT de
+  `FUN_0010a3f8` tem um único `jr $ra` (`0x10a818`), então toda saída registrada passa por `0x10a7f4`; as
+  6.000 chamadas contra 2.858 saídas ainda não batem e isso fica como pendência, não como conclusão.
+- O que os zero registros de `dynamic_test_jalr` dizem com certeza: entre `0x10a798` e `0x10a7c8` existe um
+  **primeiro** `jalr $v0` em `0x10a7ac`, com `$v0 = *(*(obj+0xC)+0x7C)` e `$a0 = obj + lh(*(obj+0xC)+0x78)`, e o
+  `beql $v0,$zero` de `0x10a7b4` salta todo o bloco `0x10a7bc..0x10a7c8` quando ele devolve 0. Como o segundo
+  `jalr` nunca rodou, o método `+0x7C` devolveu zero (ou a chamada não resolveu alvo) em todas as visitas —
+  é o slot vizinho do gate já sondado na coleta, `*(*(obj+0xC)+0x74)`. Sonda pronta para o próximo build:
+  `dynamic_test_vmethod` em `0x10a7ac` gravando `$s0`, `$v1` (a vtable), `$v0` (o alvo) e `lh($v1+0x78)`.
+- Perda irreversível nesta rodada: `analysis/session-20261207/experiments/collision-events.csv` foi apagado
+  junto com o diretório de execução, então os números 4.641/4.645 daquela sessão não são mais remensuráveis.
+
+### A segunda sessão e o descompilado: os candidatos existem, os triângulos testados é que negam
+
+Exe 92.399.104 de 08:27 (`runtime/DisneySkateRuntime.exe`); as seis strings de etapa (`sweep_gate`,
+`sweep_static_v0`, `sweep_dynamic_v0`, `static_test_input`, `dynamic_test_jalr`, `dynamic_test_vmethod`)
+foram contadas uma a uma no binário, então a ausência de linhas não é falta de compilação.
+Sessão `analysis/session-human-20261207b/experiments/collision-events.csv` — **174.328 linhas**, de novo
+encerrada por fechamento de janela (não pelo teto de 20.000 quadros). A janela de nível usada aqui é
+`seq ≥ 95.000`; com `seq < 95.000` o personagem ainda está no objeto parado em (-683, ·, -64).
+
+Pares `static_test_input` → `static_test_return` por índice dentro de cada chamador (o `$ra` dessas sondas
+já está sobrescrito pelo `jal` interno, então o chamador vem de `collision_query_entry` /
+`forward_collision_query` por ordem de sequência):
+
+| chamador | menu | nível |
+|---|---|---|
+| `0x202b7c` (consulta do chão) | 651/651 | **561/561** |
+| `0x21033c` | 651/669 | 385/1.543 |
+| `0x2069d4` | 0/1.949 | 20/994 |
+| `0x204d60` (frontal do skater) | 1/4 | **1/494** |
+| `0x206544` / `0x206048` | — | 0/124 e 0/84 |
+
+- **O espaço não está vazio neste build.** `sweep_candidates` (`0x10c294`) gravou a contagem devolvida por
+  `FUN_0010e7d8` com média **18,46** e moda 16 para a consulta frontal — a mesma ordem da consulta do chão
+  (15,19) — e só 8% de listas vazias. A nota antiga de "espaço com 62 estáticos" não se aplica à sessão.
+- O caminho que roda é sempre o de **triângulos**: todas as 22.202 linhas de `sweep_candidates` têm
+  `pc = 0x0010c294` (`FUN_0010c228`); o coletor alternativo `FUN_0010c908`, sondado em `0x10c9d8`, nunca
+  executou.
+- `vu0_collision_result` (`0x109f60`) separa o total de testes: `$vi[2] = 1` em **6.875** linhas (essas
+  viram `narrowphase_mask`) e 1.470 linhas de erro, que o emissor amostra 1/256 → **≈377 mil testes
+  segmento-triângulo na sessão, 1,8% de passes**. A consulta frontal contribui com ~1.384 coletas × ~17
+  candidatos ≈ 23 mil testes e **1** passe.
+- `dynamic_test_vmethod` (`0x10a7ac`) também não produziu **nenhuma** linha. Portanto o teste dinâmico não
+  morre no `beql` de `0x10a7b4`: ele não chega ao primeiro `jalr`. Permanece em aberto por que 7.167
+  entradas em `FUN_0010a3f8` geram só 3.596 `dynamic_test_return` se há um único epílogo (`0x10a818`).
+- Descompilado headless offline (07/12, `analysis/ghidra-candidate-loop-decompile.txt`, projeto
+  `analysis/DisneySkate`): `FUN_0010c228` monta a caixa a partir de `param_2`, chama
+  `FUN_0010e7d8` (que devolve `&DAT_00411268` + contagem em `DAT_00346b08`) e, para cada candidato, lê o
+  **triângulo** como `pool = *(geom+0x30)` + `indice*16`, com `indice` vindo de `*(geom+0xc) + tri*passo`
+  onde o **passo e a largura dependem de `*(u8*)(geom+0x0A)`** (`== 0` → `u16` com passo `0xC`, senão `u8`
+  com passo `8`). O veredito vem de `FUN_00109f48` (`jal` em `0x10c34c`, retoma em `0x10c354`); só então
+  `FUN_00109c10` aplica o filtro de camadas `(tipo & *(u16*)(res+0x38)) == 0 && (~tipo & *(u16*)(res+0x3A)) == 0`
+  — lido nas sondas como máscara `0x10` e aceita `0x0000`, **idêntico** para o chão e para a frontal, ou
+  seja, o filtro não é o discriminante.
+- Sonda escrita para o próximo build em `scripts/prepare_guest_entries.py`: `triangle_test` em `0x10c354`,
+  gravando `geom`, o coletor, `*(u8*)(geom+0x0A)`, o cursor e o índice do candidato, `*(u32*)(geom+0x30)`
+  e os três vértices (`$s0/$s1/$s2`, callee-saved no ponto) mais a caixa `$s4`. Amostra 1/32 dos erros
+  porque o laço roda ~377 mil vezes por sessão. Com essa linha dá para conferir
+  `(vertice - pool)/16 == indice` e decidir entre "índice lido no formato errado" e "triângulo longe do
+  esquiador".
+
+### A sonda passou a gravar os cinco `float4` (07/12, exe 09:27, smoke 09:29)
+
+- `FUN_00109f48` não faz conta nenhuma em C++: são cinco `lqc2` + `vcallms 0x7E8` + `cfc2.ni $v0,$vi2`
+  ([`FUN_00109f48_0x109f48.cpp:24-48`](../src/generated-ghidra/FUN_00109f48_0x109f48.cpp)). O mapeamento,
+  lido na fonte e conferido no chamador: `$a2→$vf6`=vértice A, `$a3→$vf7`=B, `$t0→$vf8`=C,
+  `$a0→$vf4`=**origem P**, `$a1→$vf5`=**direção d**. Como `FUN_0010c228` faz `daddu $s5,$a1` na entrada
+  ([`FUN_0010c228_0x10c228.cpp:44-49`](../src/generated-ghidra/FUN_0010c228_0x10c228.cpp#L44-L49)) e
+  `sw $a2,0x88($sp)` ([linha 62](../src/generated-ghidra/FUN_0010c228_0x10c228.cpp#L62)), a **origem vem do
+  `$a1` do chamador e a direção do `$a2` dele** — o `$a0` do chamador é o descritor (`$s7`), não o raio.
+- O microprograma é Möller–Trumbore: `vf10=vf8-vf6`, `vf9=vf7-vf6`, `vf13=vf4-vf6`
+  ([`vu1_a71f9755e12af1b2_0.cpp:5109,5120,5132`](../native/original/vu/generated/vu0/vu1_a71f9755e12af1b2_0.cpp)),
+  cruzamentos com `vf5` logo no superbloco seguinte (`_1.cpp:634` e `:641`), `vi13=16`/`vi14=128`
+  (`_1.cpp:657`/`:649`), `vi2 = 0+0` no topo (`_1.cpp:665`), gate `vi15 = mac & vi14` (`_1.cpp:747`) e a
+  escrita de veredito `vi[2] = vi[0] + 1` no caminho aceito (`_1.cpp:560-561`). Constantes `i` = `1.0000100135803223`
+  (`0x3F800054`, `_1.cpp:627`) e `9.9999997e-06` (`0x3727C5AC`, `_1.cpp:703`).
+- **Retratação de leitura de coluna.** `query_x` **não** é ponteiro: o emissor desempacota o `float4` apontado,
+  então `query_x` é o componente x da direção. O valor citado como "ponteiro `0x0038a468`" é o padrão de bits
+  de um float denormal (`≈4,69e-38`), não um endereço. Consequência: a inferência "100% dos testes têm origem
+  nula porque os ponteiros apontam para `DAT_00000000`" não se sustenta — endereço nenhum foi gravado.
+- Smoke real (`analysis/smoke-triangle-20261207d`, 400.000 linhas = teto `DISNEY_EXPERIMENT_MAX` atingido,
+  `exit=75`): **38.160 `triangle_test`, 19.816 hits (51,9%)**, e `narrowphase_mask` tem exatamente 19.816 linhas
+  — todo hit do teste passa pelo filtro de camadas. Origem finita em 38.160/38.160 com `|P|` entre 7,81 e 811,32;
+  direção finita em 38.160/38.160, **nenhuma zerada**, `|d|` mediano **213,0 tanto em hits quanto em misses**
+  (hits 51,56..4808,00; misses 1,31..4808,00). A hipótese de "direção degenerada" está morta nesta amostra.
+- Mas **todos os raios gravados são verticais**: `d=(0,-213,0)`, `(0,-4808,001,0)`, `(0,-51,5623,-0,2959)`.
+  Um smoke desassistado não anda o boneco, então ele só exercita o chão — que é justamente o caso que funciona.
+- `analysis/session-human-20261207b` (a sessão jogada) tem **0 linhas de `triangle_test`**: rodou às 08:29, antes
+  de a sonda existir (primeira leitura 08:58). Somando os dois pontos: **nunca existiu uma gravação de raio
+  frontal**, nem antes nem depois da sonda. Todo o raciocínio sobre "377 mil testes quase todos negados" veio de
+  raios verticais.
+- **Pendencia de registro:** a pasta `analysis/session-human-20261207c` citada em totais anteriores **não existe
+  no disco** (só o script `build/session-human-20261207c.ps1` existe), e os estágios atribuídos a ela — `funnel`
+  4.385, `object_test` 4.419, `sweep_static` 143.392, `triangle_test` 53.424 com 0 hits — não aparecem na
+  contagem de `session-human-20261207b`, que tem 174.327 linhas em 42 estágios diferentes. Esses números não são
+  reproduzíveis e não devem ser usados como base.
+
+### Hipóteses que a mesma base de dados já tinha derrubado
+
+- **Orçamento do VU0:** `budget_hit=0` em 382.412/382.412 linhas de `exp2-collision-7e8.csv`, `ended=1` em todas,
+  ciclos entre 27 e 50 → nenhum microprograma de colisão foi cortado.
+- **Matemática do teste ray/triangle:** o veredito do VU0 bate com o cálculo exato em 99,95% dos 382.412 testes.
+- **Margem do AABB:** `DAT_00307440` = `0.5f` confirmado no despejo `runtime/hang-reports/session-final.ram`.
+- **`native/native_collision.h`:** `EXCLUDE_FROM_ALL` em `native/native-target.cmake:20`, consumido só por
+  `native/native_skate.cpp` → fora do caminho entregue.
+- **Frame de coordenadas:** origem do raio cobrindo ±105,000, mas só 608 de 382.412 linhas acima de 50000,
+  espelhadas em `vf5_x`.
+- **`value0` do descritor como tamanho da lista:** `READ32($s2+0x28)` (linhas 378 e 496 de `FUN_001ad6a0`) é usado
+  como limite de índice (`addiu -1` + `slt` + `movz`), e `READ32($s2+0x2c)` vale `0x372318` em 765/765 — o par
+  `{contagem, base}` existe, mas **não** é o que o patch captura; o que ele captura é o `$s3` da linha 827.
+
+### O que **não** foi medido
+
+- **Nenhum raio frontal com humano.** A coluna `query_*` (direção) só existe a partir do exe de 09:27 e nunca foi
+  gravada durante uma partida. O `$a1`/`$a2` de quem chama `FUN_0010c228` também não foi resolvido estático:
+  `FUN_0010a038` chega até ele por `jalr $v0` indireto (linhas 1502, 1646 e 1723 do corpo gerado, alvo em
+  `lw 0x7C($v1)` / `lw 0x74($v1)` com `$v1 = lw 0xC($s0)`), e a vtable correspondente não foi despejada. O que se
+  sabe é que `FUN_0010a038` monta o float4 em `$sp+0x30` por subtração direta de dois campos de estado
+  (`sub.s` nas linhas 1066, 1074, 1090, 1098) **sem normalizar**, e o passa como `$a2` nas linhas 1482 e 1708.
+- Nada em jogo real: as duas sessões de 07/12 são desassistidas (`DISNEY_DIAG_MENU_INPUT=1`, `DISNEY_SESSION_FRAMES=6500`,
+  `exit=75`), entram em fase por volta do quadro 3000 e **não andam o personagem** — a posição fica congelada e
+  `$f0` de `forward_collision_delta` vale 0 em 771/775. Elas provam os invariantes da cadeia de coleta, e **não**
+  exercem o sintoma de atravessar rampa; a única leitura que exerce é a sessão humana de 06/12. O número de
+  objetos distintos muda entre elas (42 vs 62), então a comparação não vale para "a fase do Woody está consertada".
+- Nenhum humano confirmou o sintoma depois de qualquer dessas mudanças — e nenhuma mudança foi entregue: a guarda
+  do snapshot foi desfeita e o relink de 01:31 produziu um executável **idêntico** ao jogado, com 4 bytes
+  diferentes (`0x118` e `0x574e914`, dois carimbos de tempo do link) num SHA-256 que muda por causa disso.
+- `FUN_00109c10` foi lido, mas as colunas `value1`/`value2` da sonda (`$s1` e `READ16($s0+58)`) não foram cruzadas
+  com o corpo: a máscara `+0x38`/`+0x3A` do candidato continua sem leitura interpretada.
+- O campo `+0xFC8` do espaço de colisão não foi confrontado com os offsets `+0xFC0`/`+0xFC4` de `FUN_00109700`.
+- Dentro de `FUN_001ab918` nenhum `$v0` de cada `jal` foi medido: sabe-se que a função devolve 0 em 3.240/4.683,
+  não se sabe em qual chamada intermediária o acerto estático se perde. O alvo do `jalr` de `0x10a7c8` também não
+  foi resolvido — não há leitura de que vtable/offset o convidado usou ali.
+- Manifesto: `--atualizar-manifesto` + `--verificar` rodaram às 01:35 sobre 7.568 arquivos com
+  `RESULTADO: pacote pronto para jogar` e código 0.
+
+## Sonda `triangle_test_oblique`: o primeiro raio que não é de chão (07/12/2026, compilada, sem sessão de jogo)
+
+### Por que existe
+
+Todos os `triangle_test` gravados até aqui são verticais (`d = (0, -213, 0)` e parentes), porque o smoke desassistido
+não anda o personagem e a sessão humana de 06/12 é anterior à sonda. A consulta frontal do skater (`0x204d60`) acertou
+1 de 494 testes estáticos na sessão humana, contra 561 de 561 do chão; sem uma linha de raio frontal não há como dizer
+se o VU0 nega o acerto, se o triângulo certo nem entra na lista, ou se o filtro de camadas o descarta.
+
+### O que mudou (`native/original/vu/include/ps2_collision_trace.h`, só `ps2TraceTriangleTest`)
+
+- A direção do raio (float4 em `queryPtr`) decide a etapa. Componente horizontal `dx²+dz²` acima de 0,25% do
+  comprimento ao quadrado (ângulo maior que ~2,9° com a vertical), comprimento nulo ou NaN → **obliquo**.
+- `triangle_test` (vertical): só 1/256 das linhas, com as colunas de antes (`value0` = pool, `value2` = índices
+  truncados em 8 bits). Os scripts `triangle_stats.py` e `ray_probe_stats.py` continuam lendo esse formato.
+- `triangle_test_oblique`: todos os acertos e erros, com as colunas reinterpretadas (pool e índices saem da RAM):
+  `descriptor` = flag de formato do índice, `value0` = máscara de exclusão u16 (`res+0x38`) | máscara de exigência
+  u16 (`res+0x3A`) << 16, `value1` = índice do candidato, `value2` = tipo u16 (`registro+0`, método virtual
+  `0x10BF28`) | atributo u16 (`registro+2`, `0x10BF60`) << 16. O veredito do VU0 é a coluna `v0`. `res` é o `$a3` de
+  `FUN_0010c228`, guardado em `0x8C($sp)` no prólogo (`0x10c274`) e relido em `0x10c480`.
+- O ponto de injeção (`0x10c354`) e a assinatura não mudaram: a árvore AOT gerada não precisa ser regenerada, só o
+  `ps2_collision_trace.h` entra na recompilação.
+
+### Como ler o resultado (offline, sem jogar de novo)
+
+1. Filtrar `stage == triangle_test_oblique` e separar por `v0`.
+2. Para cada linha, o filtro de camadas prevê `(tipo & excl) == 0 && (~tipo & req) == 0`; comparar com o veredito.
+3. Os vértices vêm nas colunas `position`/`result`/`motion`, a origem em `velocity` e a direção em `query`; o
+   comprimento do raio frontal e o ponto de contato com a rampa saem daí.
+4. Verificar na RAM (`session-final.ram`) se o triângulo da rampa (tipo `0x2080`, atributo `0x1e` no smoke) aparece na
+   lista de candidatos dos raios frontais.
+
+### O que **não** foi medido
+
+- Compilação (`build\run-build-20261207g.ps1`, log `analysis\build-oblique-20261207.log`): `configure=0 flow-test-build=0 ctest=0
+  entry-runner-build=0`; `runtime\DisneySkateRuntime.exe` de 92.392.448 bytes às 10:54:56 (236 s no último passo) e a string
+  `triangle_test_oblique` presente no binário. Nenhuma sessão rodou com ele; o manifesto do pacote **não** foi
+  ressincronizado (`--atualizar-manifesto`), então `--verificar` acusa divergência até isso ser feito.
+- Nenhuma linha oblíqua existe ainda; o teto `DISNEY_EXPERIMENT_MAX` (400.000) continua valendo, mas agora os raios de
+  chão quase não consomem linhas.
+- Não se sabe quantas linhas oblíquas outros chamadores (câmera, `0x2069d4`, `0x21033c`) vão gerar numa sessão humana.
+
+## Primeira sessão humana com `triangle_test_oblique`: a consulta frontal nunca vê os objetos pequenos (07/12/2026)
+
+Sessão `analysis/session-human-20261207e` (exe de 10:54, `build/session-human-20261207e.ps1`, saída normal `exit=0`):
+840.255 linhas, das quais 484.491 `triangle_test_oblique`. O jogador passou por rampas e objetos que não colidem e,
+no fim, por uma rampa que colide. Scripts de análise em `analysis/session-human-20261207e/scripts/` (`b1`…`b11`;
+leem `collision-events.csv` e `session-final.ram` do smoke `smoke-triangle-20261207d` para o layout da geometria).
+
+### Medido
+
+- **Geometria em RAM sã** (smoke de 09:29, 20.000/20.000 linhas conferidas): `+0x06` contagem de vértices, `+0x08`
+  de triângulos, `+0x0A` formato do índice, `+0x0C` base, `+0x10`/`+0x20` caixa, `+0x30` pool de 16 bytes. Sem
+  degenerados nem não-finitos, vértices dentro da caixa. Só o formato `u8` (stride 8) foi exercitado; `u16` (stride 12) não.
+- **Tipo do triângulo** = u16 em `registro+0` (`sub_0010BF28`, `vtable+0x1C`), atributo u16 em `+2` (`sub_0010BF60`,
+  `+0x24`). Vtable do objeto estático `0x307510` (ctor `FUN_0010bf00`): `+0x74` = `sub_0010C180` (porteiro por caixa:
+  só `c.lt.s` entre a caixa da geometria e a caixa da consulta), `+0x7C` = `FUN_0010c228`. A caixa da consulta é o
+  AABB de P e Q (`FUN_00100670` inicia com P, `FUN_00100760` estende com Q): nenhum objeto presente ficou fora dela.
+- **Veredito do VU0 x conta exata** (Möller–Trumbore em dupla precisão, segmento t em [0,1]) nas 484.491 linhas:
+  759 acertos do VU0, 902 exatos, **0** acertos do VU0 sem acerto exato. Os 143 acertos exatos que o VU0 nega
+  concentram-se em raios de comprimento ~437.000 (|a| entre 1e9 e 1e13), tipo `0x2480`; não analisados.
+- **Filtro de camadas** (`(tipo & excl) == 0 && (~tipo & req) == 0`): descarta 50 dos 759 acertos. Máscaras vistas:
+  (excl 0x10, req 0), (0, 0x80), (0, 0x50), (0, 0x8). A classe (0, 0x50) tem 26 acertos do VU0 e nenhum passa o filtro.
+- **Laço de candidatos íntegro:** contagem do broadphase = testes executados em 20.724 chamadas; as 2.334 "diferentes"
+  são execuções cortadas por linhas `vu0_collision_result`/`narrowphase_*` (ex.: 17+1+23+1+11 = 53).
+- **Consulta frontal do skater** (a que termina em `forward_collision_query`, `0x204d60`): **1.482 consultas, 66.971
+  testes, 37 candidatos por consulta, 0 acertos do VU0 e 0 pela conta exata**; todas com máscara (0x10, 0).
+- **Atravessamento real:** em 9 pares de posições frontais consecutivas o caminho do skater cruzou um triângulo
+  não-chão (tipos `0x2480` x5, `0x2180` x2, `0x20c0`, `0x3080`); em **0 dos 9** o triângulo estava na lista de
+  candidatos. Objetos: `0x1e930d0`, `0x1e984d0`, `0x1e93a10`, `0x1e93fd0`, `0x1e94350`.
+- **Só 5 de 267 objetos distintos aparecem em alguma consulta frontal** (os grandes, com dezenas de milhares de
+  testes). Os 262 restantes aparecem só em consultas não frontais, e os 9 objetos atravessados estão entre eles.
+- **A grade espacial não roda na consulta frontal:** `spatial_candidates` (`0x1ada04`) em 0 de 1.482 janelas
+  frontais, contra 2.115 de 14.988 não frontais.
+- **Teste dinâmico:** 11.107 `dynamic_test_return`, todos com resultado 0; só 9 chegaram a `dynamic_test_vmethod`
+  (`0x10a7ac`), com alvos `0x10c908` (vtable `0x307478`) e `0x10b300` (vtable `0x307790`).
+
+### Hipótese descartada nesta rodada
+
+"O objeto está ausente da consulta mesmo com a caixa sobrepondo": 364 pares (janela, objeto) no total, mas só 49
+dentro do tempo de vida do objeto, todos do objeto `0x1e93810`, e 0 com o objeto presente antes **e** depois. A
+leitura inicial confundia objeto ainda não carregado com objeto descartado e não vale como regra.
+
+### O que **não** foi medido
+
+- Se o original também pula a grade espacial na consulta frontal (e os objetos pequenos entram por outro caminho) ou
+  se é o port que a deixa de fora; nem quem chama `FUN_001ad6a0` e sob qual condição.
+- O conteúdo da lista de objetos (ponteiros) em RAM x snapshot do host: nenhuma sonda grava os ponteiros.
+- O resultado dos predicados `0x12EB50`/`0x12EB30` de `FUN_001ab918` por consulta.
+- Os 9 atravessamentos são limite inferior: só triângulos já vistos por outra consulta entram na conta.
+- Essa sessão não gravou RAM no fim (`exit=0`, sem `session-final.ram`); a geometria foi conferida no smoke anterior.
+- Nada sobre os polígonos tortos do menu e da seleção de personagem; nada sobre a rampa que funciona.
+
+
+## Sondas do caminho sem grade da consulta estática (07/12/2026, aplicadas e compiladas, sem sessão de jogo)
+
+### Lido no código gerado (`src/generated-ghidra`)
+
+- `FUN_0010a038`: `$s5` = (caixa do espaço `$a3` não nula **e** caixa do segmento contida nela). Em `0x10a114`,
+  `$s5 != 0` pula `FUN_001ad6a0`; em `0x10a244` o mesmo `$s5` escolhe a lista de pares `{objeto, caixa}` em
+  `espaço+0x20` (contagem em `+0xFC4`). `$s5 == 0` usa a grade (`jal` em `0x10a134`).
+- Chamadores de `FUN_001ad6a0` no grafo: `FUN_001094f0` (`0x109554`), `FUN_0010a038` (`0x10a134`) e
+  `FUN_001986c8` (`0x198904`).
+- **Correção de registro anterior:** `0x12EB50` e `0x12EB30` não são predicados. São remoção e inserção em lista
+  encadeada (campos `+4`/`+8`), usadas sobre o nó em `consulta+0xC0`. Não há resultado deles a gravar.
+- Inferência ainda não medida: a consulta frontal ver só 5 de 267 objetos é compatível com ela seguir o caminho
+  sem grade e a lista do espaço conter só esses 5.
+
+### O que entrou (`ps2_collision_trace.h` e `prepare_guest_entries.py`)
+
+- `static_grid_gate` (`0x10a114`): `object` = consulta, `descriptor` = espaço, `value0` = `$s5`, `value1` =
+  contagem `+0xFC4`, `ra` = chamador, `position`/`result` = caixa do segmento, `motion`/`velocity` = caixa do espaço.
+- `spatial_candidates` (`0x1ada04`): a coluna `ra` passa a trazer o chamador real, lido de `0x40($sp)`.
+- `space_list` (`0x10a258`) e `grid_list` (`0x10a338`): resumo por consulta (`value0` contagem, `value1` hash,
+  `value2` diferenças RAM x host) e `*_entry` com os ponteiros na primeira ocorrência de cada hash.
+- `sweep_all_v0` (`0x1aba48`): retorno de `FUN_0010a820`, o único dos três testes dinâmicos de `FUN_001ab918`
+  sem sonda; substitui o pedido dos "predicados".
+
+### O que **não** foi medido
+
+- Gerador aplicado (`--patch-collision-only`, código 0) e build `build/run-build-20261207h.ps1` (log
+  `analysis/build-gridgate-20261207.log`): `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`, CTest 4/4,
+  `runtime\DisneySkateRuntime.exe` de 92.399.616 bytes às 11:55:06 com as strings das sondas novas.
+- Nenhuma sessão rodou com este binário; o manifesto do pacote **não** foi ressincronizado.
+- `grid_list` chama `spatialCandidateAt`, que soma nos contadores `[collision-snapshot]` com o trace ligado.
+
+## Diagnóstico: `cvt.w.s` arredondando tira células da grade de colisão (07/12/2026, corrigido e compilado, sem sessão de jogo)
+
+Sessão `analysis/session-human-20261207f` (`exit=0`).
+
+- Todas as consultas estáticas frontais usam o cache `0x8b2290` (caixa de ±180 em volta do personagem), alimentado por
+  `FUN_001094f0` a partir da grade. A grade não rodar dentro da consulta é o desenho do jogo, não defeito.
+- Atravessamentos em que o raio da consulta cruza o triângulo e o objeto está fora do cache: geometrias `0x1e98710`
+  (objeto `0x1373770`) e `0x1e98690` (`0x1373690`), faces verticais de 48 unidades. Os dois só são registrados em
+  `seq` 335877, depois dos atravessamentos em 330225, 330864 e 334697.
+- Causa: `FPU_CVT_W_S` (`tools/PS2Recomp/ps2xRuntime/include/ps2_runtime_macros.h:898`) usa `nearbyintf`; no R5900
+  `cvt.w.s` trunca. Em `FUN_001ad6a0` o índice de célula `z` 7,55 vira 8 em vez de 7.
+- Reprodução offline com a grade `0x137c770` da RAM de `analysis/smoke-triangle-20261207` (outra execução, mesmos
+  endereços): os dois objetos estão na linha de células `z=7`; truncando, as três posições os encontram; arredondando,
+  nenhuma. No ponto em que o log os registra, o índice arredondado passa a incluir 7.
+
+### O que **não** foi medido
+
+- A correção não foi jogada. Aplicada em `ps2_runtime_macros.h` (`ps2_cvt_w_s`, truncando e saturando) e em
+  `vendor/PS2Recomp-port.patch`. Build `analysis/build-cvtws-20261207.log`: `entry-runner-build=0` (1.596 s;
+  `DisneySkateRuntime.exe` de 92.407.296 bytes às 12:34:06). Nesse log `flow-test-build=1` (erro de string no teste
+  novo) e o `ctest=0` usou o binário antigo; refeito em `analysis/build-cvtws-test-20261207.log` com tudo em 0, CTest 4/4
+  e o `PASS` de `cvt.w.s` em `analysis/ctest-cvtws-20261207.log`. Manifesto não ressincronizado.
+- Um quarto cruzamento (`0x1e98690`, triângulo 19) tinha o objeto no cache e testado; não foi analisado.
+- Não se confirmou visualmente que essas faces são a rampa que o jogador empurrou.
+
+## Pacote de fidelidade ao R5900 trazido de outros ports (07/12/2026, compilado, sem sessão de jogo)
+
+Referência: [KIexster/god-of-war-recomp#12](https://github.com/KIexster/god-of-war-recomp/pull/12) (GPL-3.0), que lista
+as mesmas correções; o código aqui foi escrito do zero.
+
+- **Desvios `blez`/`bgtz`/`bltz`/`bgez` em 64 bits:** o recompilado comparava `GPR_S32`; o interpretador já usava 64.
+  Corrigido no emissor (`ps2xRecomp/src/lib/control_flow_emitter.cpp`) e na árvore já gerada, por substituição direta em
+  3.518 desvios de 2.576 arquivos (sem regenerar o AOT).
+- **`c.cond.s`:** `ps2_fcmp_operand` trata expoente zero como zero e expoente máximo como ±maior finito.
+- **Cadeia DMA:** limite de 4.096 para 65.536 tags. Nenhum log em `analysis/` registra o limite antigo estourando.
+- Testes novos no `runtime_flow_test` para `c.cond.s` e para uma cadeia de 5.000 tags. Os desvios não têm teste de
+  unidade.
+
+### O que **não** foi medido
+
+- Build `analysis/build-r5900-20261207.log`: `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`, CTest 4/4
+  (`analysis/ctest-r5900-20261207.log` com os `PASS` novos), exe de 92.507.136 bytes às 13:24:38.
+- Execução sem controle de 4.000 frames (`analysis/smoke-r5900-20261207`) chegou ao limite (`exit=75`). Não é
+  comparável em FPS com as sessões humanas anteriores. Manifesto não ressincronizado.
+- Relato do jogador (sem log desta partida em `analysis/`): nenhum bug novo; colisão segue boa; travadas e quedas de FPS continuam. Não há bug de gameplay observado que se saiba depender destes três pontos.
