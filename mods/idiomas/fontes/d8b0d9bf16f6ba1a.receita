@@ -1,0 +1,45 @@
+# receita de glifos do mod idiomas (gerada por ferramentas/idiomas.py glifos)
+fonte fonts\toystory\small\small.fnt.ps2 d8b0d9bf16f6ba1a 68288
+altura 256
+glifo c2 base=23 w=18 h=24 x=32 y=180  # diferenca CA-45
+  copia 41 0 0 18 19 0 5
+  copia ca 0 0 11 5 3 0 mascara 1f0.3f8.7fc.7fe.ffe
+glifo c3 base=23 w=18 h=24 x=52 y=180  # til sintetizado
+  copia 41 0 0 18 19 0 5
+  pixels 3 0 11 5 1717171717170000000000.1704040404171700000000.0417171717041700001717.1717000017171717171704.0000000000170404040417
+glifo c7 base=18 w=13 h=23 x=72 y=180  # diferenca E7-63
+  copia 43 0 0 13 19 0 0
+  copia e7 3 15 8 4 3 19 mascara ff.ff.7f.3f
+glifo cb base=25 w=12 h=26 x=87 y=180  # diferenca C4-41
+  copia 45 0 0 12 19 0 7
+  copia c4 4 0 11 7 1 0 mascara 338.7fc.ffe.ffc.40e.00c.004
+glifo ce base=23 w=11 h=24 x=244 y=82  # diferenca CA-45
+  copia 49 0 0 7 19 2 5
+  copia ca 0 0 11 5 0 0 mascara 1f0.3f8.7fc.7fe.ffe
+glifo cf base=25 w=11 h=26 x=101 y=180  # diferenca C4-41
+  copia 49 0 0 7 19 2 7
+  copia c4 4 0 11 7 0 0 mascara 338.7fc.ffe.ffc.40e.00c.004
+glifo d4 base=23 w=18 h=24 x=169 y=185  # diferenca CA-45
+  copia 4f 0 0 18 19 0 5
+  copia ca 0 0 11 5 3 0 mascara 1f0.3f8.7fc.7fe.ffe
+glifo d5 base=23 w=18 h=24 x=189 y=185  # til sintetizado
+  copia 4f 0 0 18 19 0 5
+  pixels 3 0 11 5 1717171717170000000000.1704040404171700000000.0417171717041700001717.1717000017171717171704.0000000000170404040417
+glifo d9 base=23 w=15 h=24 x=209 y=185  # diferenca C8-45
+  copia 55 0 0 15 19 0 5
+  copia c8 0 0 8 5 2 0 mascara fc.fe.fe.ff.7f
+glifo db base=23 w=15 h=24 x=226 y=185  # diferenca CA-45
+  copia 55 0 0 15 19 0 5
+  copia ca 0 0 11 5 2 0 mascara 1f0.3f8.7fc.7fe.ffe
+glifo e1 base=19 w=13 h=20 x=114 y=186  # diferenca E9-65
+  copia 61 0 0 13 15 0 5
+  copia e9 4 0 9 5 4 0 mascara 1f0.3f8.7f0.7f8.ff0
+glifo e3 base=18 w=13 h=19 x=129 y=186  # til sintetizado
+  copia 61 0 0 13 15 0 4
+  pixels 3 0 9 4 171717171700000000.040404041717000000.171717170417171717.000000171704040404
+glifo f5 base=18 w=14 h=19 x=144 y=186  # til sintetizado
+  copia 6f 0 0 14 15 0 4
+  pixels 4 0 9 4 171717171700000000.040404041717000000.171717170417171717.000000171704040404
+glifo fa base=19 w=12 h=20 x=243 y=185  # diferenca E9-65
+  copia 75 0 0 12 15 0 5
+  copia e9 4 0 9 5 3 0 mascara 1f0.3f8.7f0.7f8.ff0

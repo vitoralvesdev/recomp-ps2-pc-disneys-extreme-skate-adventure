@@ -1,0 +1,61 @@
+# receita de glifos do mod idiomas (gerada por ferramentas/idiomas.py glifos)
+fonte fonts\lionking\helper\helper.fnt.ps2 31a93e342eca8365 68192
+altura 256
+glifo c0 base=19 w=16 h=20 x=229 y=122  # diferenca E0-61
+  copia 41 0 0 16 14 0 6
+  copia e0 2 0 7 6 2 0 mascara 38.78.fc.fc.7e.3e
+glifo c2 base=20 w=16 h=21 x=198 y=128  # diferenca E2-61
+  copia 41 0 0 16 14 0 7
+  copia e2 2 0 9 7 2 0 mascara 0c0.1e0.3f0.7f0.ff8.ff8.c00
+glifo c7 base=14 w=15 h=17 x=176 y=129  # diferenca E7-63
+  copia 43 0 0 15 15 0 0
+  copia e7 3 15 9 2 3 15 mascara ff8.7f0
+glifo c8 base=20 w=11 h=21 x=216 y=126  # diferenca E0-61
+  copia 45 0 0 11 15 0 6
+  copia e0 2 0 7 6 0 0 mascara 38.78.fc.fc.7e.3e
+glifo c9 base=20 w=11 h=21 x=127 y=143  # diferenca C1-41
+  copia 45 0 0 11 15 0 6
+  copia c1 6 0 7 6 4 0 mascara 38.3c.7e.7e.fc.fc
+glifo ca base=21 w=11 h=22 x=229 y=144  # diferenca E2-61
+  copia 45 0 0 11 15 0 7
+  copia e2 2 0 9 7 0 0 mascara 0c0.1e0.3f0.7f0.ff8.ff8.c00
+glifo cb base=19 w=11 h=20 x=242 y=144  # diferenca C4-41
+  copia 45 0 0 11 15 0 5
+  copia c4 2 0 10 5 0 0 mascara 738.ffc.ffc.7fc.3f8
+glifo cd base=20 w=10 h=21 x=51 y=146  # diferenca C1-41
+  copia 49 0 0 10 15 0 6
+  copia c1 6 0 7 6 3 0 mascara 38.3c.7e.7e.fc.fc
+glifo ce base=21 w=11 h=22 x=63 y=146  # diferenca E2-61
+  copia 49 0 0 10 15 1 7
+  copia e2 2 0 9 7 0 0 mascara 0c0.1e0.3f0.7f0.ff8.ff8.c00
+glifo cf base=19 w=11 h=20 x=76 y=146  # diferenca C4-41
+  copia 49 0 0 10 15 1 5
+  copia c4 2 0 10 5 0 0 mascara 738.ffc.ffc.7fc.3f8
+glifo d4 base=21 w=16 h=22 x=89 y=146  # diferenca E2-61
+  copia 4f 0 0 16 15 0 7
+  copia e2 2 0 9 7 2 0 mascara 0c0.1e0.3f0.7f0.ff8.ff8.c00
+glifo d9 base=20 w=14 h=21 x=107 y=146  # diferenca E0-61
+  copia 55 0 0 14 15 0 6
+  copia e0 2 0 7 6 1 0 mascara 38.78.fc.fc.7e.3e
+glifo da base=20 w=14 h=21 x=176 y=148  # diferenca C1-41
+  copia 55 0 0 14 15 0 6
+  copia c1 6 0 7 6 5 0 mascara 38.3c.7e.7e.fc.fc
+glifo db base=21 w=14 h=22 x=1 y=149  # diferenca E2-61
+  copia 55 0 0 14 15 0 7
+  copia e2 2 0 9 7 1 0 mascara 0c0.1e0.3f0.7f0.ff8.ff8.c00
+glifo e1 base=18 w=16 h=19 x=17 y=149  # diferenca E9-65
+  copia 61 0 0 16 14 0 5
+  copia e9 3 0 7 5 6 0 mascara 38.3c.7e.7e.fc
+glifo ed base=19 w=10 h=20 x=35 y=149  # diferenca E9-65
+  copia 69 0 0 10 15 0 5
+  copia e9 3 0 7 5 2 0 mascara 38.3c.7e.7e.fc
+glifo f3 base=19 w=16 h=20 x=140 y=150  # diferenca E9-65
+  copia 6f 0 0 16 15 0 5
+  copia e9 3 0 7 5 6 0 mascara 38.3c.7e.7e.fc
+glifo fa base=19 w=14 h=20 x=158 y=150  # diferenca E9-65
+  copia 75 0 0 14 15 0 5
+  copia e9 3 0 7 5 4 0 mascara 38.3c.7e.7e.fc
+apelido c3 41
+apelido d5 4f
+apelido e3 61
+apelido f5 6f
