@@ -23,7 +23,8 @@
 
 ## Estrutura e Áreas Críticas do Projeto
 
-- `README.md`: documentação principal do projeto; deve refletir com fidelidade o estado real e as alterações aplicadas.
+- `README.md`: fachada do projeto para jogador e colaborador; reflete o estado real, mas em **resumo** (regra 4).
+- `docs/historico-tecnico.md`: detalhe técnico de cada correção — arquivos, medições, validações e o que não foi medido. Destino natural de tudo que não cabe em três linhas no `README.md`.
 - `recomp/` e `runtime/`: infraestrutura de recompilação estática e runtime em Windows.
 - `native/` (incluindo `native/original/vu/...`): implementações nativas e rotinas ligadas a VU/runtime do PS2.
 - `tests/` (ex.: `runtime_flow_test.cpp`, `test_irq_atomic.inl`, `test_native_vblank.inl`): testes de fluxo do runtime, atomicidade/IRQ e temporização/vblank.
@@ -38,6 +39,10 @@
    - Siga estritamente o estilo, o tom, a estrutura de seções e o padrão de formatação já existentes no `README.md` atual.
    - Registre apenas o que foi de fato alterado, verificado ou observado nos arquivos/diffs/testes/Ghidra — **nunca** alucine recursos implementados, benchmarks, percentuais de progresso, compatibilidade não testada, caminhos inexistentes ou símbolos não confirmados.
    - Se o `README.md` não estiver presente no contexto ou exigir confirmação de um comportamento não verificado, mantenha o registro restrito aos fatos comprovados e indique o que precisa ser checado.
+   - **Uma correção = um item curto no `README.md`.** O `README.md` é a fachada do projeto para jogador e colaborador: cada mudança entra como **um** item de no máximo três linhas, dizendo o que foi corrigido e qual validação existe (offline, teste, sessão ou nada). Não escreva a sessão de engenharia inteira no README.
+   - **O detalhe técnico vive em [`docs/historico-tecnico.md`](docs/historico-tecnico.md).** Arquivos e linhas, endereços do ELF, contadores, tabelas de medição, transcrições de build, hipóteses descartadas e os parágrafos "o que **não** foi medido" vão para lá, e o `README.md` só linka. Ao registrar uma correção, escreva o resumo no README e o detalhe no histórico, na mesma edição.
+   - **Não acumular poluição:** antes de acrescentar, leia a seção inteira. Se o item novo couber como linha extra em um item existente, funda; se a seção cresceu além do tamanho das vizinhas, simplifique-a na mesma entrega. Nunca mantenha no README duas versões do mesmo registro (resumo e detalhe).
+   - **Simplificar é mover, não apagar:** ao encurtar ou reescrever um trecho do README, transfira o texto integral para `docs/historico-tecnico.md`. Informação de medição, validação ou pendência nunca é descartada por questão de espaço.
 5. **Formato de resposta ao editar código:**
    - Explique brevemente a causa ou o ajuste necessário.
    - Forneça o código completo e pronto para colar/substituir do trecho ou arquivo alterado (incluindo atualizações no `README.md` quando aplicável), indicando o caminho exato do arquivo e os símbolos/funções/seções afetados.
