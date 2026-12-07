@@ -169,7 +169,7 @@ index 0000000..fad56b8
 +
 +#endif
 diff --git a/ps2xRuntime/include/ps2_runtime_macros.h b/ps2xRuntime/include/ps2_runtime_macros.h
-index 0485d50..35a38b8 100644
+index 0485d50..97b4d15 100644
 --- a/ps2xRuntime/include/ps2_runtime_macros.h
 +++ b/ps2xRuntime/include/ps2_runtime_macros.h
 @@ -13,6 +13,7 @@
@@ -258,7 +258,69 @@ index 0485d50..35a38b8 100644
      if (!Ps2FastRangeIsContiguous(offset, sizeof(__m128i)))
      {
          alignas(16) uint8_t wrapped[sizeof(__m128i)];
-@@ -960,8 +1002,70 @@ inline __m128i ps2_qfsrv(__m128i rs, __m128i rt, uint32_t sa)
+@@ -853,24 +895,48 @@ inline __m128i ps2_u64_to_epi64_pair(uint64_t value)
+ #define FPU_FLOOR_W_S(a) ((int32_t)floorf((float)(a)))
+ #define FPU_CVT_S_W(a) ((float)(int32_t)(a))
+ #define FPU_CVT_S_L(a) ((float)(int64_t)(a))
+-#define FPU_CVT_W_S(a) ((int32_t)nearbyintf((float)(a)))
++// R5900 CVT.W.S always truncates toward zero; outside the int32 range it saturates by sign.
++// Rounding to nearest here made the collision grid skip cells (FUN_001ad6a0).
++inline int32_t ps2_cvt_w_s(float value)
++{
++    uint32_t bits;
++    std::memcpy(&bits, &value, sizeof(bits));
++    if ((bits & 0x7F800000u) <= 0x4E800000u)
++        return static_cast<int32_t>(value);
++    return (bits & 0x80000000u) ? INT32_MIN : INT32_MAX;
++}
++#define FPU_CVT_W_S(a) ps2_cvt_w_s((float)(a))
+ #define FPU_CVT_L_S(a) ((int64_t)(float)(a))
++// The EE FPU has no denormals, infinities or NaNs: an exponent of zero compares as a signed zero
++// and an all-ones exponent as the largest finite magnitude.
++inline float ps2_fcmp_operand(float value)
++{
++    uint32_t bits;
++    std::memcpy(&bits, &value, sizeof(bits));
++    const uint32_t exponent = bits & 0x7F800000u;
++    if (exponent == 0u)
++        bits &= 0x80000000u;
++    else if (exponent == 0x7F800000u)
++        bits = (bits & 0x80000000u) | 0x7F7FFFFFu;
++    std::memcpy(&value, &bits, sizeof(value));
++    return value;
++}
+ #define FPU_C_F_S(a, b) (0)
+ #define FPU_C_UN_S(a, b) (isnan((float)(a)) || isnan((float)(b)))
+-#define FPU_C_EQ_S(a, b) ((float)(a) == (float)(b))
+-#define FPU_C_UEQ_S(a, b) ((float)(a) == (float)(b) || isnan((float)(a)) || isnan((float)(b)))
+-#define FPU_C_OLT_S(a, b) ((float)(a) < (float)(b))
+-#define FPU_C_ULT_S(a, b) ((float)(a) < (float)(b) || isnan((float)(a)) || isnan((float)(b)))
+-#define FPU_C_OLE_S(a, b) ((float)(a) <= (float)(b))
+-#define FPU_C_ULE_S(a, b) ((float)(a) <= (float)(b) || isnan((float)(a)) || isnan((float)(b)))
++#define FPU_C_EQ_S(a, b) (ps2_fcmp_operand((float)(a)) == ps2_fcmp_operand((float)(b)))
++#define FPU_C_UEQ_S(a, b) (ps2_fcmp_operand((float)(a)) == ps2_fcmp_operand((float)(b)) || isnan(ps2_fcmp_operand((float)(a))) || isnan(ps2_fcmp_operand((float)(b))))
++#define FPU_C_OLT_S(a, b) (ps2_fcmp_operand((float)(a)) < ps2_fcmp_operand((float)(b)))
++#define FPU_C_ULT_S(a, b) (ps2_fcmp_operand((float)(a)) < ps2_fcmp_operand((float)(b)) || isnan(ps2_fcmp_operand((float)(a))) || isnan(ps2_fcmp_operand((float)(b))))
++#define FPU_C_OLE_S(a, b) (ps2_fcmp_operand((float)(a)) <= ps2_fcmp_operand((float)(b)))
++#define FPU_C_ULE_S(a, b) (ps2_fcmp_operand((float)(a)) <= ps2_fcmp_operand((float)(b)) || isnan(ps2_fcmp_operand((float)(a))) || isnan(ps2_fcmp_operand((float)(b))))
+ #define FPU_C_SF_S(a, b) (0)
+ #define FPU_C_NGLE_S(a, b) (isnan((float)(a)) || isnan((float)(b)))
+-#define FPU_C_SEQ_S(a, b) ((float)(a) == (float)(b))
+-#define FPU_C_NGL_S(a, b) ((float)(a) == (float)(b) || isnan((float)(a)) || isnan((float)(b)))
+-#define FPU_C_LT_S(a, b) ((float)(a) < (float)(b))
+-#define FPU_C_NGE_S(a, b) ((float)(a) < (float)(b) || isnan((float)(a)) || isnan((float)(b)))
+-#define FPU_C_LE_S(a, b) ((float)(a) <= (float)(b))
+-#define FPU_C_NGT_S(a, b) ((float)(a) <= (float)(b) || isnan((float)(a)) || isnan((float)(b)))
++#define FPU_C_SEQ_S(a, b) (ps2_fcmp_operand((float)(a)) == ps2_fcmp_operand((float)(b)))
++#define FPU_C_NGL_S(a, b) (ps2_fcmp_operand((float)(a)) == ps2_fcmp_operand((float)(b)) || isnan(ps2_fcmp_operand((float)(a))) || isnan(ps2_fcmp_operand((float)(b))))
++#define FPU_C_LT_S(a, b) (ps2_fcmp_operand((float)(a)) < ps2_fcmp_operand((float)(b)))
++#define FPU_C_NGE_S(a, b) (ps2_fcmp_operand((float)(a)) < ps2_fcmp_operand((float)(b)) || isnan(ps2_fcmp_operand((float)(a))) || isnan(ps2_fcmp_operand((float)(b))))
++#define FPU_C_LE_S(a, b) (ps2_fcmp_operand((float)(a)) <= ps2_fcmp_operand((float)(b)))
++#define FPU_C_NGT_S(a, b) (ps2_fcmp_operand((float)(a)) <= ps2_fcmp_operand((float)(b)) || isnan(ps2_fcmp_operand((float)(a))) || isnan(ps2_fcmp_operand((float)(b))))
+ 
+ // QFSRV: Quadword Funnel Shift Right Variable
+ // Concatenates rs || rt (256 bits) and right-shifts by SA bits, taking lower 128 bits.
+@@ -960,8 +1026,70 @@ inline __m128i ps2_qfsrv(__m128i rs, __m128i rt, uint32_t sa)
  #define PS2_PROT3W(rs) _mm_shuffle_epi32(rs, _MM_SHUFFLE(0, 3, 2, 1))
  
  // Additional VU0 operations
@@ -7548,3 +7610,35 @@ index b01a937..e119f65 100644
          case SPECIAL_MFSA:
              return fmt::format("SET_GPR_U32(ctx, {}, ctx->sa);", inst.rd);
          case SPECIAL_MTSA:
+diff --git a/ps2xRecomp/src/lib/control_flow_emitter.cpp b/ps2xRecomp/src/lib/control_flow_emitter.cpp
+index 4bf8dc5..95f69d7 100644
+--- a/ps2xRecomp/src/lib/control_flow_emitter.cpp
++++ b/ps2xRecomp/src/lib/control_flow_emitter.cpp
+@@ -406,10 +406,10 @@ namespace ps2recomp
+             return fmt::format("GPR_U64(ctx, {}) != GPR_U64(ctx, {})", rsReg, rtReg);
+         case OPCODE_BLEZ:
+         case OPCODE_BLEZL:
+-            return fmt::format("GPR_S32(ctx, {}) <= 0", rsReg);
++            return fmt::format("GPR_S64(ctx, {}) <= 0", rsReg);
+         case OPCODE_BGTZ:
+         case OPCODE_BGTZL:
+-            return fmt::format("GPR_S32(ctx, {}) > 0", rsReg);
++            return fmt::format("GPR_S64(ctx, {}) > 0", rsReg);
+         case OPCODE_REGIMM:
+             switch (m_branchInst.rt)
+             {
+@@ -417,12 +417,12 @@ namespace ps2recomp
+             case REGIMM_BLTZL:
+             case REGIMM_BLTZAL:
+             case REGIMM_BLTZALL:
+-                return fmt::format("GPR_S32(ctx, {}) < 0", rsReg);
++                return fmt::format("GPR_S64(ctx, {}) < 0", rsReg);
+             case REGIMM_BGEZ:
+             case REGIMM_BGEZL:
+             case REGIMM_BGEZAL:
+             case REGIMM_BGEZALL:
+-                return fmt::format("GPR_S32(ctx, {}) >= 0", rsReg);
++                return fmt::format("GPR_S64(ctx, {}) >= 0", rsReg);
+             default:
+                 return "false";
+             }
