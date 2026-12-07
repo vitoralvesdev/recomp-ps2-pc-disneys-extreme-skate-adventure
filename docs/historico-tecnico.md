@@ -1318,3 +1318,57 @@ integridade baixa em jogo (compilado, ainda não visto no log; com a pasta de sa
   gravados no Windows.
 - Salvar, sair e carregar uma partida do começo ao fim.
 
+## Botões "Abrir" do launcher e relatos de qualidade 2x/3x e Pizza Planet (07/12/2026)
+
+### Botões "Abrir" do launcher
+
+Relato do jogador: os botões de **Pastas** (Dados do jogo, Saves, Logs), **Abrir guia de controles** e **Abrir página
+da versão** não fazem nada.
+
+Reprodução com o launcher 0.7.0 da raiz (`Disney's Extreme Skate Adventure.exe`), cliques enviados por
+`PostMessage` à janela `HighSkyDisneySkateLauncher`:
+
+- Os pills de Configurações (1x/2x) respondem, então o hit-test e o `onAction` funcionam.
+- "Abrir" de Dados do jogo e de Saves deixou dois diálogos `#32770` do próprio launcher com "Não foi possível
+  abrir:" e os caminhos `...\original\extracted` e `...\original\extracted\mc0`: o `ShellExecuteW(hwnd_, L"open",
+  ...)` de `App::Impl::openPath` devolveu `<= 32`. Os diálogos ficaram atrás de outras janelas.
+- "Abrir guia de controles" (`docs\controles.md` existe) não abriu nenhum processo novo.
+- O mesmo `ShellExecuteW(NULL, "open", <original\extracted>)` chamado de um PowerShell devolveu `42` e abriu a pasta.
+  A causa exata dentro do launcher **não** foi identificada; o código de erro não era registrado.
+
+Correção em `src/launcher/app.cpp`, `App::Impl::openPath`: `ShellExecuteExW` com verbo padrão,
+`SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI`; se falhar, registra `windowsErrorMessage` no `launcher.log` e tenta
+`%WINDIR%\explorer.exe "<alvo>"` por `CreateProcessW` (abre pastas, URLs e arquivos pela associação). Só se os dois
+falharem aparece o diálogo, agora com o erro do Windows e `MB_SETFOREGROUND`. O mesmo `openPath` é usado para
+executar o instalador baixado.
+
+Build pedido em 07/12/2026: `analysis/build-launcher-abrir-20261207.log` com `configure=0 build=0 tests=0`
+(MSBuild serial, `DisneySkateLauncher` + `DisneyLauncherTests`), exe de 1.441.280 bytes às 15:38:43.
+
+O que **não** foi medido: os cliques no launcher novo. Ao abri-lo com `Start-Process` a partir do agente, o Windows
+mostrou "Abrir Arquivo - Aviso de Segurança" (o exe não tem `Zone.Identifier`); o aviso não foi aprovado pelo agente
+e o teste ficou para o jogador. O código de erro original do `ShellExecuteW` continua desconhecido e só aparecerá no
+`launcher.log` se o `ShellExecuteExW` também falhar.
+
+### Qualidade de renderização 2x/3x (só leitura; nada alterado)
+
+- O launcher grava `render_scale` em `analysis\launcher\config.ini` e passa `PS2X_GS_HW_SCALE`; o backend lê a
+  variável em `native/original/graphics/gpu/gs_hw_backend.cpp:719` e cria render targets `pxW*scale × pxH*scale`
+  (`:806`). A última sessão registrada (`analysis/game-session.log`) rodou com `scale 1.00`.
+- Na apresentação o quadro de saída (`outW = w*scale`, `:2781`) volta à CPU por `glReadPixels` a cada vsync e é
+  reenviado à janela (`src/host/pc_runtime.cpp`, `UpdateTexture`), porque o launcher fixa
+  `PS2X_GS_DIRECT_PRESENT=0`. Em 2x são ~4,6 MB e em 3x ~10 MB por quadro.
+- Não há sessão em 2x ou 3x em `analysis/`: se a imagem fica igual, quebrada ou só mais lenta não foi observado.
+
+### Lentidão progressiva no Pizza Planet (só leitura; nada alterado)
+
+Relato: no Pizza Planet o jogo fica cada vez mais travado conforme os brinquedos são ativados. O
+`analysis/game-session.log` atual (~70 s) não chega a essa fase. Pontos do backend do GS que crescem com a
+quantidade de texturas, candidatos **não** confirmados:
+
+- `textures` (`unordered_map`) só é podado acima de 6.000 entradas e só remove as que ficaram 3.000 usos sem
+  acesso (`evictOld`); `invalidateBlocks` percorre o mapa inteiro a cada transferência para a VRAM.
+- `palettes` e `clutCache` limpam tudo de uma vez ao passar de 4.096 entradas.
+
+Próximo passo: sessão no Pizza Planet com o diagnóstico de travamentos ligado, comparando `[hang-progress]`
+(`logicEntry` por segundo) e `[hang-hot-time]` antes e depois de ativar os brinquedos.

@@ -56,6 +56,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Vídeos**               | Os cinco `.PSS` da abertura como MPEG-2 com áudio PCM 48 kHz entregues ao backend Windows.                                  | Offline                                                    |
 | **Launcher e saves**     | Manifesto SHA-256, `--verificar`, desinstalação que preserva saves e memory card sem caminhos fora da pasta.                | Teste                                                      |
 | **Memory card no PC**    | Salvar, apagar e carregar funcionam: todo o libmc é nativo e a pasta de saves aceita o runtime em integridade baixa (rótulo do sandbox do Codex). | Jogado em 07/12/2026: goal salvo e recarregado |
+| **Botões "Abrir" do launcher** | Pastas, guia de controles e página da versão falhavam no `ShellExecuteW`; agora `ShellExecuteExW` com recurso ao `explorer.exe` e o erro vai para o log. | Falha reproduzida no 0.7.0; compilado e testes do launcher ok, cliques ainda não testados |
 | **Controles**            | Teclado e até dois gamepads por porta do PlayStation 2.                                                                     | Jogado com um controle; dois só em teste simulado          |
 | **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
@@ -78,13 +79,13 @@ Ordem pelo efeito em gameplay, FPS e travadas. Cada item diz o próximo passo co
 
 3. **Câmera lenta e quedas de FPS na gameplay:** cada kick do VIF1 (`sw` em `CHCR1`) roda DMAC → VIF1 → VU1 → GIF → GS dentro da thread do EE, ~298 ms por segundo. Falta tornar o kick assíncrono mantendo `STR` armado até o fim, porque o jogo espera nele em `0x2dab08`.
 4. **Ganhos de FPS já escritos:** compilar o caminho rápido do VIF1 para `UNPACK` com salto (formato dos vértices do jogo) e jogar com `Flush`/`Sync` sem espera, conferindo piscadas e partes faltando.
-5. **Travadas seguidas de aceleração:** persistem no relato de 07/12/2026; a reancoragem do vblank não mostrou melhora em jogo. Medir uma sessão com `DISNEY_HANG_DIAGNOSTICS=1`.
+5. **Travadas seguidas de aceleração:** persistem no relato de 07/12/2026 e pioram no Pizza Planet a cada brinquedo ativado; a reancoragem do vblank não mostrou melhora em jogo. Medir uma sessão com `DISNEY_HANG_DIAGNOSTICS=1`.
 6. **FPS fora de `ToyStory_Bedroom`:** o HUB registrou 18–27 FPS em 06/11/2026. Repetir a medição controlada no HUB e nas demais fases.
 7. **Tempo de carregamento:** medir em jogo a entrada em fase com o descompressor nativo.
 
 ### Médio — fidelidade da gameplay
 
-8. **Gráficos:** fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
+8. **Gráficos:** qualidade 2x/3x relatada sem efeito em 07/12/2026 (a escala chega ao GS, mas a imagem volta à CPU por `glReadPixels` a cada vsync); fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
 9. **Áudio:** mixagem em partidas completas e evidência das vozes faladas (`11a398`, `11a168`, `11a998`, `11a8c8`).
 10. **Vídeos:** frames, sincronização e áudio das cutscenes no fluxo do jogo.
 11. **Saves:** salvar e carregar já funcionam; falta uma partida longa com vários saves e o slot 2 do memory card.

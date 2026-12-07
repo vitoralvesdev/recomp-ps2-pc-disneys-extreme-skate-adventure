@@ -2331,14 +2331,48 @@ void App::Impl::handleDownloadDone(std::unique_ptr<DownloadOutcome> outcome) {
 }
 
 bool App::Impl::openPath(const fs::path& path) {
-    const HINSTANCE result = ShellExecuteW(hwnd_, L"open", path.c_str(), nullptr, nullptr,
-                                           SW_SHOWNORMAL);
-    if (reinterpret_cast<INT_PTR>(result) <= 32) {
-        MessageBoxW(hwnd_, (L"Não foi possível abrir:\n" + path.wstring()).c_str(),
-                    kWindowTitle, MB_OK | MB_ICONERROR);
-        return false;
+    const std::wstring target = path.wstring();
+    // ShellExecuteW(hwnd_, L"open", ...) returned <= 32 inside the launcher for
+    // folders, the release URL and the controls guide on 07/12/2026, while the
+    // same call from another process opened them. Use the default verb with
+    // SEE_MASK_NOASYNC (the launcher thread may return to its loop before the
+    // shell finishes) and fall back to explorer.exe, which opens folders, URLs
+    // and files through their associations without the launcher's window.
+    SHELLEXECUTEINFOW info{};
+    info.cbSize = sizeof(info);
+    info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+    info.hwnd = hwnd_;
+    info.lpFile = target.c_str();
+    info.nShow = SW_SHOWNORMAL;
+    if (ShellExecuteExW(&info)) return true;
+    const DWORD shellError = GetLastError();
+    logWarning(L"ShellExecuteEx falhou ao abrir " + target + L": " +
+               windowsErrorMessage(shellError));
+
+    wchar_t windowsDir[MAX_PATH]{};
+    const UINT dirLength = GetWindowsDirectoryW(windowsDir, MAX_PATH);
+    const fs::path explorer = (dirLength > 0 && dirLength < MAX_PATH)
+                                  ? fs::path(windowsDir) / L"explorer.exe"
+                                  : fs::path(L"explorer.exe");
+    std::wstring command = L"\"" + explorer.wstring() + L"\" \"" + target + L"\"";
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    if (CreateProcessW(explorer.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr,
+                       nullptr, &startup, &process)) {
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+        return true;
     }
-    return true;
+    const DWORD explorerError = GetLastError();
+    logError(L"explorer.exe também falhou ao abrir " + target + L": " +
+             windowsErrorMessage(explorerError));
+    MessageBoxW(hwnd_,
+                (L"Não foi possível abrir:\n" + target + L"\n\n" +
+                 windowsErrorMessage(shellError))
+                    .c_str(),
+                kWindowTitle, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    return false;
 }
 
 void App::Impl::openControls() {
