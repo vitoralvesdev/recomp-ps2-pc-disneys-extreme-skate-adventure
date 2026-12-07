@@ -976,4 +976,4 @@ as mesmas correções; o código aqui foi escrito do zero.
   (`analysis/ctest-r5900-20261207.log` com os `PASS` novos), exe de 92.507.136 bytes às 13:24:38.
 - Execução sem controle de 4.000 frames (`analysis/smoke-r5900-20261207`) chegou ao limite (`exit=75`). Não é
   comparável em FPS com as sessões humanas anteriores. Manifesto não ressincronizado.
-- Sessão `analysis/session-perf-20261207b`: o jogador não viu bug novo; colisão segue boa; travadas e quedas de FPS continuam. Não há bug de gameplay observado que se saiba depender destes três pontos.
+- Relato do jogador (sem log desta partida em `analysis/`): nenhum bug novo; colisão segue boa; travadas e quedas de FPS continuam. Não há bug de gameplay observado que se saiba depender destes três pontos.
