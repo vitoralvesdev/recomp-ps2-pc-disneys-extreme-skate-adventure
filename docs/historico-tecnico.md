@@ -1131,7 +1131,7 @@ scripts ou documentação, fora este histórico. Recuperáveis pelo histórico d
   commitado em 07/12/2026.
 - Nada foi compilado nesta limpeza.
 
-## Preparação da versão 0.7.0 (07/12/2026, branch `release/0.7.0`, **nada** compilado)
+## Versão 0.7.0 (07/12/2026, branch `release/0.7.0`)
 
 - **Versão:** `src/launcher/version.h` (`0.7.0`, `MINOR 7`), `launcher.rc` (`FILEVERSION`/`PRODUCTVERSION 0,7,0,0`
   e as strings `0.7.0.0`), `launcher.manifest` (`0.7.0.0`) e `installer/DisneySkateLauncher.iss` (`MyAppVersion`
@@ -1146,15 +1146,34 @@ scripts ou documentação, fora este histórico. Recuperáveis pelo histórico d
   O corpo da 0.7.0 em `docs/releases/0.7.0.md` repete `### 0.6.0` e `### 0.5.0` copiados literalmente dos corpos
   publicados (lidos da API pública de releases em 07/12/2026) e acrescenta `### 0.7.0` com quatro tópicos — o
   launcher mostra no máximo quatro por versão (`kHistoryTopicsPerRelease`). Os campos de hash e de validação do
-  corpo estão como `PENDENTE`.
+  corpo foram preenchidos depois do build abaixo.
 - **README:** a linha "Limpeza para a 0.7.0" da tabela Concluído foi fundida em "Preparação da 0.7.0". Texto
   integral da linha substituída: "Removidos 3 scripts que geravam `.diff` sem uso, os 3 `.diff` e 6 relatórios do
   Ghidra que nada chamava." — Validação: "Nenhuma referência restante no build, launcher ou docs".
 
+### Build, testes e pacote (07/12/2026, depois do merge da `main` com a limpeza)
+
+Script `build/run-build-release070.ps1` (mesmo padrão dos anteriores: `TMP`/`TEMP` em `build/msbuild-temp`,
+MSBuild `-m:1 /nodeReuse:false`), log `analysis/build-release070-20261207.log`, códigos em `.exit`:
+`configure=0 flow-test-build=0 launcher-tests-build=0 entry-runner-build=0 ctest=0 package=0 update-manifest=0
+verify=0 version=0`.
+
+- `ps2EntryRunner` em 249 s; `runtime\DisneySkateRuntime.exe` com 92.505.088 bytes às 14:51:47.
+- CTest 4/4 em 7,13 s. `runtime_flow_test` executado à parte (`analysis/flowtest-release070-20261207.log`):
+  36 `PASS`, 0 `FAIL`, código 0. Primeira compilação do caminho rápido do `UNPACK` do VIF1: o teste byte a byte
+  passou, e a linha `[vif1-unpack]` mediu, por vetor, V4-32 1,79–1,80 ns contra 23,3–23,4 ns do genérico, V3-32
+  2,04–2,46 contra 23,7–25,6, V2-16 6,46–6,64 contra 24,0–25,9, V4-8 6,93–7,34 contra 23,6–25,1 e V4-16 com
+  `STMOD 1` 8,06–8,84 contra 24,1–24,9.
+- `Empacotar-Instalador.ps1` em 106 s: estágio com 107 arquivos e ZIP extraído com 108, ambos `PASS`;
+  `BUILD-INFO.txt` com `source_commit=432948b`. Artefatos: `DisneySkateSetup-0.7.0.exe` (75.068.923 bytes,
+  SHA-256 `c4ef74ca32cf1bd19d58ff1cb59590fdf668a32c5cb52f50e7820379cd281e08`) e
+  `DisneySkate-0.7.0-portable.zip` (101.868.242 bytes, SHA-256
+  `0e2519203f161c9d59c1c11b2d5d2d3f2465d37e9ca31c9d444c8eb667315123`).
+- `--atualizar-manifesto` 0 e `--verificar` 0 com 7.568 arquivos; `--versao` devolve `0.7.0`.
+
 ### O que **não** foi medido
 
-- Nenhum build: launcher, `DisneyLauncherTests`, `ps2EntryRunner`, CTest e empacotamento continuam pendentes. O
-  caminho rápido do `UNPACK` do VIF1 (seção acima) entra nesta versão e ainda não foi compilado.
-- O manifesto do pacote não foi ressincronizado depois dos executáveis de `cvt.w.s`, R5900 e thread de vídeo.
-- A autorização de redistribuição registrada em `docs/DISTRIBUTION.md` cobre a 0.5.0; a revisão para a 0.7.0 é do
-  responsável.
+- Nenhuma sessão de jogo com este executável; o efeito do caminho rápido do VIF1 no FPS não foi medido.
+- O instalador oficial não foi executado (escrita em `HKCU` restrita neste ambiente).
+- A autorização de redistribuição registrada em `docs/DISTRIBUTION.md` cobre a 0.5.0; a publicação da 0.7.0 foi
+  pedida pelo responsável em 07/12/2026.

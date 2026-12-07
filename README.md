@@ -11,7 +11,7 @@
 
 Não é um emulador como o PCSX2: o código do jogo é convertido antecipadamente para C++ e os serviços do console são adaptados para o PC. O projeto ainda depende de uma cópia legal da versão americana do jogo.
 
-**O repositório-fonte não inclui o executável pronto, o programa principal que executa o jogo nem os dados do jogo.** O pacote Windows é gerado por `scripts\Empacotar-Instalador.ps1` e pode ser baixado na página [Releases](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases). As versões 0.5.0 e 0.6.0 — e a 0.7.0, em preparação — são distribuídas sem assinatura Authenticode; por isso, a atualização automática do launcher fica indisponível e a troca de versão deve ser manual.
+**O repositório-fonte não inclui o executável pronto, o programa principal que executa o jogo nem os dados do jogo.** O pacote Windows é gerado por `scripts\Empacotar-Instalador.ps1` e pode ser baixado na página [Releases](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases). As versões 0.5.0, 0.6.0 e 0.7.0 são distribuídas sem assinatura Authenticode; por isso, a atualização automática do launcher fica indisponível e a troca de versão deve ser manual.
 
 ## Progresso da recompilação
 
@@ -59,7 +59,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
 | **Ferramentas de análise** | Grafo do Ghidra offline (`scripts/re_graph.py`), Cppcheck sem erros e sondas de diagnóstico de colisão, DMA e despacho.   | Offline                                                    |
-| **Preparação da 0.7.0**  | Versão 0.7.0 no launcher e no instalador, notas da release com o histórico 0.5.0–0.7.0 e limpeza de scripts sem uso.       | Nada compilado; build e pacote pendentes                   |
+| **Versão 0.7.0**         | Launcher, instalador e ZIP 0.7.0; as notas da release repetem o histórico 0.5.0–0.6.0 para a tela Atualizações.            | Teste: CTest 4/4 e pacote auditado; sem sessão de jogo     |
 | **Pull request automático** | Um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`).    | Ainda não executado                                        |
 
 Arquivos e linhas, números medidos e **o que não foi medido** de cada item estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
@@ -112,7 +112,7 @@ Como alternativa, extraia todo `DisneySkate-0.7.0-portable.zip` e abra o launche
 
 A extração é incremental e só pula arquivos cujo tamanho e SHA-256 coincidem com a ISO. O manifesto `package-manifest.sha256` cobre runtime, dados do jogo e assets, exclui saves e é regerado ao final da instalação. A ISO não é enviada para a internet.
 
-**Validação dos pacotes.** O 0.5.0 (27/11/2026) e o 0.6.0 (06/12/2026) passaram pelo mesmo caminho em pastas isoladas, sem Python, .NET, CMake nem Visual Studio: instalação da ISO, extração incremental, `--verificar` sobre 7.568 arquivos, CTest 4/4, launcher aberto e ZIP portátil auditado. Nenhum dos dois teve sessão de jogo nessa validação, e o instalador oficial não pôde conferir registro e atalhos porque a escrita em `HKCU` é restrita neste ambiente. Os hashes dos artefatos publicados estão em `SHA256SUMS.txt` e na página da release.
+**Validação dos pacotes.** O 0.5.0 (27/11/2026), o 0.6.0 (06/12/2026) e o 0.7.0 (07/12/2026) passaram pelo mesmo caminho em pastas isoladas, sem Python, .NET, CMake nem Visual Studio: instalação da ISO, extração incremental, `--verificar` sobre 7.568 arquivos, CTest 4/4, launcher aberto e ZIP portátil auditado. Nenhum deles teve sessão de jogo nessa validação, e o instalador oficial não pôde conferir registro e atalhos porque a escrita em `HKCU` é restrita neste ambiente. Os hashes dos artefatos publicados estão em `SHA256SUMS.txt` e na página da release.
 
 Alterações no launcher não exigem reinstalar a ISO. Depois de substituir o runtime ou os assets, execute `--atualizar-manifesto` para sincronizar o manifesto; a ISO só é necessária novamente ao instalar ou restaurar os dados extraídos. Em **Configurações → Desinstalar jogo**, o launcher remove os dados e os assets gerados após confirmação, mas preserva o launcher, o runtime, os saves, a configuração e os logs. No modo portátil, a pasta do jogo (incluindo `game\mc0` nesse layout) e `original\extracted\mc0` também são mantidas para não ocultar os saves. O cache do .NET e os temporários do fallback de desenvolvimento ficam em `analysis\preparation`, fora da área removida.
 
