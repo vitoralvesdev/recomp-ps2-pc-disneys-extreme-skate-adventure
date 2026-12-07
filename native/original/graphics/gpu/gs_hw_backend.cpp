@@ -432,10 +432,10 @@ void main()
     // GS vertex as sent to the GPU.
     struct HwVertex
     {
-        float x, y, z;
-        float r, g, b, a;
-        float s, t, q;
-        float u, v;
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        float r = 0.0f, g = 0.0f, b = 0.0f, a = 0.0f;
+        float s = 0.0f, t = 0.0f, q = 0.0f;
+        float u = 0.0f, v = 0.0f;
         float cu0 = -1e30f, cv0 = -1e30f, cu1 = 1e30f, cv1 = 1e30f; // texel range the GS samples (sprites)
     };
 

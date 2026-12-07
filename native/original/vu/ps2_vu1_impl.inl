@@ -892,16 +892,27 @@ inline void VU1Interpreter::progressXgkick()
         }
 
         const uint32_t qwordOffset = m_xgkick.copiedBytes;
-        const uint32_t firstSource = (m_xgkick.sourceAddress + m_xgkick.copiedBytes) % m_activeVuDataSize;
-        if (firstSource + 16u <= m_activeVuDataSize)
+        // Data RAM is a power of two, so the wrap is a mask: a masked qword straddles the end at most once
+        // and both halves stay memcpy-able. With a plain modulo the straddle cost 16 hardware divisions.
+        const uint32_t size = m_activeVuDataSize;
+        const bool powerOfTwo = size >= 16u && (size & (size - 1u)) == 0u;
+        const uint32_t rawSource = m_xgkick.sourceAddress + m_xgkick.copiedBytes;
+        const uint32_t firstSource = powerOfTwo ? (rawSource & (size - 1u)) : (rawSource % size);
+        if (firstSource + 16u <= size)
         {
             std::memcpy(m_xgkick.packet.data() + m_xgkick.copiedBytes, m_activeVuData + firstSource, 16u);
+        }
+        else if (powerOfTwo)
+        {
+            const uint32_t head = size - firstSource;
+            std::memcpy(m_xgkick.packet.data() + m_xgkick.copiedBytes, m_activeVuData + firstSource, head);
+            std::memcpy(m_xgkick.packet.data() + m_xgkick.copiedBytes + head, m_activeVuData, 16u - head);
         }
         else
         {
             for (uint32_t i = 0; i < 16u; ++i)
             {
-                const uint32_t source = (m_xgkick.sourceAddress + m_xgkick.copiedBytes + i) % m_activeVuDataSize;
+                const uint32_t source = (rawSource + i) % size;
                 m_xgkick.packet[m_xgkick.copiedBytes + i] = m_activeVuData[source];
             }
         }
@@ -1227,12 +1238,12 @@ struct Vu1FlagRecord
     static constexpr uint32_t kSticky = 4u;
     static constexpr uint32_t kClip = 8u;
 
-    uint64_t ready;
-    uint32_t mac;
-    uint32_t status;
-    uint32_t extra;
-    uint32_t clip;
-    uint32_t writes;
+    uint64_t ready = 0;
+    uint32_t mac = 0;
+    uint32_t status = 0;
+    uint32_t extra = 0;
+    uint32_t clip = 0;
+    uint32_t writes = 0;
 };
 
 struct Vu1FastCtx
@@ -1262,8 +1273,10 @@ struct Vu1NormShadow
 {
     const void *owner = nullptr;
     bool valid = false;
-    alignas(16) float norm[33][4];
+    alignas(16) float norm[33][4] = {};
 };
+
+static_assert(alignof(Vu1NormShadow) >= 16, "norm is written with packed SSE stores");
 
 inline Vu1NormShadow vu1NormShadow;
 // VU0 micro mode runs compiled code too (game thread), with its own shadow: its registers are reloaded from the EE
@@ -2181,7 +2194,7 @@ struct VU1InterpreterAccess
         __m128 product;
         __m128 resultZero;
         __m128 productZero;
-        bool safe;
+        bool safe = false;
     };
 
     template <FK K>

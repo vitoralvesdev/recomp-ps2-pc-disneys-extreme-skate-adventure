@@ -138,14 +138,19 @@ public:
         std::vector<uint8_t> bytes(data,data+size);
         post([this,bytes=std::move(bytes)]{capture.record(DisneyCapture::Upload,bytes.data(),static_cast<uint32_t>(bytes.size()));backend->UploadImage(bytes.data(),static_cast<uint32_t>(bytes.size()));});
     }
+    // Flush and Sync only dispatch pending draws. The queue is ordered and every readback is a synchronous
+    // call() behind them, so the caller has nothing to wait for.
     void Flush() override {
         DisneyGpuStats::Timer<decltype(DisneyGpuStats::flushWaitNs)> flushTimer(DisneyGpuStats::flushWaitNs);
-        call([this]{capture.record(DisneyCapture::Flush);backend->Flush();});
+        post([this]{capture.record(DisneyCapture::Flush);backend->Flush();});
     }
     void TextureFlush() override {post([this]{capture.record(DisneyCapture::TexFlush);backend->TextureFlush();});}
     void Sync(GSSyncReason reason) override {
         DisneyGpuStats::Timer<decltype(DisneyGpuStats::syncOpWaitNs)> syncTimer(DisneyGpuStats::syncOpWaitNs);
-        call([=,this]{capture.record(DisneyCapture::Sync,reason);backend->Sync(reason);});
+        auto op=[=,this]{capture.record(DisneyCapture::Sync,reason);backend->Sync(reason);};
+        // Reset precedes a backend hand-off and DebugReadback issues glFinish: both must complete here.
+        if(reason==GSSyncReason::Reset || reason==GSSyncReason::DebugReadback)call(op);
+        else post(op);
     }
     PresentationFrame Present(const GSPresentationRequest& request) override {
         DisneyGpuStats::Timer<decltype(DisneyGpuStats::presentWaitNs)> presentTimer(DisneyGpuStats::presentWaitNs);

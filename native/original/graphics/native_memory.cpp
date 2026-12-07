@@ -2122,11 +2122,11 @@ void PS2Memory::emitGifPackets(GifPathId pathId, const uint8_t *data, uint32_t s
     // only matters once packets from different paths are waiting together.
     struct Sink
     {
-        GifArbiter *arbiter;
+        GifArbiter *arbiter = nullptr;
         GifPathId pathId;
-        bool path2DirectHl;
-        bool direct;
-        bool queued;
+        bool path2DirectHl = false;
+        bool direct = false;
+        bool queued = false;
     } sink{m_gifArbiter, pathId, path2DirectHl, drainImmediately, false};
     disney::original::assembleGifPackets(this, static_cast<uint8_t>(pathId), data, sizeBytes,
                                          [](void *ctx, const uint8_t *packet, uint32_t size)

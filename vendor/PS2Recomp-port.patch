@@ -5272,7 +5272,7 @@ index 37b6a4d..4e712e5 100644
          return;
  
 diff --git a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
-index f872edd..4d56884 100644
+index f872edd..ce52e01 100644
 --- a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
 +++ b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
 @@ -1,5 +1,11 @@
@@ -5395,7 +5395,7 @@ index f872edd..4d56884 100644
      uint32_t pendingGifImageQwc(const uint8_t *data, uint32_t sizeBytes)
      {
          if (!data || sizeBytes < 16u)
-@@ -79,6 +186,363 @@ namespace
+@@ -79,6 +186,381 @@ namespace
  
          return 0u;
      }
@@ -5425,15 +5425,16 @@ index f872edd..4d56884 100644
 +    std::atomic<uint32_t> vif0DropCount{0u};
 +    std::atomic<uint32_t> vif0UnknownCount{0u};
 +
-+    // Sequential UNPACK (cl == wl, no mask, STMOD 0): destination is vuAddr + i,
-+    // every source vector is available, and each field is written raw. This is
-+    // the common vertex-upload shape; it avoids the per-vector modulo/divide and
-+    // the read-modify-write that the general path needs for partial writes.
++    // Unmasked UNPACK with every source vector available (cl >= wl): writes wl vectors and then
++    // skips cl - wl. STMOD 0 writes raw fields; with `row` (STMOD 1, four components) each field is
++    // offset by the row register. It avoids the per-vector modulo/divide and the read-modify-write
++    // of the general path. The game's vertex uploads are the skipping shape (cl > wl).
 +    // dataSize is the target VU memory size: VU1 has 16KB (1024 vectors) but VU0
 +    // only has 4KB (256 vectors), so the vector index must wrap on the size.
 +    bool unpackSequential(uint8_t *vuData, const uint8_t *srcBase, uint32_t count,
 +                          uint32_t bytesPerVector, uint32_t vuAddr, uint32_t vl, uint32_t vn,
-+                          bool zeroExtend, uint32_t dataSize)
++                          bool zeroExtend, uint32_t dataSize, uint32_t cl = 1u, uint32_t wl = 1u,
++                          const uint32_t *row = nullptr)
 +    {
 +        if (vl == 3u && vn != 3u)
 +            return false; // not a wrapped/valid packed format: general path handles it
@@ -5449,6 +5450,8 @@ index f872edd..4d56884 100644
 +
 +        uint32_t destVec = vuAddr & vecMask;
 +        const uint8_t *src = srcBase;
++        const uint32_t skip = cl - wl;
++        uint32_t cycle = 0u;
 +
 +        for (uint32_t i = 0; i < count; ++i)
 +        {
@@ -5526,7 +5529,22 @@ index f872edd..4d56884 100644
 +                }
 +            }
 +
-+            destVec = (destVec + 1u) & vecMask;
++            if (row && destVec * 16u + 16u <= dataSize)
++            {
++                uint32_t lanes[4];
++                std::memcpy(lanes, dst, 16u);
++                for (uint32_t c = 0u; c < 4u; ++c)
++                    lanes[c] += row[c];
++                std::memcpy(dst, lanes, 16u);
++            }
++
++            uint32_t step = 1u;
++            if (++cycle == wl)
++            {
++                cycle = 0u;
++                step += skip;
++            }
++            destVec = (destVec + step) & vecMask;
 +            src += bytesPerVector;
 +        }
 +
@@ -5759,7 +5777,7 @@ index f872edd..4d56884 100644
  }
  
  void PS2Memory::processVIF0Data(uint32_t srcPhys, uint32_t sizeBytes)
-@@ -124,6 +588,19 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -124,6 +606,19 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
              vif0_regs.cycle = imm;
              continue;
          }
@@ -5779,7 +5797,7 @@ index f872edd..4d56884 100644
          else if (opcode == VIF_ITOP)
          {
              vif0_regs.itops = imm & 0x3FFu;
-@@ -170,20 +647,16 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -170,20 +665,16 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
          }
          else if (opcode == VIF_MPG)
          {
@@ -5807,7 +5825,7 @@ index f872edd..4d56884 100644
              }
  
              pos += mpgBytes;
-@@ -235,40 +708,55 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -235,40 +726,55 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
              uint32_t totalBytes = sourceVectorCount * bytesPerVector;
              totalBytes = (totalBytes + 3u) & ~3u;
  
@@ -5891,7 +5909,7 @@ index f872edd..4d56884 100644
                  }
              }
              pos += totalBytes;
-@@ -278,6 +766,18 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -278,6 +784,18 @@ void PS2Memory::processVIF0Data(const uint8_t *data, uint32_t sizeBytes)
          }
          else
          {
@@ -5910,7 +5928,7 @@ index f872edd..4d56884 100644
              break;
          }
      }
-@@ -297,6 +797,7 @@ void PS2Memory::processVIF1Data(uint32_t srcPhys, uint32_t sizeBytes)
+@@ -297,6 +815,7 @@ void PS2Memory::processVIF1Data(uint32_t srcPhys, uint32_t sizeBytes)
  
  void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
  {
@@ -5918,7 +5936,7 @@ index f872edd..4d56884 100644
      if (sizeBytes == 0u)
          return;
  
-@@ -313,14 +814,15 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -313,14 +832,15 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
              }
  
              const uint32_t chunkQw = std::min<uint32_t>(m_vif1PendingPath2ImageQwc, availableQw);
@@ -5938,7 +5956,7 @@ index f872edd..4d56884 100644
  
              pos += chunkQw * 16u;
              m_vif1PendingPath2ImageQwc -= chunkQw;
-@@ -466,19 +968,16 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -466,19 +986,16 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
          }
          else if (opcode == VIF_MPG)
          {
@@ -5965,7 +5983,7 @@ index f872edd..4d56884 100644
              }
              pos += mpgBytes;
              if (pos > sizeBytes)
-@@ -518,6 +1017,7 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -518,6 +1035,7 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
          }
          else if ((opcode & 0x60) == 0x60)
          {
@@ -5973,7 +5991,7 @@ index f872edd..4d56884 100644
              uint8_t vn = (opcode >> 2) & 0x3;
              uint8_t vl = opcode & 0x3;
              const bool maskEnable = (opcode & 0x10u) != 0u;
-@@ -565,6 +1065,7 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -565,6 +1083,7 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
  
              uint32_t totalBytes = sourceVectorCount * bytesPerVector;
              totalBytes = (totalBytes + 3) & ~3u;
@@ -5981,16 +5999,18 @@ index f872edd..4d56884 100644
  
              uint32_t vuAddr = (uint32_t)imm & 0x3FFu;
              if ((imm & 0x8000u) != 0u)
-@@ -575,199 +1076,33 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -575,199 +1094,35 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
              if (m_vu1Data && totalBytes > 0 && pos + totalBytes <= sizeBytes)
              {
                  const uint8_t *srcBase = data + pos;
 -                uint32_t srcIndex = 0u;
 -                for (uint32_t writeIndex = 0; writeIndex < writeVectorCount; ++writeIndex)
-+                if (cl == wl && !maskEnable && (vif1_regs.mode & 3u) == 0u &&
++                const uint32_t stmod = vif1_regs.mode & 3u;
++                const bool offsetByRow = stmod == 1u && vn == 3 && vl != 3;
++                if (cl >= wl && !maskEnable && (stmod == 0u || offsetByRow) &&
 +                    unpackSequential(m_vu1Data, srcBase, writeVectorCount, bytesPerVector, vuAddr,
 +                                     static_cast<uint32_t>(vl), static_cast<uint32_t>(vn), zeroExtend,
-+                                     PS2_VU1_DATA_SIZE))
++                                     PS2_VU1_DATA_SIZE, cl, wl, offsetByRow ? vif1_regs.row : nullptr))
                  {
 -                    const uint32_t cyclePos = writeIndex % wl;
 -                    const bool sourceAvailable = (cl >= wl) || (cyclePos < cl);

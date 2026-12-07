@@ -2,7 +2,7 @@
 
 ![Capa de Disney's Extreme Skate Adventure para PlayStation 2](docs/capa-jogo.png)
 
-> **Estado: em desenvolvimento — atualizado em 06/12/2026.**
+> **Estado: em desenvolvimento — atualizado em 07/12/2026.**
 > Nos testes locais, o projeto já abre o menu, permite escolher personagem e chega ao HUB e a uma fase de Toy Story. Ainda não é um port completo: algumas fases podem travar, o carregamento pode demorar e vários recursos ainda precisam de validação.
 
 ## O que é este projeto?
@@ -24,7 +24,7 @@ Atualizado em **01/12/2026**. O percentual só é usado quando existe um denomin
 | **VU1**           | **Não mensurável globalmente**   | 1 imagem registrada e 254 blocos rápidos usados pelo runtime AOT; job cortado pelo orçamento espera o `MSCNT` do jogo.         | Cobrir as variantes de microprograma e validar os jobs em todas as fases e telas.                 |
 | **VIF0 / VIF1**   | **Parcial, sem percentual**      | Parser de comandos, DMA direto e em chain, regressões de endereço inválido e END vazio.                                        | Medir a cobertura de opcodes e validar o fluxo gráfico de ponta a ponta.                          |
 | **GIF / GS**      | **Parcial, sem percentual**      | Backend OpenGL 3.3, worker GPU e testes sintéticos de contrato.                                                                | Comprovar equivalência visual, transparência, profundidade e frames em todas as fases.            |
-| **Jogo completo** | **Em validação**                 | Menu, seleção de personagem, HUB, uma fase de Toy Story e gameplay inicial registrados localmente.                             | Validar fases, personagens, ações, saves, áudio, vídeo, colisão e instalação reproduzível.        |
+| **Jogo completo** | **Em validação**                 | Menu, seleção de personagem, HUB, uma fase de Toy Story e gameplay inicial registrados localmente.                             | Validar fases, personagens, ações, saves, áudio, vídeo e instalação reproduzível.        |
 
 O marco de **100% do EE** é de exportação/geração, não de fidelidade nem de conclusão do port, e `src/generated-*` não é versionado — um clone limpo ainda não reproduz o runtime AOT, conforme [docs/BUILDING.md](docs/BUILDING.md). O port só poderá ser declarado **100% recompilado e validado** quando todos os itens da tabela estiverem concluídos e o fluxo completo do jogo for testado. A tabela com os endereços, os hashes de imagem e as contagens de cada medição está em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 
@@ -36,52 +36,68 @@ O marco de **100% do EE** é de exportação/geração, não de fidelidade nem d
 | 06/11/2026 | HUB, perfil de 10.500 frames          |       **18,3–27,2 FPS** no gameplay | Menu entre 59 e 60 FPS                                      |
 | 23/11/2026 | `ToyStory_Bedroom`, frames 8400–10500 |         **59,98 FPS** (59,82–60,14) | 8 amostras; VIF1 36,9%, VU1 26,2% e GIF/GS 9,4% de ocupação |
 
-## O que já foi corrigido ou funciona nos testes locais
+## Concluído
 
-- **Menus e início do jogo:** menu, seleção de personagem, HUB e entrada em uma fase de Toy Story foram registrados em sessões locais.
-- **Desempenho:** correções no VU0 melhoraram o fluxo de imagens. Em `ToyStory_Bedroom`, a média foi de **59,98 quadros por segundo (FPS)** em 8 amostras, perto do alvo de 60 FPS. Isso ainda precisa ser confirmado nas outras fases.
-- **VU0:** a unidade DIV (`VDIV`/`VSQRT`/`VRSQRT`) e a conversão `VFTOI` foram corrigidas para saturar como o hardware; os registradores MAC/STATUS/CLIP e o par `VLQI`/`VSQI` foram auditados e já estavam certos.
-- **Orçamento de ciclos do VU:** o hospedeiro voltou a retomar uma entrada `VCALLMS` cortada até o terminator, em vez de devolver ao jogo um microprograma pela metade. Medido em jogo: nenhuma entrada passa do orçamento, então a correção não muda sintoma visível.
-- **EE:** alinhamento forçado de 16 bytes em `LQ`/`SQ`, `MOVZ`/`MOVN` de 64 bits nos corpos recompiled e interpretador de contingência para código montado em RAM, com paridade MMI, COP2, `LQC2` e `SQC2`.
-- **VIF e GIF:** `MPG` com envoltória dentro da micro memória e `PMODE` recebido pelo caminho de registradores A+D do GIF.
-- **DMA:** gravação de `CHCR` e retomada de cadeia, bit `TAG` travado, numeração das causas para SIF0/SIF1, `UNPACK` do VIF0 em 32/16/8 bits e 5/5/5/1 com o decodificador do VIF1 compartilhado, e gate de Cop0 Status medido no despacho de IRQ (desligado por padrão).
-- **Temporização:** cadência do vblank reancorada no relógio do host quando um vblank atrasa mais de um período.
-- **IOP:** reinício do `Timrman` no ciclo em que o timer venceu e latência de acordar do `DelayThread` somada ao alvo de despertar.
-- **Colisão:** o pool `0x411268` e o buffer global do grid `0x372318` foram isolados por `SP` do quadro durante retomadas cooperativas; a cadeia que popula o espaço de colisão foi fechada por XREF e a hipótese de "chunk de nível que nunca chega ao espaço" foi descartada. Em 07/12/2026 mediu-se que esse snapshot **não** truncava a varredura: no build jogado ele captura 801 listas com 21.703 entradas e atende 22.504 leituras, sem nenhum misses.
-- **Carregamento:** o gargalo de ~15 s era o descompressor LZSS `0x270f58`; entrou código nativo equivalente com retomada cooperativa a cada 1 KiB.
-- **Áudio:** som inicial e áudio de gameplay confirmados no jogo, com contadores `[native-audio]` medindo o mixer; as 1.285 entradas de áudio vêm da própria ISO.
-- **Vídeos:** os cinco `.PSS` da abertura validados offline como MPEG-2 com áudio SS2/PCM 48 kHz estéreo e entregues ao backend Windows.
-- **Launcher:** instalação com manifesto SHA-256, `--verificar`, desinstalação que preserva saves e tela de atualizações; só aceita HTTPS com assinatura Authenticode confiável.
-- **Memory card:** caminhos que saem da pasta, absolutos e links externos bloqueados; leituras e escritas validam o intervalo inteiro.
-- **Controles:** teclado e até dois gamepads por porta do PlayStation 2; a atribuição tem teste com dois gamepads simulados e **ainda não foi jogada com dois controles físicos**.
-- **Robustez:** syscalls desconhecidos retornam erro, funções EE ausentes param por padrão e DMA GIF/VIF inválido não sinaliza conclusão.
-- **Reproduzibilidade do AOT:** a tree em produção está em dia com o recompiler, mas 91 arquivos carregam patches que uma regeneração pura ainda perde.
-- **Build e testes:** `runtime_flow_test` com blocos `PASS` e nenhum `FAIL`, CTest 4/4 e pacote conferido por `--verificar` com 7.568 arquivos — refeito em 07/12/2026 com os quatro arquivos de inicializadores de membro compilados e o manifesto ressincronizado.
-- **Fidelidade ao R5900:** desvios com sinal em 64 bits, `c.cond.s` sem denormais/NaN e cadeias DMA acima de 4.096 tags; compilado e testado em 07/12/2026 (CTest 4/4); jogado sem regressão percebida (relato do jogador), sem mudança no FPS percebido.
-- **Observabilidade:** entraram as sondas `[quad-align]`, `[vif-gs-parity]`, `[ee-interp]`, `[dispatch-yield]`, `[setup-thread]`, `[hang-dma] modes=` e `[collision-snapshot][stats]` — a de snapshot já tem leitura em fase carregada (`path=spatial captures=801 entries=21.703 hits=22.504 frame-misses=0`); as demais seguem sem leitura registrada. Em 07/12/2026 entrou `triangle_test_oblique`, que grava só raios não verticais com o tipo e as máscaras de cada triângulo; compilada em 07/12/2026 (exe de 10:54, CTest 4/4), ainda **sem sessão de jogo**.
-- **Análise estática do grafo:** `scripts/ps2_graph_export.java` exporta o programa do Ghidra uma vez (79.845 arestas de chamada, 1.850 acessos de registrador de EE) e `scripts/re_graph.py` responde cadeia, chamadores e quem toca cada registrador offline, com desenho em Graphviz. Nenhuma sessão de jogo é necessária.
-- **Análise estática do C++ do port:** Cppcheck 2.22.0 varre `src/host` e `native/original` sem compilar nem jogar (34 achados, nenhum erro). Os 27 membros de estrutura sem inicializador foram triados caso a caso em 06/12/2026 — nenhum é lido antes de receber valor — e os inicializadores foram adicionados mesmo assim: a varredura reexecutada fecha com 7 achados e o alinhamento de 16 bytes do `Vu1NormShadow` virou `static_assert` compilado no build de 07/12/2026. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
+A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sessão com o jogador no controle), **sessão** (execução medida, sem controle), **teste** (compilado e coberto pelo CTest/`runtime_flow_test`) ou **offline** (análise de log, RAM ou ELF, sem executar).
 
-O detalhamento técnico de cada item — arquivos e linhas, números medidos, como foi validado e **o que não foi medido** — está em [docs/historico-tecnico.md](docs/historico-tecnico.md).
-- **Pull request automático:** um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`); ainda não executado.
+| Área                     | O que foi corrigido                                                                                                         | Validação                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Início do jogo**       | Menu, seleção de personagem, HUB e entrada em uma fase de Toy Story.                                                        | Jogado                                                     |
+| **Colisão com objetos**  | `cvt.w.s` passou a truncar como o R5900; a grade de colisão voltou a incluir os objetos que o skater atravessava.            | Jogado em 07/12/2026 (relato do jogador) e teste           |
+| **Fidelidade ao R5900**  | Desvios com sinal em 64 bits, `c.cond.s` sem denormais/NaN e cadeias DMA acima de 4.096 tags.                               | Jogado sem regressão e teste                               |
+| **Áudio**                | Som inicial e áudio de gameplay, com contadores `[native-audio]` medindo o mixer.                                           | Jogado                                                     |
+| **FPS em Toy Story**     | Correções no VU0 levaram `ToyStory_Bedroom` a **59,98 FPS** em 8 amostras.                                                  | Sessão de 23/11/2026                                       |
+| **Thread de vídeo**      | `Flush`/`Sync` deixaram de bloquear o jogo: de 34–45 para 48 flips/s.                                                       | Sessão sem controle; ainda não jogado                      |
+| **Carregamento**         | Descompressor LZSS `0x270f58`, gargalo de ~15 s, trocado por código nativo equivalente.                                     | Teste; tempo real em jogo não medido                       |
+| **VU0 e VU1**            | Saturação de `VDIV`/`VSQRT`/`VRSQRT`/`VFTOI` e retomada de `VCALLMS` cortado pelo orçamento.                                | Teste; orçamento medido em jogo                            |
+| **EE**                   | `LQ`/`SQ` alinhados a 16 bytes, `MOVZ`/`MOVN` de 64 bits e interpretador de contingência para código em RAM.                | Teste                                                      |
+| **VIF, GIF e DMA**       | `MPG` com envoltória, `PMODE` via A+D, `CHCR`, bit `TAG`, causas SIF0/SIF1 e `UNPACK` do VIF0.                              | Teste                                                      |
+| **Temporização e IOP**   | Vblank reancorado no relógio do host; `Timrman` e `DelayThread` com o tempo certo.                                          | Teste; melhora do engasgo não vista em jogo                |
+| **Vídeos**               | Os cinco `.PSS` da abertura como MPEG-2 com áudio PCM 48 kHz entregues ao backend Windows.                                  | Offline                                                    |
+| **Launcher e saves**     | Manifesto SHA-256, `--verificar`, desinstalação que preserva saves e memory card sem caminhos fora da pasta.                | Teste                                                      |
+| **Controles**            | Teclado e até dois gamepads por porta do PlayStation 2.                                                                     | Jogado com um controle; dois só em teste simulado          |
+| **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
+| **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
+| **Ferramentas de análise** | Grafo do Ghidra offline (`scripts/re_graph.py`), Cppcheck sem erros e sondas de diagnóstico de colisão, DMA e despacho.   | Offline                                                    |
+| **Limpeza para a 0.7.0** | Removidos 3 scripts que geravam `.diff` sem uso, os 3 `.diff` e 6 relatórios do Ghidra que nada chamava.                  | Nenhuma referência restante no build, launcher ou docs     |
+| **Pull request automático** | Um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`).    | Ainda não executado                                        |
 
-## O que ainda precisa melhorar
+Arquivos e linhas, números medidos e **o que não foi medido** de cada item estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 
-1. **Validação completa do jogo:** testar todas as fases, personagens, ações, salvamentos e telas do início ao fim.
-2. **Carregamento:** repetir a medição de entrada em uma fase para confirmar o ganho do descompressor nativo.
-3. **Desempenho:** medir o HUB e as demais fases. A reancoragem do vblank tem causa identificada e corrigida, mas a melhora do engasgo ainda não foi vista no jogo. A causa da câmera lenta em `ToyStory_Bedroom` foi medida offline no log de 06/12/2026: o jogo avança `vblank` a 55/s mas `logicEntry` só a ~32/s (8/s na sessão instrumentada), e o `cycle` do EE anda 39,3 milhões/s em gameplay contra 245 milhões/s verificados no mesmo binário durante o busy-wait de carregamento — um fator 6,2 de tempo de parede que não é do interpretador. A leitura `VU1 = 76%` **não** isola o custo do VU1: `execute` do VU1 chama o GIF/XGKICK por dentro, e o `MSCAL`/`MSCNT` do VIF1 chama o VU1 de volta, então os dois cronômetros são recursivos entre si. O que as linhas isolam é o ponto de serialização: cada `sw` em `CHCR1` (`0x10009000`) roda a cadeia DMAC → VIF1 → VU1 → GIF → GS **dentro da gravação**, na thread do EE, e por isso um bloco recompiled de ~20 instruções (`0015a548`) acumula 0,93 ms por chamada, 298 ms por segundo. Em média 322 kicks/s × ~0,93 ms = 298 ms/s, e 5.258 jobs de VU1 × 145 µs fecham a mesma conta. Falta tornar o kick assíncrono em relação ao EE; a correção local do `progressXgkick` (máscara de potência de dois no lugar de `% m_activeVuDataSize`, que chegava a 16 divisões por qword quando o qword cruzava o fim da RAM de dados) já entrou, mas vale cerca de 2% da janela, ainda não foi compilado e não muda o sintoma sentido. Leitura estática de 06/12/2026 no grafo: o **jogo** impõe a barreira — `FUN_002dab08` (`0x2dab08`) gira até `CHCR1.STR`, `CHCR2.STR`, `VIF1_STAT` e `GIF_STAT` zerarem e é chamada de 13 sítios, então o kick adiado só vale se o bit `STR` continuar armado até a transferência terminar de fato.
-4. **Colisão:** o teste que decide o acerto é microcódigo VU0 (`FUN_00109f48` → `vcallms 0x7E8`, ray/triangle) e a sonda `triangle_test` (`0x10c354`) agora grava os cinco `float4` que entram nele, incluindo a direção do raio. No smoke desassistado o teste acerta 19.816 de 38.160, porém só existem raios **verticais**: nenhum raio frontal foi gravado em jogo, então o sintoma de atravessar rampa segue sem causa nomeada. A sonda `triangle_test_oblique` foi escrita para gravar o primeiro raio frontal; falta jogar contra uma rampa e ler o CSV. Sondas do desvio que pula a grade espacial (`0x10a114`) e das listas de candidatos compiladas em 07/12/2026 (CTest 4/4). A sessão do mesmo dia apontou a causa: `cvt.w.s` arredondando em vez de truncar pula células da grade (reproduzido offline). Correção compilada e testada (CTest 4/4), validada em jogo em 07/12/2026 para a colisão com objetos (relato do jogador). Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
-5. **Áudio:** mixagem em partidas completas com o jogador no controle, evidência de execução das vozes faladas (`11a398`, `11a168`, `11a998`, `11a8c8`) e conferência auditiva por fase.
-6. **Vídeos:** confirmar frames, sincronização e áudio das cutscenes no fluxo do jogo.
-7. **Saves:** salvar e carregar uma partida completa do começo ao fim.
-8. **Gráficos e controles:** revisar fidelidade, cores e transparências; jogar com dois controles físicos e abrir o jogo com o GameSir Nova Lite em XInput.
-9. **Runtime AOT distribuível:** montar o programa principal a partir de um clone limpo, sem depender do ambiente local.
-10. **Installer assinado:** sem Authenticode o atualizador continua bloqueado e a troca de versão é manual.
-11. **Requisitos e direitos:** medir requisitos mínimos em outros computadores e revisar a redistribuição do runtime AOT.
-12. **Binários sem desmontagem:** as 811 instruções VU de `.vutext` (`0x2f63a0`) e as imagens VU além dos dois microprogramas registrados; as 995 funções do IOP ROM ainda não foram confrontadas, rotina por rotina, com os serviços nativos.
-13. **Builds fechadas em 06/12/2026:** as edições de 05/12 e 06/12 compilaram — `runtime_flow_test` sem erros, CTest 4/4, `ps2EntryRunner`, o interpretador EE em `ps2_runtime` e a sub-build da `DisneyOriginalIop.lib` — e o relink de 20:29 produziu o executável de 92.397.056 bytes do pacote 0.6.0.
-14. **Leituras que ainda nenhum log tem:** `[quad-align]`, `[vif-gs-parity]`, `[ee-interp]`, `[setup-thread]`, `[irq-register]`, `[hang-dma] modes=`, `[vif0] unpack dropped` e `[irq-gated]`. Cada linha decide se o caminho correspondente dispara em jogo ou pode ser arquivado.
-15. **Arquitetura ainda aberta:** entrada do jogo no `games_database` do upstream, DMAC em modo MFIFO e `GIF` em `PATH3`. Os "59 alvos de despacho sem prólogo" caíram no censo de 06/12/2026: dos 368 alvos apontados por ponteiro no grafo, 366 têm prólogo e os 2 restantes já têm corpo AOT. A população real é outra — 482 corpos `entry_*` fora de toda função do Ghidra (222 sem prólogo). O bloco mais quente deles, `0x15a4c0`–`0x15aad8`, foi functionizado em 07/12/2026: 1.560 bytes, 272 instruções, **nenhum chamador** (só despacho dinâmico), e `0x15a7d4`/`0x15a548` — 58,78% do calor já registrado em log — são cabeças de caminho que terminam em `sw 0x145 → 0x10009000`, o kick do VIF1; a barreira `FUN_002dab08` tem 27 sítios `jal` de 13 funções e nenhuma aresta com o bloco. Metodística e números em [`docs/historico-tecnico.md`](docs/historico-tecnico.md).
+## Precisa concluir — da mais crítica para a mais leve
+
+Ordem pelo efeito em gameplay, FPS e travadas. Cada item diz o próximo passo concreto.
+
+### Crítico — impede jogar
+
+1. **Kid Skater parado no início da fase:** o controle chega ao jogo, mas a velocidade fica em zero; causa não identificada. Próximo passo: sonda em `estado+0x40` entre as chamadas de `0x207820` (exige build).
+2. **Fases que travam ou fecham o jogo:** só o HUB e uma fase de Toy Story foram registrados. Jogar as demais fases e personagens e anotar onde trava.
+
+### Alto — FPS e travadas
+
+3. **Câmera lenta e quedas de FPS na gameplay:** cada kick do VIF1 (`sw` em `CHCR1`) roda DMAC → VIF1 → VU1 → GIF → GS dentro da thread do EE, ~298 ms por segundo. Falta tornar o kick assíncrono mantendo `STR` armado até o fim, porque o jogo espera nele em `0x2dab08`.
+4. **Ganhos de FPS já escritos:** compilar o caminho rápido do VIF1 para `UNPACK` com salto (formato dos vértices do jogo) e jogar com `Flush`/`Sync` sem espera, conferindo piscadas e partes faltando.
+5. **Travadas seguidas de aceleração:** persistem no relato de 07/12/2026; a reancoragem do vblank não mostrou melhora em jogo. Medir uma sessão com `DISNEY_HANG_DIAGNOSTICS=1`.
+6. **FPS fora de `ToyStory_Bedroom`:** o HUB registrou 18–27 FPS em 06/11/2026. Repetir a medição controlada no HUB e nas demais fases.
+7. **Tempo de carregamento:** medir em jogo a entrada em fase com o descompressor nativo.
+
+### Médio — fidelidade da gameplay
+
+8. **Gráficos:** fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
+9. **Áudio:** mixagem em partidas completas e evidência das vozes faladas (`11a398`, `11a168`, `11a998`, `11a8c8`).
+10. **Vídeos:** frames, sincronização e áudio das cutscenes no fluxo do jogo.
+11. **Saves:** salvar e carregar uma partida completa do começo ao fim.
+
+### Leve — conferências
+
+12. **Controles:** jogar com dois controles físicos e abrir o jogo com o GameSir Nova Lite em XInput.
+13. **Sondas sem leitura:** `[quad-align]`, `[vif-gs-parity]`, `[ee-interp]`, `[setup-thread]`, `[irq-register]`, `[vif0] unpack dropped` e `[irq-gated]` decidem se cada caminho dispara em jogo ou pode ser arquivado.
+
+### Fora da gameplay — distribuição e infraestrutura
+
+- **Runtime AOT reproduzível:** montar o programa principal em clone limpo; 91 arquivos ainda carregam patches que uma regeneração pura perde.
+- **Instalador assinado, requisitos e direitos:** sem Authenticode a atualização é manual; faltam requisitos medidos em outros PCs e a revisão da redistribuição do AOT.
+- **Binários sem desmontagem e upstream:** 811 instruções VU de `.vutext` (`0x2f63a0`), 995 funções do IOP ROM e a entrada do jogo no `games_database` do PS2Recomp.
 
 ## Como instalar e jogar
 
@@ -122,9 +138,6 @@ raylib expõe. O teclado continua ativo junto com o controle e pertence ao jogad
 analógicos têm zona morta de 18%. As posições de botão estão em [`docs/controles.md`](docs/controles.md).
 
 ### Controles de jogo homologados
-
-| Controle | Conexão | Estado |
-| -------- | ------- | ------ |
 
 | Controle                        | Conexão                                                 | Estado                                                                                                                                                                  |
 | ------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -215,7 +228,7 @@ Se o `Bootstrap-PS2Recomp.ps1` não reconhecer o checkout de `tools\PS2Recomp` c
 cmake --build build\port --config Release --target ps2EntryRunner --parallel 2
 ```
 
-O patch do diretório de trabalho tem 43 seções contra 40 da versão commitada, então precisa ser commitado antes de um clone limpo reproduzir a árvore. Os detalhes dessa verificação estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
+O `vendor\PS2Recomp-port.patch` está commitado com as alterações de 07/12/2026; os detalhes da verificação do patch estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 
 Com o pacote pronto, também é possível abrir o runtime diretamente:
 
