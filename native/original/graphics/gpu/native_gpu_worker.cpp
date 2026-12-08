@@ -55,6 +55,9 @@ class DisneyGpuWorker final : public GSRasterBackend {
         if(stopping)throw std::runtime_error("Native GPU worker has stopped");
         GpuOp op;op.kind=GpuOp::Kind::BatchRange;op.csr=static_cast<unsigned>(stagedCsr);
         op.batches.swap(stagedBatches);
+        // the swap leaves an empty vector: without this the next chunk regrows 1, 2, 4 ... 256, copying the batches
+        // (three vertices plus the whole draw state, a few hundred bytes each) about twice over before the hand-off
+        stagedBatches.reserve(kBatchChunk);
         queuedBatches+=op.batches.size();
         queue.emplace_back(std::move(op));ready.notify_one();
     }

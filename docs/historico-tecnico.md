@@ -2163,3 +2163,174 @@ Relato do jogador com o runtime de 13:11:46: as falas de missão tocam, mas "nã
 - Build (pedido do usuário, `build/run-build-voz22k-20261208.ps1`): `configure=0 flow-test-build=0 ctest=0
   entry-runner-build=0`; `native_audio.cpp` sem `error C`/`warning C`; CTest 4 de 4; runtime às 13:22:13. Jogado em
   08/12/2026: as falas de missão saem na voz certa de cada personagem (relato do jogador).
+
+## Leitura assíncrona do quadro apresentado (08/12/2026, branch `perf/present-async-readback`)
+
+Pedido: atacar travadas e queda de FPS com muitos objetos (Pizza Planet com os brinquedos ligados), dentro dos itens
+de EE, VU0, VU1, VIF e GIF/GS da tabela "Progresso da recompilação".
+
+### Medição antes da edição
+
+Smoke de 4.000 quadros sem controle com o runtime de 13:22:13 (`build/smoke-gsstats-20261208.ps1`, mesmo ambiente de
+`smoke-baseline2`, mais `GOW_GS_HW_STATS=1`; saída em `analysis/smoke-gsstats-20261208/`, `exit=75`, cap do smoke):
+
+| Trecho | Desenhos/s | Lotes GL por 5 s | `worker` | `presentUs` | VIF1 / GIF / VU1 na thread do EE |
+| --- | --- | --- | --- | --- | --- |
+| Abertura (quadros 1500–1800) | 115–117 | 83–594 | 34–37% | 3.876–4.140 | 0 / 1 / 0% |
+| Quarto do Toy Story (3600–4000) | 277.008–280.291 | 38.472–38.856 | 62–66% | 3.874–3.946 | 15–16 / 6–7 / 13–14% |
+
+- Em jogo são ~130 chamadas de desenho GL e ~4.700 primitivas por quadro (3 vértices cada); `texDecodes` 1.119–1.121
+  e `texHits` 36.462–36.834 por 5 s, 120 texturas no cache.
+- `presentUs` (tempo que quem chama `Present` espera) fica em ~3,9 ms **com 2 desenhos por quadro ou com 130**: o custo
+  não vem dos desenhos. O fim de `GSHwBackend::Present` (`native/original/graphics/gpu/gs_hw_backend.cpp`) fazia
+  `glReadPixels` para memória do processo, que espera a GPU terminar todo o trabalho enfileirado do quadro e copia a
+  imagem. Durante a espera a thread de vídeo não processa os desenhos seguintes, e a janela do host, que chama
+  `Present` por `call()` síncrono (`native_gpu_worker.cpp`), fica parada junto. Com mais objetos em cena o tempo de GPU
+  do quadro cresce e essa espera cresce com ele.
+- No mesmo smoke o kick de VIF1 custa 15–16% da thread do EE no quarto (era ~29,8% no log de 06/12/2026); VU1 roda a
+  ~720 ciclos por job, 12,2–12,7 ns por ciclo, ~15.400 jobs/s. Não houve edição nesse caminho.
+
+### Correção
+
+- `gs_hw_backend.cpp`, `Impl::readPresented`: o quadro composto vai para um de dois `GL_PIXEL_PACK_BUFFER` (PBO) com
+  `glReadPixels` sem destino na memória do processo, seguido de `glFenceSync` e `glFlush`. O `Present` devolve a imagem
+  do PBO do `Present` anterior (`collectReadback`: `glClientWaitSync` com até 100 ms, `glMapBufferRange` só leitura,
+  cópia, `glUnmapBuffer`). A janela passa a mostrar o jogo um `Present` depois, e nenhuma thread espera a GPU.
+- Primeiro `Present`, troca de tamanho da imagem ou primeiro depois de um `Present` sem imagem: lê o próprio PBO
+  esperando e o mantém cheio, então o `Present` seguinte repete essa imagem uma vez e a partir daí segue assíncrono.
+  `Present` sem circuito de leitura ativo e `Reset` descartam os PBOs pendentes (`dropReadbacks`), para não mostrar uma
+  imagem de antes do intervalo. Se a espera estourar ou o mapeamento falhar, cai na leitura síncrona antiga.
+- `displayFbp`/`sourceFbp` do `PresentationFrame` vêm do PBO devolvido, coerentes com a imagem.
+- `native_gpu_worker.cpp`, `flushStagedLocked`: depois do `swap` que entrega o bloco de 256 primitivas, o vetor de
+  preparo reserva 256 de novo. Antes ele recomeçava vazio e realocava 1, 2, 4 … 256, copiando cada lote (três vértices
+  e o estado de desenho inteiro) cerca de duas vezes a mais.
+- Sem flag: as duas mudanças valem sempre que o renderizador `gpu` está em uso.
+
+### O que **não** foi medido
+
+- Nenhuma compilação: as edições foram conferidas por leitura (constantes `kSyncFlushCommandsBit`, `kAlreadySignaled`,
+  `kConditionSatisfied`, `kStreamRead` e `kMapReadBit` em `gs_gl.h`; `MapBufferRange`, `FenceSync`, `ClientWaitSync`,
+  `DeleteSync` e `Flush` carregados no contexto do GS em `gs_gl.cpp`; `kPixelPackBuffer = 0x88EB` acrescentado).
+- Quanto a espera some de fato: a previsão é `presentUs` cair de ~3,9 ms para o tempo de esvaziar a fila mais a cópia
+  do PBO mapeado, e `worker` cair perto de 20 pontos no quarto. Sem build não há número.
+- Pizza Planet com os brinquedos ligados, HUB e travadas em jogo controlado: dependem de sessão do jogador.
+- O atraso de um quadro na janela não foi visto em jogo; repetição da primeira imagem e quadros fora de ordem só
+  aparecem numa sessão.
+- Itens da tabela "Progresso da recompilação" sem avanço nesta entrega: os 55 stubs do EE, o build AOT em clone limpo,
+  o inventário de imagens do VU0, as variantes de microprograma do VU1 e a cobertura de opcodes do VIF.
+
+### Build e smoke (08/12/2026, pedido do usuário)
+
+Build por `build/run-build-pbo-20261208.ps1` (fluxo da regra 6): `analysis/build-pbo-20261208.exit` =
+`configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`; `gs_hw_backend.cpp` e `native_gpu_worker.cpp`
+recompilados, nenhum `error C`/`warning C` no log; CTest 4 de 4; runtime 92.613.632 bytes, 13:48:14.
+
+Smoke `build/smoke-pbo-20261208.ps1` (o mesmo de antes, só a pasta de saída muda), `exit=75`:
+
+| Amostra | Antes (13:22) `worker` | Depois `worker` | Antes `presentUs` | Depois `presentUs` | flip_fps antes / depois |
+| --- | --- | --- | --- | --- | --- |
+| Abertura, quadros 1500–2400 | 34–37% | 19% | 3.876–4.140 | 2.188–2.237 | 0 / 0 |
+| Quarto, quadro 3300 | — | 61% | — | 2.082 | — / 59,22 |
+| Quarto, quadro 3600 | 65% | 57% | 3.946 | 2.092 | 59,60 / 57,46 |
+
+- `presentUs` é a média acumulada desde o início da sessão (`presentWaitNs / presentCalls`), então a queda de ~3,9 ms
+  para ~2,1 ms vale para a sessão inteira; o tempo de um `Present` isolado em gameplay não sai dessa coluna.
+- VIF1 ficou em 14–15% da thread do EE e VU1 em 13%, como antes: a mudança não atua na thread do EE.
+- Nenhum `[gs-hw]` de erro, nenhuma tela magenta registrada; os contadores de lotes (39.294 por 5 s) e de texturas
+  batem com o smoke anterior.
+- Quadros 3900–4000 descartados da comparação: entre as amostras 3600 e 3900 chegaram 15 eventos de botão do controle
+  (`[hang-game-pad] packet=bfff/ffdf/ffbf`; o smoke anterior teve 0), e a lógica caiu para 12–19 FPS com os desenhos
+  caindo junto. É mudança de estado do jogo por entrada, não lentidão comprovada; a confirmação fica para a sessão do
+  jogador.
+- O smoke continua no teto de 60 do vsync no quarto: ele não mede ganho de FPS. Pizza Planet, atraso de um quadro na
+  janela e imagem (piscadas, repetição) seguem sem medição.
+
+## Scripts QB e tabela de funções de script (08/12/2026, branch `perf/present-async-readback`)
+
+Origem: a [comparação com o projeto em Rust](comparacao-desa-rust.md) (versão de GameCube) apontou que o formato QB e
+a tabela de comandos do motor são comuns às duas versões. Nada foi copiado do projeto; o formato foi conferido no disco
+do PS2.
+
+### Decompilador (`scripts/qb_tool.py`)
+
+- `extract` lê `SKATE4.HED`/`SKATE4.WAD`, abre cada `.pre` (LZSS 4096/18, o mesmo de `detail::lzssDecode` em
+  `src/host/mod_idiomas.cpp`) e grava os `.qb`; `decompile` gera `.q` legíveis e `names.tsv`; `names` só a tabela.
+- Resultado no disco: **348 scripts** extraídos (em `analysis/qb/raw`, fora do Git por serem dados do jogo), todos
+  tokenizados até o fim com os tamanhos de `tokenizeQb`; **40.995 nomes** nos tokens `0x2B`, e **todos** conferem com
+  CRC-32 do nome em minúsculas sem a inversão final. 4 checksums usados ficam sem nome.
+- Significados dos tokens: os da família THPS. Os 52 tokens `0x30` que sobravam aparecem em `Wait <0x30> (1, 8) frames`
+  e `size = <0x30> (8, 15)`, e foram nomeados `RandomRange`. Saltos `0x2E` não são escritos na saída.
+- O que não foi conferido: a sintaxe gerada não foi recompilada para comparar byte a byte com o original; `$` (`0x2D`)
+  é o marcador de parâmetro local da família THPS, não confirmado em execução.
+
+### Tabela de funções C (`scripts/qb_cfuncs.py`)
+
+- Em `.data`, `0x2fe6b8`–`0x3002c8`: **898 pares** {ponteiro para o nome em `.rodata`, ponteiro para a função em
+  `.text`}, começando por `Wait → 0x22fc58`; 892 funções distintas; 653 nomes aparecem nos scripts do disco.
+  Exemplos: `IsCareerMode → 0x2469f0`, `GoalManager_HasWonGoal → 0x1bde88`, `PlaySound → 0x232790`,
+  `WibbleVC → 0x2344e0`. Saída em `analysis/qb/cfuncs.tsv`.
+- Contra `analysis/regraph/ghidra-functions.tsv`: 766 endereços são início de função no Ghidra, todos ainda `FUN_`;
+  126 não têm função criada (ex.: `HackFlagIsSet 0x233300`, `SetWorldSize 0x235380`).
+- Os comandos `Obj_*` (`Obj_MoveToPos`, `Obj_Rotate`, `Obj_ReplaceTexture`) não estão nessa tabela: aparecem numa lista
+  só de nomes em `0x3006ec`–`0x3007d4`, de funções membro que o motor despacha por checksum.
+- `scripts/ps2_apply_cfunc_names.java` cria rótulos secundários `CFunc_<Nome>` e comentários de cabeçalho sem trocar o
+  nome primário. **Não foi rodado**: pela convenção dos scripts que escrevem no projeto, a aplicação no
+  `analysis/DisneySkate` fica para decisão do usuário.
+
+### Pizza Planet: o que ligar os brinquedos acrescenta
+
+Leitura de `pizza/Levels/pizza/pizza_scripts.q`:
+
+- Brinquedos (`Anim_mesh_rocket_ride_01/02`, `Anim_mesh_rocket_support_01/02`, `AutoGen_Anim_mesh_claw_axis`,
+  `AutoGen_Anim_mesh_clawarm_01/02/03`, `AutoGen_Anim_mesh_robot_arm_01/02`, `pizza_activate_pkiller`,
+  `Anim_mesh_center_ring`, `Anim_mesh_saturn_*`): laços `begin … repeat` que a cada 1/15 s (0,0667 s) chamam
+  `Obj_MoveToPos` e `Obj_Rotate` no modelo, para sempre.
+- Fliperamas: `screen_fight_texture_animation` troca textura com `Obj_ReplaceTexture` a cada 4–6 quadros, sorteando
+  entre três imagens; `screen_*_sounds` tocam sons em laço.
+- Aliens (`aliens_activate`, `pizza_activate_alien_01/02/03`) criam objetos que seguem waypoints.
+- Hipótese a medir, não comprovada: se as trocas de textura reenviam imagens diferentes para o mesmo endereço da VRAM,
+  o cache do backend (uma versão por endereço, `textureFor`/`revalidate` em `gs_hw_backend.cpp`) decodifica de novo a
+  cada troca. A contagem `texDecodes` de `GOW_GS_HW_STATS` numa sessão no Pizza Planet com os brinquedos ligados
+  responde.
+
+## Versões anteriores de cada textura no cache do GS (08/12/2026, branch `perf/present-async-readback`)
+
+### Causa
+
+`revalidate()` (`native/original/graphics/gpu/gs_hw_backend.cpp`, correção do cache de texturas de 08/12/2026) só
+reconhece os bytes da **última** decodificação de cada chave (TBP0, TBW, PSM, tamanho, TEXA, CLUT). Um endereço da VRAM
+que alterna entre imagens era decodificado e reenviado ao GL a cada troca. Caso concreto lido nos scripts:
+`screen_fight_texture_animation` (`pizza_scripts.qb`) troca a tela dos fliperamas entre três imagens a cada 4–6
+quadros, e o jogo reenvia texturas para a VRAM de 4 MB a cada quadro.
+
+### Correção
+
+- `swapTextureVersion` (chamado em `textureFor` e `indexTextureFor` depois de `revalidate` falhar, antes de decodificar):
+  a textura GL atual da chave vai para `textureVersions` sob (chave, hash do conteúdo antigo), e se já existe uma versão
+  para (chave, hash do conteúdo de agora), com o mesmo tamanho, ela volta a ser a textura da chave sem decodificar. O
+  hash é o mesmo de `markDecoded` (mesma faixa de blocos), então vale a mesma premissa de `revalidate`: a decodificação
+  depende só da chave e desses bytes.
+- FIFO de 512 versões; a mais antiga tem a textura GL apagada. A fila é reconstruída quando passa de 4×512 entradas
+  (versões retomadas deixam entradas velhas).
+- Contador `texVersions` na linha `[gs-hw]` (com `GOW_GS_HW_STATS`).
+- Sem flag.
+
+### Build e smoke
+
+`build/run-build-texversoes-20261208.ps1`: `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`;
+`gs_hw_backend.cpp` sem `error C`/`warning C`; CTest 4 de 4; runtime 92.619.776 bytes, 14:11:23 (inclui a leitura
+assíncrona do quadro).
+
+Smoke `build/smoke-texversoes-20261208.ps1` (`exit=75`), linhas `[gs-hw]` a cada 5 s depois de carregar a fase:
+
+| Janela | texDecodes | texHits | texVersions | texturas no cache |
+| --- | --- | --- | --- | --- |
+| 1ª–3ª em jogo | 1.223 / 710 / 27 | 39.385 / 46.897 / 44.302 | 101 / 927 / 930 | — |
+| últimas três | 344 / 48 / 73 | 18.080 / 60.570 / 19.818 | 933 / 3.194 / 947 | 414 / 423 / 435 |
+
+- Referência sem a correção (smoke de 13:41, quarto do Toy Story): 1.119–1.121 decodificações a cada 5 s, 120 texturas.
+- **Não é A/B**: nesta sessão chegaram 27 eventos de botão do controle (`[hang-game-pad]`), a cena teve 2–3 vezes mais
+  desenhos (até 570.062/s) e 3,5 vezes mais texturas que o quarto, e a fase carregada não aparece no log. Os números
+  mostram que trocas de conteúdo no mesmo endereço são frequentes em jogo e que o cache as absorve, não o ganho de FPS.
+- Nenhum erro ou exceção no log. Não medido: Pizza Planet com os brinquedos ligados, imagem (textura errada por
+  colisão de hash de 64 bits teria probabilidade desprezível, a mesma premissa da correção anterior).
