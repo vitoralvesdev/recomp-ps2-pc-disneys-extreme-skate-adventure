@@ -1395,3 +1395,31 @@ Formato dos textos, evidência do Ghidra e formato das fontes em [docs/mod-tradu
 - `title` do HUB: til e agudo saíram pequenos; o `helper` tem til sintetizado. Revisar no jogo.
 - Scripts das fases (`Levels\<fase>\*_scripts.qb`), metas, dicas e Create-A-Skater continuam em inglês.
 - O pacote portátil (`Empacotar-Runtime.ps1`) não foi revisado para copiar `mods/`.
+
+### Correções depois do primeiro teste em jogo (07/12/2026)
+
+- **Menu principal sem tradução**: o menu principal (`strings.qb`: "Play Game", "Load Game", "Options", "Continue
+  Career"...) e as mensagens de memory card (`MEMCARDMESSAGES.qb`) são strings `0x1C` ("string local"), e o mod só
+  trocava `0x1B`. Runtime (`translateQb`) e ferramenta passaram a tratar os dois tokens. Confirmado por uma sessão
+  automática (`DISNEY_DIAG_MENU_INPUT`, capturas `DISNEY_SESSION_FRAMES`/`DISNEY_CAPTURE_INTERVAL`) com uma cópia do
+  save do jogador: com o build anterior, "Load successful", "Adventure Mode: 4/173 goals complete" e "ESCOLHER FASE"
+  já traduzido, mas o menu principal em inglês.
+- **Preferências e comparações**: `gamemenu.qb` grava o texto escolhido nas preferências
+  (`set_preferences_from_ui ... string = "On"`) e `DIALOGBOX.qb` compara `if (<text> = "No")`. Traduzir esses textos
+  faria o jogo gravar/comparar texto traduzido. `idiomas.py bloqueio` gera `textos/nao-traduzir.txt` (474 textos:
+  valores de `ui_string`/`string`/`pref_string`/`default_string`, strings em linhas `if`/`elseif` e as listas de
+  `gameoptions`/rede) e o runtime ignora qualquer tradução desses originais. 46 traduções antigas saíram do TSV.
+- **Idioma do motor desligado** (`motor: 0` no `mod.json`): sem medição de efeito no save, o motor fica em English
+  e os scripts mantêm o layout original.
+- **Falas e metas**: os TSV passaram de 158 para 725 linhas por idioma: falas dos personagens
+  (`GOAL_DESCRIPTIONS.qb`, 93), objetivos e HUD de metas (`strings.qb`/`disneygoals.qb`), mensagens e dicas
+  (`GOAL_UTILITIES`, `GOAL_TIPS`, `GOAL_SCORE_SCRIPTS`, `GOAL_COMPETITION`, `GOAL_COMBO_SCRIPTS`, `SK4_SCRIPTS`),
+  menu principal, Create-A-Skater e memory card. As novas entradas são restritas ao arquivo de origem (3ª coluna).
+  `idiomas.py conferir` e `simular`: ok, 925 strings trocadas em 25 scripts, saltos e LZSS conferidos.
+- **Pacotes das fases**: o runtime agora reconstrói qualquer `.pre` com QB próprio que tenha string traduzida (não só
+  o `qb.pre`), lendo antes só os cabeçalhos (`preHasQb`). Hoje nenhuma tradução cai nos QB das fases.
+- **Diagnóstico**: `DISNEY_DIAG_INPUT="frame:botões,..."` (`src/host/pc_pad.cpp`) programa a entrada de uma sessão sem
+  jogador, para testar salvar/carregar. Desligado por padrão.
+
+O que **não** foi medido: nada disto foi compilado (o build não foi pedido de novo). O teste offline que rodou é o
+executável antigo e por isso diverge da simulação em `strings.qb` e `MEMCARDMESSAGES.qb` (strings `0x1C`).

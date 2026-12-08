@@ -178,6 +178,32 @@ bool readRange(const fs::path& p, uint64_t off, uint32_t size, std::vector<uint8
     return static_cast<uint32_t>(f.gcount()) == size;
 }
 
+// Le so os cabecalhos das entradas do PRE (pulando os dados) para saber se ha algum .qb.
+bool preHasQb(const fs::path& p, uint64_t off, uint32_t size)
+{
+    std::ifstream f(p, std::ios::binary);
+    if (!f) return false;
+    uint8_t hdr[12];
+    f.seekg(static_cast<std::streamoff>(off));
+    if (!f.read(reinterpret_cast<char*>(hdr), 12)) return false;
+    const uint32_t count = rd32(hdr + 8);
+    uint64_t pos = 12;
+    for (uint32_t k = 0; k < count && pos + 12 <= size; ++k) {
+        uint8_t eh[12];
+        f.seekg(static_cast<std::streamoff>(off + pos));
+        if (!f.read(reinterpret_cast<char*>(eh), 12)) return false;
+        const uint32_t dsz = rd32(eh), csz = rd32(eh + 4), nlen = rd32(eh + 8);
+        if (nlen == 0 || nlen > 1024 || pos + 12 + nlen > size) return false;
+        std::string name(nlen, '\0');
+        if (!f.read(name.data(), nlen)) return false;
+        name.resize(strnlen(name.c_str(), nlen));
+        const std::string low = lower(name);
+        if (low.size() >= 3 && low.compare(low.size() - 3, 3, ".qb") == 0) return true;
+        pos = (pos + 12 + nlen + (csz ? csz : dsz) + 3) & ~uint64_t(3);
+    }
+    return false;
+}
+
 // ------------------------------------------------------------------ PRE
 struct PreEntry {
     std::vector<uint8_t> nameField;  // nome com o preenchimento original
@@ -283,7 +309,7 @@ struct Translations {
     std::unordered_map<std::string, std::string> perFile;  // "arquivo\0original"
 };
 
-// Reescreve as strings 0x1B traduzidas e recalcula os saltos relativos (0x2E e Random).
+// Reescreve as strings 0x1B e 0x1C (string local, usada pelos menus de strings.qb) traduzidas e recalcula os saltos relativos (0x2E e Random).
 bool translateQb(const std::string& file, std::vector<uint8_t>& data, const Translations& tr, int& replaced)
 {
     std::vector<QbToken> toks;
@@ -298,14 +324,14 @@ bool translateQb(const std::string& file, std::vector<uint8_t>& data, const Tran
     int count = 0;
     for (const auto& tk : toks) {
         newPos[tk.start] = static_cast<uint32_t>(out.size());
-        if (tk.type == 0x1B) {
+        if (tk.type == 0x1B || tk.type == 0x1C) {
             std::string original(reinterpret_cast<const char*>(&data[tk.start + 5]), tk.end - tk.start - 6);
             const std::string* repl = nullptr;
             auto it = tr.perFile.find(fileKey + original);
             if (it != tr.perFile.end()) repl = &it->second;
             else if (auto g = tr.global.find(original); g != tr.global.end()) repl = &g->second;
             if (repl) {
-                out.push_back(0x1B);
+                out.push_back(tk.type);
                 wr32(out, static_cast<uint32_t>(repl->size() + 1));
                 out.insert(out.end(), repl->begin(), repl->end());
                 out.push_back(0);
@@ -624,8 +650,30 @@ std::string unescapeTsv(const std::string& in)
     return out;
 }
 
+// textos/nao-traduzir.txt: originais que o jogo grava nas preferencias (memory card) ou
+// compara em scripts. Qualquer traducao deles (global ou por arquivo) e ignorada.
+std::unordered_map<std::string, bool> loadBlocklist(const fs::path& path)
+{
+    std::unordered_map<std::string, bool> out;
+    std::ifstream f(path, std::ios::binary);
+    std::string line;
+    bool first = true;
+    while (std::getline(f, line)) {
+        if (first && line.size() >= 3 && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+        first = false;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        std::string cp;
+        detail::utf8ToCp1252(unescapeTsv(line), cp);
+        out[cp] = true;
+    }
+    return out;
+}
+
 bool loadTranslations(const fs::path& path, Translations& tr)
 {
+    const auto blocked = loadBlocklist(path.parent_path() / "nao-traduzir.txt");
+    int skipped = 0;
     std::ifstream f(path, std::ios::binary);
     if (!f) { logf("arquivo de textos nao encontrado: %s", utf8(path).c_str()); return false; }
     std::string line;
@@ -644,10 +692,12 @@ bool loadTranslations(const fs::path& path, Translations& tr)
         if (dst.empty()) continue;
         std::string a, b;
         if (!detail::utf8ToCp1252(src, a) || !detail::utf8ToCp1252(dst, b)) { ++bad; logf("linha %d: caractere sem codigo cp1252", ln); }
+        if (blocked.count(a)) { ++skipped; continue; }  // vale tambem para entradas por arquivo
         if (file.empty()) tr.global[a] = b;
         else tr.perFile[lower(file) + '\0' + a] = b;
     }
-    logf("%zu textos (+%zu por arquivo) carregados, %d linha(s) com problema", tr.global.size(), tr.perFile.size(), bad);
+    logf("%zu textos (+%zu por arquivo) carregados, %d ignorado(s) por nao-traduzir.txt (%zu bloqueados), %d linha(s) com problema",
+         tr.global.size(), tr.perFile.size(), skipped, blocked.size(), bad);
     return true;
 }
 
@@ -696,28 +746,39 @@ void build(State& s, const std::vector<HedEntry>& hed)
         s.overlays.push_back(std::move(o));
     };
 
-    // 1) scripts traduzidos
+    // 1) scripts traduzidos: qb.pre (scripts globais) e os .pre das fases que tem QB proprios.
     Translations tr;
-    if (const HedEntry* qb = lookup("\\pre\\qb.pre"); qb && loadTranslations(s.textsPath, tr)) {
-        std::vector<uint8_t> raw;
-        Pre pre;
-        if (readRange(wad, qb->offset, qb->size, raw) && parsePre(raw, pre)) {
+    if (loadTranslations(s.textsPath, tr)) {
+        int totalReplaced = 0, totalPres = 0;
+        for (const auto& e : hed) {
+            const std::string& n = e.name;
+            if (n.size() < 4 || n.compare(n.size() - 4, 4, ".pre") != 0) continue;
+            if (n == "\\pre\\hubpanel.pre" || n == "\\pre\\lionking.pre" || n == "\\pre\\tarzan.pre" ||
+                n == "\\pre\\toystory.pre")
+                continue;  // pacotes de fonte: tratados em 2)
+            if (!preHasQb(wad, e.offset, e.size)) continue;
+            std::vector<uint8_t> raw;
+            Pre pre;
+            if (!readRange(wad, e.offset, e.size, raw) || !parsePre(raw, pre)) continue;
             int replaced = 0, files = 0;
             bool ok = true;
-            for (auto& e : pre.entries) {
-                if (lower(e.name).size() < 3 || lower(e.name).compare(lower(e.name).size() - 3, 3, ".qb") != 0) continue;
-                if (!loadData(e)) { ok = false; break; }
+            for (auto& pe : pre.entries) {
+                const std::string low = lower(pe.name);
+                if (low.size() < 3 || low.compare(low.size() - 3, 3, ".qb") != 0) continue;
+                if (!loadData(pe)) { ok = false; break; }
                 const int before = replaced;
-                if (!translateQb(e.name, e.data, tr, replaced)) { ok = false; break; }
-                if (replaced != before) { e.modified = true; ++files; }
+                if (!translateQb(pe.name, pe.data, tr, replaced)) { ok = false; break; }
+                if (replaced != before) { pe.modified = true; ++files; }
             }
-            if (ok && files) {
-                add(*qb, buildPre(pre), true);
-                logf("qb.pre: %d strings trocadas em %d arquivos (%zu bytes)", replaced, files, s.overlays.back().bytes.size());
-            } else if (!ok) {
-                logf("qb.pre nao foi reconstruido; textos ficam em ingles");
-            }
+            if (!ok) { logf("%s nao foi reconstruido; textos ficam em ingles", n.c_str()); continue; }
+            if (!files) continue;
+            add(e, buildPre(pre), n == "\\pre\\qb.pre");
+            logf("%s: %d strings trocadas em %d arquivos (%zu bytes, original %u)", n.c_str(), replaced, files,
+                 s.overlays.back().bytes.size(), e.size);
+            totalReplaced += replaced;
+            ++totalPres;
         }
+        logf("textos: %d strings trocadas em %d pacotes", totalReplaced, totalPres);
     }
 
     // 2) fontes com glifos novos

@@ -1,54 +1,12 @@
-# original<TAB>traducao[<TAB>arquivo opcional, ex. scripts\gamemenu.qb]
-# Gerado com ajuda de IA em 07/12/2026; revisar no jogo. Linhas ausentes ficam em ingles.
+# original<TAB>traducao[<TAB>arquivo QB, ex. scripts\strings.qb]
+# Gerado com ajuda de IA em 07/12/2026; revisar no jogo. O que nao esta aqui fica em ingles.
+# Textos de textos/nao-traduzir.txt (preferencias/comparacoes) sao ignorados pelo runtime.
 Done	Concluído
-Yes	Sim
-No	Não
-Off	Desligado
-On	Ligado
 OK	OK
 Back	Voltar
 BACK	VOLTAR
 DONE	CONCLUÍDO
 Free Skate	Skate Livre
-Free skate	Skate livre
-Trick Attack	Ataque de Manobras
-Graffiti	Grafite
-King of the Hill	Rei da Colina
-30 seconds	30 segundos
-1 minute	1 minuto
-2 minutes	2 minutos
-5 minutes	5 minutos
-10 minutes	10 minutos
-10 seconds	10 segundos
-20 seconds	20 segundos
-1 capture	1 captura
-2 captures	2 capturas
-5 captures	5 capturas
-10 captures	10 capturas
-25 captures	25 capturas
-+5 to stats	+5 nos atributos
-+4 to stats	+4 nos atributos
-+3 to stats	+3 nos atributos
-+2 to stats	+2 nos atributos
-+1 to stats	+1 nos atributos
-No change to stats	Atributos sem mudança
--1 to stats	-1 nos atributos
--2 to stats	-2 nos atributos
--3 to stats	-3 nos atributos
--4 to stats	-4 nos atributos
--5 to stats	-5 nos atributos
-Vertical	Vertical
-Horizontal	Horizontal
-50,000 points	50.000 pontos
-Time Limit	Limite de Tempo
-Player 1 Handicap	Handicap do Jogador 1
-Player 2 Handicap	Handicap do Jogador 2
-Screen Mode	Modo de Tela
-Horse Word	Palavra do Horse
-Start Game	Iniciar Jogo
-2 Player Setup	Configurar 2 Jogadores
-Game Type	Tipo de Jogo
-Current Game	Jogo Atual
 GAME PROGRESS	PROGRESSO
 TOTAL GOALS:	TOTAL DE METAS:
 TOTAL GAPS:	TOTAL DE GAPS:
@@ -69,8 +27,6 @@ Longest combo:	Combo mais longo:
 %i tricks	%i manobras
 Abort Save	Cancelar Gravação
 Formatting...	Formatando...
-Show Players	Mostrar Jogadores
-Show Teams	Mostrar Equipes
 Team mode off	Sem equipes
 2 Teams	2 Equipes
 3 Teams	3 Equipes
@@ -157,4 +113,616 @@ TWO PLAYERS	DOIS JOGADORES
 SPLIT MODE	DIVISÃO DE TELA
 Skate Shop	Loja de Skate
 CREATE A SKATER	CRIAR SKATISTA
-GAME OPTIONS	OPÇÕES DE JOGO
+# --- menu principal, HUD, falas, metas e memory card (restritos ao arquivo de origem)
+Play Game	Jogar	scripts\strings.qb
+Load Game	Carregar Jogo	scripts\strings.qb
+Save Game	Salvar Jogo	scripts\strings.qb
+Free Skate	Skate Livre	scripts\strings.qb
+2 Player	2 Jogadores	scripts\strings.qb
+Network Play	Jogo em Rede	scripts\strings.qb
+Options	Opções	scripts\strings.qb
+OPTIONS	OPÇÕES	scripts\strings.qb
+New Game	Novo Jogo	scripts\strings.qb
+Control Setup	Controles	scripts\strings.qb
+Game Progress	Progresso	scripts\strings.qb
+Sound Options	Opções de Som	scripts\strings.qb
+Cheat Codes	Códigos	scripts\strings.qb
+Movies	Vídeos	scripts\strings.qb
+CAREER OPTIONS	OPÇÕES DA AVENTURA	scripts\strings.qb
+Continue Career	Continuar Aventura	scripts\strings.qb
+New Career	Nova Aventura	scripts\strings.qb
+Load Career	Carregar Aventura	scripts\strings.qb
+Overwrite	Sobrescrever	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current adventure will be lost.\\nContinue?	Atenção!\\nO progresso não salvo da sua aventura atual será perdido.\\nContinuar?	scripts\strings.qb
+PLAYER TWO	JOGADOR DOIS	scripts\strings.qb
+PLAYER ONE	JOGADOR UM	scripts\strings.qb
+FREE SKATE	SKATE LIVRE	scripts\strings.qb
+KID SKATERS	SKATISTAS MIRINS	scripts\strings.qb
+Ready	Pronto	scripts\strings.qb
+Edit Skater	Editar Skatista	scripts\strings.qb
+Create-A-Skaters	Skatistas Criados	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current create-a-skater will be lost.\\nContinue?	Atenção!\\nAs alterações não salvas no seu skatista serão perdidas.\\nContinuar?	scripts\strings.qb
+Choose Gender	Escolha o Gênero	scripts\strings.qb
+Choose the gender of your skater.	Escolha o gênero do seu skatista.	scripts\strings.qb
+Male	Masculino	scripts\strings.qb
+Female	Feminino	scripts\strings.qb
+CAREER	AVENTURA	scripts\strings.qb
+Play Level	Jogar Fase	scripts\strings.qb
+Clothes and Gear	Roupas e Equipamento	scripts\strings.qb
+Player Name	Nome do Jogador	scripts\strings.qb
+PAUSED	PAUSA	scripts\strings.qb
+View Models	Ver Modelos	scripts\strings.qb
+Quit Practice	Sair do Treino	scripts\strings.qb
+Head Options	Cabeça	scripts\strings.qb
+Torso Options	Tronco	scripts\strings.qb
+Leg Options	Pernas	scripts\strings.qb
+Scale Options	Proporções	scripts\strings.qb
+Board Options	Skate	scripts\strings.qb
+Create New	Criar Novo	scripts\strings.qb
+Reset all	Redefinir tudo	scripts\strings.qb
+Wheel Color	Cor das Rodas	scripts\strings.qb
+Hair Color	Cor do Cabelo	scripts\strings.qb
+Hat Color	Cor do Chapéu	scripts\strings.qb
+Hat Logo	Logo do Chapéu	scripts\strings.qb
+Glasses Color	Cor dos Óculos	scripts\strings.qb
+Shirt Color	Cor da Camisa	scripts\strings.qb
+Shirt Logo	Logo da Camisa	scripts\strings.qb
+Elbowpads Color	Cor das Cotoveleiras	scripts\strings.qb
+Pack Color	Cor da Mochila	scripts\strings.qb
+Accessories Color	Cor dos Acessórios	scripts\strings.qb
+Pants Color	Cor da Calça	scripts\strings.qb
+Socks Color	Cor das Meias	scripts\strings.qb
+Shoe Color	Cor do Tênis	scripts\strings.qb
+Kneepads Color	Cor das Joelheiras	scripts\strings.qb
+Glasses	Óculos	scripts\strings.qb
+Face Paint	Pintura Facial	scripts\strings.qb
+Hats	Chapéus	scripts\strings.qb
+Hat	Chapéu	scripts\strings.qb
+Accessories	Acessórios	scripts\strings.qb
+Shoes	Tênis	scripts\strings.qb
+Face	Rosto	scripts\strings.qb
+Hair	Cabelo	scripts\strings.qb
+Shirt	Camisa	scripts\strings.qb
+Pants	Calça	scripts\strings.qb
+Kneepads	Joelheiras	scripts\strings.qb
+Elbowpads	Cotoveleiras	scripts\strings.qb
+Socks	Meias	scripts\strings.qb
+Backpack	Mochila	scripts\strings.qb
+Points Available:	Pontos disponíveis:	scripts\strings.qb
+Please Wait...	Aguarde...	scripts\strings.qb
+Unavailable in career mode	Indisponível no modo aventura	scripts\strings.qb
+%d more medals needed	Faltam %d medalhas	scripts\strings.qb
+1 medal needed	Falta 1 medalha	scripts\strings.qb
+1 more medal needed	Falta mais 1 medalha	scripts\strings.qb
+%d more goals needed	Faltam %d metas	scripts\strings.qb
+1 more goal needed	Falta mais 1 meta	scripts\strings.qb
+Level is locked !!!	Fase bloqueada!!!	scripts\strings.qb
+Unlock in career mode	Desbloqueie no modo aventura	scripts\strings.qb
+%d goals for next level	%d metas para a próxima fase	scripts\strings.qb
+%d medals for next level	%d medalhas para a próxima fase	scripts\strings.qb
+Free space: %d KB	Espaço livre: %d KB	scripts\strings.qb
+Free space: Unknown	Espaço livre: desconhecido	scripts\strings.qb
+%i of 25 %k Collected	%i de 25 %k coletados	scripts\disneygoals.qb
+You got speed stat points	Você ganhou pontos de velocidade	scripts\disneygoals.qb
+You got trick stat points	Você ganhou pontos de manobra	scripts\disneygoals.qb
+You got spin stat points	Você ganhou pontos de giro	scripts\disneygoals.qb
+You got balance stat points	Você ganhou pontos de equilíbrio	scripts\disneygoals.qb
+You got ollie stat points	Você ganhou pontos de ollie	scripts\disneygoals.qb
+1st place	Primeiro lugar	scripts\strings.qb
+Little Green Man	Homenzinho Verde	scripts\strings.qb
+Little Green Men	Homenzinhos Verdes	scripts\strings.qb
+Army Man	Soldadinho	scripts\strings.qb
+Automatic Defense System	Sistema de Defesa Automático	scripts\strings.qb
+Tough Kid	Garoto Durão	scripts\strings.qb
+Store Owner	Dono da Loja	scripts\strings.qb
+Gorilla	Gorila	scripts\strings.qb
+Henchman	Capanga	scripts\strings.qb
+Elephant	Elefante	scripts\strings.qb
+Elephant Spirit	Espírito Elefante	scripts\strings.qb
+Lioness	Leoa	scripts\strings.qb
+Hyena	Hiena	scripts\strings.qb
+Birdy	Passarinho	scripts\strings.qb
+Okay	OK	scripts\strings.qb
+Get the High Score	Faça o Recorde	scripts\strings.qb
+Get an Extreme Score!	Faça a Pontuação Extrema!	scripts\strings.qb
+Collect S-K-A-T-E	Pegue S-K-A-T-E	scripts\strings.qb
+Collect the S-K-A-T-E letters	Pegue as letras S-K-A-T-E	scripts\strings.qb
+Collect 8 Recyclable Items	Pegue 8 itens recicláveis	scripts\strings.qb
+Collect and Return Recyclables	Pegue e entregue os recicláveis	scripts\strings.qb
+Take your recyclables to the Recycling Center!	Leve os recicláveis ao Centro de Reciclagem!	scripts\strings.qb
+Get 1000 Dollars in Groceries!	Faça 1000 dólares em compras!	scripts\strings.qb
+Cash	Grana	scripts\strings.qb
+Collect 5 Bottles of Soda!	Pegue 5 garrafas de refrigerante!	scripts\strings.qb
+Collect 5 Bottles of Soda	Pegue 5 garrafas de refrigerante	scripts\strings.qb
+Soda	Refri	scripts\strings.qb
+Collect 4 new ringtones	Pegue 4 toques novos	scripts\strings.qb
+Gather 4 new ringtones	Junte 4 toques novos	scripts\strings.qb
+RingTones	Toques	scripts\strings.qb
+Grind the top of the Lighthouse!	Dê grind no topo do farol!	scripts\strings.qb
+Grind the top of the Lighthouse	Dê grind no topo do farol	scripts\strings.qb
+New Record!	Novo recorde!	scripts\strings.qb
+Lighthouse	Farol	scripts\strings.qb
+Win the Race against other Skaters!	Vença a corrida contra os outros skatistas!	scripts\strings.qb
+Race against other Skaters!	Corra contra os outros skatistas!	scripts\strings.qb
+Checkpoints	Pontos de controle	scripts\strings.qb
+Race Starts in	A corrida começa em	scripts\strings.qb
+Go!	Já!	scripts\strings.qb
+Head to the first checkpoint! 	Vá ao primeiro ponto de controle! 	scripts\strings.qb
+Head to checkpoint two! 	Vá ao ponto de controle dois! 	scripts\strings.qb
+Now get to checkpoint three!	Agora vá ao ponto de controle três!	scripts\strings.qb
+Head to checkpoint four! 	Vá ao ponto de controle quatro! 	scripts\strings.qb
+Get to Checkpoint five!	Vá ao ponto de controle cinco!	scripts\strings.qb
+Head to the finish!	Vá para a chegada!	scripts\strings.qb
+Bird perch grinds	Grinds dos poleiros	scripts\strings.qb
+Bird perch grinds 	Grinds dos poleiros 	scripts\strings.qb
+Movie Grind	Grind do Cinema	scripts\strings.qb
+Deliver Double-Cheeseburger to Hamish!	Entregue o cheeseburger duplo ao Hamish!	scripts\strings.qb
+Deliver 4 food items	Entregue 4 lanches	scripts\strings.qb
+Food	Comida	scripts\strings.qb
+Deliver fries to Shopkeeper McDougal	Entregue as fritas ao lojista McDougal	scripts\strings.qb
+Deliver milk to Leslie	Entregue o leite à Leslie	scripts\strings.qb
+Deliver apple pie to Cap'n Salty	Entregue a torta de maçã ao Cap'n Salty	scripts\strings.qb
+%c of %n %t Completed	%c de %n %t concluídos	scripts\strings.qb
+Head back to McDonalds!	Volte ao McDonald's!	scripts\strings.qb
+If you want to play %i, you need to %j	Para jogar %i, você precisa %j	scripts\strings.qb
+%i (You've already completed %k goal.)	%i (Você já concluiu %k meta.)	scripts\strings.qb
+%i (You've already completed %k goals.)	%i (Você já concluiu %k metas.)	scripts\strings.qb
+Level Locked!	Fase bloqueada!	scripts\strings.qb
+Press \\m5 to warp to %i	Aperte \\m5 para ir a %i	scripts\strings.qb
+Warp to %i?	Ir para %i?	scripts\strings.qb
+You're not a fish!	Você não é peixe!	scripts\strings.qb
+Entering Lighthouse	Entrando no farol	scripts\strings.qb
+Exiting Movie	Saindo do cinema	scripts\strings.qb
+Entering Grocery	Entrando no mercado	scripts\strings.qb
+Exiting Grocery	Saindo do mercado	scripts\strings.qb
+Entering Movie	Entrando no cinema	scripts\strings.qb
+Salad Bar Bonus!	Bônus do bufê de salada!	scripts\strings.qb
+Ledge Grind	Grind da Borda	scripts\strings.qb
+Dock Grind	Grind do Cais	scripts\strings.qb
+Head back over to the Nokia Store!	Volte à loja da Nokia!	scripts\strings.qb
+Bring the Sleepy Little Green Men Home	Leve os Homenzinhos Verdes sonolentos para casa	scripts\strings.qb
+Bring the Sleepy LGMs Home	Leve os HVs sonolentos para casa	scripts\strings.qb
+LGMs	HVs	scripts\strings.qb
+Turn on all 16 Arcade Machines!	Ligue as 16 máquinas de fliperama!	scripts\strings.qb
+Games	Jogos	scripts\strings.qb
+%c of %n %t Activated	%c de %n %t ativados	scripts\strings.qb
+Get the High Score!	Faça o recorde!	scripts\strings.qb
+Grind past the rocket's joystick to release The Claw!	Dê grind no manche do foguete para soltar a Garra!	scripts\strings.qb
+Grind past the rocket's joystick!	Dê grind no manche do foguete!	scripts\strings.qb
+Complete all the requested AIR tricks!	Faça todas as manobras AÉREAS pedidas!	scripts\strings.qb
+Perform requested AIR tricks!	Faça as manobras AÉREAS pedidas!	scripts\strings.qb
+Jump on the chairs!	Pule nas cadeiras!	scripts\strings.qb
+Jump on all 7 chairs!	Pule nas 7 cadeiras!	scripts\strings.qb
+Chairs	Cadeiras	scripts\strings.qb
+Pizza Delivery!	Entrega de pizza!	scripts\strings.qb
+Kitchen Shortcut!	Atalho da cozinha!	scripts\strings.qb
+Hot! Hot! Hot!	Quente! Quente! Quente!	scripts\strings.qb
+Cooked to a Crispy Crunch	Torradinho e crocante	scripts\strings.qb
+How did I get here?	Como eu vim parar aqui?	scripts\strings.qb
+Beat the High Score	Bata o recorde	scripts\strings.qb
+Top the Extreme Score	Supere a pontuação extrema	scripts\strings.qb
+Wake Clayton up by grinding the 'Xylophone of Doom!'	Acorde o Clayton dando grind no 'Xilofone da Perdição!'	scripts\strings.qb
+Wake Clayton	Acorde o Clayton	scripts\strings.qb
+Thrash all twelve weak spots to bring down Clayton's Tent!	Detone os doze pontos fracos para derrubar a barraca do Clayton!	scripts\strings.qb
+Bring down Clayton's Tent!	Derrube a barraca do Clayton!	scripts\strings.qb
+Weak Spots	Pontos fracos	scripts\strings.qb
+Harvest the Shuggifruit!	Colha as shuggifrutas!	scripts\strings.qb
+Shuggifruit	Shuggifrutas	scripts\strings.qb
+Extinguish the campfires by grinding around the firepits!	Apague as fogueiras dando grind em volta delas!	scripts\strings.qb
+Put out the campfires	Apague as fogueiras	scripts\strings.qb
+Fires Extinguished	Fogueiras apagadas	scripts\strings.qb
+Light the campfires by grinding around the firepits!	Acenda as fogueiras dando grind em volta delas!	scripts\strings.qb
+Light the campfires	Acenda as fogueiras	scripts\strings.qb
+Fires Started	Fogueiras acesas	scripts\strings.qb
+Destroy everything!	Destrua tudo!	scripts\strings.qb
+Hurry to Collect Those Letters!	Corra para pegar as letras!	scripts\strings.qb
+King of the Jungle?	Rei da selva?	scripts\strings.qb
+All Wet	Encharcado	scripts\strings.qb
+Back to the Camp!	De volta ao acampamento!	scripts\strings.qb
+Back to Base Camp!	De volta à base!	scripts\strings.qb
+Please Collect S-K-A-T-E	Pegue S-K-A-T-E, por favor	scripts\strings.qb
+Jungle Shortcut!	Atalho da selva!	scripts\strings.qb
+Jungle Passage	Passagem da selva	scripts\strings.qb
+Pretty Waterfalls!	Que cachoeiras lindas!	scripts\strings.qb
+Stop, Drop, and Roll	Pare, deite e role	scripts\strings.qb
+Ouch!	Ai!	scripts\strings.qb
+That Really Burns	Isso queima mesmo	scripts\strings.qb
+Hollow Tree Shortcut!	Atalho da árvore oca!	scripts\strings.qb
+Secret Slide!!!	Escorregador secreto!!!	scripts\strings.qb
+Into the Bathroom!	Para o banheiro!	scripts\strings.qb
+Back to the Bedroom	De volta ao quarto	scripts\strings.qb
+Time for Bed	Hora de dormir	scripts\strings.qb
+To the Saloon	Para o saloon	scripts\strings.qb
+Get a High Score!	Faça um recorde!	scripts\strings.qb
+Race through the domino course!	Corra pelo percurso de dominós!	scripts\strings.qb
+Find the next gate!	Ache o próximo portão!	scripts\strings.qb
+Go that way!	Vá por ali!	scripts\strings.qb
+Go find the next gate!	Vá achar o próximo portão!	scripts\strings.qb
+Keep Going!	Continue!	scripts\strings.qb
+Now hit the fifth gate!	Agora passe pelo quinto portão!	scripts\strings.qb
+Go find number six!	Vá achar o número seis!	scripts\strings.qb
+Almost there!	Quase lá!	scripts\strings.qb
+Now head to the finish!	Agora vá para a chegada!	scripts\strings.qb
+Find Wheezy's Squeaker!	Ache o apito do Wheezy!	scripts\strings.qb
+Squeaker	Apito	scripts\strings.qb
+Globe Dislodged!	Globo derrubado!	scripts\strings.qb
+Squeaker Revealed!	Apito revelado!	scripts\strings.qb
+Shortcut Revealed!	Atalho revelado!	scripts\strings.qb
+Flushed the Toilet!	Descarga dada!	scripts\strings.qb
+Cold Water Off	Água fria desligada	scripts\strings.qb
+Cold Water On	Água fria ligada	scripts\strings.qb
+Hot Water Off	Água quente desligada	scripts\strings.qb
+Hot Water On	Água quente ligada	scripts\strings.qb
+Do a \\t1 on the Chest Lock!	Faça um \\t1 no cadeado do baú!	scripts\strings.qb
+Do a trick on the Chest Lock!	Faça uma manobra no cadeado do baú!	scripts\strings.qb
+Rescue Hamm!	Resgate o Porquinho!	scripts\strings.qb
+Flusher	Descarga	scripts\strings.qb
+Bust a trick on each of the A-N-D-Y blocks!	Faça uma manobra em cada bloco A-N-D-Y!	scripts\strings.qb
+Trick on A-N-D-Y blocks!	Manobra nos blocos A-N-D-Y!	scripts\strings.qb
+Dunk 7 Hyenas	Afunde 7 hienas	scripts\strings.qb
+Collect twenty elephant spirits	Pegue vinte espíritos elefantes	scripts\strings.qb
+\\t1 on Four Giant Skulls	\\t1 nas quatro caveiras gigantes	scripts\strings.qb
+Entertain the Elephant Spirits!	Divirta os espíritos elefantes!	scripts\strings.qb
+Skulls Pleased	Caveiras satisfeitas	scripts\strings.qb
+Hit Zazu's cage 3 times!	Acerte a gaiola do Zazu 3 vezes!	scripts\strings.qb
+Free Zazu	Liberte o Zazu	scripts\strings.qb
+Jumps\\n%i hits	Saltos\\n%i acertos	scripts\strings.qb
+You smashed into the cage!	Você acertou a gaiola!	scripts\strings.qb
+You missed.	Você errou.	scripts\strings.qb
+Lava is Hot!	A lava está quente!	scripts\strings.qb
+Spicy Sauce	Molho apimentado	scripts\strings.qb
+Hot in the Hot Tub	Quente na banheira	scripts\strings.qb
+Hot'n'Bubbly	Quente e borbulhante	scripts\strings.qb
+To the Chasm	Para o abismo	scripts\strings.qb
+Spicy Skater Soup	Sopa de skatista apimentada	scripts\strings.qb
+To the Lava Pits	Para os poços de lava	scripts\strings.qb
+Back to the SnakeRun	De volta à pista serpente	scripts\strings.qb
+Into the Cave	Para a caverna	scripts\strings.qb
+Chasm Crossing	Travessia do abismo	scripts\strings.qb
+Going Down	Descendo	scripts\strings.qb
+Ascension	Subida	scripts\strings.qb
+To the Green Vista	Para o mirante verde	scripts\strings.qb
+Low Gravity Zone	Zona de baixa gravidade	scripts\strings.qb
+Returning to Standard Gravity Area	Voltando à gravidade normal	scripts\strings.qb
+Press (\\b3) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	Aperte (\\b3) no ar\\npara fazer um Spine Transfer\\npela borda da cratera	scripts\strings.qb
+Press (\\bg or \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	Aperte (\\bg ou \\bh) no ar\\npara fazer um Spine Transfer\\npela borda da cratera	scripts\strings.qb
+Press (\\b9) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	Aperte (\\b9) no ar\\npara fazer um Spine Transfer\\npela borda da cratera	scripts\strings.qb
+Press (\\bg and \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	Aperte (\\bg e \\bh) no ar\\npara fazer um Spine Transfer\\npela borda da cratera	scripts\strings.qb
+Spine Transfer the Crater	Spine Transfer na cratera	scripts\strings.qb
+Now \\n\\t1 (\\k1) while Spine Transfering the crater	Agora faça \\n\\t1 (\\k1) no Spine Transfer da cratera	scripts\strings.qb
+Now \\n\\t2 (\\k2) while Spine Transfering the wall	Agora faça \\n\\t2 (\\k2) no Spine Transfer da parede	scripts\strings.qb
+Skitch behind the UFO	Pegue carona no OVNI	scripts\strings.qb
+Grab hold of the UFO to launch for Height and Distance! Hold up (\\b7) to grab onto the UFO. Release the button to let go.	Agarre o OVNI para ganhar altura e distância! Segure para cima (\\b7) para agarrar o OVNI. Solte o botão para largar.	scripts\strings.qb
+You reached 350 feet!!\\n\\nNow skitch the other\\nside of the UFO\\nand go for height! Try to get 150 high!	Você chegou a 350 pés!!\\n\\nAgora pegue carona do\\noutro lado do OVNI\\ne busque altura! Tente 150!	scripts\strings.qb
+You reached 350'!!	Você chegou a 350'!!	scripts\strings.qb
+You reached 150 feet high!!\\n\\nNow skitch the other side\\nof the UFO to go\\nfor distance (350').	Você chegou a 150 pés de altura!!\\n\\nAgora pegue carona do outro\\nlado do OVNI para buscar\\ndistância (350').	scripts\strings.qb
+You reached 150'!!	Você chegou a 150'!!	scripts\strings.qb
+Need more height!!	Precisa de mais altura!!	scripts\strings.qb
+Out of Bounds!	Fora dos limites!	scripts\strings.qb
+New Distance Record: %f'%i''\\n	Novo recorde de distância: %f'%i''\\n	scripts\strings.qb
+Grind Open the Fortress Entryway!	Dê grind para abrir a entrada da fortaleza!	scripts\strings.qb
+Deactivate Zurg's Force Field Batteries	Desative as baterias do campo de força do Zurg	scripts\strings.qb
+Force Field Batteries	Baterias do campo de força	scripts\strings.qb
+%c of %n %t	%c de %n %t	scripts\strings.qb
+Race through the LGM race course!	Corra pelo percurso dos HVs!	scripts\strings.qb
+Follow the Arrow to the next Race Marker!	Siga a seta até o próximo marcador!	scripts\strings.qb
+Go find the next Race marker!	Vá achar o próximo marcador!	scripts\strings.qb
+Now hit the fourth gate!	Agora passe pelo quarto portão!	scripts\strings.qb
+Go find number five!	Vá achar o número cinco!	scripts\strings.qb
+Not far to go!	Falta pouco!	scripts\strings.qb
+Hmm...	Hum...	scripts\strings.qb
+Spacecraft Sector	Setor da nave	scripts\strings.qb
+Control Room	Sala de controle	scripts\strings.qb
+First Floor	Primeiro andar	scripts\strings.qb
+Entering Zurg's Complex	Entrando no complexo do Zurg	scripts\strings.qb
+Returning to the Planetary Surface	Voltando à superfície do planeta	scripts\strings.qb
+Bottomless Pit!	Poço sem fundo!	scripts\strings.qb
+Down for the count.	Nocaute.	scripts\strings.qb
+Aaaaaahhhhh!	Aaaaaahhhhh!	scripts\strings.qb
+It's a long way down...	É uma longa queda...	scripts\strings.qb
+You fell down a pit	Você caiu num buraco	scripts\strings.qb
+Bottomless Abyss!	Abismo sem fundo!	scripts\strings.qb
+Very long fall	Queda muito longa	scripts\strings.qb
+That's going to leave a bruise.	Isso vai deixar roxo.	scripts\strings.qb
+Don't go down there	Não desça aí	scripts\strings.qb
+To Infinity and Beyond!	Ao infinito e além!	scripts\strings.qb
+You wish to enter the Tower of Zurg. Speak to our Brother, he alone holds the knowledge.	Você deseja entrar na Torre do Zurg. Fale com nosso Irmão, só ele tem o conhecimento.	scripts\strings.qb
+Do a Lip Trick on the Ape's Branch!	Faça um lip trick no galho do macaco!	scripts\strings.qb
+Lip trick on the Ape's Branch!	Lip trick no galho do macaco!	scripts\strings.qb
+Grind the Log to topple the Dead Tree!	Dê grind no tronco para derrubar a árvore morta!	scripts\strings.qb
+Grind the Bowsprit Pole!	Dê grind no gurupés!	scripts\strings.qb
+Find and return 3 fruits to your buddy	Ache e entregue 3 frutas ao seu amigo	scripts\strings.qb
+Find the fruit	Ache as frutas	scripts\strings.qb
+\\c7Elephant:\\c0\\nHey kid, head on into this shed. It'll take you straight up to the top of the treehouse.	\\c7Elefante:\\c0\\nEi, garoto, entre neste galpão. Ele leva você direto ao topo da casa da árvore.	scripts\strings.qb
+\\c7Gorilla:\\c0\\nNow dear, if you skate into this cave, it will take you right up to one of the upper platforms. Saves a bit of work, don't you know.	\\c7Gorila:\\c0\\nQuerido, se você entrar nesta caverna, ela leva você a uma das plataformas de cima. Poupa um pouco de trabalho, sabe.	scripts\strings.qb
+Treehouse Shack	Barraco da casa da árvore	scripts\strings.qb
+Tree Roots Cave	Caverna das raízes	scripts\strings.qb
+Tree Roots Shed	Galpão das raízes	scripts\strings.qb
+Treehouse Deck	Deque da casa da árvore	scripts\strings.qb
+Open the cargo doors by grinding off all the rusty crusty seaweed blobules sticking them shut!	Abra as portas de carga dando grind em todas as bolotas de alga enferrujadas que as travam!	scripts\strings.qb
+Remove seaweed to open cargo doors!	Tire as algas para abrir as portas de carga!	scripts\strings.qb
+Seaweed Blobules	Bolotas de alga	scripts\strings.qb
+Beat Clayton's High Score!	Bata o recorde do Clayton!	scripts\strings.qb
+Beat Claytons's Extreme Score!	Bata a pontuação extrema do Clayton!	scripts\strings.qb
+Push 10 Henchmen into the ocean	Jogue 10 capangas no mar	scripts\strings.qb
+Henchmen	Capangas	scripts\strings.qb
+Dunked	Afundados	scripts\strings.qb
+Trap Clayton in the big Cage!	Prenda o Clayton na jaula grande!	scripts\strings.qb
+Trap Clayton	Prenda o Clayton	scripts\strings.qb
+You are going to look very nice in a cage!	Você vai ficar ótimo numa jaula!	scripts\strings.qb
+Your head will make a fine trophy for my mantle.	Sua cabeça vai ser um belo troféu na minha lareira.	scripts\strings.qb
+I am Clayton and you are not welcome on my vessel!	Eu sou o Clayton e você não é bem-vindo no meu navio!	scripts\strings.qb
+Awwww fancy skater fall down go boom!	Ahhh, o skatista metido caiu e fez bum!	scripts\strings.qb
+Primitive creatures need to look where they are going!	Criaturas primitivas precisam olhar por onde andam!	scripts\strings.qb
+Collect all 7 keys to free the 7 Gorillas!	Pegue as 7 chaves para libertar os 7 gorilas!	scripts\strings.qb
+Collect keys to free Gorillas!	Pegue as chaves para libertar os gorilas!	scripts\strings.qb
+Giant Squids toss you back onboard	Lulas gigantes jogam você de volta a bordo	scripts\strings.qb
+To the Crow's nest!	Para o cesto da gávea!	scripts\strings.qb
+To the Engine Room!	Para a casa de máquinas!	scripts\strings.qb
+Beat Scar's High Score of 15,000 points!	Bata o recorde do Scar de 15.000 pontos!	scripts\strings.qb
+Beat Scar's High Score!	Bata o recorde do Scar!	scripts\strings.qb
+Beat Scar's Extreme Score of 30,000 points!	Bata a pontuação extrema do Scar de 30.000 pontos!	scripts\strings.qb
+Beat Scar's Extreme Score!	Bata a pontuação extrema do Scar!	scripts\strings.qb
+Follow the golden mist and grind on the plugged spring!	Siga a névoa dourada e dê grind na nascente entupida!	scripts\strings.qb
+Unplug the spring!	Desentupa a nascente!	scripts\strings.qb
+Grind on the log holding the boulder in place	Dê grind no tronco que segura a pedra	scripts\strings.qb
+Grind the boulder log!	Dê grind no tronco da pedra!	scripts\strings.qb
+Find Zazu's lost feather pen	Ache a pena perdida do Zazu	scripts\strings.qb
+Find Zazu's lost feather pen!	Ache a pena perdida do Zazu!	scripts\strings.qb
+Now return the feather to Zazu without bailing!	Agora devolva a pena ao Zazu sem cair!	scripts\strings.qb
+Find the feather pen!	Ache a pena!	scripts\strings.qb
+Herd the lost Wildebeest back to the juicy green grass	Leve o gnu perdido de volta ao capim verdinho	scripts\strings.qb
+Herd the lost Wildebeest	Guie o gnu perdido	scripts\strings.qb
+Win the Race against Scar!	Vença a corrida contra o Scar!	scripts\strings.qb
+Race against Scar!	Corra contra o Scar!	scripts\strings.qb
+Race Markers	Marcadores	scripts\strings.qb
+He's heading through the canyon	Ele está indo pelo cânion	scripts\strings.qb
+He's headed for the desert	Ele está indo para o deserto	scripts\strings.qb
+Beat him to the top of the bowl	Chegue antes dele ao topo da bowl	scripts\strings.qb
+First one to Courage peak wins!	Quem chegar primeiro ao Pico da Coragem vence!	scripts\strings.qb
+Scare the Hyenas!	Assuste as hienas!	scripts\strings.qb
+Bring the Wildebeest to water	Leve os gnus até a água	scripts\strings.qb
+Wildebeest	Gnus	scripts\strings.qb
+Stop those pesky birds!	Pare esses pássaros chatos!	scripts\strings.qb
+Birds	Pássaros	scripts\strings.qb
+%c of %n %t gotten	%c de %n %t pegos	scripts\strings.qb
+Three grinds: Strength, Skill, Courage	Três grinds: Força, Habilidade, Coragem	scripts\strings.qb
+Strength Grind Complete!	Grind da Força concluído!	scripts\strings.qb
+Skill Grind Complete	Grind da Habilidade concluído	scripts\strings.qb
+Courage Grind Complete	Grind da Coragem concluído	scripts\strings.qb
+Grind some water	Dê grind para tirar água	scripts\strings.qb
+Grind the water hole	Dê grind no bebedouro	scripts\strings.qb
+Waterhole filled!	Bebedouro cheio!	scripts\strings.qb
+Old Tree Felled	Árvore velha derrubada	scripts\strings.qb
+Item Locked	Item bloqueado	scripts\strings.qb
+Press START	Aperte START	scripts\strings.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = Escolher	scripts\strings.qb
+\\m0 = Accept	\\m0 = Aceitar	scripts\strings.qb
+MOVIES	VÍDEOS	scripts\strings.qb
+\\m1 = Back	\\m1 = Voltar	scripts\strings.qb
+Change Deck	Trocar Shape	scripts\strings.qb
+Griptape	Lixa	scripts\strings.qb
+Credits	Créditos	scripts\strings.qb
+Intro	Abertura	scripts\strings.qb
+ENTER CHEAT	DIGITE O CÓDIGO	scripts\strings.qb
+Andy's Room	Quarto do Andy	scripts\strings.qb
+Warning!	Atenção!	scripts\strings.qb
+If you play the demo now your unsaved progress will be lost. Exit to demo?	Se você jogar a demo agora, o progresso não salvo será perdido. Ir para a demo?	scripts\strings.qb
+PLAYER NAME	NOME DO JOGADOR	scripts\strings.qb
+How high you jump on flat ground	Altura do pulo no plano	scripts\strings.qb
+Speed	Velocidade	scripts\strings.qb
+Your top speed on the ground	Sua velocidade máxima no chão	scripts\strings.qb
+Spin	Giro	scripts\strings.qb
+How fast you spin in the air	Velocidade do giro no ar	scripts\strings.qb
+Trick	Manobra	scripts\strings.qb
+How fast you can do tricks	Velocidade das manobras	scripts\strings.qb
+Balance	Equilíbrio	scripts\strings.qb
+How well you balance	Seu equilíbrio	scripts\strings.qb
+Create-A-Skater %i	Skatista Criado %i	scripts\strings.qb
+STATS	ATRIBUTOS	scripts\strings.qb
+AGE: %i	IDADE: %i	scripts\strings.qb
+\\b5/\\b6 = Change Stat	\\b5/\\b6 = Mudar atributo	scripts\strings.qb
+Points Available: %i	Pontos disponíveis: %i	scripts\strings.qb
+\\b6/\\b5=Select	\\b6/\\b5=Escolher	scripts\strings.qb
+\\m0=Accept	\\m0=Aceitar	scripts\strings.qb
+\\m1=Back	\\m1=Voltar	scripts\strings.qb
+\\be/\\bf=Rotate	\\be/\\bf=Girar	scripts\strings.qb
+EDIT %i	EDITAR %i	scripts\strings.qb
+Cash: $%i	Grana: $%i	scripts\strings.qb
+View Records	Ver Recordes	scripts\strings.qb
+VIEW RECORDS	VER RECORDES	scripts\strings.qb
+'Get that High Score. GET IT!!!'	'Faça esse recorde. FAÇA!!!'	scripts\GOAL_DESCRIPTIONS.qb
+'You gotta be EXTREMELY talented if you want to break the Extreme Score!'	'Você tem que ser EXTREMAMENTE talentoso para bater a Pontuação Extrema!'	scripts\GOAL_DESCRIPTIONS.qb
+'Collect the letters, S-K-A-T-E, in any order you like. Just make sure they're all there - okay friend?'	'Pegue as letras S-K-A-T-E na ordem que quiser. Só não esqueça nenhuma, combinado, amigo?'	scripts\GOAL_DESCRIPTIONS.qb
+'Arr! The brilliant light of this here lighthouse used to guide weary travelers into port. These days she shines no more, but see how many times you can grind around the top of her and ye just might inspire the old girl to work again.'	'Arr! A luz brilhante deste farol guiava os viajantes cansados até o porto. Hoje ela não brilha mais, mas veja quantas voltas de grind você dá no topo dela e talvez a velhinha volte a funcionar.'	scripts\GOAL_DESCRIPTIONS.qb
+Bummer! So many people throw cans and bottles into the trash. Don't they know that they can be recycled?! Be a friend to the Earth won't ya and skate around and collect any recyclable goods you see. Once you've collected them, turn them in to the recycling center.'	Que chato! Tanta gente joga latas e garrafas no lixo. Será que não sabem que dá para reciclar?! Seja amigo da Terra: saia de skate e pegue todo reciclável que encontrar. Depois, entregue tudo no centro de reciclagem.'	scripts\GOAL_DESCRIPTIONS.qb
+'Our store is having a contest, that's right!  See if you can grind and crash $1000 bucks worth of groceries before time runs out.  If you do, you will win a fabulous prize!'	'Nossa loja está fazendo um concurso, isso mesmo! Veja se consegue dar grind e derrubar 1000 dólares em compras antes do tempo acabar. Se conseguir, ganha um prêmio fabuloso!'	scripts\GOAL_DESCRIPTIONS.qb
+'Aigh!  This thick sea air and constant fish-eating has left me with a terrible thirst.  Would you be a real first mate and bring me 5 bottles of the finest Clam Cola ye can find from inside this here grocery store?'	'Ai! Esse ar pesado do mar e tanto peixe me deixaram com uma sede terrível. Seja um bom imediato e me traga 5 garrafas da melhor Clam Cola que achar aqui dentro do mercado?'	scripts\GOAL_DESCRIPTIONS.qb
+'Folks around these parts say the three hardest grinds in town are Movie, Ledge and Deck grinds, that's right.  All the birds perch on these grinds because they know no skater can do them.  Let's see you do all three and show 'em what you're made of! '	'O pessoal daqui diz que os três grinds mais difíceis da cidade são o do Cinema, o da Borda e o do Deque, isso mesmo. Os pássaros pousam neles porque sabem que nenhum skatista consegue. Faça os três e mostre do que é capaz! '	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see whose the fastest skater in town!  First one to hit all 6 checkpoints wins the race!'	'Vamos ver quem é o skatista mais rápido da cidade! Quem passar primeiro pelos 6 pontos de controle vence a corrida!'	scripts\GOAL_DESCRIPTIONS.qb
+'H-hey there kid.  I just need someone to find me 4 ringtones for my new Nokia 5100 mobile phone and bring 'em back to me.  Whaddya' say?  Can ya' help your ole' pal Jimmy out?	'E-ei, garoto. Só preciso que alguém ache 4 toques para o meu novo celular Nokia 5100 e traga para mim. Que tal? Ajuda o seu velho amigo Jimmy?	scripts\GOAL_DESCRIPTIONS.qb
+'Hi! Thanks for coming to McDonald's!  Wanna do me a big favor?  Some of our favorite customers are too busy today to get lunch.  Make timely deliveries and you will be greatly rewarded.  The first delivery is a double-cheeseburger for Hamish.  Take it to him and then come right back!'	'Oi! Obrigado por vir ao McDonald's! Quer me fazer um favorzão? Alguns dos nossos clientes favoritos estão ocupados demais para almoçar hoje. Faça as entregas a tempo e será bem recompensado. A primeira é um cheeseburger duplo para o Hamish. Leve até ele e volte logo!'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, let's teach those humans a lesson and break all their stuff.  And while you're at it, see if you can break the High Score, too.'	'Ei, vamos dar uma lição nesses humanos e quebrar todas as coisas deles. E já que está nessa, veja se bate o recorde também.'	scripts\GOAL_DESCRIPTIONS.qb
+'Why don't you try breaking the Extreme Score?'	'Por que não tenta bater a Pontuação Extrema?'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you little ruffian.  Why don't you go make yourself useful by collecting the S-K-A-T-E letters?'	'Ei, seu pestinha. Por que não vai ser útil e pega as letras S-K-A-T-E?'	scripts\GOAL_DESCRIPTIONS.qb
+'Normally I could accomplish this task myself, you know.  It'd be easy to wake Clayton up with a loud trumpet, but I've got a bit of a head cold.  Would you mind grinding the line holding the pots and pans?  That should wake him right up.'	'Normalmente eu mesmo faria isso, sabe. Seria fácil acordar o Clayton com uma trombeta bem alta, mas estou meio resfriado. Pode dar grind na corda que segura as panelas? Isso deve acordá-lo na hora.'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, kid, I'm famished, and there's some delicious fruit up there on those tree branches.  Would you do a pal a favor and get them down?  Just grind the branches.  I'll soon be enjoying one tasty lunch!'	'Ei, garoto, estou faminto, e tem umas frutas deliciosas lá em cima naqueles galhos. Faz um favor para um amigo e derruba elas? É só dar grind nos galhos. Logo vou estar curtindo um almoço gostoso!'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, kid, now that you've collected the fruit, would you mind getting three fires started so we can cook it up?  Nothin' better than cooked fruit, right?  Just grind around the fire pits to get 'em goin'.	'Ei, garoto, agora que pegou as frutas, pode acender três fogueiras para a gente cozinhar? Nada melhor que fruta cozida, né? É só dar grind em volta das fogueiras para acendê-las.	scripts\GOAL_DESCRIPTIONS.qb
+'All the cooking is done, but that elephant has forgotten about the burning campfires.  It's very important that you grind around all the firepits very quickly before the entire jungle is set on fire.'	'A comida está pronta, mas aquele elefante esqueceu das fogueiras acesas. É muito importante que você dê grind em volta de todas elas bem rápido, antes que a selva inteira pegue fogo.'	scripts\GOAL_DESCRIPTIONS.qb
+'Ah-ah-ah!  Only Jane can do this goal.'	'Ah-ah-ah! Só a Jane pode fazer esta meta.'	scripts\GOAL_DESCRIPTIONS.qb
+'Alright.  Knock down Clayton's tent.  Find the weak spots - and thrash them.'	'Certo. Derrube a barraca do Clayton. Ache os pontos fracos e detone todos.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now, I never like to encourage making a mess, but these humans don't belong here.  So, just this once, would you see how many human objects you can break before time runs out?'	'Olha, eu nunca gosto de incentivar bagunça, mas esses humanos não pertencem a este lugar. Então, só desta vez, veja quantos objetos dos humanos você consegue quebrar antes do tempo acabar?'	scripts\GOAL_DESCRIPTIONS.qb
+'Now only Tantor can accomplish this goal.'	'Agora só o Tantor pode cumprir esta meta.'	scripts\GOAL_DESCRIPTIONS.qb
+'The lions need your help. Scar has blocked the spring on Pride Rock! Please follow the path of the golden mist to the top of Pride Rock then hit the blockage to open the spring.'	'Os leões precisam da sua ajuda. O Scar bloqueou a nascente da Pedra do Reino! Siga o caminho da névoa dourada até o topo da Pedra do Reino e acerte o bloqueio para abrir a nascente.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear, we really need your help. Please chase Scar away from Pride Rock.  I'm sure you can do it by grinding on the log that holds the huge boulder in place.'	'Ai, querido, precisamos muito da sua ajuda. Expulse o Scar da Pedra do Reino. Tenho certeza de que consegue dando grind no tronco que segura a pedra enorme.'	scripts\GOAL_DESCRIPTIONS.qb
+'Betcha' can't collect the S-K-A-T-E. Betcha' betcha' betcha'.'	'Aposto que você não pega o S-K-A-T-E. Aposto, aposto, aposto.'	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's High Score has never been beat, there's no way you're gonna do it.'	'Ninguém nunca bateu o recorde do Scar, não tem como você conseguir.'	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's Extreme Score can't be beat, but go ahead and try. I could use a good laugh.'	'Ninguém bate a Pontuação Extrema do Scar, mas pode tentar. Uma boa risada até que cairia bem.'	scripts\GOAL_DESCRIPTIONS.qb
+'That lazy worthless Scar has hidden my feather pen in the jungle. Please retrieve it for me. Just grind on this tree limb to reach the feather, then return it to me without falling.'	'Aquele Scar preguiçoso e inútil escondeu minha pena na selva. Recupere ela para mim, por favor. É só dar grind neste galho para alcançar a pena e depois trazê-la sem cair.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh goodness.  This Wildebeest has lost its way and there is no edible grass here for him to eat. Would you please herd him back to the green grass?'	'Minha nossa. Este gnu se perdeu e não tem capim bom para ele comer aqui. Pode guiá-lo de volta ao capim verde?'	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, If you want to be skate champion you must prove that you are worthy!  To do so, complete the grinds of Skill, Courage and Strength.'	'Querido, se quer ser campeão de skate, precisa provar que é digno! Para isso, complete os grinds da Habilidade, da Coragem e da Força.'	scripts\GOAL_DESCRIPTIONS.qb
+'Yeah, you think you're so great? Let's see you beat Scar's High Score.'	'É, acha que é o tal? Quero ver bater o recorde do Scar.'	scripts\GOAL_DESCRIPTIONS.qb
+'You think you're gonna beat Scar's Extreme Score? No way! It's untouchable!'	'Acha que vai bater a Pontuação Extrema do Scar? De jeito nenhum! É intocável!'	scripts\GOAL_DESCRIPTIONS.qb
+'Aw, man. That bird-brain Zazu and his flunkeys won't leave me alone!  It sure would be great if you could chase 'em away.'	'Ah, cara. Aquele cabeça de passarinho do Zazu e os capachos dele não me deixam em paz! Seria ótimo se você espantasse eles.'	scripts\GOAL_DESCRIPTIONS.qb
+'Well, here we are. Now, the Wildebeests have gone out looking for water.  And it is up to you to find them and lead them back here.'	'Bem, aqui estamos. Os gnus saíram procurando água. E cabe a você encontrá-los e trazê-los de volta para cá.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now this goal is only for young Nala.'	'Esta meta é só para a jovem Nala.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh, it seems that all the water here has dried up.  Would you please grind some more water for us?'	'Ah, parece que toda a água daqui secou. Pode dar grind para tirar mais água para nós?'	scripts\GOAL_DESCRIPTIONS.qb
+'Now then, before you can confront Scar, you will first have to scare off his guards! Guards! Hmph. They look like mangy poachers to me.'	'Muito bem, antes de enfrentar o Scar, você precisa espantar os guardas dele! Guardas! Hmpf. Para mim parecem caçadores sarnentos.'	scripts\GOAL_DESCRIPTIONS.qb
+'You think you can be Skate Champion?  How very amusing. Let's have a little race, shall we - to the four corners of our lands. Then we'll see who is the one true Skate Champion!'	'Acha que pode ser o Campeão de Skate? Que divertido. Vamos apostar uma corridinha até os quatro cantos das nossas terras. Aí veremos quem é o verdadeiro Campeão de Skate!'	scripts\GOAL_DESCRIPTIONS.qb
+'Only my dear, sweet nephew Simba can achieve this goal.'	'Só meu querido e doce sobrinho Simba pode cumprir esta meta.'	scripts\GOAL_DESCRIPTIONS.qb
+'I've been told you're quite the skater.  Let's see if you can collect the letters in SKATE before the time runs out!'	'Me disseram que você é um baita skatista. Vamos ver se pega as letras de SKATE antes do tempo acabar!'	scripts\GOAL_DESCRIPTIONS.qb
+'Listen up, Soldier.  Your first exercise is to break the High Score in Andy's bedroom.  Now get going!'	'Atenção, soldado. Seu primeiro exercício é bater o recorde do quarto do Andy. Agora, mexa-se!'	scripts\GOAL_DESCRIPTIONS.qb
+'You've shown you have the skills to beat the High Score.  Now show me what you can do about the Extreme Score.'	'Você mostrou que tem talento para bater o recorde. Agora mostre o que faz com a Pontuação Extrema.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now I've got a real test for you.  My men are trapped in that chest and need to be rescued.  It takes just one trick to pick that lock...'	'Agora tenho um teste de verdade para você. Meus homens estão presos naquele baú e precisam ser resgatados. Basta uma manobra para abrir aquele cadeado...'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, now that I'm outta there, how about showin' me your stuff.  Let's see if you can land a trick on all the blocks that spell out Andy's name in one minute.'	'Ei, agora que saí de lá, que tal me mostrar do que é capaz? Vamos ver se acerta uma manobra em todos os blocos que formam o nome do Andy em um minuto.'	scripts\GOAL_DESCRIPTIONS.qb
+'I lost my squeaker.  Could you help me find it?'	'Perdi meu apito. Pode me ajudar a encontrá-lo?'	scripts\GOAL_DESCRIPTIONS.qb
+'Help!  Something terrible has happened.  Hamm is caught on top of the toilet, and he doesn't want to jump down.  He's afraid he'll lose all his change.  I think flushing the toilet might be the only way to get him off of it.'	'Socorro! Aconteceu uma coisa terrível. O Porquinho ficou preso em cima do vaso e não quer pular. Ele tem medo de perder todas as moedas. Acho que dar a descarga é o único jeito de tirá-lo de lá.'	scripts\GOAL_DESCRIPTIONS.qb
+'Your next exercise is to collect the letters to spell S-K-A-T-E.'	'Seu próximo exercício é pegar as letras de S-K-A-T-E.'	scripts\GOAL_DESCRIPTIONS.qb
+'My men have constructed a domino racecourse.  To complete your skate training, make it through the domino gates in the allotted time.'	'Meus homens montaram um percurso de dominós. Para concluir seu treinamento, passe pelos portões de dominó dentro do tempo.'	scripts\GOAL_DESCRIPTIONS.qb
+'You're never gonna break our High Score in the Elephant Graveyard.'	'Você nunca vai bater o nosso recorde no Cemitério de Elefantes.'	scripts\GOAL_DESCRIPTIONS.qb
+'Well, if you think you're so great, let's see you break our Extreme Score.'	'Bom, se acha que é o tal, quero ver bater a nossa Pontuação Extrema.'	scripts\GOAL_DESCRIPTIONS.qb
+'Here in the Elephant Graveyard, the Spirits must be entertained.  You are to perform a lip trick on each of the four large elephant skulls.  You will know you did the trick properly if the skull eyes light up.'	'Aqui no Cemitério de Elefantes, os espíritos precisam ser entretidos. Faça um lip trick em cada uma das quatro grandes caveiras de elefante. Você saberá que acertou se os olhos da caveira acenderem.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the wise elder Rafiki can achieve this goal.'	'Só o sábio ancião Rafiki pode cumprir esta meta.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear!  Zazu has been captured by those nasty Hyenas.  Please free him.  I'm sure you can do it by launching off the ramp and hitting his cage'	'Ai, querido! O Zazu foi capturado por aquelas hienas malvadas. Liberte-o, por favor. Tenho certeza de que consegue saltando da rampa e acertando a gaiola dele'	scripts\GOAL_DESCRIPTIONS.qb
+'I have a little challenge for you.  Just try to collect S-K-A-T-E.  I'll be watching.'	'Tenho um desafiozinho para você. Tente pegar S-K-A-T-E. Estarei de olho.'	scripts\GOAL_DESCRIPTIONS.qb
+'Many elephant spirits are lost in this dark tunnel.  You must collect them quickly.'	'Muitos espíritos elefantes estão perdidos neste túnel escuro. Você precisa pegá-los depressa.'	scripts\GOAL_DESCRIPTIONS.qb
+'Please avenge my unlawful imprisonment by knocking those slobbering hyenas into the bubbling pits.'	'Vingue minha prisão injusta jogando aquelas hienas babonas nos poços borbulhantes, por favor.'	scripts\GOAL_DESCRIPTIONS.qb
+'Yes, this one is quite fitting for Timon and Pumbaa.  Only they can achieve this goal.'	'Sim, esta combina bem com o Timão e o Pumba. Só eles podem cumprir esta meta.'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, why don't you see if you can break the High Score here at the Treehouse?'	'Ei, por que não tenta bater o recorde aqui na Casa da Árvore?'	scripts\GOAL_DESCRIPTIONS.qb
+'So, you've got enough talent to get the High Score, but what about the Extreme Score, hmm?  Well, this time it'll be a bit harder, and you're going to have to get...even more points.'	'Então você tem talento para fazer o recorde, mas e a Pontuação Extrema, hein? Bem, desta vez vai ser um pouco mais difícil, e você vai ter que fazer... ainda mais pontos.'	scripts\GOAL_DESCRIPTIONS.qb
+'Your tricks all look impressive to me, but that gorilla seems to think you can't do a Lip Trick on his branch.  If you're going to try and prove him wrong, just make sure no one gets hurt.'	'Suas manobras me impressionam, mas aquele gorila acha que você não consegue fazer um lip trick no galho dele. Se for provar que ele está errado, só tome cuidado para ninguém se machucar.'	scripts\GOAL_DESCRIPTIONS.qb
+'Grind the Log to Topple the huge Tree!'	'Dê grind no tronco para derrubar a árvore enorme!'	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, that large, dead tree could topple over on someone at any time. Would you please grind the log that's holding it to make the tree fall?'	'Querido, aquela árvore grande e morta pode cair em alguém a qualquer momento. Pode dar grind no tronco que a segura para derrubá-la?'	scripts\GOAL_DESCRIPTIONS.qb
+'Right. So you think you can skate, eh? Well, how's about a little challenge? Let's see if you can grind off the end of this here pole.'	'Certo. Então acha que sabe andar de skate, é? Que tal um desafiozinho? Vamos ver se dá grind até a ponta deste mastro.'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see . . . I need a healthy sampling of jungle fruits to make my fruit salad.  Would you be so kind as to find three different fruits for me?  Oh, and one more thing:  the fruit must be fresh, so don't fall while you're carrying them.'	'Vejamos... Preciso de uma boa variedade de frutas da selva para minha salada de frutas. Pode fazer a gentileza de achar três frutas diferentes para mim? Ah, e mais uma coisa: elas precisam estar frescas, então não caia enquanto as carrega.'	scripts\GOAL_DESCRIPTIONS.qb
+'Serve up a Grindo, Numero Uno on the Bowsprit of this crusty, land locked vessel!'	'Mande um grind número um no gurupés deste navio velho e encalhado!'	scripts\GOAL_DESCRIPTIONS.qb
+'You little jungle dweller, I bet you can't collect S-K-A-T-E before time runs out.'	'Seu bichinho da selva, aposto que não pega S-K-A-T-E antes do tempo acabar.'	scripts\GOAL_DESCRIPTIONS.qb
+'Intruder Alert. Intruder alert. Intruder on planetary surface.  Only a High Score will deactivate alert.'	'Alerta de intruso. Alerta de intruso. Intruso na superfície do planeta. Só um recorde desativa o alerta.'	scripts\GOAL_DESCRIPTIONS.qb
+'Perimeter Alert! Intruder within Zurg's Complex.  Defense System can only be deactivated with an Extreme Score.'	'Alerta de perímetro! Intruso no complexo do Zurg. O sistema de defesa só é desativado com uma Pontuação Extrema.'	scripts\GOAL_DESCRIPTIONS.qb
+'You have been chosen to initiate Spine Transfer sequence.  Perform a trick on this crater edge and then spine transfer to the next.'	'Você foi escolhido para iniciar a sequência de Spine Transfer. Faça uma manobra na borda desta cratera e depois um spine transfer para a próxima.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the Emperor Zurg can achieve this goal.'	'Só o Imperador Zurg pode cumprir esta meta.'	scripts\GOAL_DESCRIPTIONS.qb
+'The Claw challenges you to achieve top distance and height. To begin the test you must launch yourself off this ramp. For sufficient speed, skitch behind our spacecraft as it departs the launching area.'	'A Garra desafia você a alcançar a maior distância e altura. Para começar o teste, salte desta rampa. Para ter velocidade suficiente, pegue carona na nossa nave quando ela deixar a área de lançamento.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the worthy can access the Tower of Zurg. To open the subterranean passage, grind around the entire circular portal.'	'Só os dignos entram na Torre do Zurg. Para abrir a passagem subterrânea, dê grind em volta de todo o portal circular.'	scripts\GOAL_DESCRIPTIONS.qb
+'I finally know how to defeat Zurg!! The only way to beat him is to remove the energy cells that power his force field!'	'Finalmente sei como derrotar o Zurg!! O único jeito de vencê-lo é tirar as células de energia que alimentam o campo de força dele!'	scripts\GOAL_DESCRIPTIONS.qb
+'Only Buzz Lightyear can perform this goal.'	'Só o Buzz Lightyear pode cumprir esta meta.'	scripts\GOAL_DESCRIPTIONS.qb
+'The letters spelling SKATE are scattered within this chamber. We challenge you to collect them all within 30 seconds.'	'As letras de SKATE estão espalhadas nesta câmara. Desafiamos você a pegar todas em 30 segundos.'	scripts\GOAL_DESCRIPTIONS.qb
+'Ya know Clayton's High Score is unbreakable, and you're one primitive creature with ZERO chance to beat the likes of him. No no nooo!'	'Sabe que o recorde do Clayton é imbatível, e você é uma criatura primitiva com ZERO chance de vencer alguém como ele. Não, não, nããão!'	scripts\GOAL_DESCRIPTIONS.qb
+'I'm afraid you are totally incapable of equaling or surpassing Master Clayton's Extreme Score, please go back to the jungle and stop bothering me.'	'Receio que você seja totalmente incapaz de igualar ou superar a Pontuação Extrema do Mestre Clayton. Volte para a selva e pare de me incomodar.'	scripts\GOAL_DESCRIPTIONS.qb
+'Those awful men are trying to put all the gorillas into cages.  I think you'll have to push them into the ocean to stop them.'	'Aqueles homens horríveis querem colocar todos os gorilas em jaulas. Acho que você vai ter que jogá-los no mar para detê-los.'	scripts\GOAL_DESCRIPTIONS.qb
+'This goal is only for Terk, dear.'	'Esta meta é só para a Terk, querido.'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you there.  You gotta get us outta these cages.'	'Ei, você aí. Você tem que tirar a gente destas jaulas.'	scripts\GOAL_DESCRIPTIONS.qb
+'That horrible man is going to leave and take our family with him! Please stop him. I know you can do it if you just drop the large cage when he stands underneath it.'	'Aquele homem horrível vai embora levando a nossa família! Detenha-o, por favor. Sei que consegue se derrubar a jaula grande quando ele estiver embaixo dela.'	scripts\GOAL_DESCRIPTIONS.qb
+'This is a goal designed only for young Tarzan'	'Esta meta foi feita só para o jovem Tarzan'	scripts\GOAL_DESCRIPTIONS.qb
+'Alright you little whippersnapper, open those cargo doors by grinding off all the rusty crusty seaweed blobs that's got 'em all jammed up.'	'Muito bem, seu fedelho, abra essas portas de carga dando grind em todas as bolotas de alga enferrujadas que as travaram.'	scripts\GOAL_DESCRIPTIONS.qb
+'If it isn't too much to ask, would you mind grabbing the SKATE letters for me?  Your time is limited, but remember... DON'T PANIC!!!!!'	'Se não for pedir demais, pode pegar as letras de SKATE para mim? Seu tempo é curto, mas lembre-se... NÃO ENTRE EM PÂNICO!!!!!'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see what kind of skills you have acquired, Recruit!  Perform the tricks in the proper order.'	'Vamos ver que habilidades você adquiriu, recruta! Faça as manobras na ordem certa.'	scripts\GOAL_DESCRIPTIONS.qb
+'You must activate all chair spaceships!'	'Você precisa ativar todas as naves-cadeira!'	scripts\GOAL_DESCRIPTIONS.qb
+'You must offer a tribute to The Claw!  Grind past the rocket's joystick.  Only then can we reach Nirvana.'	'Você precisa oferecer um tributo à Garra! Dê grind no manche do foguete. Só assim alcançaremos o Nirvana.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the one called 'Woody' can achieve this goal.'	'Só aquele chamado 'Woody' pode cumprir esta meta.'	scripts\GOAL_DESCRIPTIONS.qb
+'It's too dark and quiet in here.  It aggravates my condition!  Would you turn on all the Electronic Devices? You just touch their flashing icons. Gosh, I'd sure appreciate it!'	'Está muito escuro e quieto aqui. Isso piora o meu estado! Pode ligar todos os aparelhos eletrônicos? É só tocar nos ícones piscando. Puxa, eu ficaria muito grato!'	scripts\GOAL_DESCRIPTIONS.qb
+'Three of our brothers cannot find their Cryo-Sleep chambers.  You must bring them back here.  Please hurry!'	'Três dos nossos irmãos não acham suas câmaras de criossono. Você precisa trazê-los de volta para cá. Depressa, por favor!'	scripts\GOAL_DESCRIPTIONS.qb
+'This goal can only be achieved by the one named 'Jessie'.	'Esta meta só pode ser cumprida por aquela chamada 'Jessie'.	scripts\GOAL_DESCRIPTIONS.qb
+'Hey! Why don't you see if you can break the High Score for Pizza Planet.'	'Ei! Por que não tenta bater o recorde do Pizza Planet?'	scripts\GOAL_DESCRIPTIONS.qb
+'I have a bet with Rex that you can beat the Extreme Score too.  Prove me right, kiddo!'	'Apostei com o Rex que você também bate a Pontuação Extrema. Prove que estou certo, garotão!'	scripts\GOAL_DESCRIPTIONS.qb
+You left the goal area!	Você saiu da área da meta!	scripts\GOAL_UTILITIES.qb
+Out of time!	Acabou o tempo!	scripts\GOAL_UTILITIES.qb
+You set a new record!	Você fez um novo recorde!	scripts\GOAL_UTILITIES.qb
+%s\\nPress \\m0 to continue.	%s\\nAperte \\m0 para continuar.	scripts\GOAL_UTILITIES.qb
+\\n\\m7 to quick start.	\\n\\m7 para começar já.	scripts\GOAL_UTILITIES.qb
+%f: Press \\m5 to talk.%q	%f: Aperte \\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
+%f: \\m5 to talk.%q	%f: \\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
+%s %l: Press \\m5 to talk.%q	%s %l: Aperte \\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
+%s %l: \\m5 to talk.%q	%s %l: \\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
+%s: Press \\m5 to talk.%q	%s: Aperte \\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
+%s: \\m5 to talk.%q	%s: \\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
+Press \\m5 to talk.%q	Aperte \\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
+\\m5 to talk.%q	\\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
+You do not have all the tricks you will need to complete this goal. You will need to assign:	Você não tem todas as manobras necessárias para esta meta. Você precisa configurar:	scripts\GOAL_UTILITIES.qb
+Edit Tricks	Editar Manobras	scripts\GOAL_UTILITIES.qb
+Skip this challenge	Pular este desafio	scripts\GOAL_UTILITIES.qb
+You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	Você liberou a manobra:\\n%i Especial %j\\n\\c6%k\\c0\\nBotões: %l	scripts\GOAL_UTILITIES.qb
+New Trick	Nova Manobra	scripts\GOAL_UTILITIES.qb
+You unlocked movie: \\c5%i!	Você liberou o vídeo: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked level: \\c5%i!	Você liberou a fase: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked skater: \\c5%i!	Você liberou o skatista: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked board: \\c5%i!	Você liberou o shape: \\c5%i!	scripts\GOAL_UTILITIES.qb
+Incredible! You beat all %g goals in the game!	Incrível! Você cumpriu todas as %g metas do jogo!	scripts\GOAL_UTILITIES.qb
+All Goals	Todas as metas	scripts\GOAL_UTILITIES.qb
+You just turned pro\\n	Você virou profissional\\n	scripts\GOAL_UTILITIES.qb
+New Item: \\c5%i	Novo item: \\c5%i	scripts\GOAL_UTILITIES.qb
+You have enough goal points to go to a new level.	Você tem pontos de meta para ir a uma fase nova.	scripts\GOAL_UTILITIES.qb
+Change Level	Trocar Fase	scripts\GOAL_UTILITIES.qb
+Keep Playing	Continuar Jogando	scripts\GOAL_UTILITIES.qb
+Do you want to save now?	Quer salvar agora?	scripts\GOAL_UTILITIES.qb
+You don't know enough tricks!  Come back when you've learned something.	Você não sabe manobras suficientes! Volte quando tiver aprendido alguma coisa.	scripts\GOAL_UTILITIES.qb
+Toy Story Special	Especial Toy Story	scripts\GOAL_UTILITIES.qb
+Tarzan Special	Especial Tarzan	scripts\GOAL_UTILITIES.qb
+Lion King Special	Especial Rei Leão	scripts\GOAL_UTILITIES.qb
+Kid Special	Especial Mirim	scripts\GOAL_UTILITIES.qb
+Use both air and grind combos to get really high scores!	Use combos de aéreos e grinds para fazer pontuações altíssimas!	scripts\GOAL_TIPS.qb
+Holding grab tricks longer increases your score!	Segurar os grabs por mais tempo aumenta a pontuação!	scripts\GOAL_TIPS.qb
+Use manuals to stay in a combo between grinds 	Use manuals para manter o combo entre grinds 	scripts\GOAL_TIPS.qb
+Doing one trick will clear out any occurence of it in the list	Fazer uma manobra apaga todas as vezes que ela aparece na lista	scripts\GOAL_TIPS.qb
+Get special by doing tricks!	Encha o especial fazendo manobras!	scripts\GOAL_TIPS.qb
+Use grinds and manuals to stay in a combo	Use grinds e manuals para manter o combo	scripts\GOAL_TIPS.qb
+Use spine transfers (\\bg or \\bh) to get over the barriers	Use spine transfers (\\bg ou \\bh) para passar pelas barreiras	scripts\GOAL_TIPS.qb
+Stay in a combo to get to the last elephants!	Mantenha o combo para chegar aos últimos elefantes!	scripts\GOAL_TIPS.qb
+The next letter is usually in line with the one you just picked up!	A próxima letra costuma estar alinhada com a que você acabou de pegar!	scripts\GOAL_TIPS.qb
+Pay attention to the balance meter!	Fique de olho no medidor de equilíbrio!	scripts\GOAL_TIPS.qb
+Stay in a combo by going into a manual after leaving a grind	Mantenha o combo entrando num manual ao sair de um grind	scripts\GOAL_TIPS.qb
+Stay in a combo by doing a revert then manualing after doing a vert trick	Mantenha o combo fazendo um revert e depois um manual após uma manobra na vert	scripts\GOAL_TIPS.qb
+You can hold down the spine buttons (\\bg or \\bh) while doing tricks	Você pode segurar os botões de spine (\\bg ou \\bh) enquanto faz manobras	scripts\GOAL_TIPS.qb
+Doing tricks using the \\b7 and \\b4 buttons will keep you lined up straight	Manobras com os botões \\b7 e \\b4 mantêm você alinhado	scripts\GOAL_TIPS.qb
+Hold down \\b3 to go faster	Segure \\b3 para ir mais rápido	scripts\GOAL_TIPS.qb
+Use grinds to keep your speed up	Use grinds para manter a velocidade	scripts\GOAL_TIPS.qb
+Use the balance meter while grinding to grind between banners	Use o medidor de equilíbrio no grind para passar entre as faixas	scripts\GOAL_TIPS.qb
+Use spins while doing tricks to score more points	Gire enquanto faz manobras para fazer mais pontos	scripts\GOAL_TIPS.qb
+Do tricks between grinds to score higher combos	Faça manobras entre os grinds para combos maiores	scripts\GOAL_TIPS.qb
+Use the force!	Use a força!	scripts\GOAL_TIPS.qb
+Anticipate tight turns and try to move outside first to get them wider	Antecipe as curvas fechadas abrindo antes para fazê-las mais largas	scripts\GOAL_TIPS.qb
+High Score: Complete!	Recorde: concluído!	scripts\GOAL_SCORE_SCRIPTS.qb
+Extreme Score: Complete!	Pontuação Extrema: concluída!	scripts\GOAL_SCORE_SCRIPTS.qb
+Sick Score: Complete!	Pontuação Insana: concluída!	scripts\GOAL_SCORE_SCRIPTS.qb
+3 Runs\\nYou lose points for bailing\\nBest two runs wins	3 voltas\\nQuedas tiram pontos\\nVencem as duas melhores	scripts\GOAL_COMPETITION.qb
+Medal the Competition	Ganhe medalha na competição	scripts\GOAL_COMPETITION.qb
+You're out of the competition area!	Você saiu da área da competição!	scripts\GOAL_COMPETITION.qb
+Press \\m0 to continue	Aperte \\m0 para continuar	scripts\GOAL_COMPETITION.qb
+You got gold!	Você ganhou ouro!	scripts\GOAL_COMPETITION.qb
+You got silver!	Você ganhou prata!	scripts\GOAL_COMPETITION.qb
+You got bronze!	Você ganhou bronze!	scripts\GOAL_COMPETITION.qb
+You didn't get a medal	Você não ganhou medalha	scripts\GOAL_COMPETITION.qb
+Collect C-O-M-B-O	Pegue C-O-M-B-O	scripts\GOAL_COMBO_SCRIPTS.qb
+You lost your combo!	Você perdeu o combo!	scripts\GOAL_COMBO_SCRIPTS.qb
+Nice one!	Boa!	scripts\SK4_SCRIPTS.qb
+Good one!	Mandou bem!	scripts\SK4_SCRIPTS.qb
+Out of bounds!	Fora dos limites!	scripts\SK4_SCRIPTS.qb
+All wet	Encharcado	scripts\SK4_SCRIPTS.qb
+You big drip!	Seu molhado!	scripts\SK4_SCRIPTS.qb
+No swimming	Proibido nadar	scripts\SK4_SCRIPTS.qb
+You're hosed!	Se molhou!	scripts\SK4_SCRIPTS.qb
+Checking ...	Verificando...	scripts\MEMCARDMESSAGES.qb
+Checking memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1. Do not remove memory card (8MB) (for PlayStation®2), controller, or reset/switch off the console	Verificando o memory card (8MB) (para PlayStation®2) no slot 1. Não remova o memory card (8MB) (para PlayStation®2) nem o controle, e não reinicie nem desligue o console	scripts\MEMCARDMESSAGES.qb
+Saving ...	Salvando...	scripts\MEMCARDMESSAGES.qb
+Saving data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	Salvando. Não remova o memory card (8MB) (para PlayStation®2) do slot 1 nem o controle, e não reinicie nem desligue o console.	scripts\MEMCARDMESSAGES.qb
+Loading ...	Carregando...	scripts\MEMCARDMESSAGES.qb
+Loading data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	Carregando. Não remova o memory card (8MB) (para PlayStation®2) do slot 1 nem o controle, e não reinicie nem desligue o console.	scripts\MEMCARDMESSAGES.qb
+Deleting ...	Apagando...	scripts\MEMCARDMESSAGES.qb
+Deleting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	Apagando. Não remova o memory card (8MB) (para PlayStation®2) do slot 1 nem o controle, e não reinicie nem desligue o console.	scripts\MEMCARDMESSAGES.qb
+Overwriting ...	Sobrescrevendo...	scripts\MEMCARDMESSAGES.qb
+Overwriting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	Sobrescrevendo. Não remova o memory card (8MB) (para PlayStation®2) do slot 1 nem o controle, e não reinicie nem desligue o console.	scripts\MEMCARDMESSAGES.qb
+Successful	Sucesso	scripts\MEMCARDMESSAGES.qb
+Save successful.	Jogo salvo.	scripts\MEMCARDMESSAGES.qb
+Load successful	Jogo carregado	scripts\MEMCARDMESSAGES.qb
+Format successful.	Formatação concluída.	scripts\MEMCARDMESSAGES.qb
+Format failed!\\n	Falha na formatação!\\n	scripts\MEMCARDMESSAGES.qb
+Save failed!\\n	Falha ao salvar!\\n	scripts\MEMCARDMESSAGES.qb
+Load failed!\\n	Falha ao carregar!\\n	scripts\MEMCARDMESSAGES.qb
+The file data is damaged.\\n	Os dados do arquivo estão danificados.\\n	scripts\MEMCARDMESSAGES.qb
+No DESA %n data present on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1.	Não há dados de DESA %n no memory card (8MB) (para PlayStation®2) do slot 1.	scripts\MEMCARDMESSAGES.qb
+Memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 is unformatted.  Format memory card (8MB) (for PlayStation®2)?	O memory card (8MB) (para PlayStation®2) do slot 1 não está formatado. Formatar o memory card (8MB) (para PlayStation®2)?	scripts\MEMCARDMESSAGES.qb
+All previously saved data on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 will be lost. Would you like to continue formatting?	Todos os dados salvos no memory card (8MB) (para PlayStation®2) do slot 1 serão perdidos. Deseja continuar a formatação?	scripts\MEMCARDMESSAGES.qb
+Cancel Format?	Cancelar formatação?	scripts\MEMCARDMESSAGES.qb
+Delete failed!	Falha ao apagar!	scripts\MEMCARDMESSAGES.qb
+Delete successful.	Apagado com sucesso.	scripts\MEMCARDMESSAGES.qb
+Files Deleted	Arquivos apagados	scripts\MEMCARDMESSAGES.qb
+Warning ...	Atenção...	scripts\MEMCARDMESSAGES.qb
