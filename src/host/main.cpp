@@ -179,6 +179,186 @@ namespace
         throw std::runtime_error("Unable to determine executable path. Pass the guest ELF as argv[1] or define PS2X_DEFAULT_BOOT_ELF.");
 #endif
     }
+
+    // The runtime reads its data (assets/native/audio/catalog.tsv, mods/) relative to the working directory, and the
+    // launcher starts it with the working directory at the package root and a few variables set. Started any other way
+    // (double click on runtime\DisneySkateRuntime.exe, a terminal in another folder) it found no audio catalog and ran
+    // silent. Apply the same defaults here: move to the package root found above the executable when the current
+    // directory has no catalog, then build the launcher's environment from its config.ini (applyLauncherSettings).
+#if defined(_WIN32)
+    // Same environment the launcher builds in applyGameEnvironment (src/launcher/app.cpp), from the same config.ini
+    // and the same folder layout (src/launcher/layout.cpp). A variable already set by whoever started the runtime wins,
+    // so scripts that choose their own values keep them.
+    void applyLauncherSettings(const std::filesystem::path &launcherDir)
+    {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        const fs::path root = fs::current_path(ec);
+        if (ec)
+            return;
+        const auto envSet = [](const wchar_t *name) { return _wgetenv(name) != nullptr; };
+        const auto setDefault = [&](const wchar_t *name, const std::wstring &value)
+        {
+            if (!envSet(name))
+                _wputenv_s(name, value.c_str());
+        };
+        const auto asciiOnly = [](const std::wstring &text)
+        { return std::all_of(text.begin(), text.end(), [](wchar_t c) { return c > 0 && c < 128; }); };
+
+        // Layout: DISNEY_DATA_ROOT override, portable package (this repository or the ZIP), or installed copy.
+        fs::path dataRoot, gameDir, savesDir, logsDir, stateDir;
+        if (const wchar_t *overrideRoot = _wgetenv(L"DISNEY_DATA_ROOT"); overrideRoot && *overrideRoot)
+        {
+            dataRoot = overrideRoot;
+            gameDir = dataRoot / L"game";
+            savesDir = dataRoot / L"saves" / L"profile-1";
+            logsDir = dataRoot / L"logs";
+            stateDir = dataRoot / L"launcher";
+        }
+        else if (fs::is_directory(root / L"original" / L"extracted", ec) ||
+                 (fs::is_regular_file(root / L"runtime" / L"DisneySkateRuntime.exe", ec) &&
+                  fs::is_directory(root / L"assets" / L"native", ec)) ||
+                 fs::is_regular_file(root / L"launcher.portable", ec))
+        {
+            dataRoot = root;
+            gameDir = fs::is_directory(root / L"original" / L"extracted", ec) ? root / L"original" / L"extracted"
+                                                                            : root / L"game";
+            savesDir = gameDir / L"mc0";
+            logsDir = root / L"analysis";
+            stateDir = logsDir / L"launcher";
+        }
+        else if (const wchar_t *local = _wgetenv(L"LOCALAPPDATA"); local && *local)
+        {
+            dataRoot = fs::path(local) / L"HighSky" / L"DisneySkate";
+            gameDir = dataRoot / L"game";
+            savesDir = dataRoot / L"saves" / L"profile-1";
+            logsDir = dataRoot / L"logs";
+            stateDir = dataRoot / L"launcher";
+        }
+        else
+            return;
+
+        // config.ini, parsed like src/launcher/config.cpp (missing file = launcher defaults).
+        int renderScale = 1;
+        bool gpuRenderer = true, nativeVblank = true, hangDiagnostics = false;
+        std::string language;
+        if (std::ifstream config(stateDir / L"config.ini", std::ios::binary); config)
+        {
+            const auto trim = [](std::string text)
+            {
+                const auto first = text.find_first_not_of(" \t\r\n");
+                if (first == std::string::npos)
+                    return std::string();
+                const auto last = text.find_last_not_of(" \t\r\n");
+                return text.substr(first, last - first + 1);
+            };
+            const auto parseBool = [](const std::string &value, bool fallback)
+            {
+                if (value == "1" || value == "true" || value == "yes")
+                    return true;
+                if (value == "0" || value == "false" || value == "no")
+                    return false;
+                return fallback;
+            };
+            std::string line;
+            bool firstLine = true;
+            while (std::getline(config, line))
+            {
+                if (firstLine && line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
+                    static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF)
+                    line.erase(0, 3);
+                firstLine = false;
+                line = trim(line);
+                if (line.empty() || line[0] == ';' || line[0] == '#' || line[0] == '[')
+                    continue;
+                const size_t equals = line.find('=');
+                if (equals == std::string::npos)
+                    continue;
+                const std::string key = trim(line.substr(0, equals)), value = trim(line.substr(equals + 1));
+                if (key == "render_scale")
+                {
+                    try { renderScale = std::clamp(std::stoi(value), 1, 3); } catch (...) { renderScale = 1; }
+                }
+                else if (key == "renderer")
+                    gpuRenderer = value != "software";
+                else if (key == "native_vblank")
+                    nativeVblank = parseBool(value, true);
+                else if (key == "hang_diagnostics")
+                    hangDiagnostics = parseBool(value, false);
+                else if (key == "language")
+                    language = value;
+            }
+            std::cout << "[startup] launcher settings loaded from config.ini" << std::endl;
+        }
+
+        setDefault(L"DISNEY_RENDERER", gpuRenderer ? L"gpu" : L"software");
+        setDefault(L"DISNEY_NATIVE_VBLANK", nativeVblank ? L"1" : L"0");
+        setDefault(L"PS2X_GS_HW_SCALE", std::to_wstring(renderScale));
+        setDefault(L"PS2X_GS_DIRECT_PRESENT", L"1");
+        // The launcher's mods folder is next to launcher.exe: the folder above runtime\.
+        setDefault(L"DISNEY_MODS_DIR", ((launcherDir.empty() ? root : launcherDir) / L"mods").wstring());
+        if (!language.empty() && asciiOnly(std::wstring(language.begin(), language.end())))
+            setDefault(L"DISNEY_IDIOMA", std::wstring(language.begin(), language.end()));
+        // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI): like the launcher, only an ASCII path is passed;
+        // otherwise the runtime's own default below LOCALAPPDATA is used.
+        if (asciiOnly(savesDir.wstring()))
+            setDefault(L"DISNEY_SAVE_ROOT", savesDir.wstring());
+        if (hangDiagnostics && !envSet(L"DISNEY_HANG_DIAGNOSTICS"))
+        {
+            const fs::path reports = logsDir / L"hang-reports";
+            fs::create_directories(reports, ec);
+            _wputenv_s(L"DISNEY_HANG_DIAGNOSTICS", L"1");
+            setDefault(L"DISNEY_HANG_OUTPUT", reports.wstring());
+        }
+    }
+#endif
+
+    // Returns true when it changed the working directory.
+    bool applyLauncherDefaults(const char *argv0)
+    {
+        namespace fs = std::filesystem;
+        bool moved = false;
+        std::error_code ec;
+        const fs::path catalog = fs::path("assets") / "native" / "audio" / "catalog.tsv";
+        const fs::path exeDir = (argv0 && argv0[0] != '\0') ? fs::absolute(argv0, ec).parent_path() : fs::path();
+        const fs::path launcherDir = exeDir.filename() == L"runtime" ? exeDir.parent_path() : exeDir;
+        if (!fs::is_regular_file(fs::current_path(ec) / catalog, ec) && !exeDir.empty())
+        {
+            fs::path directory = exeDir;
+            for (int level = 0; level < 5 && !directory.empty(); ++level)
+            {
+                if (fs::is_regular_file(directory / catalog, ec))
+                {
+                    fs::current_path(directory, ec);
+                    moved = !ec;
+                    break;
+                }
+                const fs::path parent = directory.parent_path();
+                if (parent == directory)
+                    break;
+                directory = parent;
+            }
+#if defined(_WIN32)
+            // Installed copy: the launcher runs the game from %LOCALAPPDATA%\HighSky\DisneySkate, where the assets live.
+            const wchar_t *local = _wgetenv(L"LOCALAPPDATA");
+            if (!moved && local && *local)
+            {
+                const fs::path installed = fs::path(local) / L"HighSky" / L"DisneySkate";
+                if (fs::is_regular_file(installed / catalog, ec))
+                {
+                    fs::current_path(installed, ec);
+                    moved = !ec;
+                }
+            }
+#endif
+            if (moved)
+                std::cout << "[startup] working directory moved to the package root" << std::endl;
+        }
+#if defined(_WIN32)
+        applyLauncherSettings(launcherDir);
+#endif
+        return moved;
+    }
 }
 
 void registerDisneyGuestEntries(PS2Runtime& runtime);
@@ -195,6 +375,15 @@ int main(int argc, char *argv[])
     try
     {
         std::filesystem::path pathObj = getExecutablePath(argc, argv);
+        {
+            // A relative ELF argument is resolved against the starting directory, and replaced by the absolute path
+            // only when applyLauncherDefaults moves away from it (the launcher passes a relative ASCII path on
+            // purpose, so its runs keep exactly that argument).
+            std::error_code ec;
+            const std::filesystem::path absoluteElf = std::filesystem::absolute(pathObj, ec);
+            if (applyLauncherDefaults(argc > 0 ? argv[0] : nullptr) && !ec)
+                pathObj = absoluteElf.lexically_normal();
+        }
 
         std::string filePathStr = pathObj.string();
 

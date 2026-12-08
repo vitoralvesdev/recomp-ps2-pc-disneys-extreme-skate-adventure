@@ -45,9 +45,10 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Início do jogo**       | Menu, seleção de personagem, HUB e entrada em uma fase de Toy Story.                                                        | Jogado                                                     |
 | **Colisão com objetos**  | `cvt.w.s` passou a truncar como o R5900; a grade de colisão voltou a incluir os objetos que o skater atravessava.            | Jogado em 07/12/2026 (relato do jogador) e teste           |
 | **Fidelidade ao R5900**  | Desvios com sinal em 64 bits, `c.cond.s` sem denormais/NaN e cadeias DMA acima de 4.096 tags.                               | Jogado sem regressão e teste                               |
-| **Áudio**                | Som inicial e áudio de gameplay, com contadores `[native-audio]` medindo o mixer.                                           | Jogado                                                     |
+| **Áudio**                | Som inicial e áudio de gameplay, com contadores `[native-audio]` medindo o mixer; o runtime aberto direto (sem o launcher) acha os sons e aplica a configuração do launcher desde 08/12/2026. | Jogado; abertura direta medida no mixer e no Windows       |
 | **FPS em Toy Story**     | Correções no VU0 levaram `ToyStory_Bedroom` a **59,98 FPS** em 8 amostras.                                                  | Sessão de 23/11/2026                                       |
-| **Thread de vídeo**      | `Flush`/`Sync` deixaram de bloquear o jogo: de 34–45 para 48 flips/s.                                                       | Sessão sem controle; ainda não jogado                      |
+| **Thread de vídeo**      | `Flush`/`Sync` deixaram de bloquear o jogo (34–45 → 48 flips/s). A apresentação direta (`PS2X_GS_DIRECT_PRESENT=1`) não chega a ligar: o quadro ainda passa pela RAM ([detalhe](docs/historico-tecnico.md)). | Jogado em 08/12/2026: imagem mais lisa (relato); apresentação direta ausente dos logs |
+| **Imagem entrelaçada**   | Na gameplay o jogo desenha um campo por buffer; o campo de baixo agora desce uma linha, sem o sobe-e-desce que parecia câmera tremendo (08/12/2026). | Vídeo do jogador analisado; compilado, CTest 4/4, não jogado ([detalhe](docs/historico-tecnico.md)) |
 | **Carregamento**         | Descompressor LZSS `0x270f58`, gargalo de ~15 s, trocado por código nativo equivalente.                                     | Teste; tempo real em jogo não medido                       |
 | **VU0 e VU1**            | Saturação de `VDIV`/`VSQRT`/`VRSQRT`/`VFTOI` e retomada de `VCALLMS` cortado pelo orçamento.                                | Teste; orçamento medido em jogo                            |
 | **EE**                   | `LQ`/`SQ` alinhados a 16 bytes, `MOVZ`/`MOVN` de 64 bits e interpretador de contingência para código em RAM.                | Teste                                                      |
@@ -57,7 +58,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Launcher e saves**     | Manifesto SHA-256, `--verificar`, desinstalação que preserva saves e memory card sem caminhos fora da pasta.                | Teste                                                      |
 | **Memory card no PC**    | Salvar, apagar e carregar funcionam: todo o libmc é nativo e a pasta de saves aceita o runtime em integridade baixa (rótulo do sandbox do Codex). | Jogado em 07/12/2026: goal salvo e recarregado |
 | **Botões "Abrir" do launcher** | Funcionam numa instalação normal. Na pasta do repositório (rótulo de integridade baixa do Codex) o Windows nega abrir pastas; o launcher registra isso no log, explica na mensagem e copia o caminho. | Cliques conferidos em 07/12/2026 com integridade média e baixa ([detalhe](docs/historico-tecnico.md)) |
-| **Controles**            | Teclado e até dois gamepads por porta do PlayStation 2.                                                                     | Jogado com um controle; dois só em teste simulado          |
+| **Controles**            | Teclado e até dois gamepads por porta do PlayStation 2; zona morta dos analógicos radial e contínua desde 08/12/2026.        | Jogado com um controle; dois só em teste simulado; zona morta nova compilada, não jogada |
 | **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
 | **Ferramentas de análise** | Grafo do Ghidra offline (`scripts/re_graph.py`), Cppcheck sem erros e sondas de diagnóstico de colisão, DMA e despacho.   | Offline                                                    |
@@ -78,22 +79,22 @@ Ordem pelo efeito em gameplay, FPS e travadas. Cada item diz o próximo passo co
 
 ### Alto — FPS e travadas
 
-3. **Câmera lenta e quedas de FPS na gameplay:** cada kick do VIF1 (`sw` em `CHCR1`) roda DMAC → VIF1 → VU1 → GIF → GS dentro da thread do EE, ~298 ms por segundo. Falta tornar o kick assíncrono mantendo `STR` armado até o fim, porque o jogo espera nele em `0x2dab08`.
-4. **Ganhos de FPS já escritos:** compilar o caminho rápido do VIF1 para `UNPACK` com salto (formato dos vértices do jogo) e jogar com `Flush`/`Sync` sem espera, conferindo piscadas e partes faltando.
-5. **Travadas seguidas de aceleração:** persistem no relato de 07/12/2026 e pioram no Pizza Planet a cada brinquedo ativado; a reancoragem do vblank não mostrou melhora em jogo. Medir uma sessão com `DISNEY_HANG_DIAGNOSTICS=1`.
-6. **FPS fora de `ToyStory_Bedroom`:** o HUB registrou 18–27 FPS em 06/11/2026. Repetir a medição controlada no HUB e nas demais fases.
+3. **Câmera lenta e quedas de FPS na gameplay:** o kick de VIF1/GIF segue síncrono (~298 ms por segundo na thread do EE); o caminho assíncrono de 08/12/2026 foi compilado, não mostrou ganho e foi retirado ([detalhe](docs/historico-tecnico.md)).
+4. **Ganhos de FPS já escritos:** compilar o caminho rápido do VIF1 para `UNPACK` com salto (formato dos vértices do jogo; relido em 08/12/2026 sem defeito encontrado) e jogar com `Flush`/`Sync` sem espera, conferindo piscadas e partes faltando.
+5. **Travadas seguidas de aceleração e lentidão progressiva no Pizza Planet:** o cache de texturas do GS era varrido inteiro (até 6.000 texturas) a cada upload e decodificava de novo toda textura reenviada; agora indexa por página da VRAM e reaproveita a textura quando os bytes não mudaram. Compilado e jogado em 08/12/2026: lag bem menor no relato do jogador ([detalhe](docs/historico-tecnico.md)).
+6. **FPS fora de `ToyStory_Bedroom`:** o HUB registrou 18–27 FPS em 06/11/2026; a correção do cache de texturas (item 5) atua no mesmo gargalo da thread de vídeo, sem medição no HUB.
 7. **Tempo de carregamento:** medir em jogo a entrada em fase com o descompressor nativo.
 
 ### Médio — fidelidade da gameplay
 
-8. **Gráficos:** qualidade 2x/3x relatada sem efeito em 07/12/2026 (a escala chega ao GS, mas a imagem volta à CPU por `glReadPixels` a cada vsync); fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
+8. **Gráficos:** 2x/3x deixou de embaralhar a imagem e, desde 08/12/2026, o campo entrelaçado de 240 linhas é desenhado com as 480 da imagem inteira; compilado com CTest 4/4, não jogado ([detalhe](docs/historico-tecnico.md)); fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
 9. **Áudio:** mixagem em partidas completas e evidência das vozes faladas (`11a398`, `11a168`, `11a998`, `11a8c8`).
 10. **Vídeos:** frames, sincronização e áudio das cutscenes no fluxo do jogo.
 11. **Saves:** salvar e carregar já funcionam; falta uma partida longa com vários saves e o slot 2 do memory card.
 
 ### Leve — conferências
 
-12. **Controles:** jogar com dois controles físicos e abrir o jogo com o GameSir Nova Lite em XInput.
+12. **Controles:** jogar com dois controles físicos e abrir o jogo com o GameSir Nova Lite em XInput; conferir em jogo a zona morta contínua de 08/12/2026.
 13. **Sondas sem leitura:** `[quad-align]`, `[vif-gs-parity]`, `[ee-interp]`, `[setup-thread]`, `[irq-register]`, `[vif0] unpack dropped` e `[irq-gated]` decidem se cada caminho dispara em jogo ou pode ser arquivado.
 
 ### Fora da gameplay — distribuição e infraestrutura
@@ -138,7 +139,7 @@ Alterações no launcher não exigem reinstalar a ISO. Depois de substituir o ru
 O jogo aceita até **dois controles ao mesmo tempo**: a porta 0 do PlayStation 2 usa
 o primeiro gamepad reconhecido e a porta 1 usa o segundo, entre os quatro slots que o
 raylib expõe. O teclado continua ativo junto com o controle e pertence ao jogador 1;
-analógicos têm zona morta de 18%. As posições de botão estão em [`docs/controles.md`](docs/controles.md).
+analógicos têm zona morta radial de 18%, com a resposta começando do zero logo depois dela. As posições de botão estão em [`docs/controles.md`](docs/controles.md).
 
 ### Controles de jogo homologados
 

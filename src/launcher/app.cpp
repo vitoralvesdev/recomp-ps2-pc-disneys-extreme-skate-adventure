@@ -323,7 +323,7 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     SetEnvironmentVariableW(L"DISNEY_RENDERER", settings.gpuRenderer ? L"gpu" : L"software");
     SetEnvironmentVariableW(L"DISNEY_NATIVE_VBLANK", settings.nativeVblank ? L"1" : L"0");
     SetEnvironmentVariableW(L"PS2X_GS_HW_SCALE", std::to_wstring(settings.renderScale).c_str());
-    SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"0");
+    SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"1");
     // Mod idiomas: o runtime lê mods/idiomas e aplica o idioma escolhido (vazio = inglês nativo).
     SetEnvironmentVariableW(L"DISNEY_MODS_DIR", modsDirectory(layout.exeDir).wstring().c_str());
     SetEnvironmentVariableW(L"DISNEY_IDIOMA",

@@ -12,6 +12,7 @@
 #include <tuple>
 #include <algorithm>
 #include <chrono>
+#include <deque>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -357,7 +358,7 @@ uniform sampler2D uSrc;
 uniform int uSrcZ;     // source is a depth buffer (Z words)
 uniform float uZMax;
 uniform int uHs, uHd;  // source / destination halfword (0 low = R,G; 1 high = B,A)
-uniform float uScale;
+uniform vec2 uScale;   // host pixels per PS2 pixel, horizontal and vertical
 uniform ivec4 uTexa;   // TA0 >> 7, TA1 >> 7, AEM: what the 16 bit texel's alpha bit becomes after expansion and re-packing
 void main()
 {
@@ -388,9 +389,11 @@ void main()
     // Display output: copies one read circuit (offset DBX/DBY) into the presentation framebuffer; circuit 1 is blended over
     // circuit 2 by fixed-function blending (ALP or its own alpha x2).
     //
-    // uFieldScale == 2 selects the interlaced frame-mode read: the GS reads (DSH+1)/(MAGV+1)/2 lines per field when SMODE2
+    // uRowStep == 1 selects the interlaced frame-mode read: the GS reads (DSH+1)/(MAGV+1)/2 lines per field when SMODE2
     // is interlaced with FFMD=frame, so the buffer carries one field of 240 lines, and a CRT paints those lines over the
-    // whole screen height. The host shows one field per frame, so each source row fills two output rows.
+    // whole screen height. Render targets are drawn at twice the horizontal scale vertically (Impl::kVerticalLines), so
+    // a field buffer already has one host row per output row and is read 1:1 with the detail of the whole picture; a
+    // buffer holding the whole picture has two host rows per output row and is averaged (uRowStep == 2).
     const char *kPresentVs = R"(#version 430 core
 void main()
 {
@@ -402,14 +405,22 @@ void main()
 out vec4 oColor;
 uniform sampler2D uSrc;
 uniform ivec4 uSrcOffset; // x, y: source pixel of output pixel 0; z: 1 = CT24 (alpha 0x80); w: 1 = alpha x2 as blend factor
-uniform int uSrcEdge; // first source row/column shown; the ones before it repeat it
-uniform int uFieldScale; // 2 = the buffer is one interlaced field shown magnified; 1 = the buffer is the whole picture
+uniform ivec4 uSrcEdge; // x, y: first source column / row shown; the ones before it repeat it
+uniform int uRowStep; // source rows per output row: 1 = one interlaced field (drawn at twice the vertical scale, so its
+                      // rows already fill the whole picture height); 2 = the whole picture (two rows averaged)
+uniform int uFieldShift; // output rows the field moves down: the field drawn half a line up goes on the lower lines
+vec4 fetchClamped(ivec2 p, ivec2 size)
+{
+    p = max(p, uSrcEdge.xy);
+    return (p.x < size.x && p.y < size.y) ? texelFetch(uSrc, p, 0) : vec4(0.0);
+}
 void main()
 {
-    const int sy = (uFieldScale == 2) ? (int(gl_FragCoord.y) + 1) / 2 : int(gl_FragCoord.y);
-    ivec2 p = max(ivec2(int(gl_FragCoord.x), sy) + uSrcOffset.xy, ivec2(uSrcEdge));
     ivec2 size = textureSize(uSrc, 0);
-    vec4 c = (p.x < size.x && p.y < size.y) ? texelFetch(uSrc, p, 0) : vec4(0.0);
+    ivec2 p = ivec2(int(gl_FragCoord.x), (int(gl_FragCoord.y) - uFieldShift) * uRowStep) + uSrcOffset.xy;
+    vec4 c = fetchClamped(p, size);
+    if (uRowStep == 2)
+        c = (c + fetchClamped(p + ivec2(0, 1), size)) * 0.5;
     float a = (uSrcOffset.z != 0) ? 128.0 / 255.0 : c.a;
     oColor = vec4(c.rgb, (uSrcOffset.w != 0) ? min(1.0, a * 2.0) : a);
 }
@@ -446,6 +457,12 @@ void main()
         uint32_t blockLo = 0, blockHi = 0;
         bool valid = false;
         uint64_t lastUse = 0;
+        // Hash of the GS memory the last decode read (hashLo..hashHi blocks). An upload that overlaps the texture only
+        // marks it invalid; when the game re-uploads the same bytes (it streams textures into the same VRAM every
+        // frame) the next use finds the same hash and keeps the GL texture instead of decoding it again.
+        uint64_t contentHash = 0;
+        uint32_t hashLo = 0, hashHi = 0;
+        bool hasHash = false;
     };
 
     struct RenderTarget
@@ -463,6 +480,11 @@ void main()
         uint32_t usedW = 0, usedH = 0; // PS2 pixels touched by draws (scissor extents)
         uint32_t frameHi = 0; // lowest untouched source row since this target was last displayed (clears excluded)
         uint32_t shownHi = 0; // frameHi the last time this target was displayed: still the content while the game repeats it
+        // Interlaced field rendering: the game draws the field of the lower lines half a line up (its bottom edge ends at
+        // 239.5 instead of 240). frameMaxY is the lowest drawn edge since the last present; lowerField is the parity read
+        // from it, kept while the game repeats the buffer.
+        float frameMaxY = 0.0f;
+        bool lowerField = false;
     };
 
     uint32_t pageRowsFor(uint32_t psm)
@@ -493,9 +515,14 @@ struct GSHwBackend::Impl
     uint8_t *vram = nullptr;
     uint32_t vramSize = 0;
 
-    // 1x: this port's raster path fills the render targets at PS2 resolution,
-    // so presenting at 2x sampled past the drawn area and tiled the picture 2x2.
+    // Internal resolution: host pixels per PS2 pixel. scale is horizontal (PS2X_GS_HW_SCALE, the launcher's 1x/2x/3x);
+    // scaleY is vertical and always kVerticalLines times scale. In gameplay the game renders one interlaced field per
+    // buffer (240 lines shown over 480): drawing every buffer at twice the vertical scale gives each field the line
+    // count of the whole picture, so the GS coordinates' 1/16 pixel precision turns into real lines instead of each
+    // field line being doubled. Present() reads field buffers 1:1 and averages two rows of a whole-picture buffer.
+    static constexpr float kVerticalLines = 2.0f;
     float scale = 1.0f;
+    float scaleY = kVerticalLines;
     GLuint program = 0, vao = 0, vbo = 0;
     GLint locInvSize = -1, locTex = -1, locTexSize = -1, locTexDim = -1, locTme = -1, locFst = -1, locTfx = -1, locTcc = -1, locIip = -1,
           locAte = -1, locFailTint = -1, locAtst = -1, locAref = -1, locPass = -1, locBlendScale = -1, locRtTex24 = -1, locTa0 = -1, locTa1 = -1, locReinterp = -1, locDate = -1, locDatm = -1, locDest = -1, locZTex = -1, locZMax = -1, locTables = -1, locRtColor = -1, locPalette = -1, locTexFmt = -1, locTexFmt2 = -1,
@@ -506,7 +533,7 @@ struct GSHwBackend::Impl
 
     GLuint tableTex = 0, paletteTex = 0;
     GLuint presentProgram = 0, presentVao = 0, presentFbo = 0, presentTex = 0;
-    GLint locPresentSrc = -1, locPresentOffset = -1, locPresentEdge = -1, locPresentFieldScale = -1;
+    GLint locPresentSrc = -1, locPresentOffset = -1, locPresentEdge = -1, locPresentRowStep = -1, locPresentFieldShift = -1;
     uint32_t presentW = 0, presentH = 0;
     GLuint shuffleProgram = 0, shuffleVao = 0, shuffleVbo = 0;
     GLint locShTexa = -1;
@@ -578,6 +605,13 @@ struct GSHwBackend::Impl
     double firstRawZ = 0.0;
 
     std::unordered_map<uint64_t, Texture> textures;
+    // Valid textures indexed by the 8 KB GS pages (32 blocks) their block range touches, so an upload visits only the
+    // textures that can overlap it instead of the whole map (up to 6.000 entries, once per upload). The last bucket
+    // holds the textures whose range runs past the end of GS memory. unordered_map keeps element addresses stable.
+    static constexpr uint32_t kTexPageShift = 5u;
+    static constexpr uint32_t kTexPageCount = 512u;
+    std::vector<Texture *> texturePages[kTexPageCount + 1u];
+    std::vector<Texture *> invalidateHits;
     std::vector<RenderTarget> targets;
     uint64_t useCounter = 0, writeSeq = 0;
     struct UploadRecord { uint32_t lo, hi; uint64_t seq; };
@@ -711,14 +745,16 @@ struct GSHwBackend::Impl
                 locPresentSrc = g.GetUniformLocation(presentProgram, "uSrc");
                 locPresentOffset = g.GetUniformLocation(presentProgram, "uSrcOffset");
                 locPresentEdge = g.GetUniformLocation(presentProgram, "uSrcEdge");
-                locPresentFieldScale = g.GetUniformLocation(presentProgram, "uFieldScale");
+                locPresentRowStep = g.GetUniformLocation(presentProgram, "uRowStep");
+                locPresentFieldShift = g.GetUniformLocation(presentProgram, "uFieldShift");
                 g.GenVertexArrays(1, &presentVao);
                 g.BindVertexArray(vao);
             }
         }
         if (const char *s = std::getenv("PS2X_GS_HW_SCALE"))
             scale = std::max(1.0f, static_cast<float>(std::atof(s)));
-        std::fprintf(stderr, "[gs-hw] render-target renderer ready, scale %.2f (%s)\n", scale,
+        scaleY = scale * kVerticalLines;
+        std::fprintf(stderr, "[gs-hw] render-target renderer ready, scale %.2f x %.2f (%s)\n", scale, scaleY,
                      reinterpret_cast<const char *>(g.GetString(kRenderer)));
         initialized = true;
         return true;
@@ -804,7 +840,7 @@ struct GSHwBackend::Impl
         t.pxW = t.fbw * 64u;
         t.pxH = 512u;
         t.glW = static_cast<uint32_t>(std::ceil(t.pxW * scale));
-        t.glH = static_cast<uint32_t>(std::ceil(t.pxH * scale));
+        t.glH = static_cast<uint32_t>(std::ceil(t.pxH * scaleY));
         g.GenTextures(1, &t.color);
         g.BindTexture(kTexture2D, t.color);
         g.TexImage2D(kTexture2D, 0, static_cast<GLint>(kRgba8), t.glW, t.glH, 0, kRgba, kUnsignedByte, nullptr);
@@ -853,7 +889,7 @@ struct GSHwBackend::Impl
                (zbp-base)%fbw || (!changed && t.appliedPageClear==clear.seq))continue;
             const unsigned height=(base+pages-zbp)/fbw*32u;
             g.BindFramebuffer(kFramebuffer,t.fbo);g.Enable(kScissorTest);
-            g.Scissor(0,0,static_cast<GLsizei>(std::lround(fbw*64u*scale)),static_cast<GLsizei>(std::lround(std::min(height,t.pxH)*scale)));
+            g.Scissor(0,0,static_cast<GLsizei>(std::lround(fbw*64u*scale)),static_cast<GLsizei>(std::lround(std::min(height,t.pxH)*scaleY)));
             g.DepthMask(kTrue);
             const uint32_t mask=zpsm==GS_PSM_Z24?0xffffffu:0xffffffffu;
             g.ClearDepth(static_cast<double>(clear.word&mask)/static_cast<double>(mask));
@@ -882,7 +918,7 @@ struct GSHwBackend::Impl
         }
         Texture &tex = textures[key];
         tex.lastUse = ++useCounter;
-        if (tex.valid)
+        if (tex.valid || revalidate(tex))
         {
             ++stats.texHits;
             return tex;
@@ -918,7 +954,7 @@ struct GSHwBackend::Impl
         g.BindTexture(kTexture2D, tex.id);
         g.PixelStorei(kUnpackAlignment, 4);
         g.TexImage2D(kTexture2D, 0, static_cast<GLint>(kRgba8), tex.width, tex.height, 0, kRgba, kUnsignedByte, pixels.data());
-        tex.valid = true;
+        markDecoded(tex, t, s.textureWidth);
         if (textures.size() > 6000u)
             evictOld();
         return tex;
@@ -985,7 +1021,7 @@ struct GSHwBackend::Impl
                              (static_cast<uint64_t>(s.textureWidth) << 26) | (static_cast<uint64_t>(s.textureHeight) << 38);
         Texture &tex = textures[key];
         tex.lastUse = ++useCounter;
-        if (tex.valid)
+        if (tex.valid || revalidate(tex))
         {
             ++stats.texHits;
             return tex;
@@ -1035,7 +1071,7 @@ struct GSHwBackend::Impl
         g.TexImage2D(kTexture2D, 0, 0x8229 /*R8*/, tex.width, tex.height, 0, 0x1903 /*RED*/, kUnsignedByte, indices.data());
         g.TexParameteri(kTexture2D, kTextureMinFilter, kNearest);
         g.TexParameteri(kTexture2D, kTextureMagFilter, kNearest);
-        tex.valid = true;
+        markDecoded(tex, t, s.textureWidth);
         if (textures.size() > 6000u)
             evictOld();
         return tex;
@@ -1043,6 +1079,7 @@ struct GSHwBackend::Impl
 
     // 256x1 RGBA palette of the current CLUT as the draw reads it (format, offset, TEXA alpha)
     std::unordered_map<uint64_t, GLuint> palettes;
+    std::deque<uint64_t> paletteOrder; // keys of `palettes`, oldest first
     GLuint paletteFor(const GSDrawState &s)
     {
         const GSTex0Reg &t = s.context.tex0;
@@ -1067,14 +1104,25 @@ struct GSHwBackend::Impl
         if (it != palettes.end())
             return it->second;
         const Api &g = gl();
-        if (palettes.size() > 4096u)
-        {
-            for (auto &kv : palettes)
-                g.DeleteTextures(1, &kv.second);
-            palettes.clear();
-        }
         uint32_t colors[256];
         store.BuildPalette(s, colors);
+        // Full cache: reuse the GL texture of the oldest palette instead of deleting all 4.097 at once (a burst of
+        // deletes and re-creations every few thousand CLUT changes; animated CLUTs make a new key every frame). The
+        // oldest one is never the palette of the draw being issued, which was just looked up.
+        if (palettes.size() >= 4096u && !paletteOrder.empty())
+        {
+            const uint64_t oldest = paletteOrder.front();
+            paletteOrder.pop_front();
+            const auto old = palettes.find(oldest);
+            const GLuint id = old->second;
+            palettes.erase(old);
+            g.BindTexture(kTexture2D, id);
+            g.PixelStorei(kUnpackAlignment, 4);
+            g.TexSubImage2D(kTexture2D, 0, 0, 0, 256, 1, kRgba, kUnsignedByte, colors);
+            palettes[key] = id;
+            paletteOrder.push_back(key);
+            return id;
+        }
         GLuint id = 0;
         g.GenTextures(1, &id);
         g.BindTexture(kTexture2D, id);
@@ -1083,6 +1131,7 @@ struct GSHwBackend::Impl
         g.TexParameteri(kTexture2D, kTextureMinFilter, kNearest);
         g.TexParameteri(kTexture2D, kTextureMagFilter, kNearest);
         palettes[key] = id;
+        paletteOrder.push_back(key);
         return id;
     }
 
@@ -1093,6 +1142,8 @@ struct GSHwBackend::Impl
         {
             if (it->second.lastUse + 3000u < useCounter)
             {
+                if (it->second.valid)
+                    unregisterTexture(it->second);
                 if (it->second.id)
                     g.DeleteTextures(1, &it->second.id);
                 it = textures.erase(it);
@@ -1102,13 +1153,120 @@ struct GSHwBackend::Impl
         }
     }
 
-    void invalidateBlocks(uint32_t lo, uint32_t hi)
+    // Page buckets a block range [lo, hi) touches: first..last regular pages, plus the overflow bucket when it runs past
+    // the end of GS memory. Block numbers are 14 bit (TBP0/DBP), so lo is always inside.
+    void pageSpan(uint32_t lo, uint32_t hi, uint32_t &first, uint32_t &last, bool &overflow) const
+    {
+        constexpr uint32_t kBlocks = kTexPageCount << kTexPageShift;
+        first = std::min(lo, kBlocks - 1u) >> kTexPageShift;
+        last = (std::min(std::max(hi, lo + 1u), kBlocks) - 1u) >> kTexPageShift;
+        overflow = hi > kBlocks;
+    }
+
+    void registerTexture(Texture &t)
+    {
+        uint32_t first = 0, last = 0;
+        bool overflow = false;
+        pageSpan(t.blockLo, t.blockHi, first, last, overflow);
+        for (uint32_t p = first; p <= last; ++p)
+            texturePages[p].push_back(&t);
+        if (overflow)
+            texturePages[kTexPageCount].push_back(&t);
+    }
+
+    void unregisterTexture(Texture &t)
+    {
+        uint32_t first = 0, last = 0;
+        bool overflow = false;
+        pageSpan(t.blockLo, t.blockHi, first, last, overflow);
+        const auto drop = [&t](std::vector<Texture *> &bucket)
+        {
+            const auto it = std::find(bucket.begin(), bucket.end(), &t);
+            if (it != bucket.end())
+            {
+                *it = bucket.back();
+                bucket.pop_back();
+            }
+        };
+        for (uint32_t p = first; p <= last; ++p)
+            drop(texturePages[p]);
+        if (overflow)
+            drop(texturePages[kTexPageCount]);
+    }
+
+    void invalidateAllTextures()
     {
         for (auto &kv : textures)
+            kv.second.valid = false;
+        for (std::vector<Texture *> &bucket : texturePages)
+            bucket.clear();
+    }
+
+    // 64-bit hash of GS memory blocks [lo, hi), 8 bytes per step.
+    uint64_t hashBlocks(uint32_t lo, uint32_t hi) const
+    {
+        const size_t begin = static_cast<size_t>(lo) * 256u, end = static_cast<size_t>(hi) * 256u;
+        uint64_t h = 0x9E3779B97F4A7C15ull ^ (end - begin);
+        for (size_t at = begin; at < end; at += 8u)
         {
-            Texture &t = kv.second;
-            if (t.valid && t.blockLo < hi && lo < t.blockHi)
-                t.valid = false;
+            uint64_t word;
+            std::memcpy(&word, vram + at, sizeof(word));
+            h ^= word * 0x87C37B91114253D5ull;
+            h = ((h << 31) | (h >> 33)) * 0x4CF5AD432745937Full;
+        }
+        h ^= h >> 33;
+        h *= 0xFF51AFD7ED558CCDull;
+        h ^= h >> 33;
+        return h;
+    }
+
+    // Called once the GL texture holds a fresh decode: remember what memory it came from and index it by page. The
+    // hashed range is the invalidation range widened to the texture width (a texture wider than its buffer reads the
+    // pages to the right), and is skipped when it would wrap past the end of GS memory.
+    void markDecoded(Texture &tex, const GSTex0Reg &t, uint32_t width)
+    {
+        const uint32_t bw = std::max<uint32_t>(t.tbw, (std::max<uint32_t>(1u, width) + 63u) / 64u);
+        tex.hashLo = t.tbp0;
+        tex.hashHi = t.tbp0 + spanBlocks(t.psm, bw, tex.height);
+        tex.hasHash = vram != nullptr && static_cast<size_t>(tex.hashHi) * 256u <= vramSize;
+        if (tex.hasHash)
+            tex.contentHash = hashBlocks(tex.hashLo, tex.hashHi);
+        tex.valid = true;
+        registerTexture(tex);
+    }
+
+    // An invalidated texture whose memory holds the same bytes as at its last decode is valid again as it is.
+    bool revalidate(Texture &tex)
+    {
+        if (!tex.hasHash || !tex.id || hashBlocks(tex.hashLo, tex.hashHi) != tex.contentHash)
+            return false;
+        tex.valid = true;
+        registerTexture(tex);
+        return true;
+    }
+
+    void invalidateBlocks(uint32_t lo, uint32_t hi)
+    {
+        uint32_t first = 0, last = 0;
+        bool overflow = false;
+        pageSpan(lo, hi, first, last, overflow);
+        invalidateHits.clear();
+        const auto collect = [&](const std::vector<Texture *> &bucket)
+        {
+            for (Texture *t : bucket)
+                if (t->blockLo < hi && lo < t->blockHi)
+                    invalidateHits.push_back(t);
+        };
+        for (uint32_t p = first; p <= last; ++p)
+            collect(texturePages[p]);
+        if (overflow)
+            collect(texturePages[kTexPageCount]);
+        for (Texture *t : invalidateHits)
+        {
+            if (!t->valid)
+                continue; // listed in more than one page
+            t->valid = false;
+            unregisterTexture(*t);
         }
     }
 
@@ -1148,8 +1306,9 @@ struct GSHwBackend::Impl
 
     bool uploadedSinceDraw(const RenderTarget &t, uint32_t tbp) const
     {
-        for (const UploadRecord &u : uploadLog)
-            if (u.seq > t.lastDrawSeq && u.lo <= tbp && tbp < u.hi)
+        // uploadLog is in increasing seq order: walk back from the newest upload and stop at the target's last draw.
+        for (auto it = uploadLog.rbegin(); it != uploadLog.rend() && it->seq > t.lastDrawSeq; ++it)
+            if (it->lo <= tbp && tbp < it->hi)
                 return true;
         return false;
     }
@@ -1536,7 +1695,7 @@ struct GSHwBackend::Impl
         g.Uniform1i(locShSrc, 0);
         g.Uniform1i(locShSrcZ, shuffleSrcZ ? 1 : 0);
         g.Uniform1f(locShZMax, zMaxFor(c.zbuf.psm));
-        g.Uniform1f(locShScale, scale);
+        g.Uniform2f(locShScale, scale, scaleY);
         g.Uniform4i(locShTexa, shuffleState.texa.ta0 >> 7, shuffleState.texa.ta1 >> 7, shuffleState.texa.aem ? 1 : 0, 0);
         g.Uniform2f(locShInvSize, 1.0f / dst.pxW, 1.0f / dst.pxH);
         if (&src == &dst)
@@ -1871,8 +2030,8 @@ struct GSHwBackend::Impl
         if(paired)pairedPageClears[c.frame.fbp]={c.frame.fbp,c.frame.fbw,offset+bottom,z,++pairedClearSeq};
         const auto& g=gl();
         g.BindFramebuffer(kFramebuffer,rt.fbo);g.Enable(kScissorTest);
-        g.Scissor(0,static_cast<GLint>(std::lround((offset+top)*scale)),
-                  static_cast<GLsizei>(std::lround(cursor*scale)),static_cast<GLsizei>(std::lround((bottom-top)*scale)));
+        g.Scissor(0,static_cast<GLint>(std::lround((offset+top)*scaleY)),
+                  static_cast<GLsizei>(std::lround(cursor*scale)),static_cast<GLsizei>(std::lround((bottom-top)*scaleY)));
         g.ColorMask(kTrue,kTrue,kTrue,c.zbuf.psm==GS_PSM_Z32?kTrue:kFalse);
         g.ClearColor((z&255u)/255.0f,((z>>8)&255u)/255.0f,((z>>16)&255u)/255.0f,((z>>24)&255u)/255.0f);
         g.Clear(kColorBufferBit);
@@ -1943,14 +2102,15 @@ struct GSHwBackend::Impl
             rt.usedW = std::max<uint32_t>(rt.usedW, std::min<uint32_t>(bx, rt.pxW));
             rt.usedH = std::max<uint32_t>(rt.usedH, std::min<uint32_t>(by, rt.pxH));
             rt.frameHi = std::max<uint32_t>(rt.frameHi, std::min<uint32_t>(by, rt.pxH));
+            rt.frameMaxY = std::max(rt.frameMaxY, std::min(std::max(maxY, 0.0f), static_cast<float>(c.scissor.y1 + 1u)));
         }
         g.BindFramebuffer(kFramebuffer, rt.fbo);
         g.Viewport(0, 0, rt.glW, rt.glH);
         g.Enable(kScissorTest);
         const int sx0 = c.scissor.x0, sy0 = c.scissor.y0;
         const int sw = std::max(0, static_cast<int>(c.scissor.x1) - sx0 + 1), sh = std::max(0, static_cast<int>(c.scissor.y1) - sy0 + 1);
-        g.Scissor(static_cast<GLint>(std::floor(sx0 * scale)), static_cast<GLint>(std::floor(sy0 * scale)),
-                  static_cast<GLsizei>(std::ceil(sw * scale)), static_cast<GLsizei>(std::ceil(sh * scale)));
+        g.Scissor(static_cast<GLint>(std::floor(sx0 * scale)), static_cast<GLint>(std::floor(sy0 * scaleY)),
+                  static_cast<GLsizei>(std::ceil(sw * scale)), static_cast<GLsizei>(std::ceil(sh * scaleY)));
         g.Disable(kCullFace);
 
         // depth
@@ -2192,7 +2352,7 @@ struct GSHwBackend::Impl
             for (const HwVertex &v : dverts)
                 x0 = std::min(x0, v.x), x1 = std::max(x1, v.x), y0 = std::min(y0, v.y), y1 = std::max(y1, v.y), z0 = std::min(z0, v.z), z1 = std::max(z1, v.z);
             const int bx0 = std::max(0, static_cast<int>(x0 * scale)), bx1 = std::min(static_cast<int>(rt.glW) - 1, static_cast<int>(x1 * scale));
-            const int by0 = std::max(0, static_cast<int>(y0 * scale)), by1 = std::min(static_cast<int>(rt.glH) - 1, static_cast<int>(y1 * scale));
+            const int by0 = std::max(0, static_cast<int>(y0 * scaleY)), by1 = std::min(static_cast<int>(rt.glH) - 1, static_cast<int>(y1 * scaleY));
             volBox[0] = bx0, volBox[1] = bx1, volBox[2] = by0, volBox[3] = by1;
             size_t trisDown = 0, trisUp = 0;
             for (size_t i = 2; i < dverts.size(); i += 3)
@@ -2411,8 +2571,7 @@ void GSHwBackend::Reset()
     d.flushPending();
     d.store.Reset();
     d.invertedZ.clear();
-    for (auto &kv : d.textures)
-        kv.second.valid = false;
+    d.invalidateAllTextures();
 }
 
 void GSHwBackend::Submit(const GSPrimitiveBatch &batch)
@@ -2517,9 +2676,9 @@ bool GSHwBackend::ClearFramebuffer(const GSContext &context, uint32_t rgba)
     g.BindFramebuffer(kFramebuffer, rt.fbo);
     g.Enable(kScissorTest);
     const int sx0 = context.scissor.x0, sy0 = context.scissor.y0;
-    g.Scissor(static_cast<GLint>(std::floor(sx0 * d.scale)), static_cast<GLint>(std::floor(sy0 * d.scale)),
+    g.Scissor(static_cast<GLint>(std::floor(sx0 * d.scale)), static_cast<GLint>(std::floor(sy0 * d.scaleY)),
               static_cast<GLsizei>(std::ceil((context.scissor.x1 - sx0 + 1) * d.scale)),
-              static_cast<GLsizei>(std::ceil((context.scissor.y1 - sy0 + 1) * d.scale)));
+              static_cast<GLsizei>(std::ceil((context.scissor.y1 - sy0 + 1) * d.scaleY)));
     g.ColorMask(kTrue, kTrue, kTrue, kTrue);
     g.ClearColor((rgba & 0xFF) / 255.0f, ((rgba >> 8) & 0xFF) / 255.0f, ((rgba >> 16) & 0xFF) / 255.0f, ((rgba >> 24) & 0xFF) / 255.0f);
     g.Clear(kColorBufferBit);
@@ -2745,6 +2904,18 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
     // rather than alternating half-height fields; the fieldBuffer path should only trigger when there
     // is genuine evidence of a half-height draw (curRows < rawH/2).
     const bool fieldBuffer = fieldMode && curRows != 0u && curRows * 2u <= rawH;
+    // Which field this buffer is: the two field buffers of the game differ by half a source line (one output line). Shown
+    // on the same lines, consecutive fields jump up and down one line, which reads as a camera shaking while the picture
+    // moves. The buffer whose lowest drawn edge falls on a half line is the lower field and goes one output line down,
+    // like the CRT paints it. Read only when its deepest draw also set frameHi (a copy into the buffer does not count).
+    if (fieldBuffer && curField && curHi != 0u && curField->frameMaxY > 0.0f &&
+        static_cast<uint32_t>(curField->frameMaxY) + 1u >= curHi)
+    {
+        const float frac = curField->frameMaxY - std::floor(curField->frameMaxY);
+        curField->lowerField = frac >= 0.25f && frac < 0.75f;
+    }
+    // Half a field line is scaleY / 2 = scale host rows of the buffer, which is one output line: scale output rows.
+    const int fieldShift = fieldBuffer && curField && curField->lowerField ? static_cast<int>(std::lround(d.scale)) : 0;
     // GOW_GS_HW_FIELDLOG=1: the field geometry of the displayed buffer (what the magnified read rests on)
     static const bool fieldLog = std::getenv("GOW_GS_HW_FIELDLOG") != nullptr;
     if (fieldLog && d.presentCount % 60 == 0u)
@@ -2864,11 +3035,12 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
     // Row 0 of the displayed buffer is the game's black line (the 416 -> 448 stretch starts at y 0.5 and a line
     // primitive clears row 0), which a TV's overscan hides on the console: the first two PS2 rows and columns repeat
     // the next one so no dark line shows along the top and left edge.
-    g.Uniform1i(d.locPresentEdge, static_cast<GLint>(std::lround(2.0f * d.scale)));
+    g.Uniform4i(d.locPresentEdge, static_cast<GLint>(std::lround(2.0f * d.scale)), static_cast<GLint>(std::lround(2.0f * d.scaleY)), 0, 0);
     const bool mmod = ((request.pmode >> 5) & 1u) != 0u, slbg = ((request.pmode >> 7) & 1u) != 0u;
     const uint32_t alp = static_cast<uint32_t>((request.pmode >> 8) & 0xFFu);
     const auto ct24 = [](uint64_t dispfb) { return ((dispfb >> 15) & 0x1Fu) == GS_PSM_CT24; };
-    const auto drawCircuit = [&](uint32_t cfbp, bool isCt24, uint32_t cdbx, uint32_t cdby, bool alphaFactor, int fieldScale)
+    const auto drawCircuit = [&](uint32_t cfbp, bool isCt24, uint32_t cdbx, uint32_t cdby, bool alphaFactor, int rowStep,
+                                 int shift = 0)
     {
         RenderTarget *rt = d.findTarget(cfbp);
         if (!rt)
@@ -2876,9 +3048,10 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
         g.BindTexture(kTexture2D, rt->color);
         g.TexParameteri(kTexture2D, kTextureMinFilter, kNearest);
         g.TexParameteri(kTexture2D, kTextureMagFilter, kNearest);
-        g.Uniform4i(d.locPresentOffset, static_cast<GLint>(cdbx * d.scale), static_cast<GLint>(cdby * d.scale), isCt24 ? 1 : 0,
+        g.Uniform4i(d.locPresentOffset, static_cast<GLint>(cdbx * d.scale), static_cast<GLint>(cdby * d.scaleY), isCt24 ? 1 : 0,
                     alphaFactor ? 1 : 0);
-        g.Uniform1i(d.locPresentFieldScale, fieldScale);
+        g.Uniform1i(d.locPresentRowStep, rowStep);
+        g.Uniform1i(d.locPresentFieldShift, shift);
         g.DrawArrays(kTriangles, 0, 3);
         g.TexParameteri(kTexture2D, kTextureMinFilter, kLinear);
         g.TexParameteri(kTexture2D, kTextureMagFilter, kLinear);
@@ -2893,7 +3066,7 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
             g.Clear(kColorBufferBit);
         }
         else
-            drawCircuit(fbp2, ct24(request.dispfb2), dbx2, dby2, false, 1);
+            drawCircuit(fbp2, ct24(request.dispfb2), dbx2, dby2, false, 2);
         g.Enable(kBlend);
         g.BlendEquationSeparate(kFuncAdd, kFuncAdd);
         if (mmod)
@@ -2904,15 +3077,15 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
         }
         else
             g.BlendFuncSeparate(0x0302 /*SRC_ALPHA*/, 0x0303 /*ONE_MINUS_SRC_ALPHA*/, kZero, kOne);
-        drawCircuit(fbp1, ct24(request.dispfb1), dbx1, dby1, true, 1);
+        drawCircuit(fbp1, ct24(request.dispfb1), dbx1, dby1, true, 2);
         g.Disable(kBlend);
     }
     else
         drawCircuit(fbp, ct24(ok1 ? request.dispfb1 : request.dispfb2), ok1 ? dbx1 : dbx2, ok1 ? dby1 : dby2, false,
-                    fieldBuffer ? 2 : 1);
+                    fieldBuffer ? 1 : 2, fieldShift);
     // this buffer's field is now on screen: start measuring the next field the game draws into it
     if (RenderTarget *shown = d.findTarget(fbp))
-        shown->frameHi = 0u, shown->shownHi = curRows;
+        shown->frameHi = 0u, shown->shownHi = curRows, shown->frameMaxY = 0.0f;
     g.BindVertexArray(d.vao);
     // the displayed image is opaque: force alpha to 1 on the GPU (the host draws it with blending)
     g.ColorMask(kFalse, kFalse, kFalse, kTrue);

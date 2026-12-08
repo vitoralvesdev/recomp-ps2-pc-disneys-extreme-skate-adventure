@@ -1621,3 +1621,381 @@ O que **não** foi medido: gravar um save com o mod. A tentativa automática com
 mudou e a sequência entrou na fase. O arquivo de save da cópia ficou idêntico ao original nas duas. Continuam em
 inglês: cabeçalhos "SAVE GAME"/"Create new", a ajuda "SELECT / BACK / ACCEPT" da escolha de fase, nomes de fases e de
 personagens, opções de partida e de rede (bloqueadas) e os nomes de gaps das fases.
+
+## Kick assíncrono de VIF1/GIF (08/12/2026, branch `perf/vif1-kick-travadas`, compilado, CTest 4/4, smoke sem ganho mensurável)
+
+Pedido: atacar juntos os itens 3 a 7 das pendências (câmera lenta, ganhos já escritos, travadas com aceleração, FPS
+fora de `ToyStory_Bedroom`, carregamento), suspeitos de ter causa comum.
+
+### O que a leitura do código mostrou antes de editar
+
+- O `sw` em `CHCR1`/`CHCR2` cai em `PS2Memory::writeIORegister` (`native/original/graphics/native_memory.cpp`), que
+  percorre a cadeia de tags, copia os dados para `chainData` e chama `processPendingTransfers()` na mesma gravação:
+  `processVIF1Data` → callback `MSCAL`/`MSCNT` (`src/host/pc_runtime.cpp`) → `m_vu1.execute` → XGKICK → árbitro do GIF → GS.
+  Logo depois, `PS2Runtime::Store32` chama `drainCompletedDmacHandlers`, então o handler de DMAC que rearma o próximo
+  pacote (bloco `0x15a4c0`, flag própria em `0x36002610`/`0x36002614`) também entra na fila antes de o EE seguir.
+- A leitura de `CHCR` sempre devolve o bit `0x100` limpo (`readIORegister`), e `VIF1_STAT` vem de `m_ioRegisters`:
+  no port a barreira `0x2dab08` nunca espera, porque tudo já terminou dentro do `sw`.
+- O código que roda o jogo é local: `pc_scheduler.cpp` substitui `EeScheduler.cpp`, `pc_runtime.cpp` substitui
+  `ps2_runtime.cpp` e `native_memory.cpp` substitui `ps2_memory.cpp` (`CMakeLists.legacy.txt`,
+  `CMakeLists.original-aot.txt`). O header `ps2_memory.h` vem de `tools/PS2Recomp` (fora do repositório, via
+  `vendor/PS2Recomp-port.patch`) e tem todos os membros públicos; por isso a mudança não mexe em header do PS2Recomp.
+- O caso `EeEventType::Dmac` de `EeScheduler::processEvent` existia e não fazia nada.
+- O vblank (`processDueDeadlines`, `pc_scheduler.cpp`) só dispara quando o prazo em ciclos do EE **e** o prazo do host
+  passaram (fora o modo `disneyNativeVblank`). Um kick síncrono gasta tempo de parede dentro de um único `sw`, com
+  poucos ciclos contabilizados, e por isso também segura a entrega do vblank. Com o kick assíncrono os ciclos do EE
+  continuam andando durante a cadeia. Isso é leitura de código; não há medição ligando esse ponto à aceleração do item 5.
+
+### O que foi escrito
+
+- `native/original/graphics/async_gfx.{h,cpp}` (novos): uma thread de trabalho com fila FIFO. `submit(work, complete)`:
+  `work` roda na thread de trabalho e `complete` roda depois, na thread do EE, dentro de `barrier()` (espera a fila
+  esvaziar) ou `poll()` (só o que já terminou), na ordem do submit. `DISNEY_ASYNC_GFX=1` liga; sem a variável, nada muda.
+- `native_memory.cpp`:
+  - `submitAsyncChannelKick`: no `sw` com STR em VIF1, ou em GIF com árbitro, atualiza `GIF_STAT.FQC`, copia para
+    `chainData` também as transferências em modo normal (a thread de trabalho não lê RAM que o EE continua escrevendo)
+    e entrega GIF PATH3 → VIF1 → `drain` do árbitro, o mesmo trabalho de `processPendingTransfers()`. A conclusão faz o
+    que o fim de `processPendingTransfers()` e do caminho de STR faziam: bit em `D_STAT`, causa de IRQ, `TAG` limpo,
+    `QWC = 0`, e, para tag com IRQ e TIE, `TAG` de volta e `raiseDmacInterrupt`. `m_dmaChainParked` continua sendo
+    atualizado no próprio `sw`. VIF0 e o GIF por callback continuam síncronos.
+  - A thread de trabalho nunca toca `m_ioRegisters`. O EE chama `barrier()` antes de: ler qualquer registrador em
+    `0x10003000–0x1000A0FF`, `0x1000E000–0x1000E0FF` ou `0x1000F520` (inclui `CHCR1`, `CHCR2`, `VIF1_STAT`, `GIF_STAT`
+    e `D_STAT`, o que a barreira `0x2dab08` relê); escrever em registradores/FIFOs de GIF e VIF, no canal do VIF0, em
+    `D_CTRL` e `D_ENABLEW`; acessar a memória do VU1; acessar registradores privilegiados do GS, exceto escrita em `IMR`;
+    entrar em `processPendingTransfers()` e nos caminhos nativos de GIF que processam o GS na thread do EE. Escrita nos
+    canais do VIF1/GIF e no resto do bloco `D_*` só chama `poll()`: o kick de GIF logo depois do de VIF1 no bloco
+    `0x15a4c0` entra na fila atrás dele, sem esperar.
+  - `IMR` fica fora porque o bloco `0x15a4c0` mascara o GS (`imr ← 0xff00`) antes dos kicks e restaura `0xfe00` depois
+    deles; esperar ali anularia a sobreposição.
+  - `~PS2Memory` e `initialize` chamam `async_gfx::shutdown()` antes de liberar a memória.
+- `pc_runtime.cpp`: na thread de trabalho os callbacks `MSCAL`/`MSCNT` usam o `FBRST` fotografado no `Store32` do kick
+  (`0x10009000`) e devolvem os bits D/T de `VPU_STAT` por `publishVuStopBits`; `drainCompletedDmacHandlers` os aplica no
+  contexto corrente do EE. O notificador posta `EeEventType::Dmac` a cada job terminado.
+- `pc_scheduler.cpp`: o caso `Dmac` chama `async_gfx::poll()` e `drainCompletedDmacHandlers`, então o handler de DMAC
+  roda num checkpoint do EE, também quando o executor estava parado em `waitForEvent`.
+- `CMakeLists.original-aot.txt`: `async_gfx.cpp` junto de `native_memory.cpp`.
+
+### Item 4 relido
+
+`unpackSequential` e a chamada do VIF1 em `tools/PS2Recomp/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp`: com
+`CL >= WL` são consumidos `NUM` vetores de origem; o salto de `CL - WL` destinos depois de cada `WL` escritas, o
+contador de ciclo reiniciado a cada `UNPACK`, a soma de `ROW` só em V4 com `STMOD 1` e a volta no tamanho da memória
+do VU estão coerentes com o caminho genérico. Nenhum defeito encontrado por leitura; continua sem compilação.
+
+### O que **não** foi medido
+
+- Nenhuma compilação, teste ou sessão: as edições foram conferidas só por leitura (includes, símbolos públicos de
+  `PS2Memory`, `EeScheduler::postEvent`, `drainCompletedDmacHandlers` público em `native/original/vu/include/ps2_runtime.h`).
+- Quanto a sobreposição rende depende de quanto código do jogo roda entre o kick e a próxima leitura de registrador
+  gráfico; não há número. Se o jogo ler `D_STAT`/`CHCR` logo depois de cada kick, o ganho é perto de zero.
+- Exceção dentro da cadeia: antes virava `EXCEPTION_ADDRESS_ERROR_STORE` no `Store32`; no modo assíncrono é registrada
+  como `[async-gfx] job failed` e a conclusão acontece mesmo assim.
+- Só a thread que faz os submits (o executor do EE) espera e aplica conclusões. O diagnóstico `[hang-queue]`
+  (`src/host/hang_diagnostics.h`) lê `D_STAT` e `VIF1_STAT` de outra thread; para ela `barrier()`/`poll()` não fazem
+  nada e a leitura sai como está. Os stubs `sceGs*`/`sceGifPk*`/`sceVif1Pk*` de `Stubs/GS.cpp`, que escrevem direto
+  no GS, não têm nenhuma referência em `src/generated-ghidra` nem em `build/guest-batches`.
+- `shutdown()` descarta os jobs ainda na fila e espera o job em curso por até 2 s; depois disso a thread é solta com
+  `[async-gfx] worker still busy at shutdown; detaching`, para um job preso no GS não travar o fechamento.
+- Os diagnósticos de VU (`captureVuBefore`, `[native-vu-job]`) passam a rodar na thread de trabalho; `diagnoseLastVu`
+  lê o estado do VU1 a partir do EE sem trava, como antes, só sob `DISNEY_HANG_DIAGNOSTICS`.
+- Itens 5, 6 e 7 continuam dependendo de sessão: travadas e aceleração (Pizza Planet), FPS no HUB e nas demais fases
+  e tempo de entrada em fase. O carregamento (CD e LZSS) não passa pelo kick e não deve mudar com esta edição.
+
+### Build pedido e bloqueado (08/12/2026)
+
+O usuário pediu para continuar até o jogo parar de travar e cair de FPS. O roteiro `build/run-build-asyncgfx-20261208.ps1`
+(configure, `runtime_flow_test`, CTest e `ps2EntryRunner`, MSBuild serial, log em `analysis/build-asyncgfx-20261208.log`)
+foi escrito, mas a execução foi negada pela política de permissões do ambiente, que leu a regra 6 do `AGENTS.md`
+(build só com pedido explícito). Nada foi compilado. O runtime de 07/12 (92.584.448 bytes, 21:50) foi copiado para
+`build/baseline-20261207/` para o A/B.
+
+Roteiro de medição pronto (pasta `build/`, fora do Git):
+
+- `build/smoke-asyncgfx-off-20261208.ps1` e `build/smoke-asyncgfx-on-20261208.ps1`: 4.000 quadros sem controle, no
+  mesmo ambiente de `smoke-async-after*` (`DISNEY_RENDERER=gpu`, `DISNEY_NATIVE_VBLANK=1`, escala 1), mudando só
+  `DISNEY_ASYNC_GFX`. Saída em `analysis/smoke-asyncgfx-{off,on}-20261208/`.
+- `build/resumir-smoke-20261208.py`: média dos quadros 2700–4000. Nas três sessões de referência de 07/12 ele
+  devolve 48,0 / 48,1 / 48,2 flips/s, `gpu_wait_pct` 14,7–16,3, `vif1_pct` 13,7 e worker de vídeo 57,7–60,5%, os
+  mesmos números da tabela de `Flush`/`Sync` sem espera.
+
+### Build e A/B executados (08/12/2026, pedido do usuário)
+
+Build pelo roteiro acima: `analysis/build-asyncgfx-20261208.exit` = `configure=0 flow-test-build=0 ctest=0
+entry-runner-build=0`. O log mostra `pc_runtime.cpp`, `pc_scheduler.cpp`, `native_memory.cpp` e `async_gfx.cpp`
+compilados, sem `error`/`warning C`. CTest: 4 de 4 testes passaram. Runtime novo: 92.601.344 bytes, 06:42:59.
+
+Smokes de 4.000 quadros, sem controle, mesmo ambiente; amostras em regime (quadros 3300–4000, depois do carregamento):
+
+| Sessão | Hora | flip_fps (3300–4000) | game_fps | vif1_pct | worker_busy_pct |
+| --- | --- | --- | --- | --- | --- |
+| `smoke-asyncgfx-off` (logo após o build) | 06:44 | 41,2–52,2 | 45,5–54,8 | 10–13 | 55–64 |
+| `smoke-asyncgfx-on` (logo após o build) | 06:45 | 36,6–40,7 | 38,6–46,4 | 11–12 | 53–57 |
+| `smoke-baseline` (runtime de 07/12) | 06:47 | 59,0–59,7 | 59,9–60,1 | 14–16 | 72–81 |
+| `smoke-asyncgfx-off2` | 06:49 | 59,6–60,2 | 59,7–60,1 | 14–15 | 73–77 |
+| `smoke-baseline2` (runtime de 07/12) | 06:50 | 59,7–60,0 | 60,0–60,3 | 14–15 | 69–71 |
+| `smoke-asyncgfx-on2` | 06:51 | 59,0–59,9 | 59,9–60,1 | 15–17 | 70–75 |
+
+- As duas primeiras sessões rodaram logo depois do build e ficaram 15–20 flips/s abaixo das demais, inclusive
+  sem a flag; a repetição sem a flag (`off2`) bate com o runtime antigo. A queda foi atribuída à máquina ainda
+  ocupada, não ao código. A primeira sessão do runtime antigo falhou com `0xC0000135` (DLLs ausentes na cópia) e
+  foi repetida depois de copiar as DLLs de `runtime/`.
+- O resumidor `resumir-smoke-20261208.py` dá ~32 flips/s nessas sessões porque a janela 2700–4000 inclui as
+  amostras de carregamento (2700 e 3000); os 48 das sessões de 07/12 têm a mesma diluição.
+- Em regime as três variantes batem no teto de 60 do vsync: este smoke (fase sem controle, sem carga) **não**
+  consegue mostrar ganho do kick assíncrono. Ele mostra só que, ligado, o caminho roda 4.000 quadros sem erro
+  `[async-gfx]` e sem queda; e que, desligado, não custa nada medível.
+- **Não medido:** quanto tempo as barreiras esperaram por kick (não há contador), piscadas/partes faltando na
+  imagem (ninguém olhou a janela), HUB, Pizza Planet e travadas em jogo controlado. Próximo passo: sessão humana
+  no HUB/Pizza Planet com `DISNEY_HANG_DIAGNOSTICS=1`, com e sem `DISNEY_ASYNC_GFX=1`, e um contador de espera
+  na barreira se a diferença não aparecer.
+
+### Caminho assíncrono retirado (08/12/2026)
+
+Sem ganho mensurável e só ativo por variável de ambiente, o kick assíncrono foi removido por pedido do usuário
+(correções entram ligadas por padrão, sem flag de teste): `async_gfx.cpp`/`async_gfx.h` apagados e
+`native_memory.cpp`, `pc_runtime.cpp`, `pc_scheduler.cpp` e `CMakeLists.original-aot.txt` voltaram ao `HEAD`. O
+desenho e as medições acima ficam como registro.
+
+## Cache de texturas do GS: varredura por upload e redecodificação (08/12/2026, branch `fix/gs-cache-texturas`)
+
+### Causa, pela leitura de `native/original/graphics/gpu/gs_hw_backend.cpp`
+
+- `BeginTransfer` (cada upload para a VRAM, na thread de vídeo) chamava `invalidateBlocks`, que percorria o
+  `unordered_map` `textures` inteiro. O mapa só é podado acima de 6.000 entradas (`evictOld` volta a ~3.000), então o
+  custo por upload cresce com o número de texturas distintas vistas na fase e cai de uma vez na poda: lentidão
+  progressiva conforme a fase mostra mais objetos (Pizza Planet a cada brinquedo) e alívio súbito depois, o mesmo
+  desenho das travadas seguidas de aceleração. Multiplicado pelos uploads de cada quadro (o jogo reenvia texturas para
+  a VRAM de 4 MB a cada quadro), são milhões de nós visitados por quadro com o mapa cheio.
+- Toda textura atingida por um upload era decodificada de novo (swizzle + TEXA na CPU) e reenviada com
+  `glTexImage2D` no próximo uso, mesmo quando o jogo reenviava os mesmos bytes ao mesmo endereço.
+- `paletteFor` apagava as 4.097 paletas de uma vez ao lotar o cache (CLUT animada cria uma chave por quadro).
+- `uploadedSinceDraw` lia o `uploadLog` inteiro (até 4.096 registros) por draw que procura alvo de reinterpretação.
+
+### Correção
+
+- Índice por página de 8 KB (32 blocos, 512 páginas + um balde para faixas que passam do fim da VRAM): só texturas
+  válidas ficam nos baldes; `invalidateBlocks` visita apenas as páginas do upload, com o mesmo teste de sobreposição
+  de antes. `evictOld` e `Reset` mantêm os baldes coerentes.
+- Hash de 64 bits dos blocos que a decodificação lê (faixa de invalidação alargada à largura da textura, sem hash se
+  passar do fim da VRAM). Textura invalidada cujo hash não mudou volta a ser válida sem decodificar nem enviar ao GL;
+  a decodificação é função só desses bytes e da chave (TBP0, TBW, PSM, tamanho, TEXA, CLUT), então o resultado é o
+  mesmo que a redecodificação daria.
+- Paletas: cache cheio reaproveita a textura GL da paleta mais antiga (`glTexSubImage2D`) em vez de apagar todas.
+- `uploadedSinceDraw` anda do upload mais novo para trás e para no último draw do alvo (o log está em ordem de seq).
+
+### Build
+
+`analysis/build-gscache-20261208.exit` = `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`; `gs_hw_backend.cpp`
+recompilado sem `error`/`warning C`; CTest 4 de 4; runtime 92.589.056 bytes, 07:06:51 (sem o kick assíncrono).
+
+### O que **não** foi medido
+
+Nenhuma sessão de jogo: ganho no HUB e no Pizza Planet, travadas e conferência visual ficam para quando o usuário
+jogar. Risco conhecido: colisão de hash de 64 bits manteria uma textura antiga (probabilidade desprezível).
+
+## Runtime aberto direto sem som (08/12/2026, branch `fix/gs-cache-texturas`)
+
+- Causa, pela leitura do código: `native/original/audio/native_audio.cpp:75` abre `assets/native/audio/catalog.tsv`
+  relativo ao diretório de trabalho, e o catálogo lista os `.wav` também por caminho relativo. O launcher sempre inicia
+  o runtime com o diretório de trabalho na raiz do pacote (`src/launcher/app.cpp`, `CreateProcessW` com
+  `layout_.dataRoot`); aberto com duplo clique em `runtime\DisneySkateRuntime.exe` ou de um terminal em outra pasta,
+  o catálogo não era encontrado e o jogo rodava mudo.
+- Correção em `src/host/main.cpp` (`applyLauncherDefaults`): quando o diretório atual não tem o catálogo, o runtime
+  sobe até cinco níveis a partir do próprio executável, muda para a primeira pasta que o tem e, só nesse caso, troca o
+  argumento do ELF pelo caminho absoluto (resolvido contra o diretório inicial). Também aplica os padrões do launcher
+  que estiverem ausentes: `PS2X_GS_DIRECT_PRESENT=0` e `DISNEY_MODS_DIR=<raiz>\mods`. Pelo launcher nada muda: o
+  diretório já tem o catálogo e as variáveis já vêm definidas.
+- Primeira versão (build `analysis/build-som-runtime-20261208.exit` tudo em 0, CTest 4/4, 07:24:01) não lia o
+  idioma do launcher. Pedido do usuário: o runtime aberto direto tem de se comportar exatamente como pelo launcher.
+- Segunda versão (`applyLauncherSettings` em `src/host/main.cpp`): o runtime refaz o `applyGameEnvironment` do
+  launcher a partir do mesmo `config.ini` e do mesmo layout de `src/launcher/layout.cpp` (`DISNEY_DATA_ROOT`,
+  pacote portátil com `analysis\launcher\config.ini`, ou cópia instalada em `%LOCALAPPDATA%\HighSky\DisneySkate`):
+  `DISNEY_RENDERER`, `DISNEY_NATIVE_VBLANK`, `PS2X_GS_HW_SCALE`, `PS2X_GS_DIRECT_PRESENT=0`, `DISNEY_MODS_DIR` (pasta
+  acima de `runtime\`), `DISNEY_IDIOMA`, `DISNEY_SAVE_ROOT` (só caminho ASCII, como o launcher) e, com
+  `hang_diagnostics=1`, `DISNEY_HANG_DIAGNOSTICS`/`DISNEY_HANG_OUTPUT` em `<logs>\hang-reports`. Variável já definida
+  por quem abriu o runtime prevalece (os scripts de smoke continuam escolhendo seus valores). Na cópia instalada, sem
+  catálogo acima do executável, o diretório vai para `%LOCALAPPDATA%\HighSky\DisneySkate`.
+- Diferença que resta: o launcher grava a saída em `game-session.log` e esconde o console; aberto direto, a saída vai
+  para o console. O jogo em si recebe o mesmo ambiente.
+- Build: `analysis/build-runtime-launcher-20261208.exit` com tudo em 0, `main.cpp` recompilado sem erro, CTest 4 de 4,
+  runtime 92.604.928 bytes às 07:33:34 (inclui a correção do cache de texturas). Não jogado.
+- Verificação sem jogador (08/12/2026, runtime de 07:33:34): aberto como duplo clique (diretório `runtime\`, sem
+  argumento, só `DISNEY_SESSION_FRAMES`), o runtime registra `[startup] working directory moved to the package root`,
+  `[startup] launcher settings loaded from config.ini` e `[mod-idiomas] idioma pt-BR`; o catálogo carrega (1.285
+  recursos) e em 70 s toca `music/woody` (`naoZero=974255`, pico 0,4375). Um medidor das sessões de áudio do Windows
+  (Core Audio, `IAudioMeterInformation`, ferramenta temporária fora do repositório) viu a sessão do runtime no
+  dispositivo padrão "Alto-falantes (AudioBox USB 96)", volume 1,00, sem mudo, pico 0,28 aos 15 s (vídeo de abertura)
+  e 0,25 aos 60 s (música do título). Saídas em `analysis/som-duploclique-20261208/`.
+
+### Câmera travando com tremida no personagem (08/12/2026, só leitura; nada alterado)
+
+Relato: depois do cache de texturas e da abertura direta com o ambiente do launcher, o lag melhorou muito, mas a
+câmera às vezes trava e o personagem treme. Sem sessão nem log desta partida.
+
+- Descartado por leitura: o cache de texturas e o de paletas. `textureFor`, `indexTextureFor` e `paletteFor` rodam
+  dentro de `draw()`, no momento em que o desenho vai para o GL, então reaproveitar a textura GL da paleta mais antiga
+  não altera desenho já enviado (o GL executa na ordem). A revalidação por hash só reaproveita textura cujos bytes
+  lidos pela decodificação são idênticos.
+- Descartado: controle. `src/host/pc_pad.cpp:202-209` aplica zona morta 0,18 nos dois analógicos; isso mexe na
+  direção, não trava a câmera.
+- Mudança que de fato alterou a entrega de quadros para quem abria o runtime direto: `applyLauncherSettings`
+  (`src/host/main.cpp`) passou a fixar `PS2X_GS_DIRECT_PRESENT=0`, como o launcher. Antes, aberto direto, valia o
+  padrão de `gs_gl.cpp:60` (apresentação compartida ligada); agora cada quadro volta à RAM por `glReadPixels` e é
+  reenviado à janela uma vez por vsync do host, o que pode repetir ou pular quadros.
+- Causa antiga que combina com o sintoma: o jogo avança a lógica por vblanks contados (`vblank` 55/s contra
+  `logicEntry` ~32/s no log de 06/12); com o lag menor a lógica oscila entre 1 e 2 vblanks por quadro, e a
+  reancoragem do vblank (`processDueDeadlines`) e o polling de 4 ms (`kVBlankDuration`) deixam o intervalo irregular.
+- O que **não** foi medido: nenhuma das duas hipóteses. Teste que separa a primeira: abrir com
+  `PS2X_GS_DIRECT_PRESENT=1` e ver se a tremida some.
+
+### Resultado do teste e correções (08/12/2026)
+
+Relato do jogador com `PS2X_GS_DIRECT_PRESENT=1`: o jogo ficou bem mais liso, sem travamentos e sem problema novo
+(nada de tela preta, piscadas ou lentidão); a tremida de câmera e personagem continuou. Conclusões e edições:
+
+- **Apresentação direta ligada por padrão.** `src/launcher/app.cpp` (`applyGameEnvironment`) e `src/host/main.cpp`
+  (`applyLauncherSettings`) passam `PS2X_GS_DIRECT_PRESENT=1`; `tests/launcher_probe.cpp` passa a exigir `1`. O
+  quadro sai como textura compartilhada entre o contexto do GS e o da janela (`gs_gl.cpp`), sem `glReadPixels` e
+  reenvio a cada vsync (em 2x são ~4,6 MB e em 3x ~10 MB por quadro). O histórico não registra por que o launcher fixava
+  `0` desde o assistente de instalação (`53c45da`); risco conhecido: placa/driver sem contexto GL compartilhado não foi
+  testado. Scripts de medição que fixam `0` (`scripts/Testar-Save.ps1`, `scripts/Medir-Desempenho-Nativo-Offline.ps1`)
+  não mudaram, para manter a comparação com as medições antigas.
+- **Zona morta dos analógicos contínua** (`src/host/pc_pad.cpp`, `PSPadBackend::readState`). Antes cada eixo era
+  cortado sozinho em 0,18 e, passado o corte, o valor bruto ia ao jogo: o byte saltava de 128 para 151 (ou 105) na
+  borda. Com o analógico perto do limite, ou na diagonal (um eixo cruza o corte e o outro não), a direção ligava e
+  desligava entre leituras, o skater virava aos trancos e a câmera, que o segue, tremia junto. Agora a zona morta é
+  radial (módulo do vetor < 0,18 = centro) e o restante é reescalado para começar do zero: `(m − 0,18)/(1 − 0,18)`,
+  saturado em 1, arredondado com `lround` e limitado a 1..255. Teclado e botões não mudaram.
+- Build (pedido do usuário, roteiro `build/run-build-pad-present-20261208.ps1`): `analysis/build-pad-present-20261208.exit` =
+  `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0 launcher-configure=0 launcher-build=0 launcher-tests=0`;
+  `pc_pad.cpp`, `main.cpp` e `app.cpp` recompilados sem `error C`/`warning C`; CTest 4 de 4; `DisneyLauncherTests`
+  passou; runtime 92.604.928 bytes às 07:54:42. `DisneyLauncherProbe` (`EXCLUDE_FROM_ALL`) não foi compilado nem rodado.
+- O que **não** foi medido: nenhuma sessão com as duas edições; não há prova de que a zona morta seja a causa da
+  tremida. Se a tremida continuar com o controle parado (sem tocar no analógico), a causa não é o controle e o
+  próximo alvo é a cadência do vblank (seção anterior).
+
+### Vídeo da tremida e campo entrelaçado (08/12/2026)
+
+Com o build das 07:54 (zona morta nova e apresentação direta) o jogador relatou a tremida igual e mandou um vídeo de
+celular (`WhatsApp Video 2026-12-08 at 08.08.31.mp4`, 1024×576 em retrato, 30 fps, 11 s; fora do repositório): Buzz
+em Toy Story, a câmera treme quando ele começa a andar, nos últimos ~3 s.
+
+- O vídeo a 30 fps não resolve a tremida quadro a quadro (correlação de fase entre quadros: deslocamentos abaixo de
+  ~1,5 px); o que aparece são quadros com contornos duplicados (cartaz "SALOON"), sinal de duas imagens diferentes na
+  mesma exposição do celular, ou seja, a imagem alternando a 60 Hz. Por isso a zona morta não era a causa.
+- Logs existentes em `analysis/` (`[gs-hw-present]`, `[gs-hw-field]`) mostram a gameplay com `pmode=66` (só o circuito
+  2), `smode2=3` (entrelaçado, FFMD=frame) e `DISPFB2` alternando entre os buffers `fbp=0` e `fbp=0x50`, cada um com
+  240 linhas, mostrados ampliados 2× (`magnify=2`). Os dois buffers terminam em alturas diferentes: `curRows=240` no
+  `0x0` e `239` no `0x50`. O jogo faz renderização por campo: cada buffer é um campo, e o campo das linhas de baixo é
+  desenhado meia linha acima. O port mostrava os dois campos nas mesmas linhas, então a imagem subia e descia uma
+  linha de saída a cada troca de campo; com o jogo abaixo de 60 quadros e a cena em movimento, a alternância fica
+  irregular e aparece como câmera tremendo.
+- Correção em `native/original/graphics/gpu/gs_hw_backend.cpp`: `RenderTarget` ganhou `frameMaxY` (borda inferior
+  desenhada desde o último present, sem arredondar, limitada ao scissor) e `lowerField`. No `Present`, em modo de
+  campo, se a borda mais funda do buffer cai em meia linha (fração entre 0,25 e 0,75) e foi ela que definiu `frameHi`,
+  o buffer é o campo de baixo; o shader de apresentação (`uFieldShift`) o desloca uma linha de saída para baixo
+  (`lround(scale)` pixels). A paridade fica guardada no buffer enquanto o jogo o repete; uma cópia para o buffer não
+  muda a leitura. Fora do modo de campo nada muda; se a borda cair em linha inteira nos dois buffers, também não.
+- Build (pedido do usuário, `build/run-build-campo-20261208.ps1`): `analysis/build-campo-20261208.exit` =
+  `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`; `gs_hw_backend.cpp` recompilado sem `error C`/`warning C`;
+  CTest 4 de 4; runtime 92.604.928 bytes às 08:17:03. O shader só é compilado pelo driver ao abrir o jogo.
+- O que **não** foi medido: nada foi jogado. A fração 0,5 da borda do `0x50` é dedução do `curRows=239`
+  contra `240` (o log grava a borda já truncada); se a borda for 239,0, a correção não atua e a tremida fica igual.
+  A direção (descer o campo desenhado meia linha acima) vem da geometria; se a tremida piorar, a direção está trocada.
+
+## Qualidade 2x/3x embaralhava a imagem (08/12/2026, branch `fix/gs-cache-texturas`)
+
+Relato de 07/12/2026: 2x/3x "sem efeito". Investigação por leitura (nenhuma sessão em 2x/3x existe em `analysis/`;
+as três últimas de `analysis/som-duploclique-20261208/` registram `scale 1.00`).
+
+### Causa
+
+- O caminho da escala até o GS está coerente: o launcher grava `render_scale` e passa `PS2X_GS_HW_SCALE`
+  (`src/launcher/app.cpp`, `applyGameEnvironment`; `src/host/main.cpp`, `applyLauncherSettings`), e no backend
+  render targets, depth, scissor, viewport, shuffle, apresentação e deslocamento de campo multiplicam pela escala.
+- O defeito está na cópia do quadro final para a janela. `GSHwBackend::Present`
+  (`native/original/graphics/gpu/gs_hw_backend.cpp:3103-3104`) só reempacota as linhas em passo de 640 pixels
+  quando o quadro tem **menos** de 640 de largura; em 2x (1280) ou 3x (1920) as linhas ficam com a própria
+  largura. `GS::copyLatchedHostPresentationFrame` (`tools/PS2Recomp/ps2xRuntime/src/lib/gs/gs_frontend.cpp`)
+  lia sempre com passo `kHostFrameWidth` (640) e copiava `outWidth` pixels por linha. Em 2x as linhas pares da
+  janela eram as linhas 0, 1, 2… do quadro (só a metade de cima, esticada 2× na vertical) e as ímpares misturavam
+  metade de uma linha com metade da seguinte; em 3x o deslocamento muda a cada linha. Em 1x (640) os dois passos
+  coincidem. É o "mosaico" do comentário em `gs_hw_backend.cpp:503`, motivo de o padrão ter ficado em 1x.
+
+### Correção
+
+- `gs_frontend.cpp`, `copyLatchedHostPresentationFrame`: `sourceRowBytes = max(kHostFrameWidth, outWidth) * 4`.
+  Quadros menores que 640 continuam no passo de 640 que o backend gera; 1x não muda.
+- `vendor/PS2Recomp-port.patch`: seção de `ps2xRuntime/src/lib/gs/gs_frontend.cpp` regenerada a partir do checkout
+  (antes da edição ela era idêntica ao `git diff` do checkout); `git apply --reverse --check` do patch inteiro
+  contra `tools/PS2Recomp` passou.
+
+### Achado à parte: apresentação direta inativa
+
+- `GSSharedPresent::CaptureHostContext()` e `GSSharedPresent::Acquire()` (`native/original/graphics/gpu/gs_gl.cpp`)
+  não têm chamador no repositório nem no PS2Recomp. Sem `CaptureHostContext` o contexto do GS não é criado
+  compartilhado (`Context::Create` exige `s_hostWindow`), `UsesSharedPresentation()` fica falso e todo quadro
+  volta à RAM por `glReadPixels` (em 2x ~4,6 MB por quadro). Nas três sessões citadas não aparece
+  `[gs-present] shared GPU textures active`.
+- Logo `PS2X_GS_DIRECT_PRESENT=1` (08/12/2026) não muda a entrega de quadros; a melhora relatada naquele teste
+  veio de outra causa, não identificada. Nada foi alterado aqui.
+- Texto substituído no README (linha "Thread de vídeo"): "`Flush`/`Sync` deixaram de bloquear o jogo
+  (34–45 → 48 flips/s); desde 08/12/2026 o quadro vai da GPU à janela sem passar pela RAM
+  (`PS2X_GS_DIRECT_PRESENT=1`)." — validação "Jogado em 08/12/2026: imagem mais lisa, sem problema novo (relato)".
+- Texto substituído no README (item 8): "qualidade 2x/3x relatada sem efeito em 07/12/2026 (a escala chega ao GS;
+  a volta à CPU por `glReadPixels` a cada vsync saiu com a apresentação direta de 08/12/2026, sem nova conferência
+  em 2x/3x)".
+
+### Build
+
+- Pedido do usuário, roteiro `build/run-build-escala-20261208.ps1` (cópia do de 08/12 do campo entrelaçado; um
+  `vctip.exe` órfão foi encerrado antes): `analysis/build-escala-20261208.exit` =
+  `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`; `gs_frontend.cpp` recompilado sem
+  `error C`/`warning C`; CTest 4 de 4; runtime 92.605.440 bytes às 08:31:18.
+
+### O que **não** foi medido
+
+- Nenhuma sessão em 2x/3x. Depois da correção podem aparecer defeitos próprios da escala (bordas de sprite,
+  pós-efeitos, deslocamento de campo com `lround(scale)`), além do custo do `glReadPixels` maior.
+
+## Campo entrelaçado desenhado com as linhas da imagem inteira (08/12/2026, branch `fix/gs-cache-texturas`)
+
+Motivo: comparação com um vídeo da versão GameCube (1080p, 60 fps, provavelmente Dolphin com RetroAchievements;
+arquivo do usuário, fora do repositório; quadros lado a lado em `analysis/comparacao-ps2-gc-20261208.png`). Modelos,
+texturas e HUD são os mesmos nos trechos comparados; a diferença está na imagem: o GameCube desenha o quadro inteiro
+(480 linhas) e o Dolphin o leva a 1080, enquanto a versão PS2 desenha na gameplay um campo de 240 linhas por buffer
+(`[gs-hw-field]`: `smode2=3`, `magnify=2`, seção "Vídeo da tremida e campo entrelaçado"), que o port mostrava com
+cada linha duplicada.
+
+### Correção (`native/original/graphics/gpu/gs_hw_backend.cpp`)
+
+- `Impl` passa a ter escala por eixo: `scale` (horizontal, `PS2X_GS_HW_SCALE`) e `scaleY = scale * kVerticalLines`
+  (`kVerticalLines = 2`). Os vértices continuam em coordenadas do GS (precisão de 1/16 de pixel) e o GL rasteriza
+  cada buffer com o dobro de linhas: um campo de 240 linhas passa a ter 480 linhas reais de geometria e textura.
+- Usos verticais trocados para `scaleY`: altura do render target (`createTarget`, que a profundidade herda em
+  `attachDepth`), scissor da limpeza de página de profundidade (`attachDepth`), `mirrorDepthClearToColor`, `draw`,
+  `ClearFramebuffer` e a sonda `GOW_GS_HW_VOLTRACE`. O shuffle recebe `uScale` como `vec2` (`Uniform2f`).
+- Apresentação: `uFieldScale` virou `uRowStep`. Buffer de campo (`fieldBuffer`) é lido 1:1 (antes cada linha valia
+  duas na saída); buffer com a imagem inteira, inclusive os dois circuitos, tem duas linhas por linha de saída e as
+  duas são somadas pela média. `uSrcEdge` virou `ivec4` (coluna `2*scale`, linha `2*scaleY`, as mesmas duas linhas
+  de buffer de antes) e o `DBY` é multiplicado por `scaleY`. O deslocamento do campo de baixo continua
+  `lround(scale)` linhas de saída: meia linha de campo vale `scaleY/2 = scale` linhas do buffer, uma linha de saída.
+- O tamanho de saída (`outW`, `outH`) e a detecção de campo (`frameHi`, `frameMaxY`, em pixels do PS2) não mudaram.
+- Texto substituído no README (item 8): "2x/3x embaralhava a imagem (a cópia para a janela supunha linhas de 640
+  pixels); corrigido em 08/12/2026, compilado com CTest 4/4, sem sessão em 2x/3x".
+
+### Custo
+
+Cada render target e cada superfície de profundidade dobram de altura (`pxH = 512` → 1024 linhas em 1x, 3072 em
+3x) e o preenchimento dobra. Em 3x um alvo de 640 pixels de largura ocupa ~24 MB de cor e ~24 MB de profundidade.
+
+### O que **não** foi medido
+
+- Build rodado pelo usuário no terminal (`build/run-build-campo480-20261208.ps1`):
+  `analysis/build-campo480-20261208.exit` = `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`;
+  `gs_hw_backend.cpp` recompilado sem `error C`/`warning C`; CTest 4 de 4; runtime 92.605.952 bytes às 08:56:01.
+  Os shaders só são compilados pelo driver ao abrir o jogo: um erro de GLSL aparece no log do runtime, não no build.
+- Nada jogado. Riscos: primitivas de linha e pontos ficam com a metade da espessura vertical relativa; um efeito
+  que leia o buffer com deslocamento em pixels de host (não há outro no arquivo além do shuffle) apareceria
+  desalinhado; se a detecção de campo errar, um buffer de campo seria lido com passo 2 e mostraria só a metade de
+  cima, como antes mostraria a imagem duplicada.
