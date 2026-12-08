@@ -18,7 +18,8 @@ std::string serialize(const Settings& settings) {
     out << "native_vblank=" << (settings.nativeVblank ? 1 : 0) << "\r\n";
     out << "hang_diagnostics=" << (settings.hangDiagnostics ? 1 : 0) << "\r\n";
     out << "check_updates=" << (settings.checkUpdatesOnStart ? 1 : 0) << "\r\n";
-    out << "language=" << toUtf8(settings.language) << "\r\n";
+    out << "close_on_play=" << (settings.closeLauncherOnPlay ? 1 : 0) << "\r\n";
+    out << "language=" <<toUtf8(settings.language) << "\r\n";
     out << "source_root=" << toUtf8(settings.sourceRoot) << "\r\n";
     return out.str();
 }
@@ -79,6 +80,8 @@ bool Config::load(const fs::path& path, std::wstring& error) {
             settings_.hangDiagnostics = parseBool(value, false);
         } else if (key == "check_updates") {
             settings_.checkUpdatesOnStart = parseBool(value, true);
+        } else if (key == "close_on_play") {
+            settings_.closeLauncherOnPlay = parseBool(value, false);
         } else if (key == "language") {
             settings_.language = toWide(value);
         } else if (key == "source_root") {

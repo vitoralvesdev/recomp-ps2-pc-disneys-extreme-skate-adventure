@@ -2213,3 +2213,42 @@ Nada foi compilado nem aberto (regra 6 do `AGENTS.md`: build só a pedido). Não
 125 % e 150 % de escala, a legibilidade de "ATUALIZAÇÕES" e "CONFIGURAÇÕES" na largura de 236 px, a nitidez do fundo
 feito a partir de uma capa de 315×451 px, a transparência do ícone via `DrawIconEx` no bitmap compatível e o campo de
 logs com aviso visível.
+
+### Configurações em abas, aba Mods e "fechar ao abrir o jogo" (mesma branch, 08/12/2026)
+
+**Pesquisa no launcher de referência** (`FrosttysBots/Disney-Extreme-Skaters-Recomp`, lido pela API do GitHub em
+08/12/2026, só para comparar; nada copiado). A tela de configurações do launcher dele (`crates/launcher/src/ui.rs`,
+`settings_page`) tem só: imagem do disco, pasta de instalação, "fechar o launcher quando o jogo abrir", verificar
+atualizações, criar atalhos e desinstalar. Os ajustes de vídeo ficam dentro do jogo dele
+(`crates/viewer/src/bin/map_viewer/settings.rs`): modo de janela (janela, sem borda, tela cheia), tamanho da janela,
+V-Sync, limite de FPS (0, 30, 60, 120, 144, 240), proporção com faixas laterais e um "look" de pós-processamento
+(névoa, exposição, saturação, céu, chuva...) que existe porque aquele projeto é um motor reescrito, não uma
+recompilação. Nenhum dos dois tem opção de textura ou sombra.
+
+**O que o nosso runtime aceita hoje** (busca por `getenv` em `src/`, `native/` e `runtime/`): `PS2X_GS_HW_SCALE`,
+`DISNEY_RENDERER`, `DISNEY_NATIVE_VBLANK`, `DISNEY_IDIOMA`, os diagnósticos e variáveis de depuração `GOW_GS_HW_*`.
+A janela é criada por raylib em `PS2Runtime::initialize` (`src/host/pc_runtime.cpp`) com `FLAG_WINDOW_RESIZABLE` e
+`SetTargetFPS(60)` fixo; não há tela cheia, sem borda, limite de FPS nem filtro configurável. Por isso a única opção
+nova é a que depende só do launcher; modo de janela e limite de FPS exigem mudança no runtime e ficaram de fora.
+
+**Mudanças.**
+- `Settings::closeLauncherOnPlay` (`config.h`), chave `close_on_play` em `config.cpp`, padrão desligado;
+  `testConfig` em `tests/launcher_tests.cpp` confere ida e volta e o padrão.
+- `drawSettings` reescrito em abas (`SettingsTab`, `ActSettingsTab`): Vídeo (escala, renderizador, V-Sync e o aviso
+  de que tela cheia, limite de FPS, textura e sombra não existem no runtime), Launcher (atualizações, "Ao abrir o
+  jogo", diagnóstico), Mods (idioma e pasta `mods`, `ActOpenMods`) e Pastas e dados (pastas, arquivo de
+  configuração, guia de controles, desinstalação). Cada opção é uma linha com nome e dica à esquerda e controles numa
+  coluna à direita (`min(300, 42 % da largura)`).
+- Idioma virou seletor: campo com o nome atual (`languageName`) e lista suspensa (`languageMenuOpen_`,
+  `ActLanguageMenu`) desenhada por último para cobrir as linhas e os alvos de clique abaixo dela. Fecha ao escolher,
+  ao clicar fora (`onMouseUp` sem alvo), com Esc, com qualquer outra ação e ao trocar de página. O valor do idioma no
+  alvo de clique continua limitado a 4 bits (até 15 mods de idioma), como já era.
+- `ActSettings` com valor 2 (atalho Idioma do rodapé) abre a aba Mods; os demais abrem Vídeo.
+- Fechar ao abrir: a thread que espera o jogo posta `WM_APP_GAME_WINDOW` depois de `nameGameWindow`; o handler fecha o
+  launcher se a opção estiver ligada e o jogo ainda estiver aberto. Assim o título da janela do jogo continua sendo
+  aplicado (quem o aplica é o launcher). Se a janela não aparecer em 15 s, o launcher fecha mesmo assim.
+- `draftChanged()` substitui a comparação inline e inclui a opção nova.
+
+**O que não foi medido:** nada compilado, CTest não rodado, telas não abertas. Não conferidos: a lista suspensa com
+vários idiomas na altura da janela, o fechamento do launcher com o jogo aberto (o jogo herda o handle do log e deve
+continuar gravando `game-session.log`) e a legibilidade das abas a 125 % e 150 %.

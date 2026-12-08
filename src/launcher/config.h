@@ -11,6 +11,7 @@ struct Settings {
     bool nativeVblank = true;
     bool hangDiagnostics = false;
     bool checkUpdatesOnStart = true;
+    bool closeLauncherOnPlay = false; // fecha o launcher depois que o jogo abre
     std::wstring language; // código do mod idiomas (DISNEY_IDIOMA); vazio = inglês nativo
     std::wstring sourceRoot; // optional source checkout used for preparation/build steps
 };

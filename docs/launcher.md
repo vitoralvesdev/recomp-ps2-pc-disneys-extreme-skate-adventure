@@ -51,6 +51,7 @@ A janela tem uma barra lateral fixa à esquerda e a página escolhida à direita
 - **Instalação** é a antiga tela inicial e continua acessível depois de instalar, para conferir os
   componentes; com o pacote pronto, **Instalar jogo** fica desligado e a reinstalação passa por
   **Configurações → Desinstalar jogo**.
+- **Configurações** tem as abas Vídeo, Launcher, Mods e Pastas e dados (seção Configurações abaixo).
 - **Configurações**, **Atualizações** e **Logs** perderam o botão **Voltar**: a barra lateral e a
   tecla Esc saem da página, e **Cancelar** continua descartando as alterações das configurações.
 
@@ -180,17 +181,28 @@ em uma conta sem essa restrição.
 
 ## Configurações
 
-| Opção | Efeito | Variável de ambiente aplicada ao runtime |
-| --- | --- | --- |
-| Qualidade de renderização 1x/2x/3x | Resolução interna do GS | `PS2X_GS_HW_SCALE` |
-| Renderizador GPU/Software | Backend de renderização | `DISNEY_RENDERER` |
-| V-Sync nativo | Sincronização com o refresh | `DISNEY_NATIVE_VBLANK` |
-| Diagnóstico de travamentos | Relatórios de travamento | `DISNEY_HANG_DIAGNOSTICS` / `DISNEY_HANG_OUTPUT` |
-| Verificar atualizações | Consulta ao GitHub ao abrir | — |
-| Desinstalar jogo | Remove dados e assets gerados após confirmação; preserva dados do usuário | — |
+A tela é dividida em quatro abas; **Salvar** e **Cancelar** valem para todas, e o aviso
+**Alterações não salvas** aparece ao lado deles.
 
-O runtime continua com resolução de janela livremente redimensionável; a escala altera a
-resolução interna do GS. As opções valem na próxima vez que o jogo for aberto.
+| Aba | Opção | Efeito | Chave em `config.ini` / variável aplicada ao runtime |
+| --- | --- | --- | --- |
+| Vídeo | Qualidade de renderização 1x/2x/3x | Resolução interna do GS | `render_scale` / `PS2X_GS_HW_SCALE` |
+| Vídeo | Renderizador GPU/Software | Backend de renderização | `renderer` / `DISNEY_RENDERER` |
+| Vídeo | V-Sync nativo | Sincronização com o refresh | `native_vblank` / `DISNEY_NATIVE_VBLANK` |
+| Launcher | Verificar atualizações | Consulta ao GitHub ao abrir | `check_updates` / — |
+| Launcher | Ao abrir o jogo: manter aberto ou fechar launcher | Fecha o launcher assim que a janela do jogo aparece e recebe o título | `close_on_play` / — |
+| Launcher | Diagnóstico de travamentos | Relatórios de travamento | `hang_diagnostics` / `DISNEY_HANG_DIAGNOSTICS` e `DISNEY_HANG_OUTPUT` |
+| Mods | Idioma do jogo | Seletor com os idiomas de `mods\idiomas` e "Inglês (nativo)" | `language` / `DISNEY_IDIOMA` |
+| Mods | Pasta de mods | Abre `mods` ao lado do launcher (cria se faltar) | — |
+| Pastas e dados | Dados do jogo, saves, logs, arquivo de configuração, guia de controles e **Desinstalar jogo** | Abrem as pastas; a desinstalação é a descrita abaixo | — |
+
+A aba **Mods** separa o que muda o conteúdo do jogo das opções nativas do port. O atalho **Idioma**
+no rodapé da página Jogar abre direto nessa aba; o atalho **Vídeo**, na aba Vídeo.
+
+O runtime continua com resolução de janela livremente redimensionável e roda a 60 FPS
+(`SetTargetFPS(60)` em `src/host/pc_runtime.cpp`); a escala altera só a resolução interna do GS.
+Tela cheia, limite de FPS e opções de textura ou sombra não existem no runtime e, por isso, não
+aparecem no launcher. As opções valem na próxima vez que o jogo for aberto.
 
 O arquivo `config.ini` também aceita `source_root`, usado para apontar a um checkout do projeto
 quando o launcher está instalado separadamente. O caminho é salvo em UTF-8.

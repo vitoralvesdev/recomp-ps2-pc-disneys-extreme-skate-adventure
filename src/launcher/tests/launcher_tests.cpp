@@ -321,6 +321,7 @@ void testConfig() {
     config.settings().nativeVblank = false;
     config.settings().hangDiagnostics = true;
     config.settings().language = L"pt-BR";
+    config.settings().closeLauncherOnPlay = true;
     CHECK(config.save(path, error));
     CHECK_MSG(error.empty(), error);
 
@@ -334,12 +335,14 @@ void testConfig() {
     CHECK(loaded.settings().nativeVblank == false);
     CHECK(loaded.settings().hangDiagnostics == true);
     CHECK(loaded.settings().language == L"pt-BR");
+    CHECK(loaded.settings().closeLauncherOnPlay == true);
 
     const auto missing = temp.path / L"missing.ini";
     ds::Config defaults;
     CHECK(defaults.load(missing, error));
     CHECK(defaults.settings().renderScale == 1);
     CHECK(defaults.settings().language.empty());
+    CHECK(defaults.settings().closeLauncherOnPlay == false);
 }
 
 void testLayout() {
