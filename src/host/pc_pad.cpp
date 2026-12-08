@@ -199,14 +199,25 @@ bool PSPadBackend::readState(int port, int slot, uint8_t *data, size_t size)
         if (IsGamepadButtonDown(kGamepad, GAMEPAD_BUTTON_RIGHT_THUMB))
             clearBit(PAD_R3);
 
-        float lx = GetGamepadAxisMovement(kGamepad, GAMEPAD_AXIS_LEFT_X);
-        float ly = GetGamepadAxisMovement(kGamepad, GAMEPAD_AXIS_LEFT_Y);
-        float rx = GetGamepadAxisMovement(kGamepad, GAMEPAD_AXIS_RIGHT_X);
-        float ry = GetGamepadAxisMovement(kGamepad, GAMEPAD_AXIS_RIGHT_Y);
-        data[6] = static_cast<uint8_t>(128 + (std::abs(lx) < 0.18f ? 0.0f : std::clamp(lx, -1.0f, 1.0f)) * 127);
-        data[7] = static_cast<uint8_t>(128 + (std::abs(ly) < 0.18f ? 0.0f : std::clamp(ly, -1.0f, 1.0f)) * 127);
-        data[4] = static_cast<uint8_t>(128 + (std::abs(rx) < 0.18f ? 0.0f : std::clamp(rx, -1.0f, 1.0f)) * 127);
-        data[5] = static_cast<uint8_t>(128 + (std::abs(ry) < 0.18f ? 0.0f : std::clamp(ry, -1.0f, 1.0f)) * 127);
+        // Radial dead zone rescaled to start at zero: the old per-axis cut jumped from 0 straight to 0.18 (byte 128 to
+        // 151) at the edge, so a stick resting near the threshold, or held diagonally, toggled the steering on and off
+        // between reads and the skater (and the camera that follows it) twitched. A PS2 stick is continuous.
+        const auto stick = [&data](float x, float y, int indexX, int indexY)
+        {
+            constexpr float kDeadZone = 0.18f;
+            x = std::clamp(x, -1.0f, 1.0f);
+            y = std::clamp(y, -1.0f, 1.0f);
+            const float magnitude = std::sqrt(x * x + y * y);
+            float scale = 0.0f;
+            if (magnitude > kDeadZone)
+                scale = std::min(1.0f, (magnitude - kDeadZone) / (1.0f - kDeadZone)) / magnitude;
+            const auto toByte = [](float v)
+            { return static_cast<uint8_t>(std::clamp(128L + std::lround(v * 127.0f), 1L, 255L)); };
+            data[indexX] = toByte(x * scale);
+            data[indexY] = toByte(y * scale);
+        };
+        stick(GetGamepadAxisMovement(kGamepad, GAMEPAD_AXIS_LEFT_X), GetGamepadAxisMovement(kGamepad, GAMEPAD_AXIS_LEFT_Y), 6, 7);
+        stick(GetGamepadAxisMovement(kGamepad, GAMEPAD_AXIS_RIGHT_X), GetGamepadAxisMovement(kGamepad, GAMEPAD_AXIS_RIGHT_Y), 4, 5);
     }
     // Keyboard belongs to player one only; otherwise both guests would steer with
     // the same keys.
