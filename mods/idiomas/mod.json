@@ -6,7 +6,7 @@
   "jogo": "SLUS_206.07",
   "fontes": "fontes",
   "idiomas": [
-    { "codigo": "pt-BR", "nome": "Português (Brasil)", "motor": 8, "textos": "textos/pt-BR.tsv" },
-    { "codigo": "fr", "nome": "Français", "motor": 3, "textos": "textos/fr.tsv" }
+    { "codigo": "pt-BR", "nome": "Português (Brasil)", "motor": 0, "textos": "textos/pt-BR.tsv" },
+    { "codigo": "fr", "nome": "Français", "motor": 0, "textos": "textos/fr.tsv" }
   ]
 }

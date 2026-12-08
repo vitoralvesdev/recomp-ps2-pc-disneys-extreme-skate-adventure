@@ -130,14 +130,14 @@ def qb_tokens(d):
 
 
 def qb_strings(game):
-    """(arquivo, indice, bytes) de cada token 0x1B de qb.pre."""
+    """(arquivo, indice, bytes) de cada string (tokens 0x1B e 0x1C) de qb.pre."""
     out = []
     for name, data in game.pre('\\pre\\qb.pre'):
         if not name.lower().endswith('.qb'):
             continue
         k = 0
         for _s, t, a in qb_tokens(data):
-            if t == 0x1B:
+            if t in (0x1B, 0x1C):
                 out.append((name, k, a))
                 k += 1
     return out
@@ -174,6 +174,62 @@ def cmd_extrair(args):
     print('%d strings distintas gravadas em %s' % (len(seen), args.saida))
 
 
+PREF_NAMES = ('ui_string', 'string', 'pref_string', 'default_string')
+OPTION_FILES = ('gameoptions.qb', 'net.qb', 'netoptions.qb', 'netmessages.qb')
+
+
+def blocked_strings(game):
+    """Textos que o jogo grava nas preferencias (memory card) ou compara em scripts.
+
+    - valor de `ui_string`/`string`/`pref_string`/`default_string = "..."`;
+    - qualquer string numa linha de `if`/`elseif`;
+    - todas as strings das listas de opcoes (gameoptions e rede), copiadas para as preferencias.
+    """
+    files = [(n, d) for n, d in game.pre('\\pre\\qb.pre') if n.lower().endswith('.qb')]
+    names = {}
+    for _n, d in files:
+        for s, t, _a in qb_tokens(d):
+            if t == 0x2B:
+                e = d.index(b'\0', s + 5)
+                names[struct.unpack_from('<I', d, s + 1)[0]] = d[s + 5:e].decode('latin1').lower()
+    pref = {k for k, v in names.items() if v in PREF_NAMES}
+    out = set()
+    for n, d in files:
+        toks = list(qb_tokens(d))
+        option_file = n.lower().split('\\')[-1] in OPTION_FILES
+        in_if = False
+        for i, (s, t, a) in enumerate(toks):
+            if t in (0x01, 0x02):
+                in_if = False
+            elif t in (0x25, 0x27):
+                in_if = True
+            elif t in (0x1B, 0x1C):
+                text = a.decode('cp1252', errors='replace')
+                if option_file or in_if:
+                    out.add(text)
+                elif i >= 2 and toks[i - 1][1] == 0x07 and toks[i - 2][1] == 0x16 and \
+                        struct.unpack_from('<I', d, toks[i - 2][0] + 1)[0] in pref:
+                    out.add(text)
+    return sorted(x for x in out if x.strip())
+
+
+def cmd_bloqueio(args):
+    keys = blocked_strings(Game(args.pasta))
+    with open(args.saida, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('# Textos que o jogo grava nas preferencias (e no memory card) ou compara em scripts.\n')
+        f.write('# O runtime ignora qualquer traducao destes textos, global ou restrita a um arquivo.\n')
+        f.write('# Gerado por: idiomas.py bloqueio.\n')
+        for k in keys:
+            f.write(esc(k) + '\n')
+    print('%d textos bloqueados gravados em %s' % (len(keys), args.saida))
+
+
+def read_blocklist(path):
+    if not os.path.exists(path):
+        return set()
+    return {unesc(l.rstrip('\n')) for l in open(path, encoding='utf-8-sig') if l.strip() and not l.startswith('#')}
+
+
 def read_translation(path):
     rows = []
     for ln, line in enumerate(open(path, encoding='utf-8-sig'), 1):
@@ -191,16 +247,26 @@ def cmd_conferir(args):
     game = Game(args.pasta)
     originals = collections.Counter(raw.decode('cp1252', errors='replace') for _n, _k, raw in qb_strings(game))
     bad = 0
-    for ln, src, dst, _ctx in read_translation(args.traducao):
-        if src not in originals:
+    block = read_blocklist(os.path.join(os.path.dirname(os.path.abspath(args.traducao)), 'nao-traduzir.txt'))
+    per_file = collections.defaultdict(set)
+    for name, _k, raw in qb_strings(game):
+        per_file[name.lower()].add(raw.decode('cp1252', errors='replace'))
+    for ln, src, dst, ctx in read_translation(args.traducao):
+        if ctx and src not in per_file.get(ctx.lower(), ()):
+            print('linha %d: original nao existe em %s: %r' % (ln, ctx, src))
+            bad += 1
+        elif src not in originals:
             print('linha %d: original nao existe em qb.pre: %r' % (ln, src))
+            bad += 1
+        if src in block:
+            print('linha %d: texto gravado nas preferencias ou comparado em script; sera ignorado: %r' % (ln, src))
             bad += 1
         try:
             dst.encode('cp1252')
         except UnicodeEncodeError as e:
             print('linha %d: caractere sem codigo no jogo (cp1252): %r' % (ln, dst[e.start:e.end]))
             bad += 1
-        for fmt in ('%s', '%d', '%i', '%c', '%x', '%f'):
+        for fmt in ('%s', '%d', '%i', '%c', '%x', '%f', '%n', '%b', '%t', '%g', '%j', '%p'):
             if src.count(fmt) != dst.count(fmt):
                 print('linha %d: quantidade de %s diferente do original' % (ln, fmt))
                 bad += 1
@@ -789,9 +855,9 @@ def translate_qb(data, table):
     new_pos, fixes, count = {}, [], 0
     for idx, (s, t, a) in enumerate(toks):
         new_pos[s] = len(out)
-        if t == 0x1B and a in table:
+        if t in (0x1B, 0x1C) and a in table:
             rep = table[a]
-            out += b'\x1b' + struct.pack('<I', len(rep) + 1) + rep + b'\0'
+            out += bytes([t]) + struct.pack('<I', len(rep) + 1) + rep + b'\0'
             count += 1
             continue
         end = toks[idx + 1][0] if idx + 1 < len(toks) else len(data)
@@ -828,17 +894,38 @@ def check_jumps(data):
     return None
 
 
+def translation_tables(path):
+    """Mesmas regras do runtime: entrada ignorada se o original estiver em
+    textos/nao-traduzir.txt; entrada com arquivo (3a coluna) vale so naquele QB."""
+    block = read_blocklist(os.path.join(os.path.dirname(os.path.abspath(path)), 'nao-traduzir.txt'))
+    glob_, per = {}, {}
+    for _ln, src, dst, ctx in read_translation(path):
+        if not dst:
+            continue
+        a, b = src.encode('cp1252'), dst.encode('cp1252')
+        if src in block:
+            continue
+        if ctx:
+            per.setdefault(ctx.lower(), {})[a] = b
+        else:
+            glob_[a] = b
+
+    def table_for(name):
+        table = dict(glob_)
+        table.update(per.get(name.lower(), {}))
+        return table
+    return table_for
+
+
 def cmd_simular(args):
     game = Game(args.pasta)
-    table = {}
-    for _ln, src, dst, _ctx in read_translation(args.traducao):
-        if dst:
-            table[src.encode('cp1252')] = dst.encode('cp1252')
+    table_for = translation_tables(args.traducao)
     files = game.pre('\\pre\\qb.pre')
     total, changed, problems = 0, 0, 0
     for name, data in files:
         if not name.lower().endswith('.qb'):
             continue
+        table = table_for(name)
         new, n = translate_qb(data, table)
         if not n:
             continue
@@ -848,7 +935,7 @@ def cmd_simular(args):
         packed = lzss_encode(new)
         if lzss_decode(packed, len(new)) != new:
             err = (err or '') + ' LZSS nao confere'
-        got = [a for _s, t, a in qb_tokens(new) if t == 0x1B]
+        got = [a for _s, t, a in qb_tokens(new) if t in (0x1B, 0x1C)]
         if sum(1 for v in got if v in table.values()) < n:
             err = (err or '') + ' strings nao encontradas'
         if err:
@@ -877,17 +964,26 @@ def cmd_comparar(args):
     """Compara os .pre gravados por tests/mod_idiomas_offline_test com a simulacao em Python."""
     game = Game(args.pasta)
     problems = 0
-    table = {}
-    for _ln, src, dst, _ctx in read_translation(args.traducao):
-        if dst:
-            table[src.encode('cp1252')] = dst.encode('cp1252')
-    got = dict(read_pre(open(os.path.join(args.saida, 'qb.pre'), 'rb').read()))
-    for name, data in game.pre('\\pre\\qb.pre'):
-        expected = translate_qb(data, table)[0] if name.lower().endswith('.qb') else data
-        if got.get(name) != expected:
-            print('qb.pre: %s difere da simulacao' % name)
-            problems += 1
-    print('qb.pre: %d arquivos conferidos' % len(got))
+    table_for = translation_tables(args.traducao)
+    fonts = {p.lower() for p in FONT_PRES}
+    for pre in sorted(game.entries):
+        if not pre.endswith('.pre') or pre in fonts:
+            continue
+        files = game.pre(pre)
+        expected = {n: (translate_qb(d, table_for(n))[0] if n.lower().endswith('.qb') else d) for n, d in files}
+        changed = any(expected[n] != d for n, d in files)
+        path = os.path.join(args.saida, pre.split('\\')[-1])
+        if not os.path.exists(path):
+            if changed:
+                print('%s: a simulacao traduz este pacote, mas o runtime nao o serviu' % pre)
+                problems += 1
+            continue
+        got = dict(read_pre(open(path, 'rb').read()))
+        for n in expected:
+            if got.get(n) != expected[n]:
+                print('%s: %s difere da simulacao' % (pre, n))
+                problems += 1
+        print('%s: %d arquivos conferidos' % (pre, len(got)))
     recipes = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fontes')
     for pre in FONT_PRES:
         leaf = pre.split('\\')[-1]
@@ -956,6 +1052,9 @@ def main(argv):
     c = sub.add_parser('conferir')
     c.add_argument('pasta')
     c.add_argument('traducao')
+    b = sub.add_parser('bloqueio')
+    b.add_argument('pasta')
+    b.add_argument('saida')
     s = sub.add_parser('simular')
     s.add_argument('pasta')
     s.add_argument('traducao')
@@ -965,7 +1064,7 @@ def main(argv):
     k.add_argument('saida')
     args = ap.parse_args(argv)
     return {'extrair': cmd_extrair, 'glifos': cmd_glifos, 'conferir': cmd_conferir,
-            'simular': cmd_simular, 'comparar': cmd_comparar}[args.cmd](args) or 0
+            'simular': cmd_simular, 'comparar': cmd_comparar, 'bloqueio': cmd_bloqueio}[args.cmd](args) or 0
 
 
 if __name__ == '__main__':
