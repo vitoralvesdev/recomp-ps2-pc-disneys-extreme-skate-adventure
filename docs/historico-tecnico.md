@@ -2375,10 +2375,29 @@ Integração da biblioteca oficial rcheevos (`rc_client`, tag `v12.5.0`) ao runt
 - Assinaturas da API conferidas em `include/rc_client.h` da tag `v12.5.0` (campos `score_softcore`,
   `num_core_achievements`, `points_core`, `rc_client_get_user_agent_clause`, `rc_client_server_error_t`).
 
+### Build (08/12/2026)
+
+Build do zero num diretório só do worktree `feat/retroachievements` (`build/port` do worktree), para não sobrescrever o
+runtime do checkout principal, que estava em outra frente. As pastas geradas e não versionadas
+(`src/generated-ghidra`, `src/generated-initial`, `src/recovered`, `native/original/{vu,iop}/generated`,
+`tools/PS2Recomp`) entraram por junção apontando para o checkout principal; `build/guest-batches` e a
+`DisneyOriginalIop.lib` do checkout principal por variável de cache; dependências já baixadas por
+`FETCHCONTENT_SOURCE_DIR_*`. O rcheevos foi baixado pelo `FetchContent` (CHANGELOG no topo: `v12.5.0`).
+
+`build/run-build-retroachievements-20261208.ps1`, log `analysis/build-retroachievements-20261208.log`:
+`configure=0 flow-test-build=0 test-targets-build=0 ctest=0 entry-runner-build=0`; CTest 4 de 4;
+`ps2EntryRunner` em 1.588 s (MSBuild serial); runtime `DisneySkateRuntime.exe` de 92.824.064 bytes, 18:43:17.
+Nenhum `error C`/`error LNK` e nenhum aviso apontando os arquivos novos.
+
+Duas falhas do CTest nas rodadas anteriores eram do diretório novo, não do código: os executáveis de
+`graphics_driver`, `native_load_decompress` e `DisneyLauncherTests` ainda não tinham sido compilados (alvo
+acrescentado ao script), e `DisneyNativeLoadDecompressTest.exe` saiu com `0xc0000135` por falta das DLLs do FFmpeg em
+`dist/native-tools/Release` (no checkout principal elas já estavam lá; copiadas de
+`build/port/ThirdParty/ffmpeg-prefix/src/ffmpeg_external/bin`).
+
 ### O que **não** foi medido
 
-- Nada foi compilado (regra 6): nem `DisneyRcheevos` sob MSVC, nem os dois arquivos novos, nem o link de
-  `runtime_flow_test`, que também passa a puxar o rcheevos por depender de `ps2_runtime`.
+- `runtime_flow_test` passa a linkar o rcheevos (depende de `ps2_runtime`), mas nenhum teste exercita o módulo.
 - Nenhuma sessão: login, identificação do jogo, desbloqueio, overlay e encerramento com requisição em andamento
   (o `shutdown` descarta a fila e espera a requisição corrente, com timeouts de 10–15 s do WinHTTP).
 - A página `retroachievements.org/game/20532/hashes` respondeu 403 com verificação anti-bot. O hash foi conferido

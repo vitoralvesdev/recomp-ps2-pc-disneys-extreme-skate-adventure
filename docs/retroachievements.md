@@ -5,7 +5,7 @@ O runtime do port fala com a [RetroAchievements](https://retroachievements.org/g
 são as mesmas do jogo de PlayStation 2: o runtime entrega à biblioteca a memória do EE e a biblioteca avalia as
 condições do conjunto publicado no site.
 
-> **Estado:** código escrito em 08/12/2026, **ainda não compilado nem jogado**. O hash do jogo foi conferido no
+> **Estado:** compilado em 08/12/2026 (CTest 4/4), **ainda não jogado**. O hash do jogo foi conferido no
 > servidor da RetroAchievements e identifica o jogo 20532. Veja "Pendências" no fim.
 
 ## Como ligar
@@ -62,7 +62,7 @@ Arquivos: `src/host/retroachievements.{h,cpp}` (cliente, HTTP, hash, credenciais
 
 ## Pendências
 
-- Compilar e jogar uma sessão com conta real: login, identificação e um desbloqueio.
+- Jogar uma sessão com conta real: login, identificação, um desbloqueio e o overlay.
 - Hardcore: a RetroAchievements pode tratar um cliente não registrado de forma diferente no hardcore; não verificado.
 - Tela de login no launcher (hoje a configuração é só pelo `.ini`). Fica para depois da reforma do launcher em abas.
 - Copiar a licença do rcheevos para `docs/third-party-runtime/` no empacotamento.
