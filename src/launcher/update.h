@@ -32,6 +32,13 @@ bool fetchReleases(std::vector<ReleaseInfo>& releases, std::wstring& error);
 std::vector<std::vector<std::wstring>> historyTopics(const std::vector<ReleaseInfo>& releases,
                                                      size_t limit);
 
+// History shipped inside the launcher: the "## Histórico de versões" section of
+// docs/releases/<versão>.md, embedded as IDR_RELEASE_NOTES. One entry per "### x.y.z"
+// subsection (a "dd/mm/aaaa" in the heading becomes publishedAt), newest version first, with
+// the link to its release page. Nothing here touches the network.
+void localHistory(std::wstring_view notes, std::vector<ReleaseInfo>& releases,
+                  std::vector<std::vector<std::wstring>>& topics);
+
 // "2026-11-28T02:15:25Z" rendered as "28/11/2026"; empty when the value is not an ISO date.
 std::wstring formatReleaseDate(std::wstring_view publishedAt);
 
