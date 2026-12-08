@@ -1177,6 +1177,40 @@ verify=0 version=0`.
 - O instalador oficial não foi executado (escrita em `HKCU` restrita neste ambiente).
 - A autorização de redistribuição registrada em `docs/DISTRIBUTION.md` cobre a 0.5.0; a publicação da 0.7.0 foi
   pedida pelo responsável em 07/12/2026.
+### Republicação da 0.7.0 com memory card e mod de idiomas (07/12/2026, noite)
+
+A release `0.7.0` publicada às 15:01 (horário local) saiu do commit `432948b`, antes dos PRs #5 (memory card) e #6
+(mod de idiomas). A `main` foi mergeada na `release/0.7.0` (commit `485c50b`); conflitos só em documentação:
+
+- **README:** mantidas as linhas "Versão 0.7.0" e "Mod de idiomas". A linha "Limpeza para a 0.7.0" que voltou da
+  `main` foi descartada porque já estava fundida (texto integral registrado acima). A linha "Versão 0.7.0" dizia:
+  "Launcher, instalador e ZIP 0.7.0; as notas da release repetem o histórico 0.5.0–0.6.0 para a tela Atualizações."
+- **Notas (`docs/releases/0.7.0.md`):** novas seções Memory card, Mod de idiomas e Launcher — botões "Abrir". O
+  `### 0.7.0` do histórico (máximo de 4 tópicos, `kHistoryTopicsPerRelease`) passou a ser: memory card, mod de
+  idiomas, colisão com objetos e uma linha que junta `Flush`/`Sync`, `UNPACK` do VIF1 e desvios R5900. Os quatro
+  tópicos anteriores eram: colisão (`cvt.w.s`); thread de vídeo sem espera em `Flush`/`Sync` (34–45 → 48 flips/s);
+  fidelidade ao R5900 (desvios em 64 bits, `c.cond.s` sem denormais/NaN, cadeias DMA até 65.536 tags); VIF1 com
+  caminho rápido do `UNPACK` (`CL >= WL`, `STMOD 1`).
+- **Allowlist do pacote:** o empacotamento falhou com `Arquivo fora da allowlist: mods/idiomas/textos/nao-traduzir.txt`.
+  O arquivo é lido por `src/host/mod_idiomas.cpp` (`loadBlocklist`) para não traduzir textos que o jogo grava no
+  save; `scripts/Testar-Pacote-Distribuicao.ps1` passou a aceitar `.txt` dentro de `mods/<mod>/`.
+
+Build pedido nesta conversa. `build/run-build-release070b.ps1` (log `analysis/build-release070b-20261207.log`):
+`configure=0 flow-test-build=0 launcher-tests-build=0 entry-runner-build=0 ctest=0 package=1` (a falha da allowlist).
+Depois da correção, `build/run-build-release070c.ps1` (`analysis/build-release070c-20261207.log`) refez só o pacote:
+`package=0 update-manifest=0 verify=0 version=0`.
+
+- CTest 4/4; `runtime\DisneySkateRuntime.exe` 92.584.448 bytes e launcher 1.452.544 bytes, ambos às 21:50.
+- Estágio com 124 arquivos e ZIP extraído com 125, ambos `PASS`; 17 arquivos em `mods/idiomas`.
+  `BUILD-INFO.txt`: `source_commit=485c50b`, `source_dirty=true` (só a edição da allowlist, ainda não commitada).
+- `DisneySkateSetup-0.7.0.exe` 75.160.538 bytes, SHA-256
+  `594e86f21e85feb7b7b4ad0f8d1489f7a3734a897ac5c815870616fbcb9f3647`; `DisneySkate-0.7.0-portable.zip`
+  101.988.172 bytes, SHA-256 `c24473ba389c214681f57d4485d7538d7abd2c56d4f5c6d34554d4852a29a43d`. Os hashes da
+  primeira publicação (`c4ef74ca…`, `0e251920…`) ficam registrados na seção acima.
+- `--verificar` 0 com 7.568 arquivos e catálogo de áudio com 1.285 entradas; `--versao` devolve `0.7.0`.
+
+O que **não** foi medido: nenhuma sessão de jogo com este executável; o instalador oficial não foi executado.
+
 ## Memory card: libmc inteiro no caminho nativo e saves em integridade baixa (07/12/2026, branch `fix/memory-card-save`, jogado)
 
 ### Sintoma relatado

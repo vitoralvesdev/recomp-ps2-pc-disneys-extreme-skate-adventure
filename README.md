@@ -61,7 +61,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
 | **Ferramentas de análise** | Grafo do Ghidra offline (`scripts/re_graph.py`), Cppcheck sem erros e sondas de diagnóstico de colisão, DMA e despacho.   | Offline                                                    |
-| **Versão 0.7.0**         | Launcher, instalador e ZIP 0.7.0; as notas da release repetem o histórico 0.5.0–0.6.0 para a tela Atualizações.            | Teste: CTest 4/4 e pacote auditado; sem sessão de jogo     |
+| **Versão 0.7.0**         | Launcher, instalador e ZIP 0.7.0 refeitos com o memory card e o mod de idiomas; o histórico do launcher lista as duas correções. | Teste: CTest 4/4 e pacote auditado; sem sessão de jogo     |
 | **Mod de idiomas**       | `mods/idiomas` traduz para PT-BR e FR menus, falas dos personagens, metas e memory card (725 textos), sem tocar no que o jogo grava no save, e completa as fontes com os acentos que faltavam. | Build, CTest 4/4 e sessão automática (menu e load em PT-BR); gravar save com o mod não testado |
 | **Pull request automático** | Um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`).    | Ainda não executado                                        |
 
