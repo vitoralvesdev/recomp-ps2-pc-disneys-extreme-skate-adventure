@@ -2163,3 +2163,53 @@ Relato do jogador com o runtime de 13:11:46: as falas de missão tocam, mas "nã
 - Build (pedido do usuário, `build/run-build-voz22k-20261208.ps1`): `configure=0 flow-test-build=0 ctest=0
   entry-runner-build=0`; `native_audio.cpp` sem `error C`/`warning C`; CTest 4 de 4; runtime às 13:22:13. Jogado em
   08/12/2026: as falas de missão saem na voz certa de cada personagem (relato do jogador).
+
+## Novo layout do launcher: barra lateral, página Jogar e rodapé (08/12/2026, branch `feat/launcher-layout`)
+
+Pedido: reorganizar a interface do launcher com a organização de launchers de recompilação mais recentes (barra lateral
+de navegação, imagem grande com cartão de novidades, rodapé com o botão de jogar), sem copiar código, imagens ou ícones de
+outro projeto e sem perder nenhuma função. Tudo em `src/launcher/app.cpp`; `ui.cpp`, `launcher.rc` e os recursos não
+mudaram.
+
+- **Moldura.** O cabeçalho com título e selo de versão saiu. `paint` desenha o fundo, a página na coluna de conteúdo
+  (`contentLeft()` = 236 + 24; largura = janela − coluna − 24), o aviso (`drawNotice`, agora no topo da coluna, com
+  `contentTop()` 24 sem aviso e 72 com aviso), a barra lateral (`drawSidebar`) e o modal de atualização. As páginas
+  recebem `x`/`w` da coluna em vez de calcular a partir de 26. Janela inicial 1120×720 lógicos e mínimo de 1040×740
+  (antes 1040×700 e 980×720).
+- **Barra lateral.** `drawSidebar`, `drawNavItem` e `drawNavIcon`. O logo é o `IDI_APP` (o `app.ico` traz 16 a 256 px),
+  carregado em 56 px lógicos por `loadLogoIcon` (também no `WM_DPICHANGED`) e desenhado com `DrawIconEx` sobre o HDC do
+  GDI+; o título é texto. Os ícones dos cinco itens são linhas e polígonos GDI+ (triângulo, folha, seta com bandeja,
+  três controles deslizantes, terminal), sem fonte de ícones. Itens: **JOGAR** (`ActNavPlay`: página pronta, instalação
+  ou progresso), **ATUALIZAÇÕES** (`ActUpdates`, selo **NOVA** com `updateHasNew_`), **INSTALAÇÃO** (`ActNavInstall`:
+  progresso enquanto instala ou depois de falha, senão a antiga tela inicial), **CONFIGURAÇÕES** (`ActSettings`, que já
+  zera o rascunho e confere o processo do jogo) e **LOGS** (`ActLogs`). O item ativo não é alvo de clique, para que
+  reentrar em Configurações não descarte o rascunho. Com `installing_` só Instalação fica clicável; com `uninstalling_`
+  nenhum (o `onAction` já ignorava tudo). O link do rodapé (`ActOpenRepository`) abre
+  `https://github.com/<dono>/<repo>` com `openPath`, as mesmas macros de `version.h` usadas pelo updater.
+- **Página Jogar** (`drawReady`, `drawNewsCard`, `drawPlayFooter`). Fundo: a capa recortada na proporção da área,
+  desenhada num bitmap de 96 px de largura e ampliada com bilinear (`WrapModeTileFlipXY` para não escurecer as bordas),
+  coberta por um degradê horizontal escuro e um esmaecimento de 140 px sobre o rodapé. A capa nítida (até 360 px de
+  altura) vai à direita quando sobra coluna de 360 px. O cartão de novidades usa `history_.front()` e
+  `historyTopics_.front()` (o histórico embutido; `localHistory` não preenche `title`, por isso o título é "O que mudou
+  na versão x") ou, com `updateHasNew_`, `release_`. Abaixo: o checklist de quatro componentes, o aviso de mídia, **Abrir
+  pasta do jogo** e o texto dos saves com o aviso de que ISO e dados não acompanham o launcher. Rodapé de 92 px: atalhos
+  **Vídeo** (`GPU/Software · Nx`) e **Idioma** (nome do mod ou "Inglês (nativo)"), ambos `ActSettings`; botão
+  **JOGAR** em estilo novo 4 (verde, fonte de 21 px) ou **TRAZER PARA FRENTE** (`ActBringGame`) com o jogo aberto;
+  versão e estado da verificação (o clique abre Atualizações quando há versão nova), estado do pacote e
+  `report_.runtimeStamp`.
+- **Mudanças de comportamento pequenas.** `canInstall()` passou a exigir `!report_.ready`, porque a tela de instalação
+  agora é alcançável com o jogo instalado (antes só aparecia com pacote incompleto); Enter na página também respeita
+  isso. `refreshPackage` só leva da Instalação para Jogar quando o pacote acabou de ficar pronto (`wasReady`), para que
+  **Verificar pacote** não tire o jogador da página. A mensagem de ISO validada explica a desinstalação quando o jogo já
+  está instalado. `setNotice` reposiciona o campo de logs, que antes ficava na altura antiga quando o aviso aparecia
+  ou sumia com a tela de logs aberta. Configurações, Atualizações e Logs perderam o botão **Voltar** (barra lateral e Esc
+  substituem; `ActBack` continua no Esc).
+- **Sem recurso novo.** Nenhuma imagem, fonte ou ícone foi adicionado; o `launcher.rc` é o mesmo.
+
+### O que **não** foi medido
+
+Nada foi compilado nem aberto (regra 6 do `AGENTS.md`: build só a pedido). Não foram conferidos: compilação do
+`app.cpp` com MSVC, `DisneyLauncherTests` (o alvo não compila `app.cpp`, então não deve mudar), a aparência em 100 %,
+125 % e 150 % de escala, a legibilidade de "ATUALIZAÇÕES" e "CONFIGURAÇÕES" na largura de 236 px, a nitidez do fundo
+feito a partir de uma capa de 315×451 px, a transparência do ícone via `DrawIconEx` no bitmap compatível e o campo de
+logs com aviso visível.

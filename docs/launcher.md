@@ -28,15 +28,45 @@ também pode substituir o launcher e o runtime sem repetir a extração; depois 
 runtime ou os assets, execute `--atualizar-manifesto` para sincronizar a auditoria integral. A ISO
 só é necessária novamente ao instalar ou restaurar os dados extraídos.
 
+## Interface
+
+A janela tem uma barra lateral fixa à esquerda e a página escolhida à direita.
+
+- **Barra lateral:** o ícone do launcher como logo, o título em quatro linhas, a versão do launcher e
+  cinco itens com ícone e texto em caixa alta: **JOGAR**, **ATUALIZAÇÕES**, **INSTALAÇÃO**,
+  **CONFIGURAÇÕES** e **LOGS**. O item da página aberta ganha fundo, faixa laranja na borda esquerda
+  e um marcador; **ATUALIZAÇÕES** mostra o selo **NOVA** quando a verificação achou versão mais nova.
+  No rodapé ficam o aviso de projeto não oficial e o link do repositório no GitHub. Enquanto a
+  instalação roda, só **INSTALAÇÃO** fica liberado; durante a desinstalação, nenhum item.
+- **Jogar:** a capa embutida (`docs/capa-jogo.png`) aparece ampliada, suavizada e escurecida como
+  fundo, e nítida à direita. Por cima, o cartão **Novidades** traz a versão e a data da entrada mais
+  nova do histórico embutido, até três tópicos e o link para a tela de atualizações; com versão nova
+  publicada, o cartão vira **Nova versão**. Abaixo ficam o estado do pacote, **Abrir pasta do jogo** e
+  a pasta dos saves.
+- **Rodapé da página Jogar:** à esquerda, os atalhos **Vídeo** (renderizador e escala) e **Idioma**,
+  que abrem as configurações; no centro, o botão verde **JOGAR** (com o jogo aberto, ele vira
+  **TRAZER PARA FRENTE**); à direita, a versão do launcher com o estado da verificação
+  (**atualizado**, **nova versão**, **verificando...** ou **não verificado**), o estado do disco e do
+  pacote e o carimbo do runtime.
+- **Instalação** é a antiga tela inicial e continua acessível depois de instalar, para conferir os
+  componentes; com o pacote pronto, **Instalar jogo** fica desligado e a reinstalação passa por
+  **Configurações → Desinstalar jogo**.
+- **Configurações**, **Atualizações** e **Logs** perderam o botão **Voltar**: a barra lateral e a
+  tecla Esc saem da página, e **Cancelar** continua descartando as alterações das configurações.
+
+Nenhuma imagem nova foi adicionada: a interface usa só a capa e o ícone que o launcher já embutia,
+e os ícones da barra lateral são desenhados com GDI+.
+
 ## Primeira execução
 
-Na primeira vez, a tela inicial mostra o estado de cada componente e o botão **Instalar jogo**.
+Na primeira vez, a página **Instalação** mostra o estado de cada componente e o botão **Instalar
+jogo**.
 
 1. Clique em **Selecionar ISO** e escolha a imagem americana de PlayStation 2.
 2. O launcher valida a imagem antes de escrever qualquer arquivo.
 3. Clique em **Instalar jogo**. A tela de progresso mostra cinco etapas reais:
    verificação da imagem, extração, assets, runtime e verificação do pacote.
-4. Ao terminar, o botão **JOGAR** fica disponível.
+4. Ao terminar, o launcher abre a página **Jogar**, com o botão **JOGAR** no rodapé.
 
 A ISO não é copiada, enviada nem armazenada pelo launcher. Somente os arquivos extraídos ficam no
 computador, na pasta de dados indicada em **Configurações → Pastas**.
