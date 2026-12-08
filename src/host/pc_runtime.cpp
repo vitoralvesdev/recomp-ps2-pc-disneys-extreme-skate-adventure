@@ -26,7 +26,10 @@ void disneyAudioStatsFinal();
 #include <fstream>
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <cstdlib>
 #include <cstring>
+#include <string>
 #include <limits>
 #include <chrono>
 #include <atomic>
@@ -185,6 +188,46 @@ static constexpr int HOST_WINDOW_HEIGHT = 544;
 static constexpr int HOST_WINDOW_WIDTH = FB_WIDTH;
 static constexpr int HOST_WINDOW_HEIGHT = DEFAULT_DISPLAY_HEIGHT;
 #endif
+
+// Host window options set by the launcher. Neither one touches the game clock:
+// VBlankStart is paced by steady_clock on the game thread (pc_scheduler.cpp,
+// kVBlankPeriod), and UploadFrame latches one GS frame per vsync tick, so the
+// window loop only decides how many of those ticks reach the screen.
+enum class HostWindowMode
+{
+    Windowed,
+    Borderless,
+    Fullscreen
+};
+
+static HostWindowMode hostWindowModeFromEnv()
+{
+    const char *value = std::getenv("DISNEY_WINDOW_MODE");
+    if (!value)
+        return HostWindowMode::Windowed;
+    std::string mode(value);
+    for (char &c : mode)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (mode == "borderless")
+        return HostWindowMode::Borderless;
+    if (mode == "fullscreen")
+        return HostWindowMode::Fullscreen;
+    return HostWindowMode::Windowed;
+}
+
+// The guest presents at most one new frame per 60 Hz vblank, so a host loop
+// above 60 FPS only redraws the same texture: the limit is clamped to 15..60.
+static int hostFpsLimitFromEnv()
+{
+    const char *value = std::getenv("DISNEY_FPS_LIMIT");
+    if (!value || !*value)
+        return 60;
+    const int limit = std::atoi(value);
+    if (limit <= 0)
+        return 60;
+    return std::clamp(limit, 15, 60);
+}
+
 struct ElfHeader
 {
     uint32_t magic;
@@ -995,11 +1038,30 @@ bool PS2Runtime::initialize(const char *title)
 #else
         SetConfigFlags(FLAG_WINDOW_RESIZABLE);
         InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
+        switch (hostWindowModeFromEnv())
+        {
+        case HostWindowMode::Borderless:
+            // Undecorated window covering the current monitor at its desktop mode.
+            ToggleBorderlessWindowed();
+            break;
+        case HostWindowMode::Fullscreen:
+        {
+            // ToggleFullscreen switches the monitor to the window size: grow the
+            // window to the monitor's current mode first so the desktop
+            // resolution is kept instead of dropping to 640x448.
+            const int monitor = GetCurrentMonitor();
+            SetWindowSize(GetMonitorWidth(monitor), GetMonitorHeight(monitor));
+            ToggleFullscreen();
+            break;
+        }
+        case HostWindowMode::Windowed:
+            break;
+        }
         InitAudioDevice();
         disneyAudioInitialize();
         m_audioBackend.setAudioReady(IsAudioDeviceReady());
 #endif
-        SetTargetFPS(60);
+        SetTargetFPS(hostFpsLimitFromEnv());
         if (m_debugUiInitCallback)
         {
             m_debugUiInitCallback(*this, m_debugUiUserData);
