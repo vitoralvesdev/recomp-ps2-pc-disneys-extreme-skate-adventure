@@ -3,6 +3,8 @@
 
 IDI_APP ICON "app.ico"
 IDR_COVER_IMAGE RCDATA "../../docs/capa-jogo.png"
+// Historico de versoes da tela Atualizacoes: troque junto com FILEVERSION a cada versao.
+IDR_RELEASE_NOTES RCDATA "../../docs/releases/0.7.0.md"
 1 RT_MANIFEST "launcher.manifest"
 
 VS_VERSION_INFO VERSIONINFO

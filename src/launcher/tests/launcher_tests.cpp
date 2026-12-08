@@ -167,6 +167,48 @@ void testVersions() {
         temp.path / assetName, L"v0.4.0", assetName, 123, cancel, {}, error));
 }
 
+void testLocalHistory() {
+    const wchar_t notes[] = LR"(## O que mudou
+- isto não é histórico
+
+## Histórico de versões
+
+### 0.6.0 (06/12/2026)
+- Tópico da 0.6.0
+
+### 0.7.0 (07/12/2026)
+- **Memory card**: salvar funciona
+- `cvt.w.s` trunca
+
+### 0.5.0
+- Primeira versão
+
+## Limitações
+- fora do histórico
+)";
+    std::vector<ds::ReleaseInfo> releases;
+    std::vector<std::vector<std::wstring>> topics;
+    ds::localHistory(notes, releases, topics);
+    CHECK(releases.size() == 3 && topics.size() == 3);
+    if (releases.size() == 3 && topics.size() == 3) {
+        CHECK(releases[0].tag == L"0.7.0");
+        CHECK(releases[1].tag == L"0.6.0");
+        CHECK(releases[2].tag == L"0.5.0");
+        CHECK(ds::formatReleaseDate(releases[0].publishedAt) == L"07/12/2026");
+        CHECK(releases[2].publishedAt.empty());
+        CHECK(releases[0].htmlUrl == L"https://github.com/" DISNEY_LAUNCHER_REPOSITORY_OWNER
+                                     L"/" DISNEY_LAUNCHER_REPOSITORY_NAME L"/releases/tag/0.7.0");
+        CHECK(topics[0].size() == 2);
+        if (topics[0].size() == 2) {
+            CHECK(topics[0][0] == L"Memory card: salvar funciona");
+            CHECK(topics[0][1] == L"cvt.w.s trunca");
+        }
+        CHECK(topics[2].size() == 1);
+    }
+    ds::localHistory(L"# Sem histórico\n- item\n", releases, topics);
+    CHECK(releases.empty() && topics.empty());
+}
+
 void testHistory() {
     CHECK(ds::formatReleaseDate(L"2026-11-28T02:15:25Z") == L"28/11/2026");
     CHECK(ds::formatReleaseDate(L"").empty());
@@ -752,6 +794,7 @@ int wmain() {
     run(L"JSON", testJson);
     run(L"Versões", testVersions);
     run(L"Histórico de versões", testHistory);
+    run(L"Histórico de versões embutido", testLocalHistory);
     run(L"Configuração", testConfig);
     run(L"Layout", testLayout);
     run(L"Pacote", testPackage);

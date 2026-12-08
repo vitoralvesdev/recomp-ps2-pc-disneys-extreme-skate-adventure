@@ -1621,3 +1621,61 @@ O que **não** foi medido: gravar um save com o mod. A tentativa automática com
 mudou e a sequência entrou na fase. O arquivo de save da cópia ficou idêntico ao original nas duas. Continuam em
 inglês: cabeçalhos "SAVE GAME"/"Create new", a ajuda "SELECT / BACK / ACCEPT" da escolha de fase, nomes de fases e de
 personagens, opções de partida e de rede (bloqueadas) e os nomes de gaps das fases.
+
+## Histórico de atualizações vazio com "HTTP 403" (07/12/2026)
+
+### Sintoma e causa
+
+A tela **Atualizações** da 0.7.0 mostrava "Não foi possível verificar atualizações: O GitHub respondeu com
+HTTP 403." e a lista vazia. Medido às 22:02 de 07/12/2026 na máquina do responsável:
+
+- A mesma consulta do launcher (`GET api.github.com/repos/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases?per_page=60`,
+  mesmo `User-Agent` e mesmos headers) respondeu **403**.
+- `GET /rate_limit` respondeu `core: limit 60, remaining 0, used 60`, reset em 1796693907 (22:38 local).
+- O repositório é público (`gh repo view`) e o `User-Agent` já era enviado (`kUserAgent` em
+  `src/launcher/update.cpp`). A causa é a cota anônima de 60 consultas/h por IP esgotada, não a 0.7.0.
+- O launcher só consulta na inicialização (`checkUpdatesOnStart`), ao abrir a tela com o histórico vazio e no
+  botão "Verificar novamente"; não há laço. A cota foi gasta por aberturas repetidas e/ou outros clientes
+  anônimos no mesmo IP (o `gh` autenticado não conta). A sondagem desta análise gastou mais uma.
+
+### Primeira correção (descartada pelo responsável)
+
+Mensagem de limite com horário mais cache em disco (`releases-cache.json` em `stateDir`) da última resposta do
+GitHub, usado quando a consulta falhasse. Compilou (`analysis/build-launcher-ratelimit-20261207.*`:
+`configure=0 build=0 ctest=0`, `DisneyLauncherTests` 1/1; a primeira tentativa deu `MSB1031` porque o PowerShell
+5.1 parte `-m:1` sem aspas, resolvido com `'-m:1' '-nodeReuse:false'`). O responsável apontou que o histórico não
+deve vir do GitHub, e sim do próprio projeto, já que cada launcher novo sai com a versão nova; o cache foi
+removido antes de qualquer commit e só a mensagem de limite ficou.
+
+### Alteração final
+
+Antes, a tela montava a lista com a resposta de `api.github.com/.../releases` (até 12 versões, tópicos da seção
+curada do corpo mais novo ou dos bullets de mudanças de cada corpo) e ficava vazia sem essa resposta.
+
+- `src/launcher/launcher.rc` / `resource.h`: `IDR_RELEASE_NOTES RCDATA "../../docs/releases/0.7.0.md"` (103),
+  com aviso para trocar junto com `FILEVERSION`.
+- `src/launcher/update.cpp` / `update.h`: `localHistory(notes, releases, topics)` usa `parseCuratedHistory`
+  (só a seção `## Histórico de versões`), ordena por versão, descarta repetidas, monta `htmlUrl` como
+  `https://github.com/<dono>/<repo>/releases/tag/<versão>` (tags publicadas sem `v`, conferido com
+  `gh release list`) e lê a data `dd/mm/aaaa` do cabeçalho (`headingDate`) para `publishedAt`. Nenhuma rede.
+- `src/launcher/app.cpp`: `loadLocalHistory()` na inicialização preenche `history_`/`historyTopics_` com o
+  recurso; `handleUpdateDone` só guarda `release_` (mais nova publicada, para o download) e o status, sem tocar
+  na lista; abrir a tela não dispara mais consulta; textos de lista vazia e rodapé ajustados;
+  `UpdateOutcome::topics` saiu.
+- `src/launcher/update.cpp`: `rateLimitMessage` (403 com `X-RateLimit-Remaining: 0`, ou 403/429 com
+  `Retry-After`) continua para a verificação de versão nova: "O GitHub limitou as consultas desta conexão (60 por
+  hora sem login). Tente novamente após as HH:MM."
+- `docs/releases/0.7.0.md`: cabeçalhos `### 0.7.0 (07/12/2026)`, `### 0.6.0 (06/12/2026)` e
+  `### 0.5.0 (27/11/2026)` (datas locais das releases publicadas) e comentário explicando o embutimento.
+- `src/launcher/tests/launcher_tests.cpp`: `testLocalHistory` (ordem, data, link, limpeza de markdown, seção
+  ausente).
+- `docs/launcher.md`, seção **Atualizações**, reescrita.
+
+### O que **não** foi medido
+
+- Build pedido depois (07/12/2026, `analysis/build-launcher-historico-local-20261207.*`): `configure=0 build=0
+  ctest=0`, `DisneyLauncherTests` 1/1 com `testLocalHistory`. Antes, duas tentativas falharam: `LNK1104` com o
+  launcher aberto pelo responsável (fechado por ele) e `C2001` numa string do teste novo com `\n` virado
+  quebra de linha real, corrigido.
+- Tela não conferida: lista com as três versões e datas, e a mensagem de limite com o horário local
+  (`SystemTimeToTzSpecificLocalTime`).

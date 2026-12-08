@@ -144,7 +144,6 @@ struct UpdateOutcome {
     bool ok = false;
     std::wstring error;
     std::vector<ReleaseInfo> releases;
-    std::vector<std::vector<std::wstring>> topics;
     bool hasUpdate = false;
     bool manual = false;
 };
@@ -399,6 +398,7 @@ private:
 
     void loadState();
     void loadCover();
+    void loadLocalHistory();
     void setPage(int page);
     void setNotice(const std::wstring& text, NoticeKind kind);
     void setUpdateModal(UpdateModalState state);
@@ -618,6 +618,7 @@ bool App::Impl::initialize(HINSTANCE instance, bool diagnosticsMode) {
     }
     createFonts();
     loadCover();
+    loadLocalHistory();
     createLogEdit();
     layoutLogEdit();
 
@@ -710,6 +711,23 @@ void App::Impl::createLogEdit() {
         ShowWindow(logEdit_, SW_HIDE);
     }
     logEditBrush_ = CreateSolidBrush(RGB(12, 18, 32));
+}
+
+// The update history is part of the launcher itself (docs/releases/<versão>.md embedded as
+// IDR_RELEASE_NOTES); GitHub is only asked whether a newer version exists.
+void App::Impl::loadLocalHistory() {
+    history_.clear();
+    historyTopics_.clear();
+    HRSRC resource = FindResourceW(instance_, MAKEINTRESOURCEW(IDR_RELEASE_NOTES), RT_RCDATA);
+    HGLOBAL loaded = resource ? LoadResource(instance_, resource) : nullptr;
+    const char* data = loaded ? static_cast<const char*>(LockResource(loaded)) : nullptr;
+    const DWORD size = resource ? SizeofResource(instance_, resource) : 0;
+    if (!data || size == 0) {
+        logWarning(L"O histórico de versões embutido no launcher não foi encontrado.");
+        return;
+    }
+    localHistory(toWide(std::string_view(data, size)), history_, historyTopics_);
+    logInfo(L"Histórico de versões embutido: " + std::to_wstring(history_.size()) + L" versões.");
 }
 
 void App::Impl::loadCover() {
@@ -1613,7 +1631,7 @@ void App::Impl::drawUpdates(Gdiplus::Graphics& graphics, float width, float heig
         ui::drawText(graphics,
                      updateChecking_
                          ? L"Consultando as versões publicadas no GitHub..."
-                         : L"Nenhuma versão carregada. Use \"Verificar novamente\" para buscar o histórico.",
+                         : L"Este launcher não traz o histórico de versões embutido.",
                      fonts_.body, ui::color(kFaint), R(x + 16, listTop + 18, w - 32, 60),
                      ui::TextAlign::Left, true);
     }
@@ -1662,8 +1680,8 @@ void App::Impl::drawUpdates(Gdiplus::Graphics& graphics, float width, float heig
     }
     if (!history_.empty()) {
         ui::drawText(graphics,
-                     L"A verificação consulta apenas metadados públicos do GitHub; "
-                     L"nenhum dado do jogo é enviado.",
+                     L"Histórico embutido nesta versão do launcher. \"Verificar novamente\" "
+                     L"só pergunta ao GitHub se há versão nova; nenhum dado do jogo é enviado.",
                      *fonts_.smallText, ui::color(kFaint), R(x + 10, cursor + 2, w - 20, 18));
     }
     graphics.ResetClip();
@@ -2264,10 +2282,6 @@ void App::Impl::startUpdateCheck(bool manual) {
         outcome->ok = fetchReleases(outcome->releases, error);
         outcome->error = error;
         if (outcome->ok) {
-            if (outcome->releases.size() > static_cast<size_t>(kMaxHistoryReleases)) {
-                outcome->releases.resize(static_cast<size_t>(kMaxHistoryReleases));
-            }
-            outcome->topics = historyTopics(outcome->releases, kHistoryTopicsPerRelease);
             outcome->hasUpdate = compareVersions(DISNEY_LAUNCHER_VERSION_STRING,
                                                  outcome->releases.front().tag) < 0;
         }
@@ -2289,17 +2303,13 @@ void App::Impl::handleUpdateDone(std::unique_ptr<UpdateOutcome> outcome) {
             logWarning(updateStatus_);
         }
     } else {
-        history_ = std::move(outcome->releases);
-        historyTopics_ = std::move(outcome->topics);
-        historyTopics_.resize(history_.size());
-        release_ = history_.empty() ? ReleaseInfo{} : history_.front();
-        historyScroll_ = 0.0f;
+        // Only the newest published release is kept (for the download); the history list stays
+        // the one shipped with this launcher.
+        release_ = outcome->releases.front();
         updateHasNew_ = outcome->hasUpdate;
         noUpdates = !updateHasNew_;
         if (updateHasNew_) {
-            updateStatus_ = L"Nova versão disponível: " + release_.tag + L" "
-                L"(há " + std::to_wstring(history_.size()) +
-                (history_.size() == 1 ? L" versão" : L" versões") + L" publicadas).";
+            updateStatus_ = L"Nova versão disponível: " + release_.tag + L".";
         } else {
             // release_.tag is the newest *published* tag, which can be older than what the
             // user has installed; naming it here read as if 0.5.0 were the newest build.
@@ -2621,7 +2631,6 @@ void App::Impl::onAction(int action, int value) {
         break;
     case ActUpdates:
         setPage(PageUpdates);
-        if (history_.empty() && !updateChecking_) startUpdateCheck(true);
         break;
     case ActLogs:
         setPage(PageLogs);
