@@ -1717,9 +1717,9 @@ void App::Impl::drawReady(Gdiplus::Graphics& graphics, float x, float w, float h
         const INT softH = std::max<INT>(1, static_cast<INT>(96.0f / aspect));
         Gdiplus::Bitmap soft(softW, softH, PixelFormat32bppARGB);
         {
-            Gdiplus::Graphics small(&soft);
-            small.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
-            small.DrawImage(cover_.get(),
+            Gdiplus::Graphics thumb(&soft);
+            thumb.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+            thumb.DrawImage(cover_.get(),
                             RectF(0, 0, static_cast<float>(softW), static_cast<float>(softH)),
                             srcX, srcY, srcW, srcH, Gdiplus::UnitPixel);
         }

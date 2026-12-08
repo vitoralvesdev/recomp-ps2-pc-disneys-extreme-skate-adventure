@@ -2294,3 +2294,12 @@ continuar gravando `game-session.log`) e a legibilidade das abas a 125 % e 150 %
 de janela numa sessão (incluindo monitor com escala de DPI, Alt+Tab em tela cheia e segundo monitor), `game_fps` do
 `session-performance.csv` com `DISNEY_FPS_LIMIT=30` (deve continuar ~60) e a aba Vídeo com cinco linhas a 125 % e
 150 %. Não há atalho para alternar a tela cheia durante o jogo (Enter já é START).
+
+**Build de 08/12/2026 (pedido pelo usuário).** `Compilar-Candidato-Original.ps1 -SomenteRuntime` fechou com código 0
+(`analysis/build-runtime-20261208-janela-fps.log`). O primeiro `Empacotar-Instalador.ps1` falhou no launcher:
+`app.cpp` (capa da página Jogar, vinda de `feat/launcher-layout`) usava uma variável `Gdiplus::Graphics small`, e
+`small` é macro de `char` em `rpcndr.h` (C2628). Renomeada para `thumb`. O segundo
+(`analysis/build-instalador-20261208-janela-fps-2.log`) compilou launcher e testes, passou `DisneyLauncherTests`
+(incluindo `[Configuração]`; o teste de link foi ignorado por falta de privilégio, como antes) e gerou instalador e ZIP
+portátil 0.7.0 em `dist/teste-janela-fps/`. O launcher raiz recebeu de novo `icacls /setintegritylevel M`. Jogo e
+launcher ainda não abertos.
