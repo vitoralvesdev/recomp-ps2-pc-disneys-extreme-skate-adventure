@@ -52,14 +52,14 @@ Comandos locais:
 ```powershell
 .\scripts\Compilar-Launcher.ps1
 .\scripts\Empacotar-Instalador.ps1
-.\scripts\Testar-Pacote-Distribuicao.ps1 -PackageRoot .\build\package\DisneySkate-0.6.0
+.\scripts\Testar-Pacote-Distribuicao.ps1 -PackageRoot .\build\package\DisneySkate-0.7.0
 ```
 
 Para reutilizar builds já verificados, use `-SemCompilar`. Para embalar um artefato de runtime separado:
 
 ```powershell
 .\scripts\Empacotar-Runtime.ps1 -NoticesDirectory .\docs\third-party-runtime
-.\scripts\Empacotar-Instalador.ps1 -RuntimeZip .\dist\DisneySkateRuntime-0.6.0.zip -RuntimeSha256 <hash-do-zip>
+.\scripts\Empacotar-Instalador.ps1 -RuntimeZip .\dist\DisneySkateRuntime-0.7.0.zip -RuntimeSha256 <hash-do-zip>
 ```
 
 Um ZIP de runtime com alterações locais é recusado por padrão; `-AllowDirtyRuntimeZip` existe apenas para validação local. O workflow `.github/workflows/windows-release.yml` consome um ZIP HTTPS com hash fixado e não publica nada por padrão.

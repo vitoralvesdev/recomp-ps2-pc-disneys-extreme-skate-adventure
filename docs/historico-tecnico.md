@@ -1131,6 +1131,86 @@ scripts ou documentação, fora este histórico. Recuperáveis pelo histórico d
   commitado em 07/12/2026.
 - Nada foi compilado nesta limpeza.
 
+## Versão 0.7.0 (07/12/2026, branch `release/0.7.0`)
+
+- **Versão:** `src/launcher/version.h` (`0.7.0`, `MINOR 7`), `launcher.rc` (`FILEVERSION`/`PRODUCTVERSION 0,7,0,0`
+  e as strings `0.7.0.0`), `launcher.manifest` (`0.7.0.0`) e `installer/DisneySkateLauncher.iss` (`MyAppVersion`
+  e `VersionInfoVersion`, que o empacotador também passa por `/D`). `Empacotar-Instalador.ps1`,
+  `Empacotar-Runtime.ps1` e `Testar-Pacote-Distribuicao.ps1` leem a versão de `version.h`
+  (`Get-DisneyPackageVersion`, `scripts/Package.Common.psm1:18`), então não precisaram de edição.
+- **Documentação de pacote:** nomes `0.6.0` → `0.7.0` em `installer/LEIA-ME.md`, `docs/BUILDING.md`,
+  `docs/DISTRIBUTION.md`, `docs/launcher.md` e nos passos de instalação do `README.md`. `dist/SHA256SUMS.txt`
+  continua com os hashes da 0.6.0 até o empacotamento regravá-lo.
+- **Histórico no launcher:** `historyTopics` (`src/launcher/update.cpp`) usa a seção `## Histórico de versões` de
+  qualquer release, mas a primeira ocorrência de cada versão vence e a lista vem da mais nova para a mais antiga.
+  O corpo da 0.7.0 em `docs/releases/0.7.0.md` repete `### 0.6.0` e `### 0.5.0` copiados literalmente dos corpos
+  publicados (lidos da API pública de releases em 07/12/2026) e acrescenta `### 0.7.0` com quatro tópicos — o
+  launcher mostra no máximo quatro por versão (`kHistoryTopicsPerRelease`). Os campos de hash e de validação do
+  corpo foram preenchidos depois do build abaixo.
+- **README:** a linha "Limpeza para a 0.7.0" da tabela Concluído foi fundida em "Preparação da 0.7.0". Texto
+  integral da linha substituída: "Removidos 3 scripts que geravam `.diff` sem uso, os 3 `.diff` e 6 relatórios do
+  Ghidra que nada chamava." — Validação: "Nenhuma referência restante no build, launcher ou docs".
+
+### Build, testes e pacote (07/12/2026, depois do merge da `main` com a limpeza)
+
+Script `build/run-build-release070.ps1` (mesmo padrão dos anteriores: `TMP`/`TEMP` em `build/msbuild-temp`,
+MSBuild `-m:1 /nodeReuse:false`), log `analysis/build-release070-20261207.log`, códigos em `.exit`:
+`configure=0 flow-test-build=0 launcher-tests-build=0 entry-runner-build=0 ctest=0 package=0 update-manifest=0
+verify=0 version=0`.
+
+- `ps2EntryRunner` em 249 s; `runtime\DisneySkateRuntime.exe` com 92.505.088 bytes às 14:51:47.
+- CTest 4/4 em 7,13 s. `runtime_flow_test` executado à parte (`analysis/flowtest-release070-20261207.log`):
+  36 `PASS`, 0 `FAIL`, código 0. Primeira compilação do caminho rápido do `UNPACK` do VIF1: o teste byte a byte
+  passou, e a linha `[vif1-unpack]` mediu, por vetor, V4-32 1,79–1,80 ns contra 23,3–23,4 ns do genérico, V3-32
+  2,04–2,46 contra 23,7–25,6, V2-16 6,46–6,64 contra 24,0–25,9, V4-8 6,93–7,34 contra 23,6–25,1 e V4-16 com
+  `STMOD 1` 8,06–8,84 contra 24,1–24,9.
+- `Empacotar-Instalador.ps1` em 106 s: estágio com 107 arquivos e ZIP extraído com 108, ambos `PASS`;
+  `BUILD-INFO.txt` com `source_commit=432948b`. Artefatos: `DisneySkateSetup-0.7.0.exe` (75.068.923 bytes,
+  SHA-256 `c4ef74ca32cf1bd19d58ff1cb59590fdf668a32c5cb52f50e7820379cd281e08`) e
+  `DisneySkate-0.7.0-portable.zip` (101.868.242 bytes, SHA-256
+  `0e2519203f161c9d59c1c11b2d5d2d3f2465d37e9ca31c9d444c8eb667315123`).
+- `--atualizar-manifesto` 0 e `--verificar` 0 com 7.568 arquivos; `--versao` devolve `0.7.0`.
+
+### O que **não** foi medido
+
+- Nenhuma sessão de jogo com este executável; o efeito do caminho rápido do VIF1 no FPS não foi medido.
+- O instalador oficial não foi executado (escrita em `HKCU` restrita neste ambiente).
+- A autorização de redistribuição registrada em `docs/DISTRIBUTION.md` cobre a 0.5.0; a publicação da 0.7.0 foi
+  pedida pelo responsável em 07/12/2026.
+### Republicação da 0.7.0 com memory card e mod de idiomas (07/12/2026, noite)
+
+A release `0.7.0` publicada às 15:01 (horário local) saiu do commit `432948b`, antes dos PRs #5 (memory card) e #6
+(mod de idiomas). A `main` foi mergeada na `release/0.7.0` (commit `485c50b`); conflitos só em documentação:
+
+- **README:** mantidas as linhas "Versão 0.7.0" e "Mod de idiomas". A linha "Limpeza para a 0.7.0" que voltou da
+  `main` foi descartada porque já estava fundida (texto integral registrado acima). A linha "Versão 0.7.0" dizia:
+  "Launcher, instalador e ZIP 0.7.0; as notas da release repetem o histórico 0.5.0–0.6.0 para a tela Atualizações."
+- **Notas (`docs/releases/0.7.0.md`):** novas seções Memory card, Mod de idiomas e Launcher — botões "Abrir". O
+  `### 0.7.0` do histórico (máximo de 4 tópicos, `kHistoryTopicsPerRelease`) passou a ser: memory card, mod de
+  idiomas, colisão com objetos e uma linha que junta `Flush`/`Sync`, `UNPACK` do VIF1 e desvios R5900. Os quatro
+  tópicos anteriores eram: colisão (`cvt.w.s`); thread de vídeo sem espera em `Flush`/`Sync` (34–45 → 48 flips/s);
+  fidelidade ao R5900 (desvios em 64 bits, `c.cond.s` sem denormais/NaN, cadeias DMA até 65.536 tags); VIF1 com
+  caminho rápido do `UNPACK` (`CL >= WL`, `STMOD 1`).
+- **Allowlist do pacote:** o empacotamento falhou com `Arquivo fora da allowlist: mods/idiomas/textos/nao-traduzir.txt`.
+  O arquivo é lido por `src/host/mod_idiomas.cpp` (`loadBlocklist`) para não traduzir textos que o jogo grava no
+  save; `scripts/Testar-Pacote-Distribuicao.ps1` passou a aceitar `.txt` dentro de `mods/<mod>/`.
+
+Build pedido nesta conversa. `build/run-build-release070b.ps1` (log `analysis/build-release070b-20261207.log`):
+`configure=0 flow-test-build=0 launcher-tests-build=0 entry-runner-build=0 ctest=0 package=1` (a falha da allowlist).
+Depois da correção, `build/run-build-release070c.ps1` (`analysis/build-release070c-20261207.log`) refez só o pacote:
+`package=0 update-manifest=0 verify=0 version=0`.
+
+- CTest 4/4; `runtime\DisneySkateRuntime.exe` 92.584.448 bytes e launcher 1.452.544 bytes, ambos às 21:50.
+- Estágio com 124 arquivos e ZIP extraído com 125, ambos `PASS`; 17 arquivos em `mods/idiomas`.
+  `BUILD-INFO.txt`: `source_commit=485c50b`, `source_dirty=true` (só a edição da allowlist, ainda não commitada).
+- `DisneySkateSetup-0.7.0.exe` 75.160.538 bytes, SHA-256
+  `594e86f21e85feb7b7b4ad0f8d1489f7a3734a897ac5c815870616fbcb9f3647`; `DisneySkate-0.7.0-portable.zip`
+  101.988.172 bytes, SHA-256 `c24473ba389c214681f57d4485d7538d7abd2c56d4f5c6d34554d4852a29a43d`. Os hashes da
+  primeira publicação (`c4ef74ca…`, `0e251920…`) ficam registrados na seção acima.
+- `--verificar` 0 com 7.568 arquivos e catálogo de áudio com 1.285 entradas; `--versao` devolve `0.7.0`.
+
+O que **não** foi medido: nenhuma sessão de jogo com este executável; o instalador oficial não foi executado.
+
 ## Memory card: libmc inteiro no caminho nativo e saves em integridade baixa (07/12/2026, branch `fix/memory-card-save`, jogado)
 
 ### Sintoma relatado

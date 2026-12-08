@@ -11,7 +11,7 @@
 
 Não é um emulador como o PCSX2: o código do jogo é convertido antecipadamente para C++ e os serviços do console são adaptados para o PC. O projeto ainda depende de uma cópia legal da versão americana do jogo.
 
-**O repositório-fonte não inclui o executável pronto, o programa principal que executa o jogo nem os dados do jogo.** O pacote Windows é gerado por `scripts\Empacotar-Instalador.ps1` e pode ser baixado na página [Releases](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases). As versões 0.5.0 e 0.6.0 são distribuídas sem assinatura Authenticode; por isso, a atualização automática do launcher fica indisponível e a troca de versão deve ser manual.
+**O repositório-fonte não inclui o executável pronto, o programa principal que executa o jogo nem os dados do jogo.** O pacote Windows é gerado por `scripts\Empacotar-Instalador.ps1` e pode ser baixado na página [Releases](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases). As versões 0.5.0, 0.6.0 e 0.7.0 são distribuídas sem assinatura Authenticode; por isso, a atualização automática do launcher fica indisponível e a troca de versão deve ser manual.
 
 ## Progresso da recompilação
 
@@ -61,7 +61,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
 | **Ferramentas de análise** | Grafo do Ghidra offline (`scripts/re_graph.py`), Cppcheck sem erros e sondas de diagnóstico de colisão, DMA e despacho.   | Offline                                                    |
-| **Limpeza para a 0.7.0** | Removidos 3 scripts que geravam `.diff` sem uso, os 3 `.diff` e 6 relatórios do Ghidra que nada chamava.                  | Nenhuma referência restante no build, launcher ou docs     |
+| **Versão 0.7.0**         | Launcher, instalador e ZIP 0.7.0 refeitos com o memory card e o mod de idiomas; o histórico do launcher lista as duas correções. | Teste: CTest 4/4 e pacote auditado; sem sessão de jogo     |
 | **Mod de idiomas**       | `mods/idiomas` traduz para PT-BR e FR menus, falas dos personagens, metas e memory card (725 textos), sem tocar no que o jogo grava no save, e completa as fontes com os acentos que faltavam. | Build, CTest 4/4 e sessão automática (menu e load em PT-BR); gravar save com o mod não testado |
 | **Pull request automático** | Um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`).    | Ainda não executado                                        |
 
@@ -106,16 +106,16 @@ Ordem pelo efeito em gameplay, FPS e travadas. Cada item diz o próximo passo co
 
 Você precisa de uma **cópia legal da versão americana de PlayStation 2 (NTSC-U)**. A instalação usa cerca de **2,3 GB** de espaço livre.
 
-1. Baixe `DisneySkateSetup-0.6.0.exe` na página [Releases](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases) e confira o SHA-256 em `SHA256SUMS.txt`. A build não é assinada; o Windows pode exibir aviso do SmartScreen, e a atualização é manual.
+1. Baixe `DisneySkateSetup-0.7.0.exe` na página [Releases](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases) e confira o SHA-256 em `SHA256SUMS.txt`. A build não é assinada; o Windows pode exibir aviso do SmartScreen, e a atualização é manual.
 2. Abra o instalador. Não é necessário instalar Python, .NET, CMake ou Visual Studio.
 3. Abra `Disney's Extreme Skate Adventure.exe`, escolha a ISO americana e clique em **Instalar jogo**.
 4. Quando o pacote estiver pronto, clique em **JOGAR**.
 
-Como alternativa, extraia todo `DisneySkate-0.6.0-portable.zip` e abra o launcher dentro de `DisneySkate-0.6.0`. O marcador `launcher.portable` mantém os dados do jogo, os saves e os logs junto da extração. O ZIP portátil não recebe atualização automática; para trocar de versão, substitua o pacote manualmente preservando os dados do jogo, os saves e a configuração.
+Como alternativa, extraia todo `DisneySkate-0.7.0-portable.zip` e abra o launcher dentro de `DisneySkate-0.7.0`. O marcador `launcher.portable` mantém os dados do jogo, os saves e os logs junto da extração. O ZIP portátil não recebe atualização automática; para trocar de versão, substitua o pacote manualmente preservando os dados do jogo, os saves e a configuração.
 
 A extração é incremental e só pula arquivos cujo tamanho e SHA-256 coincidem com a ISO. O manifesto `package-manifest.sha256` cobre runtime, dados do jogo e assets, exclui saves e é regerado ao final da instalação. A ISO não é enviada para a internet.
 
-**Validação dos pacotes.** O 0.5.0 (27/11/2026) e o 0.6.0 (06/12/2026) passaram pelo mesmo caminho em pastas isoladas, sem Python, .NET, CMake nem Visual Studio: instalação da ISO, extração incremental, `--verificar` sobre 7.568 arquivos, CTest 4/4, launcher aberto e ZIP portátil auditado. Nenhum dos dois teve sessão de jogo nessa validação, e o instalador oficial não pôde conferir registro e atalhos porque a escrita em `HKCU` é restrita neste ambiente. Os hashes dos artefatos publicados estão em `SHA256SUMS.txt` e na página da release.
+**Validação dos pacotes.** O 0.5.0 (27/11/2026), o 0.6.0 (06/12/2026) e o 0.7.0 (07/12/2026) passaram pelo mesmo caminho em pastas isoladas, sem Python, .NET, CMake nem Visual Studio: instalação da ISO, extração incremental, `--verificar` sobre 7.568 arquivos, CTest 4/4, launcher aberto e ZIP portátil auditado. Nenhum deles teve sessão de jogo nessa validação, e o instalador oficial não pôde conferir registro e atalhos porque a escrita em `HKCU` é restrita neste ambiente. Os hashes dos artefatos publicados estão em `SHA256SUMS.txt` e na página da release.
 
 Alterações no launcher não exigem reinstalar a ISO. Depois de substituir o runtime ou os assets, execute `--atualizar-manifesto` para sincronizar o manifesto; a ISO só é necessária novamente ao instalar ou restaurar os dados extraídos. Em **Configurações → Desinstalar jogo**, o launcher remove os dados e os assets gerados após confirmação, mas preserva o launcher, o runtime, os saves, a configuração e os logs. No modo portátil, a pasta do jogo (incluindo `game\mc0` nesse layout) e `original\extracted\mc0` também são mantidas para não ocultar os saves. O cache do .NET e os temporários do fallback de desenvolvimento ficam em `analysis\preparation`, fora da área removida.
 
@@ -251,10 +251,10 @@ Para gerar um ZIP de runtime separado e consumi-lo no pacote:
 
 ```powershell
 .\scripts\Empacotar-Runtime.ps1 -NoticesDirectory .\docs\third-party-runtime
-.\scripts\Empacotar-Instalador.ps1 -RuntimeZip .\dist\DisneySkateRuntime-0.6.0.zip -RuntimeSha256 <hash-do-zip>
+.\scripts\Empacotar-Instalador.ps1 -RuntimeZip .\dist\DisneySkateRuntime-0.7.0.zip -RuntimeSha256 <hash-do-zip>
 ```
 
-O workflow `.github/workflows/windows-release.yml` automatiza essa entrada por URL HTTPS e hash. Ele não publica por padrão. A publicação exige revisão dos direitos do AOT, certificado Authenticode e uma tag existente no commit em build. Veja [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
+O workflow `.github/workflows/windows-release.yml` automatiza essa entrada por URL HTTPS e hash. Ele não publica por padrão. O corpo de cada release fica em `docs/releases/` e precisa manter a seção `## Histórico de versões` com todas as versões, porque é dela que a tela **Atualizações** tira os tópicos. A publicação exige revisão dos direitos do AOT, certificado Authenticode e uma tag existente no commit em build. Veja [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
 
 ### Medição de desempenho de 23/11/2026
 
