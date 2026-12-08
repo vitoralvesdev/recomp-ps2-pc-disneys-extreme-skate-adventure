@@ -2334,3 +2334,54 @@ Smoke `build/smoke-texversoes-20261208.ps1` (`exit=75`), linhas `[gs-hw]` a cada
   mostram que trocas de conteúdo no mesmo endereço são frequentes em jogo e que o cache as absorve, não o ganho de FPS.
 - Nenhum erro ou exceção no log. Não medido: Pizza Planet com os brinquedos ligados, imagem (textura errada por
   colisão de hash de 64 bits teria probabilidade desprezível, a mesma premissa da correção anterior).
+
+## RetroAchievements no runtime (08/12/2026)
+
+Integração da biblioteca oficial rcheevos (`rc_client`, tag `v12.5.0`) ao runtime AOT. Guia de uso em
+[docs/retroachievements.md](retroachievements.md).
+
+### Arquivos
+
+- `src/host/retroachievements.h`/`.cpp`: cliente `rc_client`, fila HTTP em WinHTTP numa thread própria, leitura de
+  memória (RDRAM `0x00000000`–`0x01FFFFFF`, scratchpad `0x02000000`–`0x02003FFF`), hash de PS2 por BCrypt MD5 e
+  credenciais em `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventureetroachievements.ini` (UTF-16, APIs
+  `*PrivateProfileStringW`). Compila sem o PCH do runtime por incluir `<windows.h>`.
+- `src/host/retroachievements_overlay.cpp`: cartões em raylib (Segoe UI com Latin-1, fonte padrão como reserva),
+  até três visíveis, desenhados depois da UI de depuração e antes de `EndDrawing()`.
+- `src/host/pc_runtime.cpp` (`PS2Runtime::run`): `initialize` antes da thread do jogo, `hostTick` + `drawOverlay` a cada
+  quadro do host, `shutdown` depois do `join` da thread do jogo.
+- `src/host/pc_scheduler.cpp` (`EeScheduler::processEvent`, `VBlankStart`): `rc_client_do_frame` depois de publicar
+  o tick e a flag de vsync, antes de `completeVSync` e do callback de vsync do GS.
+- `CMakeLists.legacy.txt`: biblioteca `DisneyRcheevos` com os `.c` de `src/`, `src/rapi/`, `src/rcheevos/` e
+  `src/rhash/` (sem `rc_libretro.c` e `rc_client_raintegration.c`), via `FetchContent` ou `DISNEY_RCHEEVOS_DIR`;
+  `ps2_runtime` passa a linkar `DisneyRcheevos`, `winhttp` e `bcrypt`.
+
+### Decisões
+
+- **Onde avaliar:** o `VBlankStart` é processado pela thread executora do EE, que é cooperativa: enquanto
+  `processEvent` roda, nenhum código do guest roda, então as leituras do `rc_client_do_frame` veem um estado
+  consistente. O vblank segue o relógio do host (reancorado), então o ritmo de avaliação é o de 60 Hz do console.
+- **Hash:** o algoritmo da documentação da RetroAchievements para PS2 (nome do executável do `BOOT2` + conteúdo do
+  executável). O fonte `rc_hash_ps2` não pôde ser lido (caminhos `src/rhash/hash.c` e `hash_disc.c` da branch
+  `develop` deram 404 ao buscador); o detalhe "sem `cdrom0:\` e sem `;1`" vem da implementação de PS1/PS2 do rcheevos
+  conhecida, não de leitura do fonte nesta sessão. `SYSTEM.CNF` extraído: `BOOT2 = cdrom0:\SLUS_206.07;1`.
+  MD5 de `"SLUS_206.07"` + `original/extracted/SLUS_206.07` (2.390.920 bytes): `43468a2ace2d3c817945244499d8f94a`.
+- **Credenciais:** login por senha só na primeira vez; o token volta para o `.ini` e a chave `password` é removida.
+  `RC_INVALID_CREDENTIALS`/`RC_EXPIRED_TOKEN` limpam o token.
+- **Hardcore desligado por padrão** (`hardcore=0`): o modo é fixado antes do login, então o evento
+  `RC_CLIENT_EVENT_RESET` não é esperado e só é registrado no log.
+- **Launcher sem tela de login:** a reforma do launcher em abas (`feat/launcher-layout`,
+  `feat/window-mode-fps-limit`) ainda não está na `main`; uma aba nova aqui conflitaria com ela.
+- Assinaturas da API conferidas em `include/rc_client.h` da tag `v12.5.0` (campos `score_softcore`,
+  `num_core_achievements`, `points_core`, `rc_client_get_user_agent_clause`, `rc_client_server_error_t`).
+
+### O que **não** foi medido
+
+- Nada foi compilado (regra 6): nem `DisneyRcheevos` sob MSVC, nem os dois arquivos novos, nem o link de
+  `runtime_flow_test`, que também passa a puxar o rcheevos por depender de `ps2_runtime`.
+- Nenhuma sessão: login, identificação do jogo, desbloqueio, overlay e encerramento com requisição em andamento
+  (o `shutdown` descarta a fila e espera a requisição corrente, com timeouts de 10–15 s do WinHTTP).
+- A página `retroachievements.org/game/20532/hashes` respondeu 403 com verificação anti-bot. O hash foi conferido
+  pelo endpoint público que os emuladores usam, `dorequest.php?r=hashlibrary&c=21` (biblioteca de hashes de PS2):
+  `"43468a2ace2d3c817945244499d8f94a":20532`, o jogo do port. Isso confirma também o algoritmo de hash usado.
+- O comportamento do servidor com o user agent `DisneysExtremeSkateAdventurePort/0.7.0` no hardcore.
