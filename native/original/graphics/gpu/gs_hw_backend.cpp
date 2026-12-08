@@ -815,10 +815,12 @@ struct GSHwBackend::Impl
             {
                 destroy(t);
                 createTarget(t, fbp, fbw);
+                applyOrphanFbUploads(t);
                 return t;
             }
         targets.emplace_back();
         createTarget(targets.back(), fbp, fbw);
+        applyOrphanFbUploads(targets.back());
         return targets.back();
     }
 
@@ -2544,6 +2546,165 @@ struct GSHwBackend::Impl
                 return &t;
         return nullptr;
     }
+
+    // ---- image transfers into a frame buffer ----------------------------------------------------------------------
+    // The loading screens are not drawn: FUN_001742b0 copies the picture straight into a frame buffer with
+    // sceGsExecLoadImage (CT16S, dbp 0x1180 = fbp 140, 640 wide, in two halves) and the vblank handler 0x15c0d8 draws
+    // only the bar over it. Present() reads render targets, which an image transfer never reached, so the picture
+    // never showed. A host->local transfer that starts exactly at a frame buffer (same page base and width) is copied
+    // into that render target once complete; a frame-sized one with no target yet waits for the first draw into, or
+    // presentation of, that buffer.
+    struct FbUpload
+    {
+        uint32_t fbp = 0, fbw = 0, x = 0, y = 0, w = 0, h = 0;
+        uint8_t psm = 0;
+        uint64_t seq = 0;
+        std::vector<uint8_t> rgba; // the render targets' layout: 8 bits per channel, GS alpha (0x80 = 1.0)
+    };
+    bool fbUploadOpen = false;
+    GSTransferCommand fbUploadCmd{};
+    uint64_t fbUploadSeq = 0, fbUploadBytes = 0, fbUploadExpected = 0;
+    std::vector<FbUpload> orphanFbUploads;
+
+    static bool framePsm(uint8_t psm)
+    {
+        return psm == GS_PSM_CT32 || psm == GS_PSM_CT24 || psm == GS_PSM_CT16 || psm == GS_PSM_CT16S;
+    }
+
+    void openFbUpload(const GSTransferCommand &c, uint64_t seq)
+    {
+        closeFbUpload();
+        fbUploadOpen = c.direction == 0u && framePsm(c.bitbltbuf.dpsm) && (c.bitbltbuf.dbp & 31u) == 0u &&
+                       c.bitbltbuf.dbw != 0u && c.trxreg.rrw != 0u && c.trxreg.rrh != 0u &&
+                       static_cast<uint32_t>(c.trxpos.dsax) + c.trxreg.rrw <= c.bitbltbuf.dbw * 64u;
+        fbUploadCmd = c;
+        fbUploadSeq = seq;
+        fbUploadBytes = 0;
+        const uint32_t bytesPerPixel = c.bitbltbuf.dpsm == GS_PSM_CT32 ? 4u : c.bitbltbuf.dpsm == GS_PSM_CT24 ? 3u : 2u;
+        fbUploadExpected = static_cast<uint64_t>(c.trxreg.rrw) * c.trxreg.rrh * bytesPerPixel;
+    }
+
+    // the picture is copied when its last byte arrived: a Present() between two data packets must not see half of it
+    void noteFbUploadData(uint32_t sizeBytes)
+    {
+        if (!fbUploadOpen)
+            return;
+        fbUploadBytes += sizeBytes;
+        if (fbUploadBytes >= fbUploadExpected)
+            closeFbUpload();
+    }
+
+    void closeFbUpload()
+    {
+        if (!fbUploadOpen)
+            return;
+        fbUploadOpen = false;
+        const GSTransferCommand &c = fbUploadCmd;
+        const uint32_t fbp = c.bitbltbuf.dbp >> 5u, fbw = c.bitbltbuf.dbw;
+        RenderTarget *t = findTarget(fbp);
+        const bool frameSized = c.trxreg.rrw >= 320u && c.trxreg.rrh >= 64u;
+        if (t ? t->fbw != fbw : !frameSized)
+            return;
+        FbUpload u;
+        u.fbp = fbp, u.fbw = fbw, u.x = c.trxpos.dsax, u.y = c.trxpos.dsay, u.w = c.trxreg.rrw, u.h = c.trxreg.rrh;
+        u.psm = c.bitbltbuf.dpsm, u.seq = fbUploadSeq;
+        u.rgba.resize(static_cast<size_t>(u.w) * u.h * 4u);
+        uint8_t *out = u.rgba.data();
+        for (uint32_t y = 0; y < u.h; ++y)
+            for (uint32_t x = 0; x < u.w; ++x, out += 4)
+            {
+                const uint32_t v = store.Read(u.psm, c.bitbltbuf.dbp, fbw, u.x + x, u.y + y);
+                if (u.psm == GS_PSM_CT16 || u.psm == GS_PSM_CT16S)
+                {
+                    // the inverse of the CT16 read in the reinterpret shader (channel >> 3, alpha >= 128 sets bit 15)
+                    out[0] = static_cast<uint8_t>((v & 31u) << 3);
+                    out[1] = static_cast<uint8_t>(((v >> 5) & 31u) << 3);
+                    out[2] = static_cast<uint8_t>(((v >> 10) & 31u) << 3);
+                    out[3] = (v & 0x8000u) ? 0x80u : 0u;
+                }
+                else
+                {
+                    out[0] = static_cast<uint8_t>(v), out[1] = static_cast<uint8_t>(v >> 8), out[2] = static_cast<uint8_t>(v >> 16);
+                    out[3] = u.psm == GS_PSM_CT24 ? 0x80u : static_cast<uint8_t>(v >> 24);
+                }
+            }
+        if (t)
+        {
+            applyFbUpload(*t, u);
+            return;
+        }
+        // a newer picture for the same buffer replaces what it covers; keep only a few frame-sized pictures waiting
+        orphanFbUploads.erase(std::remove_if(orphanFbUploads.begin(), orphanFbUploads.end(), [&](const FbUpload &o)
+                                             { return o.fbp == u.fbp && o.fbw == u.fbw && o.x >= u.x && o.y >= u.y &&
+                                                      o.x + o.w <= u.x + u.w && o.y + o.h <= u.y + u.h; }),
+                              orphanFbUploads.end());
+        if (orphanFbUploads.size() >= 4u)
+            orphanFbUploads.erase(orphanFbUploads.begin());
+        orphanFbUploads.push_back(std::move(u));
+    }
+
+    void applyFbUpload(RenderTarget &t, const FbUpload &u)
+    {
+        const bool fresh = t.usedW == 0u;
+        if (!fresh && family16(t.psm) != family16(u.psm))
+            return; // a different-format view of the target's memory: bit fields of its pixels (see submit())
+        const uint32_t x0 = static_cast<uint32_t>(std::lround(u.x * scale)), y0 = static_cast<uint32_t>(std::lround(u.y * scaleY));
+        const uint32_t x1 = std::min<uint32_t>(t.glW, static_cast<uint32_t>(std::lround((u.x + u.w) * scale)));
+        const uint32_t y1 = std::min<uint32_t>(t.glH, static_cast<uint32_t>(std::lround((u.y + u.h) * scaleY)));
+        if (x1 <= x0 || y1 <= y0)
+            return;
+        const uint32_t gw = x1 - x0, gh = y1 - y0;
+        // nearest-neighbour to the internal resolution, like a draw of the picture at 1x would be upscaled
+        std::vector<uint8_t> scaled(static_cast<size_t>(gw) * gh * 4u);
+        for (uint32_t y = 0; y < gh; ++y)
+        {
+            const uint32_t sy = std::min<uint32_t>(u.h - 1u, static_cast<uint32_t>((y + 0.5f) * u.h / (y1 - y0)));
+            for (uint32_t x = 0; x < gw; ++x)
+            {
+                const uint32_t sx = std::min<uint32_t>(u.w - 1u, static_cast<uint32_t>((x + 0.5f) * u.w / (x1 - x0)));
+                std::memcpy(&scaled[(static_cast<size_t>(y) * gw + x) * 4u], &u.rgba[(static_cast<size_t>(sy) * u.w + sx) * 4u], 4u);
+            }
+        }
+        const Api &g = gl();
+        g.BindTexture(kTexture2D, t.color);
+        g.PixelStorei(kUnpackAlignment, 1);
+        g.TexSubImage2D(kTexture2D, 0, static_cast<GLint>(x0), static_cast<GLint>(y0), static_cast<GLsizei>(gw),
+                        static_cast<GLsizei>(gh), kRgba, kUnsignedByte, scaled.data());
+        g.PixelStorei(kUnpackAlignment, 4);
+        if (fresh)
+            t.psm = u.psm;
+        // the picture counts as content for Present(): a buffer the game only filled by a transfer is shown like a drawn one
+        t.usedW = std::max<uint32_t>(t.usedW, std::min<uint32_t>(u.x + u.w, t.pxW));
+        t.usedH = std::max<uint32_t>(t.usedH, std::min<uint32_t>(u.y + u.h, t.pxH));
+        t.frameHi = std::max<uint32_t>(t.frameHi, std::min<uint32_t>(u.y + u.h, t.pxH));
+        t.lastDrawSeq = std::max(t.lastDrawSeq, u.seq);
+        ++t.version;
+    }
+
+    void applyOrphanFbUploads(RenderTarget &t)
+    {
+        for (auto it = orphanFbUploads.begin(); it != orphanFbUploads.end();)
+            if (it->fbp == t.fbp && it->fbw == t.fbw)
+            {
+                applyFbUpload(t, *it);
+                it = orphanFbUploads.erase(it);
+            }
+            else
+                ++it;
+    }
+
+    // a displayed buffer that so far only received a picture by transfer (the loading screen) becomes a render target
+    void materializeDisplayed(uint32_t fbp)
+    {
+        if (findTarget(fbp))
+            return;
+        for (const FbUpload &o : orphanFbUploads)
+            if (o.fbp == fbp)
+            {
+                target(fbp, o.fbw);
+                return;
+            }
+    }
 };
 
 GSHwBackend::GSHwBackend() : m_impl(std::make_unique<Impl>()) {}
@@ -2569,6 +2730,8 @@ void GSHwBackend::Reset()
     m_impl->pairedPageClears.clear();
     Impl &d = *m_impl;
     d.flushPending();
+    d.fbUploadOpen = false;
+    d.orphanFbUploads.clear();
     d.store.Reset();
     d.invertedZ.clear();
     d.invalidateAllTextures();
@@ -2624,6 +2787,7 @@ void GSHwBackend::BeginTransfer(const GSTransferCommand &command)
             d.uploadLog.erase(d.uploadLog.begin(), d.uploadLog.begin() + 2048);
         d.uploadLog.push_back({lo, hi, ++d.writeSeq});
     }
+    d.openFbUpload(command, d.writeSeq);
 }
 
 void GSHwBackend::UploadImage(const uint8_t *data, uint32_t sizeBytes)
@@ -2639,6 +2803,7 @@ void GSHwBackend::UploadImage(const uint8_t *data, uint32_t sizeBytes)
     const bool watched = d.xferWatchHit;
     d.xferWatchHit = false;
     d.store.Upload(data, sizeBytes);
+    d.noteFbUploadData(sizeBytes);
     if (watched && d.vram)
     {
         static const long block = std::strtol(std::getenv("GOW_GS_HW_XFERWATCH"), nullptr, 16);
@@ -2780,6 +2945,10 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
     uint32_t fbp1, fbw1, dbx1, dby1, w1, h1, fbp2, fbw2, dbx2, dby2, w2, h2;
     const bool ok1 = enable1 && decode(true, request.dispfb1, request.display1, fbp1, fbw1, dbx1, dby1, w1, h1);
     const bool ok2 = enable2 && decode(true, request.dispfb2, request.display2, fbp2, fbw2, dbx2, dby2, w2, h2);
+    if (ok1)
+        d.materializeDisplayed(fbp1);
+    if (ok2)
+        d.materializeDisplayed(fbp2);
     static const bool presentDebug = std::getenv("DISNEY_PRESENT_DEBUG") != nullptr;
     if (presentDebug)
     {
