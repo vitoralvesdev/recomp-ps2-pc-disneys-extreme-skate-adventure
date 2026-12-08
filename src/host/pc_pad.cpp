@@ -9,6 +9,9 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
+#include <utility>
+#include <vector>
 #include "hang_diagnostics.h"
 
 namespace
@@ -60,8 +63,43 @@ namespace
 void disneyCaptureHostPadEvents()
 {
     uint16_t pressed=0;
+    // Configurable diagnostic input, disabled in all normal launches:
+    // DISNEY_DIAG_INPUT="frame:buttons,..." with buttons joined by '+'
+    // (up down left right cross circle square triangle start select l1 r1 l2 r2).
+    static const char* diagInput=std::getenv("DISNEY_DIAG_INPUT");
+    if(diagInput && *diagInput){
+        static unsigned frame=0;++frame;
+        static const auto steps=[]{
+            std::vector<std::pair<unsigned,uint16_t>> out;
+            const char* p=std::getenv("DISNEY_DIAG_INPUT");
+            while(p && *p){
+                char* end=nullptr;
+                const unsigned at=static_cast<unsigned>(std::strtoul(p,&end,10));
+                if(!end || *end!=':')break;
+                p=end+1;
+                uint16_t mask=0;
+                while(*p && *p!=','){
+                    const char* name=p;
+                    while(*p && *p!='+' && *p!=',')++p;
+                    const std::string button(name,p);
+                    if(button=="up")mask|=PAD_UP; else if(button=="down")mask|=PAD_DOWN;
+                    else if(button=="left")mask|=PAD_LEFT; else if(button=="right")mask|=PAD_RIGHT;
+                    else if(button=="cross")mask|=PAD_CROSS; else if(button=="circle")mask|=PAD_CIRCLE;
+                    else if(button=="square")mask|=PAD_SQUARE; else if(button=="triangle")mask|=PAD_TRIANGLE;
+                    else if(button=="start")mask|=PAD_START; else if(button=="select")mask|=PAD_SELECT;
+                    else if(button=="l1")mask|=PAD_L1; else if(button=="r1")mask|=PAD_R1;
+                    else if(button=="l2")mask|=PAD_L2; else if(button=="r2")mask|=PAD_R2;
+                    if(*p=='+')++p;
+                }
+                out.emplace_back(at,mask);
+                if(*p==',')++p;
+            }
+            return out;
+        }();
+        for(const auto& [at,mask]:steps) if(frame==at) pressed|=mask;
+    }
     // Deterministic diagnostic input, disabled in all normal launches. No OS UI injection.
-    if(std::getenv("DISNEY_DIAG_MENU_INPUT")){
+    else if(std::getenv("DISNEY_DIAG_MENU_INPUT")){
         static unsigned frame=0;++frame;
         if(frame==2100)pressed|=PAD_DOWN;
         if(frame==2220)pressed|=PAD_UP;

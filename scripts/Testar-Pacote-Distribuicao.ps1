@@ -65,6 +65,7 @@ foreach ($file in $files) {
     $allowed = $allowedRoot -contains $relative -or $allowedScripts -contains $relative -or
         $allowedDocs -contains $relative -or $allowedTools -contains $relative -or
         $relative.StartsWith('tools/python/') -or $relative.StartsWith('third-party-notices/') -or
+        ($relative -match '^mods/[^/]+/' -and $file.Extension.ToLowerInvariant() -in @('.json', '.tsv', '.receita', '.md', '.py')) -or
         ((Get-DisneyRuntimeFileNames) | ForEach-Object { "runtime/$_" }) -contains $relative
     if (-not $allowed) { throw "Arquivo fora da allowlist: $relative" }
     if ($file.Extension -in @('.exe', '.dll', '.pyd') -and -not (Test-DisneyPeX64 $file.FullName)) {

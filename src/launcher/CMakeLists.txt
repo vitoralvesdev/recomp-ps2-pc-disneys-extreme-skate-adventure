@@ -17,6 +17,7 @@ set(DISNEY_LAUNCHER_CORE_SOURCES
     json.cpp
     layout.cpp
     log.cpp
+    mods.cpp
     package.cpp
     process.cpp
     update.cpp

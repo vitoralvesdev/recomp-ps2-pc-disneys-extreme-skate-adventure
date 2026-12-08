@@ -1,0 +1,42 @@
+# receita de glifos do mod idiomas (gerada por ferramentas/idiomas.py glifos)
+fonte fonts\hub\small\small.fnt.ps2 c5729be45659ef5f 68300
+altura 512
+glifo c2 base=23 w=18 h=26 x=187 y=224  # diferenca E2-61
+  copia 41 0 0 18 21 0 5
+  copia e2 5 0 10 5 6 0 mascara 060.3f8.7f8.ffc.004
+glifo c3 base=21 w=18 h=24 x=207 y=225  # diferenca F1-6E
+  copia 41 0 0 18 21 0 3
+  copia f1 3 0 12 3 4 0 mascara 3fc.7fe.fff
+glifo c7 base=18 w=18 h=25 x=227 y=225  # diferenca E7-63
+  copia 43 0 0 18 21 0 0
+  copia e7 2 18 9 4 4 21 mascara ff8.ff8.ff0.7e0
+glifo cb base=23 w=17 h=26 x=41 y=249  # diferenca E4-61
+  copia 45 0 0 17 21 0 5
+  copia e4 4 0 11 5 4 0 mascara 1b8.7fc.ffe.ffe.002
+glifo ce base=23 w=13 h=26 x=113 y=248  # diferenca E2-61
+  copia 49 0 0 12 21 0 5
+  copia e2 5 0 10 5 3 0 mascara 060.3f8.7f8.ffc.004
+glifo cf base=23 w=13 h=26 x=60 y=249  # diferenca E4-61
+  copia 49 0 0 12 21 0 5
+  copia e4 4 0 11 5 2 0 mascara 1b8.7fc.ffe.ffe.002
+glifo d4 base=23 w=19 h=26 x=75 y=249  # diferenca E2-61
+  copia 4f 0 0 19 21 0 5
+  copia e2 5 0 10 5 6 0 mascara 060.3f8.7f8.ffc.004
+glifo d5 base=21 w=19 h=24 x=128 y=249  # diferenca F1-6E
+  copia 4f 0 0 19 21 0 3
+  copia f1 3 0 12 3 4 0 mascara 3fc.7fe.fff
+glifo d9 base=23 w=18 h=26 x=149 y=250  # preenchimento C8
+  copia 55 0 0 18 22 0 4
+  copia c8 4 0 9 4 4 0 mascara 7e0.7f0.ff8.7f0
+glifo db base=24 w=18 h=27 x=1 y=251  # diferenca E2-61
+  copia 55 0 0 18 22 0 5
+  copia e2 5 0 10 5 6 0 mascara 060.3f8.7f8.ffc.004
+glifo e3 base=19 w=16 h=21 x=237 y=1  # diferenca F1-6E
+  copia 61 0 0 16 18 0 3
+  copia f1 3 0 12 3 3 0 mascara 3fc.7fe.fff
+glifo f5 base=19 w=16 h=21 x=169 y=250  # diferenca F1-6E
+  copia 6f 0 0 16 18 0 3
+  copia f1 3 0 12 3 3 0 mascara 3fc.7fe.fff
+glifo fa base=19 w=17 h=21 x=21 y=251  # diferenca E1-61
+  copia 75 0 0 17 18 0 3
+  copia e1 8 0 7 3 8 0 mascara 38.7c.fe
