@@ -113,6 +113,11 @@ enum Action {
     ActSoftware,
     ActVblankOn,
     ActVblankOff,
+    ActWindowed,
+    ActBorderless,
+    ActFullscreen,
+    ActFps30,
+    ActFps60,
     ActDiagOn,
     ActDiagOff,
     ActUpdatesOn,
@@ -347,6 +352,8 @@ std::wstring relativeDataArgument(const Layout& layout, const fs::path& executab
 void applyGameEnvironment(const Layout& layout, const Settings& settings, bool diagnostics) {
     SetEnvironmentVariableW(L"DISNEY_RENDERER", settings.gpuRenderer ? L"gpu" : L"software");
     SetEnvironmentVariableW(L"DISNEY_NATIVE_VBLANK", settings.nativeVblank ? L"1" : L"0");
+    SetEnvironmentVariableW(L"DISNEY_WINDOW_MODE", windowModeEnvValue(settings.windowMode));
+    SetEnvironmentVariableW(L"DISNEY_FPS_LIMIT", std::to_wstring(settings.fpsLimit).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_HW_SCALE", std::to_wstring(settings.renderScale).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"1");
     // Mod idiomas: o runtime lê mods/idiomas e aplica o idioma escolhido (vazio = inglês nativo).
@@ -1794,6 +1801,8 @@ bool App::Impl::draftChanged() const {
     return draft_.renderScale != settings_.renderScale ||
            draft_.gpuRenderer != settings_.gpuRenderer ||
            draft_.nativeVblank != settings_.nativeVblank ||
+           draft_.windowMode != settings_.windowMode ||
+           draft_.fpsLimit != settings_.fpsLimit ||
            draft_.hangDiagnostics != settings_.hangDiagnostics ||
            draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart ||
            draft_.closeLauncherOnPlay != settings_.closeLauncherOnPlay ||
@@ -1895,9 +1904,20 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
         pills(row(L"V-Sync nativo", L"Alinha o ritmo do jogo ao refresh do monitor."),
               {{L"Ligado", draft_.nativeVblank}, {L"Desligado", !draft_.nativeVblank}},
               {ActVblankOn, ActVblankOff});
+        pills(row(L"Modo de janela",
+                  L"Sem borda cobre o monitor sem trocar a resolução; tela cheia usa a resolução "
+                  L"atual do monitor."),
+              {{L"Janela", draft_.windowMode == 0},
+               {L"Sem borda", draft_.windowMode == 1},
+               {L"Tela cheia", draft_.windowMode == 2}},
+              {ActWindowed, ActBorderless, ActFullscreen});
+        pills(row(L"Limite de FPS",
+                  L"Quadros mostrados na janela. O jogo segue no ritmo do PS2 (60 Hz); 30 alivia "
+                  L"a máquina com um pouco mais de atraso no controle."),
+              {{L"30", draft_.fpsLimit == 30}, {L"60", draft_.fpsLimit == 60}},
+              {ActFps30, ActFps60});
         ui::drawText(graphics,
-                     L"O runtime ainda não tem tela cheia, limite de FPS nem opções de textura ou "
-                     L"sombra: a janela do jogo é redimensionável e roda a 60 FPS.",
+                     L"O runtime ainda não tem opções de textura ou sombra.",
                      fonts_.smallText, ui::color(kFaint), R(x, y + 6, w, 34),
                      ui::TextAlign::Left, true, true, 2);
         break;
@@ -3142,6 +3162,11 @@ void App::Impl::onAction(int action, int value) {
     case ActSoftware: draft_.gpuRenderer = false; break;
     case ActVblankOn: draft_.nativeVblank = true; break;
     case ActVblankOff: draft_.nativeVblank = false; break;
+    case ActWindowed: draft_.windowMode = 0; break;
+    case ActBorderless: draft_.windowMode = 1; break;
+    case ActFullscreen: draft_.windowMode = 2; break;
+    case ActFps30: draft_.fpsLimit = 30; break;
+    case ActFps60: draft_.fpsLimit = 60; break;
     case ActDiagOn: draft_.hangDiagnostics = true; break;
     case ActDiagOff: draft_.hangDiagnostics = false; break;
     case ActUpdatesOn: draft_.checkUpdatesOnStart = true; break;

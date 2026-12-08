@@ -2229,13 +2229,15 @@ recompilação. Nenhum dos dois tem opção de textura ou sombra.
 `DISNEY_RENDERER`, `DISNEY_NATIVE_VBLANK`, `DISNEY_IDIOMA`, os diagnósticos e variáveis de depuração `GOW_GS_HW_*`.
 A janela é criada por raylib em `PS2Runtime::initialize` (`src/host/pc_runtime.cpp`) com `FLAG_WINDOW_RESIZABLE` e
 `SetTargetFPS(60)` fixo; não há tela cheia, sem borda, limite de FPS nem filtro configurável. Por isso a única opção
-nova é a que depende só do launcher; modo de janela e limite de FPS exigem mudança no runtime e ficaram de fora.
+nova é a que depende só do launcher; modo de janela e limite de FPS exigem mudança no runtime e ficaram de fora
+(feitos depois, na seção "Modo de janela e limite de FPS" logo abaixo).
 
 **Mudanças.**
 - `Settings::closeLauncherOnPlay` (`config.h`), chave `close_on_play` em `config.cpp`, padrão desligado;
   `testConfig` em `tests/launcher_tests.cpp` confere ida e volta e o padrão.
 - `drawSettings` reescrito em abas (`SettingsTab`, `ActSettingsTab`): Vídeo (escala, renderizador, V-Sync e o aviso
-  de que tela cheia, limite de FPS, textura e sombra não existem no runtime), Launcher (atualizações, "Ao abrir o
+  de que tela cheia, limite de FPS, textura e sombra não existem no runtime; o aviso passou a citar só textura e
+  sombra com a seção seguinte), Launcher (atualizações, "Ao abrir o
   jogo", diagnóstico), Mods (idioma e pasta `mods`, `ActOpenMods`) e Pastas e dados (pastas, arquivo de
   configuração, guia de controles, desinstalação). Cada opção é uma linha com nome e dica à esquerda e controles numa
   coluna à direita (`min(300, 42 % da largura)`).
@@ -2252,3 +2254,43 @@ nova é a que depende só do launcher; modo de janela e limite de FPS exigem mud
 **O que não foi medido:** nada compilado, CTest não rodado, telas não abertas. Não conferidos: a lista suspensa com
 vários idiomas na altura da janela, o fechamento do launcher com o jogo aberto (o jogo herda o handle do log e deve
 continuar gravando `game-session.log`) e a legibilidade das abas a 125 % e 150 %.
+
+### Modo de janela e limite de FPS (branch `feat/window-mode-fps-limit`, 08/12/2026)
+
+**Por que o limite de FPS não muda o ritmo do jogo** (leitura do código, nada medido):
+- O jogo roda em `gameThread` (`PS2Runtime::run`, `src/host/pc_runtime.cpp`); a janela raylib roda na thread
+  principal. `VBlankStart` é agendado por `EeScheduler` com `hostDeadline = steady_clock::now() + kVBlankPeriod`
+  (16.667 µs, `src/host/pc_scheduler.cpp`). Com `DISNEY_NATIVE_VBLANK` ligado, `processDueDeadlines` dispara o vblank só
+  pelo relógio do host; desligado, exige também o prazo em ciclos do EE e o `hostDeadline`. Nos dois casos nada
+  depende do laço da janela nem de `SetTargetFPS`.
+- `UploadFrame` só pega quadro novo (`latchHostPresentationFrame` + cópia) quando `currentVSyncTick()` mudou; nos
+  outros quadros da janela redesenha a textura antiga. Acima de 60 FPS a janela só repete quadros; abaixo, pula
+  vblanks na tela e faz menos cópias do quadro (menos trabalho para a thread de vídeo, `Present` é um `call()` na
+  fila do `DisneyGpuWorker`).
+- Efeitos colaterais de um limite menor: `PollInputEvents` (no `EndDrawing`) e `disneyCaptureHostPadEvents` rodam
+  por quadro da janela, então o controle é amostrado a 30 Hz com limite 30 (teclas apertadas ficam em
+  `latchedKeyboard` até o jogo ler, não se perdem). `DISNEY_DIAG_INPUT`, `DISNEY_DIAG_MENU_INPUT` e
+  `DISNEY_SESSION_FRAMES`/`DISNEY_CAPTURE_INTERVAL` contam quadros da janela e mudam de duração com o limite (só
+  diagnóstico).
+
+**Mudanças.**
+- Runtime (`src/host/pc_runtime.cpp`): `hostWindowModeFromEnv` lê `DISNEY_WINDOW_MODE` (`windowed` padrão,
+  `borderless`, `fullscreen`, sem diferenciar maiúsculas; outro valor = janela). Em `PS2Runtime::initialize`, depois do
+  `InitWindow` (raylib 5.5): sem borda chama `ToggleBorderlessWindowed()`; tela cheia faz
+  `SetWindowSize(GetMonitorWidth, GetMonitorHeight)` do monitor atual e `ToggleFullscreen()`, porque o
+  `ToggleFullscreen` troca o modo do monitor para o tamanho da janela e, sem isso, cairia para 640x448.
+  `hostFpsLimitFromEnv` lê `DISNEY_FPS_LIMIT` (inteiro, limitado a 15–60; ausente ou inválido = 60) e substitui o
+  `SetTargetFPS(60)` fixo. A apresentação já usa `GetScreenWidth/Height` com proporção preservada, então a imagem
+  acompanha o tamanho da tela.
+- Launcher: `Settings::windowMode` (0/1/2) e `Settings::fpsLimit` (30/60) em `config.h`; chaves `window_mode`
+  (`windowed`/`borderless`/`fullscreen`) e `fps_limit` (outro valor = 60) em `config.cpp`; `windowModeEnvValue`;
+  `applyGameEnvironment` define `DISNEY_WINDOW_MODE` e `DISNEY_FPS_LIMIT`; `draftChanged()` compara as duas; aba Vídeo
+  com as linhas "Modo de janela" (`ActWindowed`, `ActBorderless`, `ActFullscreen`) e "Limite de FPS" (`ActFps30`,
+  `ActFps60`); o aviso no fim da aba cita só textura e sombra. `testConfig` confere ida e volta, padrões e
+  `windowModeEnvValue(1)`.
+- O launcher só oferece 30 e 60: acima de 60 não há quadro novo para mostrar.
+
+**O que não foi medido:** nada compilado, CTest não rodado, jogo e launcher não abertos. Não conferidos: os três modos
+de janela numa sessão (incluindo monitor com escala de DPI, Alt+Tab em tela cheia e segundo monitor), `game_fps` do
+`session-performance.csv` com `DISNEY_FPS_LIMIT=30` (deve continuar ~60) e a aba Vídeo com cinco linhas a 125 % e
+150 %. Não há atalho para alternar a tela cheia durante o jogo (Enter já é START).

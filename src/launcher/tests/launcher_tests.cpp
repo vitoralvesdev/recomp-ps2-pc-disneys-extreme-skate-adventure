@@ -319,6 +319,8 @@ void testConfig() {
     config.settings().renderScale = 3;
     config.settings().gpuRenderer = false;
     config.settings().nativeVblank = false;
+    config.settings().windowMode = 2;
+    config.settings().fpsLimit = 30;
     config.settings().hangDiagnostics = true;
     config.settings().language = L"pt-BR";
     config.settings().closeLauncherOnPlay = true;
@@ -333,6 +335,8 @@ void testConfig() {
     CHECK(loaded.settings().renderScale == 3);
     CHECK(loaded.settings().gpuRenderer == false);
     CHECK(loaded.settings().nativeVblank == false);
+    CHECK(loaded.settings().windowMode == 2);
+    CHECK(loaded.settings().fpsLimit == 30);
     CHECK(loaded.settings().hangDiagnostics == true);
     CHECK(loaded.settings().language == L"pt-BR");
     CHECK(loaded.settings().closeLauncherOnPlay == true);
@@ -341,6 +345,9 @@ void testConfig() {
     ds::Config defaults;
     CHECK(defaults.load(missing, error));
     CHECK(defaults.settings().renderScale == 1);
+    CHECK(defaults.settings().windowMode == 0);
+    CHECK(defaults.settings().fpsLimit == 60);
+    CHECK(std::wstring(ds::windowModeEnvValue(1)) == L"borderless");
     CHECK(defaults.settings().language.empty());
     CHECK(defaults.settings().closeLauncherOnPlay == false);
 }

@@ -16,6 +16,9 @@ std::string serialize(const Settings& settings) {
     out << "render_scale=" << settings.renderScale << "\r\n";
     out << "renderer=" << (settings.gpuRenderer ? "gpu" : "software") << "\r\n";
     out << "native_vblank=" << (settings.nativeVblank ? 1 : 0) << "\r\n";
+    out << "window_mode=" << (settings.windowMode == 1 ? "borderless"
+                              : settings.windowMode == 2 ? "fullscreen" : "windowed") << "\r\n";
+    out << "fps_limit=" << settings.fpsLimit << "\r\n";
     out << "hang_diagnostics=" << (settings.hangDiagnostics ? 1 : 0) << "\r\n";
     out << "check_updates=" << (settings.checkUpdatesOnStart ? 1 : 0) << "\r\n";
     out << "close_on_play=" << (settings.closeLauncherOnPlay ? 1 : 0) << "\r\n";
@@ -39,6 +42,14 @@ const wchar_t* renderScaleLabel(int scale) {
     case 2: return L"2x (1280 x 896)";
     case 3: return L"3x (1920 x 1344)";
     default: return L"1x (640 x 448)";
+    }
+}
+
+const wchar_t* windowModeEnvValue(int mode) {
+    switch (mode) {
+    case 1: return L"borderless";
+    case 2: return L"fullscreen";
+    default: return L"windowed";
     }
 }
 
@@ -76,6 +87,15 @@ bool Config::load(const fs::path& path, std::wstring& error) {
             settings_.gpuRenderer = value != "software";
         } else if (key == "native_vblank") {
             settings_.nativeVblank = parseBool(value, true);
+        } else if (key == "window_mode") {
+            settings_.windowMode = value == "borderless" ? 1 : value == "fullscreen" ? 2 : 0;
+        } else if (key == "fps_limit") {
+            int limit = 60;
+            try {
+                limit = std::stoi(value);
+            } catch (...) {
+            }
+            settings_.fpsLimit = limit == 30 ? 30 : 60;
         } else if (key == "hang_diagnostics") {
             settings_.hangDiagnostics = parseBool(value, false);
         } else if (key == "check_updates") {

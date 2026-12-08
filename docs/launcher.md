@@ -189,6 +189,8 @@ A tela é dividida em quatro abas; **Salvar** e **Cancelar** valem para todas, e
 | Vídeo | Qualidade de renderização 1x/2x/3x | Resolução interna do GS | `render_scale` / `PS2X_GS_HW_SCALE` |
 | Vídeo | Renderizador GPU/Software | Backend de renderização | `renderer` / `DISNEY_RENDERER` |
 | Vídeo | V-Sync nativo | Sincronização com o refresh | `native_vblank` / `DISNEY_NATIVE_VBLANK` |
+| Vídeo | Modo de janela: janela, sem borda ou tela cheia | Janela redimensionável; janela sem borda do tamanho do monitor; tela cheia na resolução atual do monitor | `window_mode` (`windowed`, `borderless`, `fullscreen`) / `DISNEY_WINDOW_MODE` |
+| Vídeo | Limite de FPS 30/60 | Quadros mostrados na janela; o jogo continua no ritmo de 60 Hz | `fps_limit` / `DISNEY_FPS_LIMIT` |
 | Launcher | Verificar atualizações | Consulta ao GitHub ao abrir | `check_updates` / — |
 | Launcher | Ao abrir o jogo: manter aberto ou fechar launcher | Fecha o launcher assim que a janela do jogo aparece e recebe o título | `close_on_play` / — |
 | Launcher | Diagnóstico de travamentos | Relatórios de travamento | `hang_diagnostics` / `DISNEY_HANG_DIAGNOSTICS` e `DISNEY_HANG_OUTPUT` |
@@ -199,10 +201,13 @@ A tela é dividida em quatro abas; **Salvar** e **Cancelar** valem para todas, e
 A aba **Mods** separa o que muda o conteúdo do jogo das opções nativas do port. O atalho **Idioma**
 no rodapé da página Jogar abre direto nessa aba; o atalho **Vídeo**, na aba Vídeo.
 
-O runtime continua com resolução de janela livremente redimensionável e roda a 60 FPS
-(`SetTargetFPS(60)` em `src/host/pc_runtime.cpp`); a escala altera só a resolução interna do GS.
-Tela cheia, limite de FPS e opções de textura ou sombra não existem no runtime e, por isso, não
-aparecem no launcher. As opções valem na próxima vez que o jogo for aberto.
+No modo janela, a janela do jogo é livremente redimensionável; a escala altera só a resolução
+interna do GS. O limite de FPS vale só para a janela: o vblank do jogo é contado pelo relógio do
+PC a 60 Hz e cada quadro novo do jogo aparece no máximo uma vez por vblank, então 30 FPS mostra um
+quadro a cada dois sem deixar o jogo mais lento (o controle passa a ser lido a 30 Hz). Acima de 60
+não há quadro novo para mostrar; o runtime limita `DISNEY_FPS_LIMIT` a 15–60 e usa 60 se faltar.
+Opções de textura ou sombra não existem no runtime e, por isso, não aparecem no launcher. As opções
+valem na próxima vez que o jogo for aberto.
 
 O arquivo `config.ini` também aceita `source_root`, usado para apontar a um checkout do projeto
 quando o launcher está instalado separadamente. O caminho é salvo em UTF-8.
