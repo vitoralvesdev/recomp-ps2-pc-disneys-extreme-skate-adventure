@@ -1421,5 +1421,19 @@ Formato dos textos, evidência do Ghidra e formato das fontes em [docs/mod-tradu
 - **Diagnóstico**: `DISNEY_DIAG_INPUT="frame:botões,..."` (`src/host/pc_pad.cpp`) programa a entrada de uma sessão sem
   jogador, para testar salvar/carregar. Desligado por padrão.
 
-O que **não** foi medido: nada disto foi compilado (o build não foi pedido de novo). O teste offline que rodou é o
-executável antigo e por isso diverge da simulação em `strings.qb` e `MEMCARDMESSAGES.qb` (strings `0x1C`).
+Build pedido depois (07/12/2026, branch local `teste/idiomas-launcher` no checkout principal, `analysis/build-teste-idiomas-20261207.*`):
+`launcher-configure=0 launcher-build=0 launcher-tests=0 configure=0 flow-test-build=0 ctest=0 entry-runner-build=0
+atualizar-manifesto=0 verificar=0`, com `pc_pad.cpp` e `mod_idiomas.cpp` recompilados, CTest 4/4 e runtime de
+92.584.448 bytes (21:25:20). O teste offline novo (`analysis/mod-offline-test-20261207c.log`) trocou 925 strings em 25
+scripts nos dois idiomas, com o `qb.pre` idêntico à simulação e o idioma do motor intocado (0).
+
+Sessão automática com uma cópia do save do jogador (`build/sessao-idiomas.ps1`, capturas fora do repositório): menu
+principal "Jogar / Carregar Jogo / Salvar Jogo / Skate Livre / 2 Jogadores / Opções" (com `ç` e `õ` compostos), tela
+de atributos "Velocidade / Giro / Manobra / Equilíbrio", ajuda "ESCOLHER / ACEITAR", "Carregando..." e
+"Verificando..." do memory card em português; o save carregou e a fase abriu.
+
+O que **não** foi medido: gravar um save com o mod. A tentativa automática com `DISNEY_DIAG_INPUT` entrou em
+"Salvar Jogo", mas o cursor estava em "Create new" e a sequência caiu no teclado de nome; na segunda, o tempo de boot
+mudou e a sequência entrou na fase. O arquivo de save da cópia ficou idêntico ao original nas duas. Continuam em
+inglês: cabeçalhos "SAVE GAME"/"Create new", a ajuda "SELECT / BACK / ACCEPT" da escolha de fase, nomes de fases e de
+personagens, opções de partida e de rede (bloqueadas) e os nomes de gaps das fases.
