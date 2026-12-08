@@ -201,26 +201,26 @@ integral sincronizada sem repetir a instalação.
 
 ## Atualizações
 
-A tela **Atualizações** consulta a lista `releases` do repositório oficial no GitHub por HTTPS com
-WinHTTP (`per_page=60`, rascunhos ignorados, ordenada por versão) e mostra o **histórico**: uma
-linha por versão publicada, da mais nova para a mais antiga, com a data de publicação, o marcador
-**nova** / **instalada** / **anterior** e até quatro tópicos do que foi resolvido naquela versão.
-Cada linha abre a página do próprio release; a rolagem funciona com a roda do mouse e com as setas,
-Página+ e Página−. Até doze versões ficam em memória.
+A tela **Atualizações** mostra o **histórico de versões que vem dentro do próprio launcher**: o
+arquivo `docs\releases\<versão>.md` é embutido no executável como recurso `IDR_RELEASE_NOTES`
+(`src\launcher\launcher.rc`) e só a seção **`## Histórico de versões`** é lida (`localHistory` em
+`src\launcher\update.cpp`). Cada subseção `### 0.7.0 (07/12/2026)` vira uma linha, da versão mais
+nova para a mais antiga, com a data do cabeçalho (opcional), o marcador **instalada** / **anterior**
+e até quatro tópicos tirados dos bullets. Marcadores `**`, crases e bullets vazios não viram
+tópico, e cada linha é cortada com reticências para manter a altura estável. Cada linha abre a
+página do release (`github.com/<dono>/<repo>/releases/tag/<versão>`) só quando clicada; abrir a
+tela não acessa a rede. A rolagem funciona com a roda do mouse e com as setas, Página+ e Página−.
 
-Os tópicos têm duas fontes, nesta ordem. Primeiro a seção curada **`## Histórico de versões`** do
-corpo do release mais novo, cujas subseções `### 0.6.0` (a comparação de versão é numérica, então
-`### 0.5` vale para a tag `v0.5.0`) listam bullets do que cada versão resolveu. Se uma versão não
-tem verbete curado, usam-se os bullets da própria seção de mudanças daquele corpo — títulos com
-"novidades", "correções", "melhorias", "mudanças", "changelog", "fixes" ou "resolved". Marcadores
-`**`, crases, réguas `---` e bullets vazios não viram tópico, e cada linha é cortada com reticências
-para manter a altura da linha estável. Um corpo que tem seções, mas nenhuma delas de mudanças, fica
-**sem tópicos**: a lista de `## Downloads` não é apresentada como se fosse o que a versão resolveu.
+Ao lançar uma versão, troque o caminho em `launcher.rc` junto com `FILEVERSION` e repita no
+`docs\releases\<versão>.md` novo os verbetes de todas as anteriores: o que não estiver nessa seção
+não aparece no launcher.
 
-Como só o corpo da release **mais nova** é lido para o histórico curado, cada release nova precisa
-repetir os verbetes de todas as anteriores. O corpo versionado fica em `docs\releases\<versão>.md`
-(a 0.7.0 traz `### 0.7.0`, `### 0.6.0` e `### 0.5.0`, os dois últimos copiados literalmente dos
-corpos publicados); apagar um verbete antigo deixa a linha daquela versão sem tópicos curados.
+**Verificar novamente** (e a verificação ao iniciar, se ligada) consulta a lista `releases` do
+GitHub por HTTPS com WinHTTP só para saber se há versão mais nova e preparar o download; a resposta
+não altera o histórico. Sem login, a API aceita **60 consultas por hora por IP**, e uma rede
+compartilhada pode gastar a cota sozinha. Quando o GitHub recusa por esse limite (HTTP 403 com
+`X-RateLimit-Remaining: 0`, ou 403/429 com `Retry-After`), o status diz isso e mostra o horário local
+em que a cota volta, lido de `Retry-After` ou `X-RateLimit-Reset`.
 
 O download continua ligado à versão mais nova. O nome esperado é derivado da tag do release
 (`v0.5.0` seleciona `DisneySkateSetup-0.5.0.exe`), e a URL precisa conter exatamente essa tag e

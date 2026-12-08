@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cwctype>
 #include <cstring>
+#include <ctime>
+#include <cwchar>
 
 namespace ds {
 namespace {
@@ -47,6 +49,76 @@ std::wstring queryStringHeader(HINTERNET request, DWORD header) {
     }
     if (!value.empty() && value.back() == L'\0') value.pop_back();
     return value;
+}
+
+std::wstring queryCustomHeader(HINTERNET request, const wchar_t* name) {
+    DWORD size = 0;
+    WinHttpQueryHeaders(request, WINHTTP_QUERY_CUSTOM, name, nullptr, &size,
+                        WINHTTP_NO_HEADER_INDEX);
+    if (size == 0) return {};
+    std::wstring value(size / sizeof(wchar_t), L'\0');
+    if (!WinHttpQueryHeaders(request, WINHTTP_QUERY_CUSTOM, name, value.data(), &size,
+                             WINHTTP_NO_HEADER_INDEX)) {
+        return {};
+    }
+    if (!value.empty() && value.back() == L'\0') value.pop_back();
+    return trim(value);
+}
+
+// Non-negative decimal header value; false when absent, signed or out of range.
+bool parseHeaderSeconds(const std::wstring& text, int64_t& value) {
+    if (text.empty() || text.size() > 12) return false;
+    int64_t result = 0;
+    for (const wchar_t ch : text) {
+        if (ch < L'0' || ch > L'9') return false;
+        result = result * 10 + (ch - L'0');
+    }
+    value = result;
+    return true;
+}
+
+// Unix time (seconds, UTC) as local "HH:MM"; empty when the conversion fails.
+std::wstring formatLocalClock(int64_t unixSeconds) {
+    constexpr uint64_t kUnixEpochAsFileTime = 116444736000000000ULL;
+    const uint64_t ticks = static_cast<uint64_t>(unixSeconds) * 10000000ULL + kUnixEpochAsFileTime;
+    FILETIME utc{};
+    utc.dwLowDateTime = static_cast<DWORD>(ticks & 0xFFFFFFFFULL);
+    utc.dwHighDateTime = static_cast<DWORD>(ticks >> 32);
+    SYSTEMTIME utcTime{};
+    SYSTEMTIME localTime{};
+    if (!FileTimeToSystemTime(&utc, &utcTime) ||
+        !SystemTimeToTzSpecificLocalTime(nullptr, &utcTime, &localTime)) {
+        return {};
+    }
+    wchar_t buffer[8]{};
+    swprintf_s(buffer, L"%02u:%02u", static_cast<unsigned>(localTime.wHour),
+               static_cast<unsigned>(localTime.wMinute));
+    return buffer;
+}
+
+// GitHub answers 403 (primary limit, X-RateLimit-Remaining: 0) or 429/403 with Retry-After
+// (secondary limit) when this IP exhausted the anonymous quota of 60 requests per hour.
+// Returns an empty string when the response is not a rate limit.
+std::wstring rateLimitMessage(HINTERNET request, DWORD status) {
+    if (status != 403 && status != 429) return {};
+    const std::wstring remaining = queryCustomHeader(request, L"x-ratelimit-remaining");
+    const std::wstring retryAfter = queryCustomHeader(request, L"retry-after");
+    if (status == 403 && remaining != L"0" && retryAfter.empty()) return {};
+
+    std::wstring when;
+    int64_t seconds = 0;
+    if (parseHeaderSeconds(retryAfter, seconds) && seconds <= 24 * 3600) {
+        const int64_t now = static_cast<int64_t>(time(nullptr));
+        when = formatLocalClock(now + seconds);
+    } else if (parseHeaderSeconds(queryCustomHeader(request, L"x-ratelimit-reset"), seconds) &&
+               seconds > 0) {
+        when = formatLocalClock(seconds);
+    }
+    std::wstring message =
+        L"O GitHub limitou as consultas desta conexão (60 por hora sem login).";
+    message += when.empty() ? L" Tente novamente em alguns minutos."
+                            : L" Tente novamente após as " + when + L".";
+    return message;
 }
 
 bool readResponse(HINTERNET request, std::string& body, std::wstring& error) {
@@ -391,8 +463,24 @@ std::vector<std::wstring> topicsFromLines(const std::vector<std::wstring>& lines
 
 struct CuratedVersion {
     std::wstring tag;
+    std::wstring publishedAt; // "aaaa-mm-dd" from a "dd/mm/aaaa" in the heading, or empty
     std::vector<std::wstring> topics;
 };
+
+// The first "dd/mm/aaaa" inside a heading such as "0.5.0 (27/11/2026)", as "aaaa-mm-dd".
+std::wstring headingDate(std::wstring_view text) {
+    auto digit = [](wchar_t ch) { return ch >= L'0' && ch <= L'9'; };
+    for (size_t i = 0; i + 10 <= text.size(); ++i) {
+        const std::wstring_view part = text.substr(i, 10);
+        if (part[2] != L'/' || part[5] != L'/') continue;
+        bool ok = true;
+        for (size_t k = 0; k < 10 && ok; ++k) ok = k == 2 || k == 5 || digit(part[k]);
+        if (!ok) continue;
+        return std::wstring(part.substr(6, 4)) + L"-" + std::wstring(part.substr(3, 2)) + L"-" +
+               std::wstring(part.substr(0, 2));
+    }
+    return {};
+}
 
 // The first dotted number inside a heading such as "0.5.0 (28/11/2026)".
 std::wstring versionToken(std::wstring_view text) {
@@ -438,7 +526,7 @@ std::vector<CuratedVersion> parseCuratedHistory(std::wstring_view notes) {
                 current = -1;
                 continue;
             }
-            result.push_back({token, {}});
+            result.push_back({token, headingDate(heading), {}});
             current = static_cast<int>(result.size()) - 1;
             continue;
         }
@@ -451,6 +539,33 @@ std::vector<CuratedVersion> parseCuratedHistory(std::wstring_view notes) {
 }
 
 } // namespace
+
+void localHistory(std::wstring_view notes, std::vector<ReleaseInfo>& releases,
+                  std::vector<std::vector<std::wstring>>& topics) {
+    releases.clear();
+    topics.clear();
+    std::vector<CuratedVersion> curated = parseCuratedHistory(notes);
+    std::stable_sort(curated.begin(), curated.end(),
+                     [](const CuratedVersion& left, const CuratedVersion& right) {
+                         return compareVersions(left.tag, right.tag) > 0;
+                     });
+    for (CuratedVersion& entry : curated) {
+        const bool known = std::any_of(releases.begin(), releases.end(),
+                                       [&entry](const ReleaseInfo& other) {
+                                           return compareVersions(other.tag, entry.tag) == 0;
+                                       });
+        if (known) continue;
+        ReleaseInfo release;
+        release.tag = entry.tag;
+        // Release pages are plain github.com links opened only on click; nothing is fetched.
+        release.htmlUrl = L"https://" + std::wstring(kDownloadHost) + L"/" +
+                          DISNEY_LAUNCHER_REPOSITORY_OWNER L"/" DISNEY_LAUNCHER_REPOSITORY_NAME
+                          L"/releases/tag/" + entry.tag;
+        if (!entry.publishedAt.empty()) release.publishedAt = entry.publishedAt + L"T00:00:00Z";
+        releases.push_back(std::move(release));
+        topics.push_back(std::move(entry.topics));
+    }
+}
 
 std::vector<std::vector<std::wstring>> historyTopics(const std::vector<ReleaseInfo>& releases,
                                                     size_t limit) {
@@ -577,7 +692,10 @@ bool requestGitHubApi(std::string& body, std::wstring& error) {
         return false;
     }
     if (status != 200) {
-        error = L"O GitHub respondeu com HTTP " + std::to_wstring(status) + L".";
+        error = rateLimitMessage(request.handle, status);
+        if (error.empty()) {
+            error = L"O GitHub respondeu com HTTP " + std::to_wstring(status) + L".";
+        }
         return false;
     }
     return readResponse(request.handle, body, error);

@@ -58,6 +58,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Launcher e saves**     | Manifesto SHA-256, `--verificar`, desinstalação que preserva saves e memory card sem caminhos fora da pasta.                | Teste                                                      |
 | **Memory card no PC**    | Salvar, apagar e carregar funcionam: todo o libmc é nativo e a pasta de saves aceita o runtime em integridade baixa (rótulo do sandbox do Codex). | Jogado em 07/12/2026: goal salvo e recarregado |
 | **Botões "Abrir" do launcher** | Funcionam numa instalação normal. Na pasta do repositório (rótulo de integridade baixa do Codex) o Windows nega abrir pastas; o launcher registra isso no log, explica na mensagem e copia o caminho. | Cliques conferidos em 07/12/2026 com integridade média e baixa ([detalhe](docs/historico-tecnico.md)) |
+| **Histórico de atualizações** | A tela lê o histórico embutido no próprio launcher (`docs/releases/<versão>.md`), sem consultar o GitHub; a verificação de versão nova explica quando o GitHub limita as consultas. | Build e CTest do launcher em 07/12/2026; tela não aberta ([detalhe](docs/historico-tecnico.md)) |
 | **Controles**            | Teclado e até dois gamepads por porta do PlayStation 2; zona morta dos analógicos radial e contínua desde 08/12/2026.        | Jogado com um controle; dois só em teste simulado; zona morta nova compilada, não jogada |
 | **Robustez**             | Syscalls desconhecidos retornam erro, função EE ausente para por padrão e DMA inválido não sinaliza conclusão.              | Teste                                                      |
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
@@ -255,7 +256,7 @@ Para gerar um ZIP de runtime separado e consumi-lo no pacote:
 .\scripts\Empacotar-Instalador.ps1 -RuntimeZip .\dist\DisneySkateRuntime-0.7.0.zip -RuntimeSha256 <hash-do-zip>
 ```
 
-O workflow `.github/workflows/windows-release.yml` automatiza essa entrada por URL HTTPS e hash. Ele não publica por padrão. O corpo de cada release fica em `docs/releases/` e precisa manter a seção `## Histórico de versões` com todas as versões, porque é dela que a tela **Atualizações** tira os tópicos. A publicação exige revisão dos direitos do AOT, certificado Authenticode e uma tag existente no commit em build. Veja [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
+O workflow `.github/workflows/windows-release.yml` automatiza essa entrada por URL HTTPS e hash. Ele não publica por padrão. O corpo de cada release fica em `docs/releases/` e precisa manter a seção `## Histórico de versões` com todas as versões, porque esse arquivo vai embutido no launcher (`launcher.rc`) e é dele que a tela **Atualizações** tira o histórico. A publicação exige revisão dos direitos do AOT, certificado Authenticode e uma tag existente no commit em build. Veja [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
 
 ### Medição de desempenho de 23/11/2026
 
