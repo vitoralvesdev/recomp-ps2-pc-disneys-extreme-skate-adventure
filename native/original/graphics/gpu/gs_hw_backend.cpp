@@ -48,6 +48,7 @@ namespace
     constexpr GLenum kTexture0 = 0x84C0;
     constexpr GLint kRepeat = 0x2901;
     constexpr GLenum kUnpackAlignment = 0x0CF5, kPackAlignment = 0x0D05;
+    constexpr GLenum kPixelPackBuffer = 0x88EB;
     constexpr GLenum kFalse = 0, kTrue = 1;
 
     const char *kVsSource = R"(#version 430 core
@@ -535,6 +536,103 @@ struct GSHwBackend::Impl
     GLuint presentProgram = 0, presentVao = 0, presentFbo = 0, presentTex = 0;
     GLint locPresentSrc = -1, locPresentOffset = -1, locPresentEdge = -1, locPresentRowStep = -1, locPresentFieldShift = -1;
     uint32_t presentW = 0, presentH = 0;
+
+    // Disney: the composed picture goes back to the host through two pixel-pack buffers instead of a glReadPixels into
+    // client memory. That call waited for the GPU to finish the whole frame (~4 ms per present measured on 08/12/2026,
+    // already with two draws per frame) and held the video thread and the host window meanwhile. Each present now starts
+    // the copy of its picture into one buffer and returns the picture of the previous present, whose copy has finished:
+    // the window shows the game one present later and nobody waits for the GPU. The first present (and the first after
+    // a present without picture) reads its own buffer, waiting, and keeps it filled, so the next one shows it again.
+    struct ReadbackSlot
+    {
+        GLuint pbo = 0;
+        GLsync fence = nullptr;
+        size_t capacity = 0;
+        uint32_t width = 0, height = 0, fbp = 0;
+        bool filled = false;
+    };
+    ReadbackSlot readbacks[2];
+    uint32_t readbackHead = 0; // slot the next present writes
+
+    void dropReadbacks()
+    {
+        for (ReadbackSlot &s : readbacks)
+        {
+            if (s.fence)
+                gl().DeleteSync(s.fence);
+            s.fence = nullptr;
+            s.filled = false;
+        }
+    }
+
+    // Copies a filled slot into frame. false when the GPU copy did not finish in time or the buffer did not map.
+    bool collectReadback(ReadbackSlot &s, PresentationFrame &frame)
+    {
+        const Api &g = gl();
+        s.filled = false;
+        if (s.fence)
+        {
+            const GLenum status = g.ClientWaitSync(s.fence, kSyncFlushCommandsBit, 100000000ull); // 100 ms
+            g.DeleteSync(s.fence);
+            s.fence = nullptr;
+            if (status != kAlreadySignaled && status != kConditionSatisfied)
+                return false;
+        }
+        const size_t bytes = static_cast<size_t>(s.width) * s.height * 4u;
+        g.BindBuffer(kPixelPackBuffer, s.pbo);
+        const void *mapped = g.MapBufferRange(kPixelPackBuffer, 0, static_cast<GLsizeiptr>(bytes), kMapReadBit);
+        if (mapped)
+        {
+            frame.pixels.resize(bytes);
+            std::memcpy(frame.pixels.data(), mapped, bytes);
+            frame.width = s.width;
+            frame.height = s.height;
+            frame.displayFbp = frame.sourceFbp = s.fbp;
+            g.UnmapBuffer(kPixelPackBuffer);
+        }
+        g.BindBuffer(kPixelPackBuffer, 0);
+        return mapped != nullptr;
+    }
+
+    // Starts the copy of the bound framebuffer (w x h) and fills frame with the previous present's picture.
+    bool readPresented(uint32_t w, uint32_t h, uint32_t fbp, PresentationFrame &frame)
+    {
+        const Api &g = gl();
+        if (!g.MapBufferRange || !g.UnmapBuffer || !g.FenceSync || !g.ClientWaitSync || !g.DeleteSync)
+            return false;
+        ReadbackSlot &cur = readbacks[readbackHead];
+        ReadbackSlot &prev = readbacks[readbackHead ^ 1u];
+        if (cur.fence)
+            g.DeleteSync(cur.fence);
+        cur.fence = nullptr;
+        const size_t bytes = static_cast<size_t>(w) * h * 4u;
+        if (!cur.pbo)
+            g.GenBuffers(1, &cur.pbo);
+        g.BindBuffer(kPixelPackBuffer, cur.pbo);
+        if (cur.capacity < bytes)
+        {
+            g.BufferData(kPixelPackBuffer, static_cast<GLsizeiptr>(bytes), nullptr, kStreamRead);
+            cur.capacity = bytes;
+        }
+        g.ReadPixels(0, 0, static_cast<GLsizei>(w), static_cast<GLsizei>(h), kRgba, kUnsignedByte, nullptr);
+        g.BindBuffer(kPixelPackBuffer, 0);
+        cur.fence = g.FenceSync(kSyncGpuCommandsComplete, 0u);
+        g.Flush();
+        cur.width = w;
+        cur.height = h;
+        cur.fbp = fbp;
+        cur.filled = true;
+        readbackHead ^= 1u;
+        if (prev.filled && prev.width == w && prev.height == h)
+            return collectReadback(prev, frame);
+        // no earlier picture of this size: wait for this one and keep it for the next present
+        prev.filled = false;
+        if (!collectReadback(cur, frame))
+            return false;
+        cur.filled = true;
+        return true;
+    }
+
     GLuint shuffleProgram = 0, shuffleVao = 0, shuffleVbo = 0;
     GLint locShTexa = -1;
     GLint locShInvSize = -1, locShSrc = -1, locShSrcZ = -1, locShZMax = -1, locShHs = -1, locShHd = -1, locShScale = -1;
@@ -622,6 +720,7 @@ struct GSHwBackend::Impl
     {
         uint64_t shuffles = 0;
         uint64_t draws = 0, batches = 0, skippedPsm = 0, unsupportedBlend = 0, texDecodes = 0, texHits = 0, skippedPrim = 0;
+        uint64_t texVersions = 0; // decodes avoided by taking back an earlier version of the slot (swapTextureVersion)
         std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now();
     } stats;
     bool statsEnabled = std::getenv("GOW_GS_HW_STATS") != nullptr;
@@ -860,7 +959,12 @@ struct GSHwBackend::Impl
     // The scene and display pass in Disney share ZBP=210; the latter clears
     // depth for the next scene frame even though its color FBP is different.
     std::map<std::tuple<uint32_t,uint32_t,uint8_t>,GLuint> depthSurfaces;
-    ~Impl(){if(initialized)for(const auto& [key,id]:depthSurfaces)gl().DeleteTextures(1,&id);}
+    ~Impl(){
+        if(!initialized)return;
+        for(const auto& [key,id]:depthSurfaces)gl().DeleteTextures(1,&id);
+        dropReadbacks();
+        for(ReadbackSlot& s:readbacks)if(s.pbo)gl().DeleteBuffers(1,&s.pbo);
+    }
     struct PairedPageClear {uint32_t base,bw,height,word;uint64_t seq;};
     std::map<uint32_t,PairedPageClear> pairedPageClears;
     uint64_t pairedClearSeq=0;
@@ -925,6 +1029,8 @@ struct GSHwBackend::Impl
             ++stats.texHits;
             return tex;
         }
+        if (swapTextureVersion(key, tex, t, s.textureWidth, s.textureHeight))
+            return tex;
         ++stats.texDecodes;
         classifyTexture(s);
         const Api &g = gl();
@@ -1028,6 +1134,8 @@ struct GSHwBackend::Impl
             ++stats.texHits;
             return tex;
         }
+        if (swapTextureVersion(key, tex, t, s.textureWidth, s.textureHeight))
+            return tex;
         ++stats.texDecodes;
         classifyTexture(s);
         tex.width = std::max<uint32_t>(1u, s.textureWidth);
@@ -1244,6 +1352,95 @@ struct GSHwBackend::Impl
             return false;
         tex.valid = true;
         registerTexture(tex);
+        return true;
+    }
+
+    // Disney: earlier contents of a texture slot. revalidate() only recognises the bytes of the slot's last decode, so
+    // a slot that alternates between images (the Pizza Planet arcade screens swap among three with Obj_ReplaceTexture
+    // every 4-6 frames, pizza_scripts.qb) was decoded and sent to GL again on every swap. Before a slot is decoded, its
+    // GL texture is kept here under (slot key, content hash), and a version decoded earlier for the bytes the memory
+    // holds now is taken back instead of decoding. The decode is a function of the key and of those bytes only (the
+    // premise of revalidate()), so the result is the one a new decode would give. FIFO with a fixed size.
+    struct TextureVersionKey
+    {
+        uint64_t key, hash;
+        bool operator==(const TextureVersionKey &o) const { return key == o.key && hash == o.hash; }
+    };
+    struct TextureVersionKeyHash
+    {
+        size_t operator()(const TextureVersionKey &k) const { return static_cast<size_t>(k.key ^ (k.hash * 0x9E3779B97F4A7C15ull)); }
+    };
+    struct TextureVersion { GLuint id; uint32_t width, height; uint64_t serial; };
+    std::unordered_map<TextureVersionKey, TextureVersion, TextureVersionKeyHash> textureVersions;
+    std::deque<std::pair<TextureVersionKey, uint64_t>> textureVersionOrder;
+    uint64_t textureVersionSerial = 0;
+    static constexpr size_t kTextureVersionLimit = 512u;
+
+    // Called when tex (slot `key`) missed: true when an earlier version matches the current bytes and tex is valid again.
+    bool swapTextureVersion(uint64_t key, Texture &tex, const GSTex0Reg &t, uint32_t textureWidth, uint32_t textureHeight)
+    {
+        if (!vram)
+            return false;
+        const uint32_t width = std::max<uint32_t>(1u, textureWidth), height = std::max<uint32_t>(1u, textureHeight);
+        // the same block range markDecoded() hashes
+        const uint32_t bw = std::max<uint32_t>(t.tbw, (std::max<uint32_t>(1u, textureWidth) + 63u) / 64u);
+        const uint32_t lo = t.tbp0, hi = t.tbp0 + spanBlocks(t.psm, bw, height);
+        if (static_cast<size_t>(hi) * 256u > vramSize)
+            return false;
+        const uint64_t now = hashBlocks(lo, hi);
+        const Api &g = gl();
+        if (tex.id && tex.hasHash && tex.contentHash != now && tex.width == width && tex.height == height &&
+            tex.hashLo == lo && tex.hashHi == hi)
+        {
+            const TextureVersionKey parked{key, tex.contentHash};
+            auto [it, inserted] = textureVersions.try_emplace(parked, TextureVersion{tex.id, width, height, 0});
+            if (!inserted)
+                g.DeleteTextures(1, &it->second.id);
+            it->second = TextureVersion{tex.id, width, height, ++textureVersionSerial};
+            textureVersionOrder.emplace_back(parked, it->second.serial);
+            tex.id = 0;
+            // versions taken back leave stale entries in the FIFO; rebuild it before it outgrows the map
+            if (textureVersionOrder.size() > 4u * kTextureVersionLimit)
+            {
+                std::vector<std::pair<TextureVersionKey, uint64_t>> live;
+                for (const auto &entry : textureVersionOrder)
+                {
+                    const auto v = textureVersions.find(entry.first);
+                    if (v != textureVersions.end() && v->second.serial == entry.second)
+                        live.push_back(entry);
+                }
+                textureVersionOrder.assign(live.begin(), live.end());
+            }
+            while (textureVersions.size() > kTextureVersionLimit && !textureVersionOrder.empty())
+            {
+                const auto [oldKey, serial] = textureVersionOrder.front();
+                textureVersionOrder.pop_front();
+                const auto old = textureVersions.find(oldKey);
+                if (old != textureVersions.end() && old->second.serial == serial)
+                {
+                    g.DeleteTextures(1, &old->second.id);
+                    textureVersions.erase(old);
+                }
+            }
+        }
+        const auto found = textureVersions.find(TextureVersionKey{key, now});
+        if (found == textureVersions.end() || found->second.width != width || found->second.height != height)
+            return false;
+        if (tex.id)
+            g.DeleteTextures(1, &tex.id);
+        tex.id = found->second.id;
+        textureVersions.erase(found);
+        tex.width = width;
+        tex.height = height;
+        tex.blockLo = t.tbp0;
+        tex.blockHi = t.tbp0 + spanBlocks(t.psm, t.tbw, height);
+        tex.hashLo = lo;
+        tex.hashHi = hi;
+        tex.hasHash = true;
+        tex.contentHash = now;
+        tex.valid = true;
+        registerTexture(tex);
+        ++stats.texVersions;
         return true;
     }
 
@@ -2532,11 +2729,11 @@ struct GSHwBackend::Impl
         if (now - stats.last < std::chrono::seconds(5))
             return;
         stats.last = now;
-        std::fprintf(stderr, "[gs-hw] shuffles=%llu draws=%llu batches=%llu texDecodes=%llu texHits=%llu skippedPsm=%llu skippedPrim=%llu unsupportedBlend=%llu textures=%zu\n",
+        std::fprintf(stderr, "[gs-hw] shuffles=%llu draws=%llu batches=%llu texDecodes=%llu texHits=%llu texVersions=%llu skippedPsm=%llu skippedPrim=%llu unsupportedBlend=%llu textures=%zu\n",
                      (unsigned long long)stats.shuffles, (unsigned long long)stats.draws, (unsigned long long)stats.batches, (unsigned long long)stats.texDecodes,
-                     (unsigned long long)stats.texHits, (unsigned long long)stats.skippedPsm, (unsigned long long)stats.skippedPrim,
+                     (unsigned long long)stats.texHits, (unsigned long long)stats.texVersions, (unsigned long long)stats.skippedPsm, (unsigned long long)stats.skippedPrim,
                      (unsigned long long)stats.unsupportedBlend, textures.size());
-        stats.shuffles = stats.draws = stats.batches = stats.texDecodes = stats.texHits = stats.skippedPsm = stats.skippedPrim = stats.unsupportedBlend = 0;
+        stats.shuffles = stats.draws = stats.batches = stats.texDecodes = stats.texHits = stats.texVersions = stats.skippedPsm = stats.skippedPrim = stats.unsupportedBlend = 0;
     }
 
     RenderTarget *findTarget(uint32_t fbp)
@@ -2735,6 +2932,8 @@ void GSHwBackend::Reset()
     d.store.Reset();
     d.invertedZ.clear();
     d.invalidateAllTextures();
+    if (d.initialized)
+        d.dropReadbacks();
 }
 
 void GSHwBackend::Submit(const GSPrimitiveBatch &batch)
@@ -2968,6 +3167,7 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
     const bool shared = false /* readback qualification; shared host integration is separate */;
     if (!ok1 && !ok2)
     {
+        d.dropReadbacks(); // the next picture must not be one from before this gap
         if (shared)
             GSGL::PublishSharedTexture(d.gl(), 0u, 0u, 0u, d.presentCount, 0u, 0u, request.vsyncTick);
         return frame;
@@ -3121,8 +3321,6 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
     const uint32_t outW = static_cast<uint32_t>(std::ceil(w * d.scale)), outH = static_cast<uint32_t>(std::ceil(h * d.scale));
     frame.width = outW;
     frame.height = outH;
-    if (!shared)
-        frame.pixels.assign(static_cast<size_t>(outW) * outH * 4u, 0u);
     const Api &g = d.gl();
     g.PixelStorei(kPackAlignment, 1);
     static const int depthDumpAt = std::getenv("GOW_GS_HW_DEPTHDUMP") ? std::atoi(std::getenv("GOW_GS_HW_DEPTHDUMP")) : -1;
@@ -3172,7 +3370,11 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
 
     // compose the read circuits on the GPU, then read the result back once
     if (!d.presentProgram)
+    {
+        if (!shared)
+            frame.pixels.assign(static_cast<size_t>(outW) * outH * 4u, 0u);
         return frame;
+    }
     if (!d.presentFbo || d.presentW != outW || d.presentH != outH)
     {
         if (d.presentTex)
@@ -3267,7 +3469,18 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
         GSGL::PublishSharedTexture(g, d.presentTex, outW, outH, d.presentCount, fbp, fbp, request.vsyncTick);
         return PresentationFrame{};
     }
-    g.ReadPixels(0, 0, outW, outH, kRgba, kUnsignedByte, frame.pixels.data());
+    // asynchronous readback (see ReadbackSlot): the picture returned is the previous present's; on failure, the
+    // synchronous read of this one
+    if (!d.readPresented(outW, outH, fbp, frame))
+    {
+        d.dropReadbacks();
+        frame.width = outW;
+        frame.height = outH;
+        frame.displayFbp = frame.sourceFbp = fbp;
+        frame.pixels.assign(static_cast<size_t>(outW) * outH * 4u, 0u);
+        g.BindFramebuffer(kFramebuffer, d.presentFbo);
+        g.ReadPixels(0, 0, outW, outH, kRgba, kUnsignedByte, frame.pixels.data());
+    }
     if (presentDebug)
     {
         static const int dumpPeriod = std::getenv("DISNEY_PRESENT_DUMP") ? std::max(1, std::atoi(std::getenv("DISNEY_PRESENT_DUMP"))) : -1;
