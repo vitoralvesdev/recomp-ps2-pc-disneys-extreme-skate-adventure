@@ -167,8 +167,9 @@ def install_audio(root, game_dir):
                 pcm, _, _ = decode_adpcm(data)
                 if not pcm:
                     raise ValueError('stream sem amostras PCM')
+                # EZPCM.IRX plays streams at SPU pitch eePitch * 22050 / 48000: the voices are 22050 Hz.
                 install('stream/' + name.removeprefix('streams/'),
-                        f'STREAMS.WAD@{offset}:{size}', wav_bytes(pcm, 48000), 48000, len(pcm))
+                        f'STREAMS.WAD@{offset}:{size}', wav_bytes(pcm, 22050), 22050, len(pcm))
             except ValueError as ex:
                 errors.append({'name': name, 'error': str(ex)})
 

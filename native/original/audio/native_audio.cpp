@@ -127,6 +127,10 @@ std::shared_ptr<Sample> load(Asset* asset) {
  s->pcm.resize(dataSize/2);std::memcpy(s->pcm.data(),b.data()+dataAt,dataSize);
  s->loopStart=std::min(asset->loopStart,s->frames());s->loopEnd=std::min(asset->loopEnd,s->frames());
  if(s->loopEnd<=s->loopStart)s->loopStart=s->loopEnd=0;
+ // STREAMS.WAD voices are 22050 Hz: EZPCM.IRX sets the SPU pitch of a stream to eePitch * 0x5622 / 48000
+ // (FUN_000002f0 and command 0xd0). Installs before 08/12/2026 wrote these WAVs as 48000 Hz, which played every
+ // line 2.18x too fast and high; the header is not trusted for stream/ keys.
+ if(asset->name.rfind("stream/",0)==0)s->sampleRate=22050;
  asset->data=s;asset->id=nextId++;samples[asset->id]=s;
  return s;
 }
@@ -224,7 +228,10 @@ bool disneyNativeAudioInvoke(uint32_t at,uint8_t*ram,R5900Context*c) {
  case 0x11a628: voices[musicVoice]={};finish(c);break;
  case 0x11a728: if(a<2)voices[voiceBase+a]={};finish(c);break;
  case 0x11a898: finish(c,voices[musicVoice].sample?2:1);break;
- case 0x11a8c8: finish(c,a<2?(voices[voiceBase+a].sample?2:1):0);break;
+ // Original: slti a0,2 is signed, so a negative channel passes; the status bits are shifted by a0&31, and for -1
+ // (shift 31) both masks are zero, so it answers 1 (free). FUN_0011b278, the goal peds' line, asks with -1 through
+ // FUN_0011c8c0 before every line: answering 0 dropped every mission voice.
+ case 0x11a8c8: {const int32_t ch=int32_t(a);finish(c,ch>=2?0:ch<0?1:(voices[voiceBase+ch].sample?2:1));break;}
  case 0x11aab0: finish(c,find(b==1?"music/":"stream/",guestString(ram,a),false)!=nullptr);break;
  case 0x11a168: if(a<2)volume(voices[voiceBase+a],c->f[12],c->f[13]);finish(c,1);break;
  case 0x11a0e8: musicMaster=std::clamp(clean(c->f[12])*.01f,0.f,1.f);finish(c,1);break;

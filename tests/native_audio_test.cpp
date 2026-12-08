@@ -65,6 +65,7 @@ int main(int argc,char**argv){try{
  invoke(0x13ecd8,0x20200,2);std::vector<float>loop(48000*8*2);disneyAudioRender(loop.data(),48000*8);check(invoke(0x13f0d8,2)==1&&energy(loop)>.001,"original terrain loop survives its first period");invoke(0x13e7c8,2);
  check(invoke(0x11a398,0x3820e30d,0)==1,"English Woody voice matched to original stream CRC 3820e30d");
  check(invoke(0x11a8c8,0)==2,"voice stream reports original active status");
+ check(invoke(0x11a8c8,0xffffffffu)==1&&invoke(0x11a8c8,2)==0,"any-channel query (-1) answers free like the original; channel 2 does not exist");
  invoke(0x11a998,1,0);disneyAudioRender(silent.data(),48000);check(energy(silent)==0,"pause freezes and silences the selected stream");
  invoke(0x11a998,0,0);std::vector<float>voice(48000*8*2);disneyAudioRender(voice.data(),48000*8);check(energy(voice)>.001&&invoke(0x11a8c8,0)==1,"voice resumes, produces audio and finishes");
  check(invoke(0x11a220,name("music\\amb_hub"))==1,"HUB ambience exact name loads");

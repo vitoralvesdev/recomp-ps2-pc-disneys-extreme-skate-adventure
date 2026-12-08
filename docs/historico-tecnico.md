@@ -2057,3 +2057,109 @@ curada do corpo mais novo ou dos bullets de mudanças de cada corpo) e ficava va
   quebra de linha real, corrigido.
 - Tela não conferida: lista com as três versões e datas, e a mensagem de limite com o horário local
   (`SystemTimeToTzSpecificLocalTime`).
+
+## Telas de loading ausentes: imagem enviada à VRAM nunca chegava à janela (08/12/2026, branch `fix/loading-e-falas`)
+
+Relato: no PS2 cada fase tem a sua tela de loading; no port ela não aparece.
+
+### Como o jogo mostra a tela (Ghidra 12.1.4 headless, `-readOnly`, sem reanálise)
+
+Exportações: `analysis/voz-loading-20261208.txt`, `analysis/loading-20261208.txt` e `analysis/loading2-20261208.txt`
+(`scripts/ps2_audio_abi_report.java`; logs `analysis/ghidra-*-20261208.log`). A tabela de funções de script do motor
+em `0x2ff400` liga `DisplayLoadingScreen` a `0x238160` e `HideLoadingScreen` a `0x238210`.
+
+- `0x238160` lê o nome da imagem (padrão `"images\xxxxx"`) e chama `0x196d28` → `0x1742b0`.
+- `0x1742b0` monta o caminho (`"PALimages/%s"` em `0x30f468` quando `[0x300c00] != 1`), carrega a imagem e a copia para
+  a memória do GS com `sceGsSetDefLoadImage` (`0x2d64b0`) + `sceGsExecLoadImage` (`0x2d5a48`) em duas metades:
+  `dbp = 0x280 * 7 = 0x1180` (fbp 140), `dbw = 10` (640 px), `dpsm = 0x0A` (CT16S) com `[0x300c00] == 1` (valor da
+  imagem do ELF). **Nenhum desenho**: a imagem entra por transferência host→local.
+- `0x196d78` → `0x174540` → `0x15c900` registra `0x15c0d8` como handler de interrupção de vblank
+  (`AddIntcHandler(2, …)`); o handler desenha só a barra, com `FRAME_1` = fbp `0x8c`, FBW 10, CT16S — o mesmo buffer da
+  imagem. `0x238210` → `0x196dc0` → `0x15c960` remove o handler.
+
+### Causa
+
+`native/original/graphics/gpu/gs_hw_backend.cpp`: `Present()` compõe a tela só a partir dos render targets (`rt->color`,
+o que foi rasterizado). Uma transferência host→local (`BeginTransfer`/`UploadImage`) gravava os bytes no
+`GSTextureStore` e só invalidava texturas; o render target do buffer nunca recebia a imagem. Resultado: a janela
+mostrava o buffer 140 só com a barra sobre preto, ou mantinha o último quadro (a troca para um buffer sem desenho é
+recusada pela lógica anti-flicker de `Present()`).
+
+### Correção
+
+- `BeginTransfer` abre um registro para transferências host→local em CT32/CT24/CT16/CT16S cuja base é início de página
+  (`dbp % 32 == 0`) e cabe na largura do buffer; `UploadImage` conta os bytes e, quando chega o último
+  (`rrw * rrh * bytes por pixel`), a imagem é lida do store e convertida para o formato dos render targets (8 bits por
+  canal, CT16 como `canal << 3`, alfa 0x80 pelo bit 15 — o inverso da leitura do shader de reinterpretação).
+- Se já existe render target nesse fbp com a mesma largura, o retângulo é escrito nele (`TexSubImage2D`, vizinho mais
+  próximo para 2x/3x). Se não existe e a imagem tem tamanho de tela (≥ 320×64), ela espera (até 4) e é aplicada quando
+  o primeiro desenho cria o render target daquele fbp ou quando `Present()` encontra esse fbp em `DISPFB` sem render
+  target. O render target passa a contar a imagem como conteúdo (`usedW/usedH/frameHi`, `lastDrawSeq`).
+- Um alvo já usado em outro formato (16 vs 32 bits) não recebe a imagem, pela mesma regra de `submit()`. `Reset()`
+  descarta as imagens pendentes.
+
+### O que **não** foi medido
+
+Build (pedido do usuário, `build/run-build-loading-20261208.ps1`): `analysis/build-loading-20261208.exit` =
+`configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`; `gs_hw_backend.cpp` recompilado sem `error C`/`warning C`;
+CTest 4 de 4; runtime 92.612.096 bytes às 13:03:10, rótulo de integridade médio. Jogado em 08/12/2026: as telas
+de loading aparecem (relato do jogador). Não foi confirmado em execução que o jogo troca
+`DISPFB` para o fbp 140 durante o loading (o handler desenha a barra nesse buffer, o que indica que sim), nem quanto
+tempo a tela fica visível com o carregamento rápido do PC. Custo: a conversão lê o store pixel a pixel (~290 mil
+leituras por tela de 640×448), só em transferências que caem exatamente num buffer de tela.
+
+## Falas dos personagens de missão: mudas e depois aceleradas (08/12/2026, branch `fix/loading-e-falas`)
+
+Relato: nas missões os personagens não falam; no PS2 cada um tem sua fala.
+
+- Script `PlayStream` (`0x2325f8`, tabela em `0x2fee18`) → `0x11b510` → `0x11af98` → `0x11a8c8` (canal livre) →
+  `0x11a398` (bridge do mixer, voz por CRC). Só há este caminho até `0x11a398` (`analysis/regraph/ghidra-edges.tsv`).
+- Portão comum `0x11ad78`: desliga se `[0x300be8] == 2` ou `[0x2fcff8] == 0`. Nas sessões de menu de 07/12 e 08/12 o
+  bridge recebeu 90 chamadas de `0x11a728`, que só é alcançado com o portão aberto; logo o sistema de streams está
+  ligado. `\STREAMS\STREAMS.WAD;1` é achado pelo `sceCdSearchFile` (lsn `0x1fc73d`).
+- `0x11b510` procura o stream pelo CRC em `0x11ad30`, que exige o header de streams carregado (`[0x2fcff0]`, escrito
+  pelo script `LoadStreamHeader` `0x231c60` → `0x11c878`).
+- O catálogo tem 855 vozes (`goalpeds` 616, `pros` 239) sem nome-base repetido; `0x11a398` com CRC desconhecido devolve
+  0 **sem log**, e nenhum log conservado é de missão: `0x11a398`, `0x11a8c8`, `0x11a168` e `0x11a998` aparecem como
+  "nunca chamados" só porque as sessões não chegaram a uma fala.
+- Próximo passo: uma sessão com `DISNEY_AUDIO_TRACE=1` falando com um personagem de missão responde se `PlayStream`
+  chega a `0x11a398` e com qual CRC; se não chegar, descompilar `0x11c878` e `0x26db48` (carga e busca do header).
+
+### Sessão do jogador e causa (08/12/2026, runtime de 13:03:10)
+
+Resultado relatado: telas de loading aparecem (correção acima confirmada em jogo); falas de missão continuam mudas;
+travadas e queda de FPS continuam. Log gravado com `DISNEY_AUDIO_TRACE=1` em `analysis/voz-missao.log` (UTF-16):
+`0x11a8c8` chamado 4 vezes, em pares `a0=0` e `a0=0xffffffff`; `0x11a398` nunca chamado.
+
+- `0x11b278` (fala de um objeto/personagem) com canal `-1` chama `0x11c900` (algum canal livre? laço sobre
+  `0x11a8c8(0..1)`) e depois `0x11c8c0(-1)`, que devolve `0x11a8c8(-1) == 1`. Só então chega a `0x11b510` → `0x11a398`.
+- O original `0x11a8c8` usa `slti a1,a0,2` (com sinal): `-1` passa, as máscaras `0x2000 << a0` e `0x200 << a0` usam só
+  os 5 bits baixos (deslocamento 31) e dão zero, então a resposta é 1 (livre). O bridge comparava `a0` sem sinal
+  (`a < 2`) e devolvia 0 para `-1`: toda fala de missão era descartada antes de pedir o áudio.
+- Correção em `native/original/audio/native_audio.cpp`: canal negativo responde 1, canal ≥ 2 responde 0, canais 0 e 1
+  seguem o estado da voz. `tests/native_audio_test.cpp` ganhou a verificação `0x11a8c8(-1) == 1` e `0x11a8c8(2) == 0`.
+- Build (pedido do usuário, `build/run-build-falas-20261208.ps1`): `analysis/build-falas-20261208.exit` =
+  `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`; `native_audio.cpp` recompilado sem `error C`/`warning C`;
+  CTest 4 de 4; runtime às 13:11:46. `DisneyNativeAudioTest` pertence a `CMakeLists.original-aot.txt` e não rodou neste
+  build. Fala de missão não jogada.
+
+### Falas tocando aceleradas: streams são 22.050 Hz (08/12/2026)
+
+Relato do jogador com o runtime de 13:11:46: as falas de missão tocam, mas "não é a voz real de cada personagem". O log
+`analysis/voz-missao2.log` mostra o mapeamento certo (`a0e1f54b` → `stream/goalpeds/henchbob_treehouse_goal_skate`,
+106.680 quadros, tocado a 48.000 Hz).
+
+- `scripts/Instalar-Audios-Originais.py` gravava os 855 streams de `STREAMS.WAD` como WAV de 48.000 Hz sem evidência
+  da taxa (o HED só traz deslocamento, tamanho e nome).
+- `EZPCM.IRX` descompilado (Ghidra headless, `analysis/ezpcm/out/EZPCM.elf.c`): ao iniciar um stream (`FUN_000002f0`)
+  e no comando de pitch `0xd0`, o driver grava como pitch do SPU `pitchDoEE * 0x5622 / 48000`; `0x5622` = 22.050. Com o
+  pitch 100 % do EE (`0x11a398`: `40,96 * 100` = 4.096) a voz toca a 22.050 Hz. A 48.000 Hz cada fala saía 2,18× mais
+  rápida e aguda (frequência fundamental estimada de 600–1.300 Hz em Buzz e no capanga).
+- A tentativa de comparar com os pacotes do spriters-resource não foi feita: o site exige verificação anti-robô da
+  Cloudflare (HTTP 403) para o agente e o navegador embutido, e a verificação não é contornada.
+- Correção: `native/original/audio/native_audio.cpp` força 22.050 Hz para chaves `stream/` na carga (os WAVs já
+  instalados continuam com cabeçalho de 48.000 Hz); o instalador passa a gravar 22.050 Hz. Música (`MUSIC.WAD`) não
+  muda: o driver toca as vozes de música com pitch `0x1000` (48.000 Hz).
+- Build (pedido do usuário, `build/run-build-voz22k-20261208.ps1`): `configure=0 flow-test-build=0 ctest=0
+  entry-runner-build=0`; `native_audio.cpp` sem `error C`/`warning C`; CTest 4 de 4; runtime às 13:22:13. Jogado em
+  08/12/2026: as falas de missão saem na voz certa de cada personagem (relato do jogador).

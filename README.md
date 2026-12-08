@@ -45,11 +45,12 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Início do jogo**       | Menu, seleção de personagem, HUB e entrada em uma fase de Toy Story.                                                        | Jogado                                                     |
 | **Colisão com objetos**  | `cvt.w.s` passou a truncar como o R5900; a grade de colisão voltou a incluir os objetos que o skater atravessava.            | Jogado em 07/12/2026 (relato do jogador) e teste           |
 | **Fidelidade ao R5900**  | Desvios com sinal em 64 bits, `c.cond.s` sem denormais/NaN e cadeias DMA acima de 4.096 tags.                               | Jogado sem regressão e teste                               |
-| **Áudio**                | Som inicial e áudio de gameplay, com contadores `[native-audio]` medindo o mixer; o runtime aberto direto (sem o launcher) acha os sons e aplica a configuração do launcher desde 08/12/2026. | Jogado; abertura direta medida no mixer e no Windows       |
+| **Áudio**                | Som inicial e áudio de gameplay, com contadores `[native-audio]` medindo o mixer; o runtime aberto direto (sem o launcher) acha os sons e aplica a configuração do launcher desde 08/12/2026. Desde 08/12/2026 as falas dos personagens de missão tocam, na voz original em inglês (22.050 Hz). | Jogado; abertura direta medida no mixer e no Windows; falas jogadas em 08/12/2026 ([detalhe](docs/historico-tecnico.md)) |
 | **FPS em Toy Story**     | Correções no VU0 levaram `ToyStory_Bedroom` a **59,98 FPS** em 8 amostras.                                                  | Sessão de 23/11/2026                                       |
 | **Thread de vídeo**      | `Flush`/`Sync` deixaram de bloquear o jogo (34–45 → 48 flips/s). A apresentação direta (`PS2X_GS_DIRECT_PRESENT=1`) não chega a ligar: o quadro ainda passa pela RAM ([detalhe](docs/historico-tecnico.md)). | Jogado em 08/12/2026: imagem mais lisa (relato); apresentação direta ausente dos logs |
 | **Imagem entrelaçada**   | Na gameplay o jogo desenha um campo por buffer; o campo de baixo agora desce uma linha, sem o sobe-e-desce que parecia câmera tremendo (08/12/2026). | Vídeo do jogador analisado; compilado, CTest 4/4, não jogado ([detalhe](docs/historico-tecnico.md)) |
 | **Carregamento**         | Descompressor LZSS `0x270f58`, gargalo de ~15 s, trocado por código nativo equivalente.                                     | Teste; tempo real em jogo não medido                       |
+| **Telas de loading**     | A imagem de loading de cada fase, que o jogo grava direto na VRAM sem desenhar, passa a aparecer na janela (08/12/2026). | Jogado em 08/12/2026 ([detalhe](docs/historico-tecnico.md)) |
 | **VU0 e VU1**            | Saturação de `VDIV`/`VSQRT`/`VRSQRT`/`VFTOI` e retomada de `VCALLMS` cortado pelo orçamento.                                | Teste; orçamento medido em jogo                            |
 | **EE**                   | `LQ`/`SQ` alinhados a 16 bytes, `MOVZ`/`MOVN` de 64 bits e interpretador de contingência para código em RAM.                | Teste                                                      |
 | **VIF, GIF e DMA**       | `MPG` com envoltória, `PMODE` via A+D, `CHCR`, bit `TAG`, causas SIF0/SIF1 e `UNPACK` do VIF0.                              | Teste                                                      |
@@ -89,7 +90,7 @@ Ordem pelo efeito em gameplay, FPS e travadas. Cada item diz o próximo passo co
 ### Médio — fidelidade da gameplay
 
 8. **Gráficos:** 2x/3x deixou de embaralhar a imagem e, desde 08/12/2026, o campo entrelaçado de 240 linhas é desenhado com as 480 da imagem inteira; compilado com CTest 4/4, não jogado ([detalhe](docs/historico-tecnico.md)); fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
-9. **Áudio:** mixagem em partidas completas e evidência das vozes faladas (`11a398`, `11a168`, `11a998`, `11a8c8`).
+9. **Áudio:** mixagem em partidas completas e conferência das falas de cada personagem e fase.
 10. **Vídeos:** frames, sincronização e áudio das cutscenes no fluxo do jogo.
 11. **Saves:** salvar e carregar já funcionam; falta uma partida longa com vários saves e o slot 2 do memory card.
 
