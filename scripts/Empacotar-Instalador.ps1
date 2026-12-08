@@ -144,6 +144,12 @@ try {
         Copy-Item -LiteralPath (Join-Path $projectRoot $relative) -Destination $destination -Force
     }
 
+    # Mods ficam ao lado do launcher (o launcher passa DISNEY_MODS_DIR=<app>\mods ao runtime).
+    $modsSource = Join-Path $projectRoot 'mods'
+    if (Test-Path -LiteralPath $modsSource -PathType Container) {
+        Copy-Item -LiteralPath $modsSource -Destination (Join-Path $payload 'mods') -Recurse -Force
+    }
+
     $pythonExtract = Join-Path $work 'python'
     Expand-DisneyZip -Source $PythonZip -Destination $pythonExtract -ExpectedSha256 $PythonSha256 -ProjectRoot $projectRoot | Out-Null
     $pythonDestination = Join-Path $payload 'tools/python'

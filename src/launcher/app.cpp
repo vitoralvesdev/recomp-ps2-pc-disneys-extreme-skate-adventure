@@ -4,6 +4,7 @@
 #include "install.h"
 #include "layout.h"
 #include "log.h"
+#include "mods.h"
 #include "package.h"
 #include "child_process.h"
 #include "resource.h"
@@ -101,6 +102,7 @@ enum Action {
     ActDiagOff,
     ActUpdatesOn,
     ActUpdatesOff,
+    ActLanguage,
     ActCheckUpdates,
     ActOpenRelease,
     ActDownloadInstaller,
@@ -159,6 +161,54 @@ struct UninstallOutcome {
 };
 
 int hitId(int action, int value) { return action * 16 + value; }
+
+// Mandatory integrity RID of this process (SECURITY_MANDATORY_*_RID), or 0 if
+// the token cannot be read. A launcher started from a folder labeled Low (the
+// Codex sandbox labels the repository that way) runs at 0x1000, where the shell
+// refuses to open folders.
+DWORD processIntegrityRid() {
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return 0;
+    DWORD rid = 0;
+    DWORD size = 0;
+    GetTokenInformation(token, TokenIntegrityLevel, nullptr, 0, &size);
+    std::vector<uint8_t> buffer(size);
+    if (size != 0 &&
+        GetTokenInformation(token, TokenIntegrityLevel, buffer.data(), size, &size)) {
+        const auto* label = reinterpret_cast<const TOKEN_MANDATORY_LABEL*>(buffer.data());
+        const UCHAR count = *GetSidSubAuthorityCount(label->Label.Sid);
+        if (count > 0) rid = *GetSidSubAuthority(label->Label.Sid, count - 1);
+    }
+    CloseHandle(token);
+    return rid;
+}
+
+bool copyToClipboard(HWND owner, const std::wstring& text) {
+    if (!OpenClipboard(owner)) return false;
+    EmptyClipboard();
+    bool copied = false;
+    const size_t bytes = (text.size() + 1) * sizeof(wchar_t);
+    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    if (memory) {
+        void* destination = GlobalLock(memory);
+        if (destination) {
+            std::memcpy(destination, text.c_str(), bytes);
+            GlobalUnlock(memory);
+            copied = SetClipboardData(CF_UNICODETEXT, memory) != nullptr;
+        }
+        if (!copied) GlobalFree(memory);
+    }
+    CloseClipboard();
+    return copied;
+}
+
+std::wstring integrityName(DWORD rid) {
+    if (rid == 0) return L"desconhecida";
+    if (rid < SECURITY_MANDATORY_LOW_RID) return L"não confiável";
+    if (rid < SECURITY_MANDATORY_MEDIUM_RID) return L"baixa";
+    if (rid < SECURITY_MANDATORY_HIGH_RID) return L"média";
+    return L"alta";
+}
 
 std::wstring firstLine(const std::wstring& text) {
     const size_t newline = text.find(L'\n');
@@ -274,6 +324,10 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     SetEnvironmentVariableW(L"DISNEY_NATIVE_VBLANK", settings.nativeVblank ? L"1" : L"0");
     SetEnvironmentVariableW(L"PS2X_GS_HW_SCALE", std::to_wstring(settings.renderScale).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"0");
+    // Mod idiomas: o runtime lê mods/idiomas e aplica o idioma escolhido (vazio = inglês nativo).
+    SetEnvironmentVariableW(L"DISNEY_MODS_DIR", modsDirectory(layout.exeDir).wstring().c_str());
+    SetEnvironmentVariableW(L"DISNEY_IDIOMA",
+                            settings.language.empty() ? nullptr : settings.language.c_str());
     // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI). Only override it
     // when the path is ASCII; otherwise its own default below the user profile
     // is safer than a mojibake path.
@@ -424,6 +478,7 @@ private:
     Config config_;
     Settings settings_;
     Settings draft_;
+    std::vector<LanguageOption> languages_;
     PackageReport report_;
     int page_ = PageHome;
 
@@ -530,12 +585,25 @@ bool App::Impl::initialize(HINSTANCE instance, bool diagnosticsMode) {
     }
     logInfo(L"Launcher " DISNEY_LAUNCHER_VERSION_STRING L" iniciado");
     logInfo(layout_.describe());
+    {
+        const DWORD rid = processIntegrityRid();
+        wchar_t ridText[16]{};
+        swprintf_s(ridText, L"0x%04lX", static_cast<unsigned long>(rid));
+        const std::wstring line =
+            L"Integridade do processo: " + integrityName(rid) + L" (" + ridText + L")";
+        if (rid != 0 && rid < SECURITY_MANDATORY_MEDIUM_RID) {
+            logWarning(line + L"; os botões Abrir de pastas serão bloqueados pelo Windows.");
+        } else {
+            logInfo(line);
+        }
+    }
 
     if (!config_.load(layout_.configPath, error)) {
         setNotice(L"Não foi possível ler as configurações: " + error, NoticeWarning);
     }
     settings_ = config_.settings();
     draft_ = settings_;
+    languages_ = listLanguages(modsDirectory(layout_.exeDir));
     isoPath_ = settings_.lastIsoPath;
 
     report_ = inspectPackageForLaunch(layout_);
@@ -708,7 +776,7 @@ LRESULT App::Impl::handleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     case WM_GETMINMAXINFO: {
         auto* info = reinterpret_cast<MINMAXINFO*>(lParam);
         info->ptMinTrackSize.x = static_cast<LONG>(S(980));
-        info->ptMinTrackSize.y = static_cast<LONG>(S(660));
+        info->ptMinTrackSize.y = static_cast<LONG>(S(720));
         return 0;
     }
     case WM_MOUSEMOVE: {
@@ -1370,9 +1438,28 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
         ui::drawText(graphics, hint, *fonts_.smallText, ui::color(kFaint),
                      R(x, y + 19, leftWidth, 16));
         pills(y + 34);
-        y += 66;
+        y += 62;
     };
 
+    optionRow(L"Idioma",
+              languages_.empty()
+                  ? L"Nenhum mod de idioma encontrado em mods\\idiomas."
+                  : L"Textos dos menus pelo mod mods\\idiomas; o que não foi traduzido fica em inglês.",
+              [&](float pillY) {
+                  float px = x;
+                  auto pill = [&](const std::wstring& label, bool selected, int value) {
+                      const float pw = std::min(leftWidth - (px - x),
+                                                28.0f + 7.5f * static_cast<float>(label.size()));
+                      if (pw < 40) return;
+                      drawPill(graphics, R(px, pillY, pw, 30), label, selected, ActLanguage, value);
+                      px += pw + 8;
+                  };
+                  pill(L"Inglês (nativo)", draft_.language.empty(), 0);
+                  for (size_t i = 0; i < languages_.size(); ++i)
+                      pill(languages_[i].name,
+                           _wcsicmp(draft_.language.c_str(), languages_[i].code.c_str()) == 0,
+                           static_cast<int>(i + 1));
+              });
     optionRow(L"Qualidade de renderização", L"Aumenta a resolução interna do GS; 1x é o mais leve.",
               [&](float pillY) {
                   drawPill(graphics, R(x, pillY, 86, 30), L"1x", draft_.renderScale == 1,
@@ -1413,7 +1500,9 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
 
     const bool uninstallEnabled = !gameRunning_ && !installing_ && !uninstalling_ &&
                                   !externalGameRunning_;
-    drawButton(graphics, R(x, y + 8, 190, 36), L"Desinstalar jogo", 2, uninstallEnabled,
+    const float buttonsY = top + cardHeight - 58;
+    // Fica na linha dos botões de rodapé para dar lugar às seis opções da coluna esquerda.
+    drawButton(graphics, R(x, buttonsY + 2, 190, 36), L"Desinstalar jogo", 2, uninstallEnabled,
                ActUninstall);
     std::wstring uninstallHint = L"Remove dados e assets; saves, configuração, logs e runtime são mantidos.";
     if (uninstalling_) uninstallHint = L"Aguarde a conclusão da desinstalação.";
@@ -1423,7 +1512,8 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
                             : firstLine(runtimeCheckError_);
     }
     ui::drawText(graphics, uninstallHint, *fonts_.smallText, ui::color(kFaint),
-                 R(x + 202, y + 10, leftWidth - 202, 34), ui::TextAlign::Left, true);
+                 R(x + 202, buttonsY + 2, std::max(60.0f, w - 272 - 202 - 16), 36),
+                 ui::TextAlign::Left, true);
 
     ui::drawText(graphics, L"Pastas", *fonts_.subheading, ui::color(kText),
                  R(rightX, top + 68, rightW, 24));
@@ -1454,7 +1544,6 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
                  fonts_.smallText, ui::color(kFaint), R(rightX, top + 348, rightW, 36),
                  ui::TextAlign::Left, true);
 
-    const float buttonsY = top + cardHeight - 58;
     drawButton(graphics, R(x + w - 130, buttonsY, 130, 40), L"Salvar", 0, !uninstalling_,
                ActSaveSettings);
     drawButton(graphics, R(x + w - 272, buttonsY, 130, 40), L"Cancelar", 1, !uninstalling_,
@@ -1463,9 +1552,10 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float hei
         draft_.gpuRenderer != settings_.gpuRenderer ||
         draft_.nativeVblank != settings_.nativeVblank ||
         draft_.hangDiagnostics != settings_.hangDiagnostics ||
-        draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart) {
+        draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart ||
+        draft_.language != settings_.language) {
         ui::drawText(graphics, L"Alterações não salvas", *fonts_.smallText, ui::color(kWarning),
-                     R(x, buttonsY + 10, w - 300, 20));
+                     R(x + w - 272, buttonsY - 24, 272, 20), ui::TextAlign::Right);
     }
 }
 
@@ -2331,14 +2421,37 @@ void App::Impl::handleDownloadDone(std::unique_ptr<DownloadOutcome> outcome) {
 }
 
 bool App::Impl::openPath(const fs::path& path) {
-    const HINSTANCE result = ShellExecuteW(hwnd_, L"open", path.c_str(), nullptr, nullptr,
-                                           SW_SHOWNORMAL);
-    if (reinterpret_cast<INT_PTR>(result) <= 32) {
-        MessageBoxW(hwnd_, (L"Não foi possível abrir:\n" + path.wstring()).c_str(),
-                    kWindowTitle, MB_OK | MB_ICONERROR);
-        return false;
+    const std::wstring target = path.wstring();
+    // Default verb with SEE_MASK_NOASYNC (the launcher thread may return to its
+    // loop before the shell finishes). Measured on 07/12/2026: from a Low
+    // integrity process the shell denies folders with ERROR_ACCESS_DENIED and a
+    // child explorer.exe dies at start (0xC0000142), so there is no fallback
+    // that works; at Medium integrity (a normal install) this call opens
+    // folders, URLs and files.
+    SHELLEXECUTEINFOW info{};
+    info.cbSize = sizeof(info);
+    info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+    info.hwnd = hwnd_;
+    info.lpFile = target.c_str();
+    info.nShow = SW_SHOWNORMAL;
+    if (ShellExecuteExW(&info)) return true;
+    const DWORD shellError = GetLastError();
+    const DWORD rid = processIntegrityRid();
+    const bool lowIntegrity = rid != 0 && rid < SECURITY_MANDATORY_MEDIUM_RID;
+    logError(L"ShellExecuteEx falhou ao abrir " + target + L": " +
+             windowsErrorMessage(shellError) + L" (integridade " + integrityName(rid) + L")");
+
+    const bool copied = copyToClipboard(hwnd_, target);
+    std::wstring message = L"Não foi possível abrir:\n" + target + L"\n\n" +
+                           windowsErrorMessage(shellError);
+    if (lowIntegrity) {
+        message += L"\n\nO launcher está rodando com integridade baixa porque a pasta de onde "
+                   L"ele foi aberto tem o rótulo de integridade baixa, e o Windows não deixa "
+                   L"um processo assim abrir pastas. Isso não acontece numa instalação normal.";
     }
-    return true;
+    if (copied) message += L"\n\nO caminho foi copiado para a área de transferência.";
+    MessageBoxW(hwnd_, message.c_str(), kWindowTitle, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    return false;
 }
 
 void App::Impl::openControls() {
@@ -2419,22 +2532,13 @@ std::wstring App::Impl::diagnosticsText() const {
 }
 
 void App::Impl::copyDiagnostics() {
-    const std::wstring text = diagnosticsText();
-    if (!OpenClipboard(hwnd_)) return;
-    EmptyClipboard();
-    const size_t bytes = (text.size() + 1) * sizeof(wchar_t);
-    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
-    if (memory) {
-        void* destination = GlobalLock(memory);
-        if (destination) {
-            std::memcpy(destination, text.c_str(), bytes);
-            GlobalUnlock(memory);
-            SetClipboardData(CF_UNICODETEXT, memory);
-        } else {
-            GlobalFree(memory);
-        }
+    if (!copyToClipboard(hwnd_, diagnosticsText())) {
+        logWarning(L"Não foi possível copiar o diagnóstico: " +
+                   windowsErrorMessage(GetLastError()));
+        setNotice(L"Não foi possível copiar o diagnóstico para a área de transferência.",
+                  NoticeError);
+        return;
     }
-    CloseClipboard();
     setNotice(L"Diagnóstico copiado para a área de transferência.", NoticeSuccess);
 }
 
@@ -2559,6 +2663,10 @@ void App::Impl::onAction(int action, int value) {
     case ActDiagOff: draft_.hangDiagnostics = false; break;
     case ActUpdatesOn: draft_.checkUpdatesOnStart = true; break;
     case ActUpdatesOff: draft_.checkUpdatesOnStart = false; break;
+    case ActLanguage:
+        if (value == 0) draft_.language.clear();
+        else if (value <= static_cast<int>(languages_.size())) draft_.language = languages_[value - 1].code;
+        break;
     case ActCheckUpdates:
         startUpdateCheck(true);
         break;

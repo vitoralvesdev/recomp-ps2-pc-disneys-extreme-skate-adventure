@@ -278,6 +278,7 @@ void testConfig() {
     config.settings().gpuRenderer = false;
     config.settings().nativeVblank = false;
     config.settings().hangDiagnostics = true;
+    config.settings().language = L"pt-BR";
     CHECK(config.save(path, error));
     CHECK_MSG(error.empty(), error);
 
@@ -290,11 +291,13 @@ void testConfig() {
     CHECK(loaded.settings().gpuRenderer == false);
     CHECK(loaded.settings().nativeVblank == false);
     CHECK(loaded.settings().hangDiagnostics == true);
+    CHECK(loaded.settings().language == L"pt-BR");
 
     const auto missing = temp.path / L"missing.ini";
     ds::Config defaults;
     CHECK(defaults.load(missing, error));
     CHECK(defaults.settings().renderScale == 1);
+    CHECK(defaults.settings().language.empty());
 }
 
 void testLayout() {

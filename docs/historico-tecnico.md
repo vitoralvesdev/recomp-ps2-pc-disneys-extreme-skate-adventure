@@ -1177,3 +1177,413 @@ verify=0 version=0`.
 - O instalador oficial não foi executado (escrita em `HKCU` restrita neste ambiente).
 - A autorização de redistribuição registrada em `docs/DISTRIBUTION.md` cobre a 0.5.0; a publicação da 0.7.0 foi
   pedida pelo responsável em 07/12/2026.
+## Memory card: libmc inteiro no caminho nativo e saves em integridade baixa (07/12/2026, branch `fix/memory-card-save`, jogado)
+
+### Sintoma relatado
+
+Na tela "SAVE GAME" aparecia uma entrada "DAMAGED FILE!" (Files 1/50) e, ao apagá-la com Quadrado, o jogo
+mostrava "Delete failed! Please check memory card (8MB) ... in MEMORY CARD slot 1". O jogo não salvava.
+
+### O que o disco e o log mostraram
+
+- A pasta de saves do runtime (linha `[native-save] Windows files:` de `analysis/game-session.log`) é
+  `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\Saves\profile-1`. Ela contém só
+  `BASLUS-20607rpbnvzla\icon.sys` (964 bytes, 25/10/2026 15:44): um save interrompido depois do primeiro arquivo.
+  É essa pasta que o jogo lista como "DAMAGED FILE!".
+- No log da sessão de 07/12/2026: `[MC] GetDir port=0 '*' maxent=32 -> result=3` (".", ".." e a pasta acima), e em
+  seguida `[MC] Sync cmd=2 result=-4` — o `sceMcOpen` de um arquivo de dados que não existe dentro da pasta.
+- Nenhuma linha de `Delete` aparece no log, e as pastas `mc0/` do repositório (`mc0`, `build/port/mc0`,
+  `original/extracted/mc0`, `runtime/mc0`) estão vazias.
+
+### Causa
+
+`registerDisneyNativeSaves` (`src/host/guest_entries.cpp`) trocava por `ps2_stubs::sceMc*` do PS2Recomp só 14 das
+21 entradas do libmc listadas em `recomp/initial.toml`, entre elas `sceMcSync` (`0x2bf198`). As sete restantes
+continuavam como código EE original:
+
+| Função | Endereço | Corpo original |
+| --- | --- | --- |
+| `sceMcMkdir` | `0x2bec40` | chama `sceMcOpen` com `$a3 = 0x40` e, se retornar 0, grava `0xB` em `0x301178` (palavra de comando do libmc) |
+| `sceMcDelete` | `0x2bf8a0` | RPC SIF (`FUN_002bf8a0_0x2bf8a0.cpp`, 0x2bf8a0–0x2bf9b8) |
+| `sceMcFlush` | `0x2bf9b8` | RPC SIF |
+| `sceMcSetFileInfo` | `0x2bfa70` | RPC SIF |
+| `sceMcRename` | `0x2bfc38` | RPC SIF |
+| `sceMcUnformat` | `0x2bfd90` | RPC SIF |
+| `sceMcGetEntSpace` | `0x2bfe60` | RPC SIF |
+
+O `sceMcSync` nativo só conhece os comandos registrados no estado do próprio `MemoryCard.cpp`
+(`g_mcCommandPending`). Um `Delete`, `SetFileInfo` ou `Flush` feito pelo RPC original não marca esse estado, então o
+`Sync` responde `-1` ("nenhum comando em execução"), e o jogo trata isso como falha. Isso explica o "Delete failed!"
+e é a explicação mais provável para o save que parou em `icon.sys` — mas o save de 25/10/2026 foi gravado por uma
+versão anterior do runtime e o trajeto exato daquele save **não** foi reconstruído.
+
+O `sceMcMkdir` original funcionava (o `sceMcOpen` nativo trata a flag `0x40`), mas o `Sync` nativo informava o
+comando `2` (Open) em vez do `0xB` que o libmc original gravaria.
+
+### Como o PS2Recomp resolve
+
+`tools/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/MemoryCard.cpp` não emula o cartão de 8 MB nem o sistema de
+arquivos do MCMAN: cada `sceMc*` age direto numa pasta do Windows (`IoPaths::mcRoot`, `mc0/` para a porta 0 e
+`mc1/` para a 1), com caminhos presos à raiz, e grava `(comando, resultado)` num estado único que o `sceMcSync`
+devolve no modelo "termina na hora" (`1` = concluído, `-1` = nada pendente). Por isso todas as entradas do libmc
+precisam passar por ele.
+
+### Alteração
+
+`src/host/guest_entries.cpp`, `registerDisneyNativeSaves`: registradas também `sceMcMkdir`, `sceMcDelete`,
+`sceMcFlush`, `sceMcSetFileInfo`, `sceMcRename`, `sceMcUnformat` e `sceMcGetEntSpace`, pelo mesmo
+`nativeMcSdk<>` das demais. Endereços conferidos com `recomp/initial.toml` e com o intervalo dos arquivos em
+`src/generated-ghidra`. A serialização, os checksums e as telas do jogo continuam sendo o código original.
+
+### Build
+
+Pedido explicitamente nesta conversa e executado por `build\run-build-memcard-20261207.ps1` (`TMP`/`TEMP` em
+`build\msbuild-temp`, MSBuild `-m:1 /nodeReuse:false`), log em `analysis\build-memcard-20261207.log` e códigos em
+`analysis\build-memcard-20261207.exit`: `configure=0 entry-runner-build=0`. Só `guest_entries.cpp` foi recompilado;
+`runtime\DisneySkateRuntime.exe` relinkado às 15:23:34 (92.507.136 bytes), 32 s de build.
+
+### Primeira sessão com o runtime de 15:23 (07/12/2026): ainda falha
+
+O jogador abriu a tela de saves, tentou apagar o "DAMAGED FILE!" e criar um save novo; as duas operações
+falharam ("Delete failed!"). O `analysis/game-session.log` mostra que agora os comandos chegam ao `Sync` nativo:
+
+- **Apagar:** quatro `sceMcDelete` (cmd 15) com resultados `-4`, `-5`, `-4`, `-6`. Um arquivo existente recusou a
+  remoção (`-5`) e por isso a pasta ficou não vazia (`-6`). A pasta continua só com `icon.sys` (964 bytes, sem
+  atributo somente leitura).
+- **Criar:** `sceMcOpen` `-4` três vezes, um `Open` que devolveu o fd `1`, `Flush` `0`, `Close` `0` e mais um
+  `Open` `-4`. Nenhum `Mkdir` (cmd 11) nem `Write` (cmd 6) aparece.
+- Strings do ELF usadas para montar os caminhos: `/%s/%s` (`0x229780`), `%s/icon.sys` (`0x2298c8`), os ícones
+  `DESA.ico`, `net.ico`, `cas.ico`, `parked.ico`, `replay.ico`, `/%s%s/%s%s` (`0x229a60`), `mc0:` (`0x22b248`) e
+  `BASLUS-20607` (`0x230b38`).
+
+Os caminhos pedidos não aparecem no log (o `MemoryCard.cpp` do PS2Recomp só registra `GetInfo`, `GetDir`, `Chdir`
+e `Sync`). Para a próxima sessão, `nativeMcSdk` em `src/host/guest_entries.cpp` passou a imprimir uma linha
+`[mc-req]` por requisição (caminho e flags para `Open`/`Mkdir`/`Delete`/`GetDir`/`Chdir`/`SetFileInfo`/`Rename`/
+`GetEntSpace`, fd e tamanho para `Read`/`Write`/`Seek`/`Close`/`Flush`); a linha `[MC] Sync` seguinte traz o
+resultado. Hipótese principal para o `-5`, **não** confirmada: o `remove` do Windows falha com o arquivo ainda
+aberto por um `FILE*` sem `FILE_SHARE_DELETE`.
+
+Build do traço `[mc-req]`, pedido nesta conversa: a primeira tentativa (`analysis\build-memcard2-20261207.*`)
+compilou `guest_entries.cpp`, mas o link falhou com `LNK1104` ao abrir `runtime\DisneySkateRuntime.exe`, que segundos
+depois já estava livre (bloqueio passageiro; nenhum processo do jogo aberto; um `vctip.exe` órfão foi encerrado antes).
+A repetição (`analysis\build-memcard3-20261207.*`) fechou com `configure=0 entry-runner-build=0`, exe relinkado às
+15:44:38 (92.510.208 bytes). `--atualizar-manifesto` e `--verificar` passaram: 7.568 arquivos, "pacote pronto para
+jogar".
+
+### Sessão com o traço `[mc-req]` (`scripts/Testar-Save.ps1`, 07/12/2026)
+
+`analysis/save-test-mc.txt` deu os caminhos exatos:
+
+- **Apagar** (rotina `0x23ed98`, wrapper `0x273618` que aceita `0` e `-4`): `Delete '/BASLUS-20607rpbnvzla/BASLUS-20607rpbnvzla'`
+  `-4`, `'/BASLUS-20607rpbnvzla/icon.sys'` **`-5`**, `'/BASLUS-20607rpbnvzla/DESA.ico'` `-4`, `'/BASLUS-20607rpbnvzla'` `-6`.
+- **Salvar:** `Open` do `icon.sys` com `flags=0x1` devolve o fd 1, `Flush` e `Close` dão `0`; em seguida
+  `Open '/BASLUS-20607rpbnvzla/BASLUS-20607rpbnvzla' flags=0x202` (escrita + `O_CREAT`, constantes conferidas em
+  `ps2xRuntime/include/runtime/ps2_memory.h`) devolve `-4`, ou seja, o `fopen(..., "wb")` de `MemoryCard.cpp` falhou.
+
+Descartado, com medição:
+
+- ACLs da pasta e do `icon.sys`: controle total para o usuário; o PowerShell (integridade média) cria e apaga um
+  arquivo de teste na mesma pasta e abre o `icon.sys` com acesso `DELETE`.
+- Acesso controlado a pastas do Defender desligado (`EnableControlledFolderAccess=0`); nenhum evento do Defender cita
+  o runtime; só o Defender está instalado.
+- O código da STL: um programa de prova compilado com o mesmo MSVC
+  (`weakly_canonical` + `std::filesystem::remove` + `fopen "wb"`) funcionou numa cópia da pasta.
+- As pastas `mc0` do repositório estão vazias (inclusive itens ocultos); a raiz em uso é a de `%LOCALAPPDATA%`.
+- O build compila o `tools/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/MemoryCard.cpp` lido.
+
+Logo a escrita falha só dentro do processo do jogo. Para a próxima sessão, `src/host/mc_diagnostics.cpp` (novo,
+fora do PCH por causa de `<windows.h>`) imprime linhas `[mc-diag]` quando um `Delete` ou um `Open` de escrita falha:
+atributos do alvo, `GetLastError` de uma abertura com `DELETE` (exclusão) ou de uma criação `CREATE_NEW` com
+`FILE_FLAG_DELETE_ON_CLOSE` (escrita), e a lista de processos que seguram o arquivo pela Restart Manager. Nenhuma das
+sondas altera arquivo.
+
+Build pedido nesta conversa (`analysis\build-memcard4-20261207.*`): `configure=0 entry-runner-build=0`, compilou
+`guest_entries.cpp` e `mc_diagnostics.cpp`, exe relinkado às 16:17:27 (92.515.328 bytes) em 35 s.
+`--atualizar-manifesto` e `--verificar` passaram (7.568 arquivos).
+
+### Causa encontrada: o runtime roda com integridade baixa (07/12/2026, 16:35)
+
+A sessão com `[mc-diag]` mostrou `DELETE-access probe: FAILED err=5` (`ERROR_ACCESS_DENIED`) para o `icon.sys` e
+para a pasta, e `RmStartSession failed` — dentro do processo do jogo, enquanto o mesmo acesso funciona do shell.
+Medição dos tokens com um programa de prova (`OpenProcessToken`/`TokenIntegrityLevel`, fora do repositório):
+
+- Shells do usuário, terminal do app e `explorer.exe`: integridade média (`0x2000`), token sem restrição.
+- `DisneySkateRuntime.exe` aberto de um shell de integridade média: **integridade baixa (`0x1000`)** desde os
+  primeiros segundos, sem nenhum thread personificando outro token.
+- `icacls`: a raiz do repositório tem o rótulo **explícito** "Nível Obrigatório Baixo" `(OI)(CI)(NW)`, além de ACEs
+  `HighSkyPC\CodexSandboxUsers` (RX), `S-1-4-407727506-132999102` (W,D,DC) e `Todos: (DENY)(DC)` — aplicados pelo sandbox
+  do Codex. Tudo abaixo herda, inclusive `runtime\DisneySkateRuntime.exe` e o launcher. As pastas acima do repositório
+  não têm o rótulo.
+
+Um executável com rótulo baixo inicia como processo de integridade baixa, e o Windows impede esse processo de criar
+ou apagar arquivos em `%LOCALAPPDATA%` (integridade média) — leitura continua permitida. Isso explica todo o padrão
+observado (`fopen "wb"` → `-4`, `remove` → `-5`). O código do memory card não tem defeito; uma instalação fora desta
+pasta não herda o rótulo. O save de 25/10/2026 provavelmente foi gravado antes do rótulo ser aplicado (**não**
+verificado).
+
+### Correção aplicada (escolha do responsável: rotular só a pasta de saves)
+
+- Ambiente: `icacls "%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\Saves" /setintegritylevel (OI)(CI)L /T`
+  (5 itens processados). A pasta do projeto e as ACEs do Codex ficaram intactas. Prova: um executável copiado para
+  `build\msbuild-temp` (herda o rótulo baixo) rodou com `IL=0x1000` e conseguiu `fopen "wb"`, `remove`,
+  `create_directory` e remoção da pasta em `profile-1`, com arquivos de teste próprios.
+- Código: `disneyMcReportIntegrity` em `src/host/mc_diagnostics.cpp`, chamado por `registerDisneyNativeSaves`, testa
+  na abertura se o runtime está abaixo da integridade média e se consegue criar um arquivo `DELETE_ON_CLOSE` na raiz
+  dos saves; se não conseguir, imprime `[native-save]` com o comando `icacls` acima. **Não** compilado ainda.
+- O diagnóstico `[mc-diag]` e o traço `[mc-req]` continuam no runtime; avaliar remover ou reduzir agora que o save
+  foi confirmado em jogo.
+
+### Validação em jogo (07/12/2026, runtime de 16:17, `scripts/Testar-Save.ps1`)
+
+Relato do jogador: fez um goal, salvou, fechou e reabriu o jogo; o progresso estava salvo (Andy's Room 1/18).
+`analysis/save-test-mc.txt` da mesma sessão:
+
+- Exclusão do save danificado `BASLUS-20607rpbnvzla`: `-4` (dados ausentes), `0` (`icon.sys`), `-4` (`DESA.ico`
+  ausente), `0` (pasta). Nenhuma linha `[mc-diag]`.
+- Save novo: `Mkdir` (cmd 11) `0` e `Write` (cmd 6) de 964, 46.648, 23.174 e 37.242 bytes.
+- Ao salvar de novo, o jogo apaga os três arquivos e a pasta (`0` em todos) e recria.
+- Pasta resultante: `BASLUS-20607wltwuona\` com `BASLUS-20607wltwuona` (60.416 bytes = 23.174 + 37.242), `DESA.ico`
+  (46.648) e `icon.sys` (964), todos de 16:43:20.
+
+Build do aviso de integridade, pedido nesta conversa: a primeira tentativa (`analysis\build-memcard5-20261207.*`)
+compilou `guest_entries.cpp` e `mc_diagnostics.cpp`, mas o link deu `LNK1104` porque o jogo estava aberto; a repetição
+com o jogo fechado (`analysis\build-memcard6-20261207.*`) fechou com `configure=0 entry-runner-build=0`, exe relinkado
+às 16:55:28 (92.516.864 bytes). `--atualizar-manifesto` e `--verificar` passaram (7.568 arquivos).
+
+O que **não** foi medido: partida longa com vários saves, o slot 2 (`profile-1_slot1`), e a saída real do aviso de
+integridade baixa em jogo (compilado, ainda não visto no log; com a pasta de saves já rotulada ele deve imprimir
+`save folder writable: yes`).
+
+### O que **não** foi medido
+
+- Salvar e apagar continuam falhando no jogo. `runtime_flow_test`, CTest, pacote e manifesto (`--atualizar-manifesto`/`--verificar`) não foram
+  rodados neste build; o SHA-256 do runtime no manifesto ficou desatualizado.
+- Se o jogo apaga a pasta inteira pela tela (arquivos e depois a pasta) com o `sceMcDelete` nativo, que devolve
+  `-6` para pasta não vazia e `-4` para arquivo ausente, como o MCMAN.
+- O `sceMcSetFileInfo` do PS2Recomp só confere se o arquivo existe; atributos e datas pedidos pelo jogo não são
+  gravados no Windows.
+- Salvar, sair e carregar uma partida do começo ao fim.
+
+## Botões "Abrir" do launcher e relatos de qualidade 2x/3x e Pizza Planet (07/12/2026)
+
+### Botões "Abrir" do launcher
+
+Relato do jogador: os botões de **Pastas** (Dados do jogo, Saves, Logs), **Abrir guia de controles** e **Abrir página
+da versão** não fazem nada.
+
+Reprodução com o launcher 0.7.0 da raiz (`Disney's Extreme Skate Adventure.exe`), cliques enviados por
+`PostMessage` à janela `HighSkyDisneySkateLauncher`:
+
+- Os pills de Configurações (1x/2x) respondem, então o hit-test e o `onAction` funcionam.
+- "Abrir" de Dados do jogo e de Saves deixou dois diálogos `#32770` do próprio launcher com "Não foi possível
+  abrir:" e os caminhos `...\original\extracted` e `...\original\extracted\mc0`: o `ShellExecuteW(hwnd_, L"open",
+  ...)` de `App::Impl::openPath` devolveu `<= 32`. Os diálogos ficaram atrás de outras janelas.
+- "Abrir guia de controles" (`docs\controles.md` existe) não abriu nenhum processo novo.
+- O mesmo `ShellExecuteW(NULL, "open", <original\extracted>)` chamado de um PowerShell devolveu `42` e abriu a pasta.
+  A causa exata dentro do launcher **não** foi identificada; o código de erro não era registrado.
+
+Correção em `src/launcher/app.cpp`, `App::Impl::openPath`: `ShellExecuteExW` com verbo padrão,
+`SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI`; se falhar, registra `windowsErrorMessage` no `launcher.log` e tenta
+`%WINDIR%\explorer.exe "<alvo>"` por `CreateProcessW` (abre pastas, URLs e arquivos pela associação). Só se os dois
+falharem aparece o diálogo, agora com o erro do Windows e `MB_SETFOREGROUND`. O mesmo `openPath` é usado para
+executar o instalador baixado.
+
+Build pedido em 07/12/2026: `analysis/build-launcher-abrir-20261207.log` com `configure=0 build=0 tests=0`
+(MSBuild serial, `DisneySkateLauncher` + `DisneyLauncherTests`), exe de 1.441.280 bytes às 15:38:43.
+
+O que **não** foi medido: os cliques no launcher novo. Ao abri-lo com `Start-Process` a partir do agente, o Windows
+mostrou "Abrir Arquivo - Aviso de Segurança" (o exe não tem `Zone.Identifier`); o aviso não foi aprovado pelo agente
+e o teste ficou para o jogador. O código de erro original do `ShellExecuteW` continua desconhecido e só aparecerá no
+`launcher.log` se o `ShellExecuteExW` também falhar.
+
+#### Causa medida: integridade baixa herdada da pasta do repositório (sessão seguinte, 07/12/2026)
+
+A raiz do repositório tem o rótulo explícito `Nível Obrigatório Baixo:(OI)(CI)(NW)` (sandbox do Codex), herdado
+pelo `Disney's Extreme Skate Adventure.exe` (`(I)(NW)`). O Windows cria o processo com o menor nível entre o
+usuário e o arquivo, então o launcher da raiz roda em `0x1000`.
+
+Sondas com `ShellExecuteExW` (verbo padrão, `SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI`) a partir de uma cópia do
+`powershell.exe` rotulada como baixa no scratchpad, comparadas com o `powershell.exe` normal:
+
+| Alvo | Integridade baixa (`0x1000`) | Integridade média (`0x2000`) |
+| --- | --- | --- |
+| `%LOCALAPPDATA%\HighSky` | erro 5 (acesso negado) | abriu (janela do Explorer listada em `Shell.Application.Windows()`) |
+| `<repo>\original\extracted` | erro 5 | abriu |
+| URL de releases do GitHub | `TRUE` | não medido |
+| `docs\controles.md` | `TRUE` | não medido |
+
+Também com integridade baixa: o `explorer.exe` filho do recurso do WIP termina com `0xC0000142`
+(`STATUS_DLL_INIT_FAILED`), mas o `CreateProcessW` devolve sucesso, então o launcher do WIP acusava "aberto" sem abrir
+nada; `Shell.Application.Windows()` dá acesso negado (o atalho via shell da área de trabalho fica bloqueado) e
+`Shell.Application.Open` não abre janela. Não existe recurso que funcione dentro do processo de integridade baixa.
+
+Correção em `src/launcher/app.cpp`:
+
+- `processIntegrityRid()` / `integrityName()`: lêem `TokenIntegrityLevel`; a abertura do launcher registra
+  `Integridade do processo: <nível> (0x....)` e, abaixo de média, um aviso de que os botões de pasta serão
+  bloqueados.
+- `App::Impl::openPath`: o recurso ao `explorer.exe` saiu. Se o `ShellExecuteExW` falhar, registra `[ERRO]` com o erro
+  e a integridade, copia o caminho para a área de transferência e mostra o erro; em integridade baixa a mensagem
+  explica o rótulo da pasta.
+- `copyToClipboard()`: extraído de `copyDiagnostics`, que agora avisa quando a cópia falha.
+
+Build pedido: `build/run-build-launcher-botoes-20261207.ps1` →
+`analysis/build-launcher-botoes-20261207.log` com `configure=0 launcher-build=0` (MSBuild serial,
+`DisneySkateLauncher` + `DisneyLauncherTests`), exe de 1.444.352 bytes. `DisneyLauncherTests` foi compilado mas
+**não** executado.
+
+Cliques do jogador:
+
+- Cópia do launcher no scratchpad, sem rótulo, com junções para `original`, `runtime`, `assets` e `docs` do repositório
+  (modo portátil): log `Integridade do processo: média (0x2000)`. Pasta do jogo, Abrir de Dados do jogo, Saves e
+  Logs, guia de controles, Pasta e Copiar diagnóstico em Logs, Verificar e página da versão em Atualizações:
+  todos funcionaram, sem `[ERRO]` no log.
+- Launcher da raiz: log `[AVISO] Integridade do processo: baixa (0x1000)` e, no botão de pasta clicado (o alvo registrado é a pasta do jogo),
+  `[ERRO] ShellExecuteEx falhou ao abrir ...\original\extracted: Acesso negado. (integridade baixa)`; o caminho
+  ficou na área de transferência. O jogador relatou ver "acesso negado".
+
+O que **não** foi conferido: Jogar, Instalar, Desinstalar e a execução do instalador baixado (também passa por
+`openPath`) não foram clicados nesta sessão; com integridade baixa, abrir pastas continua impossível dentro do
+repositório enquanto a raiz mantiver o rótulo baixo.
+
+### Qualidade de renderização 2x/3x (só leitura; nada alterado)
+
+- O launcher grava `render_scale` em `analysis\launcher\config.ini` e passa `PS2X_GS_HW_SCALE`; o backend lê a
+  variável em `native/original/graphics/gpu/gs_hw_backend.cpp:719` e cria render targets `pxW*scale × pxH*scale`
+  (`:806`). A última sessão registrada (`analysis/game-session.log`) rodou com `scale 1.00`.
+- Na apresentação o quadro de saída (`outW = w*scale`, `:2781`) volta à CPU por `glReadPixels` a cada vsync e é
+  reenviado à janela (`src/host/pc_runtime.cpp`, `UpdateTexture`), porque o launcher fixa
+  `PS2X_GS_DIRECT_PRESENT=0`. Em 2x são ~4,6 MB e em 3x ~10 MB por quadro.
+- Não há sessão em 2x ou 3x em `analysis/`: se a imagem fica igual, quebrada ou só mais lenta não foi observado.
+
+### Lentidão progressiva no Pizza Planet (só leitura; nada alterado)
+
+Relato: no Pizza Planet o jogo fica cada vez mais travado conforme os brinquedos são ativados. O
+`analysis/game-session.log` atual (~70 s) não chega a essa fase. Pontos do backend do GS que crescem com a
+quantidade de texturas, candidatos **não** confirmados:
+
+- `textures` (`unordered_map`) só é podado acima de 6.000 entradas e só remove as que ficaram 3.000 usos sem
+  acesso (`evictOld`); `invalidateBlocks` percorre o mapa inteiro a cada transferência para a VRAM.
+- `palettes` e `clutCache` limpam tudo de uma vez ao passar de 4.096 entradas.
+
+Próximo passo: sessão no Pizza Planet com o diagnóstico de travamentos ligado, comparando `[hang-progress]`
+(`logicEntry` por segundo) e `[hang-hot-time]` antes e depois de ativar os brinquedos.
+
+## Mod de idiomas (07/12/2026)
+
+Formato dos textos, evidência do Ghidra e formato das fontes em [docs/mod-traducao.md](mod-traducao.md).
+
+- **Mod**: `mods/idiomas/` com `mod.json` (idiomas `pt-BR`, motor 8, e `fr`, motor 3), `textos/pt-BR.tsv` e
+  `textos/fr.tsv` (158 textos de menu cada, gerados com ajuda de IA: pausa, opções, som, controles, modos, recordes,
+  progresso, mensagens de memory card) e 11 receitas `fontes/<fnv64>.receita`, uma por fonte distinta dos pacotes
+  `hubpanel`, `lionking`, `tarzan` e `toystory`. As receitas guardam só códigos, coordenadas, máscaras de 1 bit e
+  índices de paleta; a ferramenta `ferramentas/idiomas.py glifos` as gera a partir da ISO do usuário.
+- **Glifos**: o diacrítico vem de um glifo doador da própria fonte (til de `ñ`/`Ñ`, circunflexo de `ê`/`Ê`,
+  cedilha de `ç`), por diferença entre o glifo acentuado e a letra base alinhada, ou pelos componentes do
+  preenchimento claro; sem doador separável, o agudo é a crase espelhada (e vice-versa), o til é sintetizado com as
+  cores do circunflexo e a cedilha usa a vírgula. Caractere sem doador vira "apelido" da letra base (títulos das
+  fases, que só têm A–Z, e o til do `helper` de Lion King). `small` e `title` do HUB não tinham espaço no atlas e
+  passam para 256×512; o carregador `FUN_0014e678` lê `w,h` do cabeçalho, aloca a VRAM pelo tamanho real e calcula
+  `TH = log2(h)`.
+- **Runtime**: `src/host/mod_idiomas.{h,cpp}`, ligado a `CMakeLists.legacy.txt`. As pontes `sceOpen`/`sceRead`/
+  `sceClose` (`FUN_002c61f8`, `FUN_002c6838`, `FUN_002c6480`) reconhecem a leitura do `SKATE4.HED` e trocam offset e
+  tamanho de `\pre\qb.pre` e dos `.pre` de fonte por uma área virtual que começa 3,5 GiB depois do início do WAD; a
+  ponte `sceCdSearchFile` (`FUN_002cdc88`) guarda o LSN do `SKATE4.WAD` e a ponte `sceCdRead` (`FUN_002ce9e0`) atende
+  essa área com os bytes reconstruídos. O `qb.pre` é refeito em memória: cada QB com string traduzida é reescrito
+  com os saltos `0x2E` e `Random` recalculados e recomprimido em LZSS (com conferência por descompressão; sem ganho,
+  vai sem compressão, caminho que `LoadPre` aceita). Na primeira leitura do `qb.pre`, depois de `FUN_0023c850` já ter
+  escolhido o pacote, o runtime grava o idioma do motor em `0x300be0`, e os scripts passam a usar os layouts
+  `if not English`.
+- **Launcher**: `src/launcher/mods.{h,cpp}` lê `mods/idiomas/mod.json`; Configurações ganhou a linha **Idioma**
+  (Inglês nativo + idiomas do mod), gravada como `language=` no `config.ini` e passada como `DISNEY_IDIOMA` com
+  `DISNEY_MODS_DIR=<pasta do launcher>\mods`. Para caber a sexta opção, as linhas passaram de 66 para 62 px, o botão
+  de desinstalar desceu para o rodapé e a altura mínima da janela subiu de 660 para 720. O teste de configuração
+  cobre `language`. O instalador copia `mods/` e `Testar-Pacote-Distribuicao.ps1` aceita `.json/.tsv/.receita/.md/.py`
+  dentro de `mods/<mod>/`.
+- **Validação offline**: `idiomas.py conferir` (todos os 158 originais existem no `qb.pre`, só caracteres cp1252,
+  mesmos `%s/%d/%i`) e `idiomas.py simular` (344 ocorrências trocadas em 26 scripts, saltos caindo em início de
+  token, LZSS ida e volta) passaram para os dois idiomas. Todo caractere usado nas traduções existe, original ou por
+  receita, em `dialog`, `helper`, `small` e `title` dos quatro temas. Prévias dos glifos conferidas visualmente.
+
+- **Build de 07/12/2026 (pedido nesta conversa, worktree `mod-traducao-8de871`)**:
+  - Launcher: `DisneySkateLauncher` e `DisneyLauncherTests` compilados sem erros nem avisos
+    (`analysis/build-launcher-idiomas-20261207.*`, `configure=0 launcher-build=0`); `DisneyLauncherTests.exe`
+    saiu com código 0 (o texto da saída fica truncado no primeiro acento quando redirecionado).
+  - Runtime: o build completo depende do checkout principal (PS2Recomp, `src/generated-ghidra`, lotes AOT), então
+    `mod_idiomas.cpp`, `platform_bridges.cpp` e `sdk_bridges.cpp` foram compilados com `cl /c` usando as includes,
+    definições e o `cmake_pch.hxx` do `ps2EntryRunner` de `build/port` (`analysis/build-runtime-tus-idiomas-20261207.*`,
+    `cl=0`). Restam só os avisos C4996 de `getenv`/`_wgetenv`, iguais aos que o código existente já tem.
+  - Teste offline do C++: `tests/mod_idiomas_offline_test.cpp` (compila sozinho, inclui `mod_idiomas.cpp`) simula
+    sceOpen/sceRead do HED, sceCdSearchFile do WAD e sceCdRead da área virtual com o padrão de `FUN_0026e460` (setores
+    inteiros e a sobra) sobre uma RAM falsa. Para `pt-BR` e `fr`: 344 strings em 26 scripts, 5 entradas do HED
+    redirecionadas (`qb.pre` com 975.392/975.432 bytes contra 974.728 do original; `hubpanel`, `lionking`, `tarzan`,
+    `toystory`), 326 glifos/apelidos em 16 fontes, leitura fora da área virtual recusada e `0x300be0` = 8/3.
+    `idiomas.py comparar` confirmou que os 188 scripts e os pixels, posições e bases de todos os glifos novos são
+    idênticos à simulação em Python (`analysis/mod-offline-comparar-20261207.log`).
+  - O LZSS nativo do jogo (`native/original/load/ps2_load_decompress.cpp`) usa o mesmo formato do codificador; o
+    dicionário inicial de espaços não interfere porque o codificador nunca referencia posições anteriores ao início.
+
+  - Runtime religado no checkout principal (pedido nesta conversa), com o checkout em *detached HEAD* no commit
+    `7083999` e devolvido depois à branch `fix/launcher-botoes-abrir`: `analysis/build-idiomas-20261207.*` com
+    `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`, CTest 4/4, `mod_idiomas.cpp` compilado no
+    `ps2EntryRunner` e `runtime/DisneySkateRuntime.exe` com 92.576.256 bytes às 20:33:28. Cópia anterior em
+    `build/DisneySkateRuntime-pre-idiomas-20261207.exe`.
+
+  - Para testar pelo launcher da raiz, o checkout principal passou para a branch local `teste/idiomas-launcher`
+    (`fix/launcher-botoes-abrir` + esta branch; único conflito no fim deste histórico, resolvido mantendo as duas
+    seções). Build pedido nesta conversa, `analysis/build-teste-idiomas-20261207.*`: `launcher-configure=0
+    launcher-build=0 launcher-tests=0 configure=0 flow-test-build=0 ctest=0 entry-runner-build=0
+    atualizar-manifesto=0 verificar=0`; CTest 4/4; launcher 1.452.544 bytes (20:40:12), runtime 92.576.256 bytes
+    (20:41:02). Launcher anterior em `build/Launcher-pre-teste-idiomas-20261207.exe`.
+
+### O que **não** foi medido
+
+- Nenhuma sessão de jogo com o mod ligado.
+- Nenhuma sessão de jogo com o mod: não se sabe se o texto traduzido cabe nas caixas, se os glifos ficam alinhados
+  na linha de base, nem o efeito da VRAM extra das duas fontes de 256×512.
+- O idioma do motor gravado em `0x300be0` depende de `FUN_0023c850` rodar uma vez só (há um único chamador estático).
+- `title` do HUB: til e agudo saíram pequenos; o `helper` tem til sintetizado. Revisar no jogo.
+- Scripts das fases (`Levels\<fase>\*_scripts.qb`), metas, dicas e Create-A-Skater continuam em inglês.
+- O pacote portátil (`Empacotar-Runtime.ps1`) não foi revisado para copiar `mods/`.
+
+### Correções depois do primeiro teste em jogo (07/12/2026)
+
+- **Menu principal sem tradução**: o menu principal (`strings.qb`: "Play Game", "Load Game", "Options", "Continue
+  Career"...) e as mensagens de memory card (`MEMCARDMESSAGES.qb`) são strings `0x1C` ("string local"), e o mod só
+  trocava `0x1B`. Runtime (`translateQb`) e ferramenta passaram a tratar os dois tokens. Confirmado por uma sessão
+  automática (`DISNEY_DIAG_MENU_INPUT`, capturas `DISNEY_SESSION_FRAMES`/`DISNEY_CAPTURE_INTERVAL`) com uma cópia do
+  save do jogador: com o build anterior, "Load successful", "Adventure Mode: 4/173 goals complete" e "ESCOLHER FASE"
+  já traduzido, mas o menu principal em inglês.
+- **Preferências e comparações**: `gamemenu.qb` grava o texto escolhido nas preferências
+  (`set_preferences_from_ui ... string = "On"`) e `DIALOGBOX.qb` compara `if (<text> = "No")`. Traduzir esses textos
+  faria o jogo gravar/comparar texto traduzido. `idiomas.py bloqueio` gera `textos/nao-traduzir.txt` (474 textos:
+  valores de `ui_string`/`string`/`pref_string`/`default_string`, strings em linhas `if`/`elseif` e as listas de
+  `gameoptions`/rede) e o runtime ignora qualquer tradução desses originais. 46 traduções antigas saíram do TSV.
+- **Idioma do motor desligado** (`motor: 0` no `mod.json`): sem medição de efeito no save, o motor fica em English
+  e os scripts mantêm o layout original.
+- **Falas e metas**: os TSV passaram de 158 para 725 linhas por idioma: falas dos personagens
+  (`GOAL_DESCRIPTIONS.qb`, 93), objetivos e HUD de metas (`strings.qb`/`disneygoals.qb`), mensagens e dicas
+  (`GOAL_UTILITIES`, `GOAL_TIPS`, `GOAL_SCORE_SCRIPTS`, `GOAL_COMPETITION`, `GOAL_COMBO_SCRIPTS`, `SK4_SCRIPTS`),
+  menu principal, Create-A-Skater e memory card. As novas entradas são restritas ao arquivo de origem (3ª coluna).
+  `idiomas.py conferir` e `simular`: ok, 925 strings trocadas em 25 scripts, saltos e LZSS conferidos.
+- **Pacotes das fases**: o runtime agora reconstrói qualquer `.pre` com QB próprio que tenha string traduzida (não só
+  o `qb.pre`), lendo antes só os cabeçalhos (`preHasQb`). Hoje nenhuma tradução cai nos QB das fases.
+- **Diagnóstico**: `DISNEY_DIAG_INPUT="frame:botões,..."` (`src/host/pc_pad.cpp`) programa a entrada de uma sessão sem
+  jogador, para testar salvar/carregar. Desligado por padrão.
+
+Build pedido depois (07/12/2026, branch local `teste/idiomas-launcher` no checkout principal, `analysis/build-teste-idiomas-20261207.*`):
+`launcher-configure=0 launcher-build=0 launcher-tests=0 configure=0 flow-test-build=0 ctest=0 entry-runner-build=0
+atualizar-manifesto=0 verificar=0`, com `pc_pad.cpp` e `mod_idiomas.cpp` recompilados, CTest 4/4 e runtime de
+92.584.448 bytes (21:25:20). O teste offline novo (`analysis/mod-offline-test-20261207c.log`) trocou 925 strings em 25
+scripts nos dois idiomas, com o `qb.pre` idêntico à simulação e o idioma do motor intocado (0).
+
+Sessão automática com uma cópia do save do jogador (`build/sessao-idiomas.ps1`, capturas fora do repositório): menu
+principal "Jogar / Carregar Jogo / Salvar Jogo / Skate Livre / 2 Jogadores / Opções" (com `ç` e `õ` compostos), tela
+de atributos "Velocidade / Giro / Manobra / Equilíbrio", ajuda "ESCOLHER / ACEITAR", "Carregando..." e
+"Verificando..." do memory card em português; o save carregou e a fase abriu.
+
+O que **não** foi medido: gravar um save com o mod. A tentativa automática com `DISNEY_DIAG_INPUT` entrou em
+"Salvar Jogo", mas o cursor estava em "Create new" e a sequência caiu no teclado de nome; na segunda, o tempo de boot
+mudou e a sequência entrou na fase. O arquivo de save da cópia ficou idêntico ao original nas duas. Continuam em
+inglês: cabeçalhos "SAVE GAME"/"Create new", a ajuda "SELECT / BACK / ACCEPT" da escolha de fase, nomes de fases e de
+personagens, opções de partida e de rede (bloqueadas) e os nomes de gaps das fases.

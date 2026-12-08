@@ -80,30 +80,109 @@ void registerDisneyGuestEntries(PS2Runtime& runtime) {
 }
 
 #include "ps2_stubs.h"
+#include "../../tools/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/MemoryCard.h"
+#include <filesystem>
+#include <string>
+void disneyMcDiagnoseFailure(const char*,const std::filesystem::path&,bool,int);
+void disneyMcReportIntegrity(const std::filesystem::path&);
 // SLUS_206.07 libmc functions identified by Ghidra, native-mc-*.txt.
 // Replace SDK transport only. Game serialization/checksums/save state remain
 // original code; no save-success flags or fabricated progress are written.
 namespace {
-template<void (*Handler)(uint8_t*,R5900Context*,PS2Runtime*)>
+// Request trace for the save screens: the [MC] Sync line printed right after
+// each [mc-req] line carries that request's result.
+enum class McLog { None, Path, PathFlags, Fd, FdSize };
+void logMcRequest(const char* name,McLog kind,const uint8_t* ram,R5900Context* context) {
+    if (kind==McLog::None) return;
+    const uint32_t a0=getRegU32(context,4);
+    if (kind==McLog::Fd) { std::fprintf(stderr,"[mc-req] %s fd=%u\n",name,a0); return; }
+    if (kind==McLog::FdSize) {
+        std::fprintf(stderr,"[mc-req] %s fd=%u buf=0x%x size=%d\n",name,a0,
+                     getRegU32(context,5),static_cast<int32_t>(getRegU32(context,6)));
+        return;
+    }
+    char path[129]{};
+    const uint32_t address=getRegU32(context,6)&PS2_RAM_MASK;
+    for (uint32_t i=0;i<128u && address+i<PS2_RAM_SIZE;++i) {
+        const char c=static_cast<char>(ram[address+i]);
+        if (c=='\0') break;
+        path[i]=c;
+    }
+    if (kind==McLog::PathFlags)
+        std::fprintf(stderr,"[mc-req] %s port=%u '%s' flags=0x%x\n",name,a0,path,getRegU32(context,7));
+    else
+        std::fprintf(stderr,"[mc-req] %s port=%u '%s'\n",name,a0,path);
+}
+struct McEntry { const char* name; McLog log; };
+constexpr McEntry kMcEntries[]={
+    {"Init",McLog::None},{"End",McLog::None},{"ChangeThreadPriority",McLog::None},
+    {"GetSlotMax",McLog::None},{"Open",McLog::PathFlags},{"Close",McLog::Fd},
+    {"Seek",McLog::FdSize},{"Read",McLog::FdSize},{"Write",McLog::FdSize},
+    {"Sync",McLog::None},{"GetInfo",McLog::None},{"GetDir",McLog::Path},
+    {"Chdir",McLog::Path},{"Format",McLog::None},{"Mkdir",McLog::Path},
+    {"Delete",McLog::Path},{"Flush",McLog::Fd},{"SetFileInfo",McLog::Path},
+    {"Rename",McLog::Path},{"Unformat",McLog::None},{"GetEntSpace",McLog::Path}};
+std::string readMcGuestPath(const uint8_t* ram,uint32_t address) {
+    std::string path;
+    address&=PS2_RAM_MASK;
+    for (uint32_t i=0;i<1024u && address+i<PS2_RAM_SIZE;++i) {
+        const char c=static_cast<char>(ram[address+i]);
+        if (c=='\0') break;
+        path.push_back(c);
+    }
+    return path;
+}
+constexpr size_t kMcOpenId=4u;
+constexpr size_t kMcDeleteId=15u;
+template<void (*Handler)(uint8_t*,R5900Context*,PS2Runtime*),size_t Id>
 void nativeMcSdk(uint8_t* ram,R5900Context* context,PS2Runtime* runtime) {
     context->pc=getRegU32(context,31);
+    logMcRequest(kMcEntries[Id].name,kMcEntries[Id].log,ram,context);
+    if constexpr (Id==kMcOpenId || Id==kMcDeleteId) {
+        const uint32_t flags=getRegU32(context,7);
+        const bool writeOpen=Id==kMcOpenId && (flags&0x40u)==0u && (flags&0x0302u)!=0u;
+        const std::string guestPath=readMcGuestPath(ram,getRegU32(context,6));
+        Handler(ram,context,runtime);
+        if (Id==kMcOpenId && !writeOpen) return;
+        const int32_t result=ps2_stubs::getMemoryCardDebugSnapshot().lastResult;
+        if (result>=0 || (Id==kMcDeleteId && result==-4)) return;
+        std::string relative=guestPath;
+        if (relative.rfind("mc0:",0)==0 || relative.rfind("mc1:",0)==0) relative.erase(0,4);
+        while (!relative.empty() && (relative.front()=='/' || relative.front()=='\\')) relative.erase(0,1);
+        disneyMcDiagnoseFailure(kMcEntries[Id].name,PS2Runtime::getIoPaths().mcRoot/std::filesystem::u8path(relative),
+                                Id==kMcOpenId,result);
+        return;
+    }
     Handler(ram,context,runtime);
 }
 }
 void registerDisneyNativeSaves(PS2Runtime& runtime) {
-    runtime.registerFunction(0x2be770u,&nativeMcSdk<ps2_stubs::sceMcInit>);
-    runtime.registerFunction(0x2be928u,&nativeMcSdk<ps2_stubs::sceMcEnd>);
-    runtime.registerFunction(0x2be998u,&nativeMcSdk<ps2_stubs::sceMcChangeThreadPriority>);
-    runtime.registerFunction(0x2bea50u,&nativeMcSdk<ps2_stubs::sceMcGetSlotMax>);
-    runtime.registerFunction(0x2beb18u,&nativeMcSdk<ps2_stubs::sceMcOpen>);
-    runtime.registerFunction(0x2bec78u,&nativeMcSdk<ps2_stubs::sceMcClose>);
-    runtime.registerFunction(0x2bed30u,&nativeMcSdk<ps2_stubs::sceMcSeek>);
-    runtime.registerFunction(0x2bee98u,&nativeMcSdk<ps2_stubs::sceMcRead>);
-    runtime.registerFunction(0x2befb0u,&nativeMcSdk<ps2_stubs::sceMcWrite>);
-    runtime.registerFunction(0x2bf198u,&nativeMcSdk<ps2_stubs::sceMcSync>);
-    runtime.registerFunction(0x2bf2d0u,&nativeMcSdk<ps2_stubs::sceMcGetInfo>);
-    runtime.registerFunction(0x2bf4c0u,&nativeMcSdk<ps2_stubs::sceMcGetDir>);
-    runtime.registerFunction(0x2bf690u,&nativeMcSdk<ps2_stubs::sceMcChdir>);
-    runtime.registerFunction(0x2bf7d0u,&nativeMcSdk<ps2_stubs::sceMcFormat>);
+    runtime.registerFunction(0x2be770u,&nativeMcSdk<ps2_stubs::sceMcInit,0>);
+    runtime.registerFunction(0x2be928u,&nativeMcSdk<ps2_stubs::sceMcEnd,1>);
+    runtime.registerFunction(0x2be998u,&nativeMcSdk<ps2_stubs::sceMcChangeThreadPriority,2>);
+    runtime.registerFunction(0x2bea50u,&nativeMcSdk<ps2_stubs::sceMcGetSlotMax,3>);
+    runtime.registerFunction(0x2beb18u,&nativeMcSdk<ps2_stubs::sceMcOpen,4>);
+    runtime.registerFunction(0x2bec78u,&nativeMcSdk<ps2_stubs::sceMcClose,5>);
+    runtime.registerFunction(0x2bed30u,&nativeMcSdk<ps2_stubs::sceMcSeek,6>);
+    runtime.registerFunction(0x2bee98u,&nativeMcSdk<ps2_stubs::sceMcRead,7>);
+    runtime.registerFunction(0x2befb0u,&nativeMcSdk<ps2_stubs::sceMcWrite,8>);
+    runtime.registerFunction(0x2bf198u,&nativeMcSdk<ps2_stubs::sceMcSync,9>);
+    runtime.registerFunction(0x2bf2d0u,&nativeMcSdk<ps2_stubs::sceMcGetInfo,10>);
+    runtime.registerFunction(0x2bf4c0u,&nativeMcSdk<ps2_stubs::sceMcGetDir,11>);
+    runtime.registerFunction(0x2bf690u,&nativeMcSdk<ps2_stubs::sceMcChdir,12>);
+    runtime.registerFunction(0x2bf7d0u,&nativeMcSdk<ps2_stubs::sceMcFormat,13>);
+    // The rest of libmc must also be native: the original bodies queue a SIF
+    // RPC that the native sceMcSync never sees, so it answered -1 ("nothing
+    // running") and the game reported Delete failed / left saves half-written.
+    // sceMcMkdir is native too so Sync reports command 0x0B like the original
+    // wrapper (which wrote 0x0B to libmc's command word at 0x301178).
+    runtime.registerFunction(0x2bec40u,&nativeMcSdk<ps2_stubs::sceMcMkdir,14>);
+    runtime.registerFunction(0x2bf8a0u,&nativeMcSdk<ps2_stubs::sceMcDelete,15>);
+    runtime.registerFunction(0x2bf9b8u,&nativeMcSdk<ps2_stubs::sceMcFlush,16>);
+    runtime.registerFunction(0x2bfa70u,&nativeMcSdk<ps2_stubs::sceMcSetFileInfo,17>);
+    runtime.registerFunction(0x2bfc38u,&nativeMcSdk<ps2_stubs::sceMcRename,18>);
+    runtime.registerFunction(0x2bfd90u,&nativeMcSdk<ps2_stubs::sceMcUnformat,19>);
+    runtime.registerFunction(0x2bfe60u,&nativeMcSdk<ps2_stubs::sceMcGetEntSpace,20>);
     std::fprintf(stderr,"[native-save] Original libmc SDK connected to Windows filesystem\n");
+    disneyMcReportIntegrity(PS2Runtime::getIoPaths().mcRoot);
 }

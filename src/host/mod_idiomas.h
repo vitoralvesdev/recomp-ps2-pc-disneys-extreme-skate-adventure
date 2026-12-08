@@ -1,0 +1,30 @@
+#pragma once
+
+// Mod "idiomas": troca os textos e completa as fontes do jogo sem alterar os arquivos do disco.
+//
+// O runtime le mods/idiomas (DISNEY_MODS_DIR) e o idioma escolhido (DISNEY_IDIOMA) e, quando
+// o jogo le o SKATE4.HED, redireciona as entradas reconstruidas (qb.pre traduzido e os .pre das
+// fontes com glifos novos) para uma area virtual do SKATE4.WAD que estas pontes atendem.
+// Evidencia do Ghidra e formatos em docs/mod-traducao.md.
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace DisneyMods {
+
+// Pontes (chamadas por src/host/platform_bridges.cpp e src/host/sdk_bridges.cpp).
+void onCdSearchFile(uint8_t* ram, uint32_t fileAddr, uint32_t nameAddr, int32_t result);
+bool serveCdRead(uint8_t* ram, uint32_t lbn, uint32_t sectors, uint32_t dst);
+void onOpen(uint8_t* ram, uint32_t pathAddr, int32_t fd);
+void onRead(uint8_t* ram, int32_t fd, uint32_t buffer, int32_t bytesRead);
+void onClose(int32_t fd);
+
+// Partes puras, expostas para teste offline.
+namespace detail {
+std::vector<uint8_t> lzssDecode(const uint8_t* src, size_t srcSize, size_t outSize);
+std::vector<uint8_t> lzssEncode(const std::vector<uint8_t>& data);
+bool utf8ToCp1252(const std::string& in, std::string& out);
+} // namespace detail
+
+} // namespace DisneyMods
