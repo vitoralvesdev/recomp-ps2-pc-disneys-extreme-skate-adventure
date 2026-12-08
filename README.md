@@ -62,7 +62,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Build e pacote**       | Builds de 05/12 a 07/12 fechadas: CTest 4/4 e `--verificar` sobre 7.568 arquivos.                                           | Teste                                                      |
 | **Ferramentas de análise** | Grafo do Ghidra offline (`scripts/re_graph.py`), Cppcheck sem erros e sondas de diagnóstico de colisão, DMA e despacho.   | Offline                                                    |
 | **Limpeza para a 0.7.0** | Removidos 3 scripts que geravam `.diff` sem uso, os 3 `.diff` e 6 relatórios do Ghidra que nada chamava.                  | Nenhuma referência restante no build, launcher ou docs     |
-| **Mod de idiomas**       | `mods/idiomas` traduz para PT-BR e FR menus, falas dos personagens, metas e memory card (725 textos), sem tocar no que o jogo grava no save, e completa as fontes com os acentos que faltavam. | Primeira versão jogada; correções de 07/12 ainda não compiladas |
+| **Mod de idiomas**       | `mods/idiomas` traduz para PT-BR e FR menus, falas dos personagens, metas e memory card (725 textos), sem tocar no que o jogo grava no save, e completa as fontes com os acentos que faltavam. | Build, CTest 4/4 e sessão automática (menu e load em PT-BR); gravar save com o mod não testado |
 | **Pull request automático** | Um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`).    | Ainda não executado                                        |
 
 Arquivos e linhas, números medidos e **o que não foi medido** de cada item estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
