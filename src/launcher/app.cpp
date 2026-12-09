@@ -8,6 +8,8 @@
 #include "package.h"
 #include "child_process.h"
 #include "resource.h"
+#include "retroachievements.h"
+#include "retroachievements_dialog.h"
 #include "ui.h"
 #include "update.h"
 #include "version.h"
@@ -142,6 +144,7 @@ enum Action {
     ActCloseOnPlayOn,
     ActCloseOnPlayOff,
     ActOpenMods,
+    ActRetroAchievements,
     ActClose,
 };
 
@@ -368,6 +371,8 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     } else {
         SetEnvironmentVariableW(L"DISNEY_SAVE_ROOT", nullptr);
     }
+    // RetroAchievements: o runtime lê a conta conectada pelo launcher (usuário e token).
+    SetEnvironmentVariableW(L"DISNEY_RA_CONFIG", ra::configPath().wstring().c_str());
     for (const wchar_t* name : {
              L"DISNEY_HANG_DIAGNOSTICS", L"DISNEY_HANG_OUTPUT", L"DISNEY_DIAG_MENU_INPUT",
              L"DISNEY_GPU_CAPTURE", L"DISNEY_GPU_VERIFY_SECONDS", L"DISNEY_AOT_TEST_FRAMES",
@@ -525,6 +530,7 @@ private:
     Settings settings_;
     Settings draft_;
     std::vector<LanguageOption> languages_;
+    ra::Account raAccount_;
     PackageReport report_;
     int page_ = PageHome;
     int settingsTab_ = SettingsTabVideo;
@@ -658,6 +664,10 @@ bool App::Impl::initialize(HINSTANCE instance, bool diagnosticsMode) {
     draft_ = settings_;
     languages_ = listLanguages(modsDirectory(layout_.exeDir));
     isoPath_ = settings_.lastIsoPath;
+    raAccount_ = ra::loadAccount(ra::configPath());
+    logInfo(raAccount_.connected()
+                ? L"RetroAchievements: conta conectada (" + raAccount_.username + L")."
+                : std::wstring(L"RetroAchievements: nenhuma conta conectada."));
 
     report_ = inspectPackageForLaunch(layout_);
     page_ = report_.ready ? PageReady : PageHome;
@@ -1741,6 +1751,7 @@ void App::Impl::drawReady(Gdiplus::Graphics& graphics, float x, float w, float h
 
     // Box art on the right, sharp.
     float coverW = 0;
+    float coverBottom = 0;
     if (cover_) {
         const float coverH = std::min(360.0f, footerTop - top - 48);
         coverW = coverH * 315.0f / 451.0f;
@@ -1752,6 +1763,7 @@ void App::Impl::drawReady(Gdiplus::Graphics& graphics, float x, float w, float h
                                    RectF(box.X + S(6), box.Y + S(8), box.Width, box.Height));
             graphics.DrawImage(cover_.get(), box);
             ui::strokeRoundRect(graphics, box, S(3), ui::color(kBorder, 220));
+            coverBottom = top + 4 + coverH;
         } else {
             coverW = 0;
         }
@@ -1760,6 +1772,35 @@ void App::Impl::drawReady(Gdiplus::Graphics& graphics, float x, float w, float h
 
     const float columnW = std::min(460.0f, coverW > 0 ? w - coverW - 28 : w);
     drawNewsCard(graphics, x, top, columnW);
+
+    // Conquistas (RetroAchievements): opcional, mas sem conta conectada o jogo não registra
+    // nenhuma conquista. Fica sob a capa, onde sobra espaço até o rodapé; sem esse espaço, entra
+    // na coluna da esquerda, abaixo da lista do pacote.
+    constexpr float kAchievementsCardHeight = 104.0f;
+    auto drawAchievementsCard = [&](float cardX, float cardY, float cardW) {
+        const bool connected = raAccount_.connected();
+        const uint32_t accent = connected ? kSuccess : kAccent;
+        const RectF box = R(cardX, cardY, cardW, kAchievementsCardHeight);
+        ui::fillRoundRect(graphics, box, S(10), ui::color(kBgTop, 200));
+        ui::fillRoundRect(graphics, box, S(10), ui::color(accent, 16));
+        ui::strokeRoundRect(graphics, box, S(10), ui::color(accent, 110));
+        drawStatusDot(graphics, cardX + 14, cardY + 18, ui::color(connected ? kSuccess : kMuted));
+        ui::drawText(graphics, connected ? L"Conquistas ligadas" : L"Conquistas",
+                     fonts_.bodyBold, ui::color(0xE9EEFF), R(cardX + 30, cardY + 10, cardW - 40, 20));
+        ui::drawText(graphics,
+                     connected ? L"RetroAchievements · " + raAccount_.username +
+                                     (raAccount_.hardcore ? L" · hardcore" : L"")
+                               : std::wstring(L"Opcional. Sem conta da RetroAchievements o jogo "
+                                              L"não registra conquistas."),
+                     fonts_.smallText, ui::color(kMuted), R(cardX + 30, cardY + 31, cardW - 42, 30),
+                     ui::TextAlign::Left, true, true, 2);
+        drawButton(graphics, R(cardX + 12, cardY + kAchievementsCardHeight - 44, cardW - 24, 34),
+                   connected ? L"Gerenciar conta" : L"Entrar / criar conta", connected ? 1 : 0,
+                   !gameRunning_, ActRetroAchievements);
+    };
+    const bool achievementsUnderCover =
+        coverW > 0 && coverBottom + 20 + kAchievementsCardHeight <= footerTop - 12;
+    if (achievementsUnderCover) drawAchievementsCard(x + w - coverW, coverBottom + 20, coverW);
 
     // Package status under the news card.
     float rowY = top + 172 + 24;
@@ -1784,6 +1825,10 @@ void App::Impl::drawReady(Gdiplus::Graphics& graphics, float x, float w, float h
                          L" aviso(s) de mídia. O jogo pode abrir com áudio ou vídeo incompletos.",
                      fonts_.smallText, ui::color(kWarning), R(x, rowY, columnW, 18));
         rowY += 22;
+    }
+    if (!achievementsUnderCover) {
+        drawAchievementsCard(x, rowY + 6, columnW);
+        rowY += kAchievementsCardHeight + 12;
     }
     const float actionsY = std::min(rowY + 6, footerTop - 92);
     drawButton(graphics, R(x, actionsY, 190, 34), L"Abrir pasta do jogo", 1, true,
@@ -3220,6 +3265,11 @@ void App::Impl::onAction(int action, int value) {
         break;
     case ActOpenControls:
         openControls();
+        break;
+    case ActRetroAchievements:
+        showRetroAchievementsDialog(hwnd_, instance_, dpi_);
+        raAccount_ = ra::loadAccount(ra::configPath());
+        InvalidateRect(hwnd_, nullptr, FALSE);
         break;
     case ActRefreshLogs:
         refreshLogEdit();
