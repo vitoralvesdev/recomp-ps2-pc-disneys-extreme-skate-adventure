@@ -103,28 +103,6 @@ std::filesystem::path resolveConfigPath()
     return {};
 }
 
-void writeTemplate(const std::filesystem::path& path)
-{
-    std::error_code ec;
-    std::filesystem::create_directories(path.parent_path(), ec);
-    std::ofstream out(path, std::ios::binary);
-    if (!out)
-        return;
-    const std::wstring text =
-        L"\xFEFF"
-        L"; RetroAchievements - Disney's Extreme Skate Adventure (port de PC)\r\n"
-        L"; Preencha username e password e abra o jogo. No primeiro login o runtime troca a senha\r\n"
-        L"; por um token da RetroAchievements e apaga a senha deste arquivo.\r\n"
-        L"; hardcore=1 liga o modo hardcore (desligado por padrao).\r\n"
-        L"[RetroAchievements]\r\n"
-        L"enabled=1\r\n"
-        L"username=\r\n"
-        L"password=\r\n"
-        L"token=\r\n"
-        L"hardcore=0\r\n";
-    out.write(reinterpret_cast<const char*>(text.data()), static_cast<std::streamsize>(text.size() * sizeof(wchar_t)));
-}
-
 std::wstring readKey(const wchar_t* key, const wchar_t* fallback = L"")
 {
     wchar_t buffer[512]{};
@@ -426,24 +404,23 @@ void RC_CCONV onGameLoaded(int result, const char* errorMessage, rc_client_t* cl
     notify(game && game->title ? game->title : "Jogo carregado", detail, 7.0f);
 }
 
-void RC_CCONV onLogin(int result, const char* errorMessage, rc_client_t* client, void* userdata)
+void RC_CCONV onLogin(int result, const char* errorMessage, rc_client_t* client, void*)
 {
-    const bool usedPassword = userdata != nullptr;
     if (result != RC_OK)
     {
         if (result == RC_INVALID_CREDENTIALS || result == RC_EXPIRED_TOKEN)
+        {
+            // O token salvo pelo launcher deixou de valer: limpa para o launcher mostrar a conta
+            // como desconectada e pedir o login de novo.
             writeKey(L"token", L"");
+            notify("RetroAchievements: sessao expirada", "Entre de novo pelo quadro Conquistas do launcher.", 8.0f);
+            return;
+        }
         notify("RetroAchievements: falha no login", errorMessage ? errorMessage : rc_error_str(result), 8.0f);
         return;
     }
 
     const rc_client_user_t* user = rc_client_get_user_info(client);
-    if (usedPassword && user && user->token && *user->token)
-    {
-        // Guarda o token e apaga a senha: o arquivo nao fica com a senha em texto.
-        writeKey(L"token", toWide(user->token).c_str());
-        writeKey(L"password", nullptr);
-    }
     const std::string name = user && user->display_name ? user->display_name : (user && user->username ? user->username : "");
     notify("Conectado ao RetroAchievements", name + (user ? " - " + pointsText(rc_client_get_hardcore_enabled(client) ? user->score : user->score_softcore) : ""));
     rc_client_begin_load_game(client, g_gameHash.c_str(), onGameLoaded, nullptr);
@@ -522,17 +499,19 @@ void initialize(uint8_t* rdram, uint8_t* scratchpad, const std::filesystem::path
     g_configPath = resolveConfigPath();
     if (g_configPath.empty())
         return;
+    // A conta e conectada pelo launcher, que grava so usuario e token (nunca a senha). Sem
+    // arquivo ou sem token o jogo roda normalmente, sem conquistas.
     std::error_code ec;
-    if (!std::filesystem::exists(g_configPath, ec))
-        writeTemplate(g_configPath);
-    if (!readFlag(L"enabled", true))
+    if (!std::filesystem::exists(g_configPath, ec) || !readFlag(L"enabled", true))
+    {
+        std::fprintf(stderr, "[cheevos] nenhuma conta conectada pelo launcher; RetroAchievements desligado\n");
         return;
+    }
     const std::string username = toUtf8(readKey(L"username"));
     const std::string token = toUtf8(readKey(L"token"));
-    const std::string password = toUtf8(readKey(L"password"));
-    if (username.empty() || (token.empty() && password.empty()))
+    if (username.empty() || token.empty())
     {
-        std::fprintf(stderr, "[cheevos] sem credenciais em %s; RetroAchievements desligado\n",
+        std::fprintf(stderr, "[cheevos] sem token em %s; RetroAchievements desligado\n",
                      toUtf8(g_configPath.wstring()).c_str());
         return;
     }
@@ -570,11 +549,7 @@ void initialize(uint8_t* rdram, uint8_t* scratchpad, const std::filesystem::path
     g_lastFrameMs.store(nowMs());
     g_client.store(client);
 
-    if (!token.empty())
-        rc_client_begin_login_with_token(client, username.c_str(), token.c_str(), onLogin, nullptr);
-    else
-        rc_client_begin_login_with_password(client, username.c_str(), password.c_str(), onLogin,
-                                            reinterpret_cast<void*>(1));
+    rc_client_begin_login_with_token(client, username.c_str(), token.c_str(), onLogin, nullptr);
 }
 
 void shutdown()

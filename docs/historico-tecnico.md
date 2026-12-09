@@ -2344,7 +2344,7 @@ Integração da biblioteca oficial rcheevos (`rc_client`, tag `v12.5.0`) ao runt
 
 - `src/host/retroachievements.h`/`.cpp`: cliente `rc_client`, fila HTTP em WinHTTP numa thread própria, leitura de
   memória (RDRAM `0x00000000`–`0x01FFFFFF`, scratchpad `0x02000000`–`0x02003FFF`), hash de PS2 por BCrypt MD5 e
-  credenciais em `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventureetroachievements.ini` (UTF-16, APIs
+  credenciais em `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\retroachievements.ini` (UTF-16, APIs
   `*PrivateProfileStringW`). Compila sem o PCH do runtime por incluir `<windows.h>`.
 - `src/host/retroachievements_overlay.cpp`: cartões em raylib (Segoe UI com Latin-1, fonte padrão como reserva),
   até três visíveis, desenhados depois da UI de depuração e antes de `EndDrawing()`.
@@ -2404,6 +2404,49 @@ acrescentado ao script), e `DisneyNativeLoadDecompressTest.exe` saiu com `0xc000
   pelo endpoint público que os emuladores usam, `dorequest.php?r=hashlibrary&c=21` (biblioteca de hashes de PS2):
   `"43468a2ace2d3c817945244499d8f94a":20532`, o jogo do port. Isso confirma também o algoritmo de hash usado.
 - O comportamento do servidor com o user agent `DisneysExtremeSkateAdventurePort/0.7.0` no hardcore.
+
+### Teste de ponta a ponta e branch paralela (08/12/2026)
+
+- A `fix/menu-ring-and-panel-frame` (`sqrt.s` e moldura do menu) foi juntada na `feat/retroachievements`; o único
+  conflito foi neste arquivo (as duas seções novas no fim), resolvido mantendo as duas. `python scripts/patch_sqrt_ft.py`
+  sem `--apply` sobre a árvore gerada: `{'ok': 439}`, nenhum arquivo a corrigir.
+- O histórico embutido do launcher (`docs/releases/0.7.0.md`, `## Histórico de versões`) ganhou a conquista como
+  primeiro tópico da 0.7.0, sem mudar a versão; primeiro porque a tela Atualizações mostra só 4 tópicos por versão
+  (`kHistoryTopicsPerRelease`).
+- Build `build/run-build-e2e-20261208.ps1` (o mesmo script, com `DisneySkateLauncher` no passo de testes), log
+  `analysis/build-e2e-20261208.log`: tudo `=0`, CTest 4/4, runtime de 92.824.576 bytes e launcher de 1.475.072 bytes.
+  Launcher e runtime copiados para o checkout principal (`Disney's Extreme Skate Adventure.exe` e
+  `runtime\DisneySkateRuntime.exe`, integridade média reaplicada); os anteriores ficaram em
+  `build\backup-pre-retroachievements-20261208\`.
+
+### Login pelo launcher (08/12/2026)
+
+Substitui a edição manual do `.ini`: a conta passa a ser conectada pelo launcher, de forma opcional.
+
+- `src/launcher/retroachievements.{h,cpp}` (em `DisneyLauncherCore`): caminho do `.ini` (o mesmo do runtime, ou
+  `DISNEY_RA_CONFIG`), leitura/gravação de `username`, `token`, `hardcore` e `enabled` em UTF-16 (o arquivo é criado
+  com BOM para as APIs `*PrivateProfileStringW` não gravarem ANSI), remoção da chave antiga `password`, e o login:
+  `POST https://retroachievements.org/dorequest.php` com `r=login2&u=…&p=…` (mesmo pedido de
+  `rc_api_init_login_request` do rcheevos `v12.5.0`), TLS 1.2 ou mais novo, resposta lida mesmo com HTTP 401 porque a senha errada vem como JSON
+  (`"Code":"invalid_credentials"`). O corpo com a senha é zerado com `SecureZeroMemory` depois do envio.
+- `src/launcher/retroachievements_dialog.{h,cpp}` (no executável): janela modal escura com usuário, senha, modo
+  hardcore, "Criar conta no site" (abre `https://retroachievements.org/`), e no estado conectado "Sair da conta" e
+  "Ver conquistas no site" (`/game/20532`). O login roda numa thread e devolve o resultado por mensagem; a janela não
+  fecha enquanto ele está em andamento (timeouts de 8–15 s). O checkbox perde o tema visual (`SetWindowTheme`) para
+  aceitar a cor do texto.
+- `src/launcher/app.cpp`: quadro **Conquistas · RetroAchievements** na tela Pronto para jogar, preso logo acima dos
+  quatro botões de baixo (o texto legal sobe quando falta espaço com aviso no topo), com o estado da conta e o botão
+  **Entrar / criar conta** ou **Gerenciar conta**; `applyGameEnvironment` passa `DISNEY_RA_CONFIG` ao runtime.
+- `src/host/retroachievements.cpp`: o runtime não cria mais o `.ini` nem aceita senha; sem arquivo ou sem token só
+  registra no log e segue sem conquistas. Token recusado (`RC_INVALID_CREDENTIALS`/`RC_EXPIRED_TOKEN`) é apagado e o
+  aviso na tela pede o login de novo pelo launcher.
+- Testes (`src/launcher/tests/launcher_tests.cpp`, `testRetroAchievements`): corpo do pedido com percent-encoding
+  UTF-8, resposta de sucesso, senha errada, HTML e resposta sem token, gravação/leitura do `.ini` e remoção da chave
+  `password`.
+
+**Não medido:** nada desta subseção foi compilado ainda; nenhum login real (a resposta do `login2` foi tirada do
+parser do rcheevos, `rc_api_process_login_response`, não de uma chamada feita nesta sessão); o endereço de cadastro
+aponta para a página inicial do site porque o caminho exato da página de criação de conta não foi conferido.
 
 ## Anel de fotos do menu torto: `sqrt.s` recompilado lendo o registrador errado (08/12/2026)
 

@@ -8,6 +8,8 @@
 #include "package.h"
 #include "child_process.h"
 #include "resource.h"
+#include "retroachievements.h"
+#include "retroachievements_dialog.h"
 #include "ui.h"
 #include "update.h"
 #include "version.h"
@@ -114,6 +116,7 @@ enum Action {
     ActUninstall,
     ActCloseUpdateModal,
     ActOpenHistoryRelease,
+    ActRetroAchievements,
     ActClose,
 };
 
@@ -335,6 +338,8 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     } else {
         SetEnvironmentVariableW(L"DISNEY_SAVE_ROOT", nullptr);
     }
+    // RetroAchievements: o runtime lê a conta conectada pelo launcher (usuário e token).
+    SetEnvironmentVariableW(L"DISNEY_RA_CONFIG", ra::configPath().wstring().c_str());
     for (const wchar_t* name : {
              L"DISNEY_HANG_DIAGNOSTICS", L"DISNEY_HANG_OUTPUT", L"DISNEY_DIAG_MENU_INPUT",
              L"DISNEY_GPU_CAPTURE", L"DISNEY_GPU_VERIFY_SECONDS", L"DISNEY_AOT_TEST_FRAMES",
@@ -479,6 +484,7 @@ private:
     Settings settings_;
     Settings draft_;
     std::vector<LanguageOption> languages_;
+    ra::Account raAccount_;
     PackageReport report_;
     int page_ = PageHome;
 
@@ -605,6 +611,10 @@ bool App::Impl::initialize(HINSTANCE instance, bool diagnosticsMode) {
     draft_ = settings_;
     languages_ = listLanguages(modsDirectory(layout_.exeDir));
     isoPath_ = settings_.lastIsoPath;
+    raAccount_ = ra::loadAccount(ra::configPath());
+    logInfo(raAccount_.connected()
+                ? L"RetroAchievements: conta conectada (" + raAccount_.username + L")."
+                : std::wstring(L"RetroAchievements: nenhuma conta conectada."));
 
     report_ = inspectPackageForLaunch(layout_);
     page_ = report_.ready ? PageReady : PageHome;
@@ -1430,8 +1440,29 @@ void App::Impl::drawReady(Gdiplus::Graphics& graphics, float width, float height
     ui::drawText(graphics,
                  L"Projeto não oficial, sem vínculo com os titulares. "
                  L"A ISO e os dados do jogo não acompanham o launcher.",
-                 fonts_.smallText, ui::color(kFaint), R(rx, top + 330, rw, 38),
-                 ui::TextAlign::Left, true);
+                 fonts_.smallText, ui::color(kFaint),
+                 R(rx, std::min(top + 330, buttonsY - 110), rw, 38), ui::TextAlign::Left, true);
+
+    // Conquistas: opcional, mas sem conta conectada o jogo não registra nenhuma conquista.
+    // Preso aos botões de baixo para não encostar neles quando um aviso empurra o conteúdo.
+    const bool raConnected = raAccount_.connected();
+    const float raY = buttonsY - 68;
+    const RectF raBox = R(rx, raY, rw, 58);
+    ui::fillRoundRect(graphics, raBox, S(10), ui::color(raConnected ? kSuccess : kAccent, 18));
+    ui::strokeRoundRect(graphics, raBox, S(10), ui::color(raConnected ? kSuccess : kAccent, 90));
+    drawStatusDot(graphics, rx + 14, raY + 15, ui::color(raConnected ? kSuccess : kMuted));
+    ui::drawText(graphics,
+                 raConnected ? L"Conquistas ligadas · RetroAchievements"
+                             : L"Conquistas · RetroAchievements (opcional)",
+                 fonts_.bodyBold, ui::color(0xE9EEFF), R(rx + 30, raY + 8, rw - 190, 20));
+    ui::drawText(graphics,
+                 raConnected ? L"Conectado como " + raAccount_.username +
+                                   (raAccount_.hardcore ? L" · modo hardcore" : L"")
+                             : std::wstring(L"Sem conta conectada o jogo não registra conquistas."),
+                 *fonts_.smallText, ui::color(kMuted), R(rx + 30, raY + 30, rw - 190, 18));
+    drawButton(graphics, R(rx + rw - 150, raY + 12, 136, 34),
+               raConnected ? L"Gerenciar conta" : L"Entrar / criar conta", raConnected ? 1 : 0,
+               !gameRunning_, ActRetroAchievements);
 }
 
 void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float height,
@@ -2693,6 +2724,11 @@ void App::Impl::onAction(int action, int value) {
         break;
     case ActOpenControls:
         openControls();
+        break;
+    case ActRetroAchievements:
+        showRetroAchievementsDialog(hwnd_, instance_, dpi_);
+        raAccount_ = ra::loadAccount(ra::configPath());
+        InvalidateRect(hwnd_, nullptr, FALSE);
         break;
     case ActRefreshLogs:
         refreshLogEdit();

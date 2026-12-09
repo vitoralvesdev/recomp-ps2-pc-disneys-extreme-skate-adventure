@@ -5,39 +5,35 @@ O runtime do port fala com a [RetroAchievements](https://retroachievements.org/g
 são as mesmas do jogo de PlayStation 2: o runtime entrega à biblioteca a memória do EE e a biblioteca avalia as
 condições do conjunto publicado no site.
 
-> **Estado:** compilado em 08/12/2026 (CTest 4/4), **ainda não jogado**. O hash do jogo foi conferido no
-> servidor da RetroAchievements e identifica o jogo 20532. Veja "Pendências" no fim.
+> **Estado:** login pelo launcher implementado em 08/12/2026, **ainda não compilado nem jogado**. O runtime foi
+> compilado antes (CTest 4/4) e o hash do jogo foi conferido no servidor (jogo 20532). Veja "Pendências" no fim.
 
 ## Como ligar
 
-1. Abra o jogo uma vez. O runtime cria o arquivo
-   `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\retroachievements.ini`.
-2. Feche o jogo e preencha `username` e `password` com a sua conta da RetroAchievements:
+As conquistas são **opcionais**. Sem conta conectada o jogo funciona normalmente, mas nenhuma conquista é
+registrada. Para ligar:
 
-   ```ini
-   [RetroAchievements]
-   enabled=1
-   username=SeuUsuario
-   password=SuaSenha
-   token=
-   hardcore=0
-   ```
+1. Crie uma conta gratuita no site da [RetroAchievements](https://retroachievements.org/), se ainda não tiver.
+2. Na tela **Pronto para jogar** do launcher, clique em **Entrar / criar conta** no quadro **Conquistas ·
+   RetroAchievements**.
+3. Informe usuário e senha e clique em **Entrar**. O launcher manda os dois ao servidor da RetroAchievements, recebe um
+   **token** e grava só o usuário e o token. A senha não fica no computador.
+4. Clique em **Jogar**. O jogo entra sozinho com essa conta e avisa na tela a cada conquista.
 
-3. Abra o jogo de novo. No primeiro login o runtime troca a senha por um **token** da RetroAchievements, grava o token
-   e **apaga a senha do arquivo**. Dali em diante o login usa só o token.
+No mesmo quadro, **Gerenciar conta** mostra a conta conectada, liga ou desliga o **modo hardcore**, abre a página das
+conquistas do jogo no site e tem **Sair da conta**. Se o servidor recusar o token (sessão expirada), o jogo avisa na
+tela, o token é apagado e o launcher volta a pedir o login.
 
-Sem `username`, ou com `enabled=0`, o módulo não faz nada e o jogo roda como antes.
+O launcher grava a conta em `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\retroachievements.ini` e passa esse
+caminho ao jogo pela variável `DISNEY_RA_CONFIG`. O arquivo não precisa ser editado à mão:
 
-| Chave      | Padrão | Efeito |
-| ---------- | ------ | ------ |
-| `enabled`  | `1`    | `0` desliga a integração sem apagar as credenciais. |
-| `username` | vazio  | Usuário da RetroAchievements. |
-| `password` | vazio  | Usada uma vez para obter o token; o runtime a apaga depois do login. |
-| `token`    | vazio  | Preenchido pelo runtime. Se o servidor recusar (token expirado), é limpo e é preciso informar a senha de novo. |
-| `hardcore` | `0`    | `1` liga o modo hardcore. Ligado antes do login; não muda com o jogo aberto. |
-| `hash`     | vazio  | Sobrepõe o hash calculado do jogo (só para diagnóstico). |
-
-A variável de ambiente `DISNEY_RA_CONFIG` aponta para outro arquivo `.ini`.
+| Chave      | Quem grava | Efeito |
+| ---------- | ---------- | ------ |
+| `enabled`  | launcher   | `0` desliga a integração sem desconectar a conta. |
+| `username` | launcher   | Usuário da RetroAchievements devolvido pelo servidor. |
+| `token`    | launcher   | Token da conta. Vazio significa desconectado; o runtime o apaga se o servidor recusar. |
+| `hardcore` | launcher   | `1` liga o modo hardcore. Vale a partir da próxima vez que o jogo abrir. |
+| `hash`     | à mão      | Sobrepõe o hash calculado do jogo (só para diagnóstico). |
 
 ## O que aparece na tela
 
@@ -56,13 +52,19 @@ da conexão. As mesmas linhas saem no log do runtime com o prefixo `[cheevos]`. 
   apresentação chama `rc_client_idle` a cada meio segundo para manter pings e reenvio de desbloqueios.
 - **Rede:** WinHTTP numa thread própria, com fila; o jogo nunca espera pela rede.
 
-Arquivos: `src/host/retroachievements.{h,cpp}` (cliente, HTTP, hash, credenciais),
-`src/host/retroachievements_overlay.cpp` (cartões em raylib) e o bloco "RetroAchievements" de
-`CMakeLists.legacy.txt` (rcheevos via `FetchContent`, ou `-DDISNEY_RCHEEVOS_DIR=<cópia local>` para build offline).
+- **Login:** o launcher chama `dorequest.php` com `r=login2` (o mesmo pedido do rcheevos) por HTTPS, em POST; o
+  runtime só faz login com o token.
+
+Arquivos: `src/host/retroachievements.{h,cpp}` (cliente, HTTP, hash, leitura da conta),
+`src/host/retroachievements_overlay.cpp` (cartões em raylib), o bloco "RetroAchievements" de
+`CMakeLists.legacy.txt` (rcheevos via `FetchContent`, ou `-DDISNEY_RCHEEVOS_DIR=<cópia local>` para build offline),
+`src/launcher/retroachievements.{h,cpp}` (conta e login no launcher) e `src/launcher/retroachievements_dialog.{h,cpp}`
+(janela de login).
 
 ## Pendências
 
 - Jogar uma sessão com conta real: login, identificação, um desbloqueio e o overlay.
 - Hardcore: a RetroAchievements pode tratar um cliente não registrado de forma diferente no hardcore; não verificado.
-- Tela de login no launcher (hoje a configuração é só pelo `.ini`). Fica para depois da reforma do launcher em abas.
+- Compilar e testar a janela de login do launcher (login certo, senha errada, sem internet, sair da conta).
+- Levar o quadro Conquistas para o launcher novo em abas quando a reforma (`feat/launcher-layout`) entrar na `main`.
 - Copiar a licença do rcheevos para `docs/third-party-runtime/` no empacotamento.

@@ -20,6 +20,7 @@ set(DISNEY_LAUNCHER_CORE_SOURCES
     mods.cpp
     package.cpp
     process.cpp
+    retroachievements.cpp
     update.cpp
     validate.cpp)
 
@@ -40,13 +41,14 @@ target_link_libraries(DisneyLauncherCore PUBLIC
 add_executable(DisneySkateLauncher WIN32
     main.cpp
     app.cpp
+    retroachievements_dialog.cpp
     ui.cpp
     launcher.rc)
 target_compile_features(DisneySkateLauncher PRIVATE cxx_std_20)
 target_compile_definitions(DisneySkateLauncher PRIVATE
     UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_link_libraries(DisneySkateLauncher PRIVATE
-    DisneyLauncherCore comctl32 comdlg32 gdiplus ole32 shell32 user32)
+    DisneyLauncherCore comctl32 comdlg32 gdiplus ole32 shell32 user32 uxtheme)
 if(MSVC)
     # The .rc already embeds launcher.manifest with ID 1; stop the linker from
     # generating a second manifest resource for the same executable.
