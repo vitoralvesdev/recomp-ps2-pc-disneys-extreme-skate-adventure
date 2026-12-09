@@ -960,6 +960,19 @@ def parse_recipe(path):
     return glyphs, aliases
 
 
+HUB_PANEL_MID_HASH = 0xF083E7DA4398EB6F
+
+
+def align_panel_mid(data):
+    """Espelho de detail::alignPanelMidFrame (src/host/mod_idiomas.cpp): correcao de arte do port, sempre ligada."""
+    head, w, h = 0x20 + 0x200, 256, 32
+    px = bytearray(data[head:])
+    for y in range(h):
+        r = bytes(px[y * w:(y + 1) * w])
+        px[y * w:(y + 1) * w] = r[:238] + r[237:238] * 2 + r[238:251] + r[253:256]
+    return bytes(data[:head]) + bytes(px)
+
+
 def cmd_comparar(args):
     """Compara os .pre gravados por tests/mod_idiomas_offline_test com a simulacao em Python."""
     game = Game(args.pasta)
@@ -992,6 +1005,12 @@ def cmd_comparar(args):
             continue
         out = dict(read_pre(open(path, 'rb').read()))
         for name, data in game.pre(pre):
+            if name.lower().endswith('level_repeat_mid.img.ps2') and name in out:
+                want = align_panel_mid(data) if fnv64(data) == HUB_PANEL_MID_HASH else data
+                if out[name] != want:
+                    print('%s: correcao da moldura difere da simulacao' % name)
+                    problems += 1
+                continue
             if not name.lower().endswith('.fnt.ps2') or name not in out:
                 continue
             rp = os.path.join(recipes, '%016x.receita' % fnv64(data))
