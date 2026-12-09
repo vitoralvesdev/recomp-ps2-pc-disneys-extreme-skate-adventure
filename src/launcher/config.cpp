@@ -19,6 +19,8 @@ std::string serialize(const Settings& settings) {
     out << "window_mode=" << (settings.windowMode == 1 ? "borderless"
                               : settings.windowMode == 2 ? "fullscreen" : "windowed") << "\r\n";
     out << "fps_limit=" << settings.fpsLimit << "\r\n";
+    out << "widescreen=" << (settings.widescreen ? 1 : 0) << "\r\n";
+    out << "textures=" << (settings.hdTextures ? "hd" : "original") << "\r\n";
     out << "hang_diagnostics=" << (settings.hangDiagnostics ? 1 : 0) << "\r\n";
     out << "check_updates=" << (settings.checkUpdatesOnStart ? 1 : 0) << "\r\n";
     out << "close_on_play=" << (settings.closeLauncherOnPlay ? 1 : 0) << "\r\n";
@@ -96,6 +98,10 @@ bool Config::load(const fs::path& path, std::wstring& error) {
             } catch (...) {
             }
             settings_.fpsLimit = limit == 30 ? 30 : 60;
+        } else if (key == "widescreen") {
+            settings_.widescreen = parseBool(value, true);
+        } else if (key == "textures") {
+            settings_.hdTextures = value != "original";
         } else if (key == "hang_diagnostics") {
             settings_.hangDiagnostics = parseBool(value, false);
         } else if (key == "check_updates") {

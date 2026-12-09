@@ -120,6 +120,10 @@ enum Action {
     ActFullscreen,
     ActFps30,
     ActFps60,
+    ActWideOn,
+    ActWideOff,
+    ActTexturesOriginal,
+    ActTexturesHd,
     ActDiagOn,
     ActDiagOff,
     ActUpdatesOn,
@@ -357,6 +361,9 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     SetEnvironmentVariableW(L"DISNEY_NATIVE_VBLANK", settings.nativeVblank ? L"1" : L"0");
     SetEnvironmentVariableW(L"DISNEY_WINDOW_MODE", windowModeEnvValue(settings.windowMode));
     SetEnvironmentVariableW(L"DISNEY_FPS_LIMIT", std::to_wstring(settings.fpsLimit).c_str());
+    SetEnvironmentVariableW(L"DISNEY_WIDESCREEN", settings.widescreen ? L"1" : L"0");
+    // Texturas HD: o renderizador GPU filtra as texturas do jogo ao desenhar.
+    SetEnvironmentVariableW(L"DISNEY_TEXTURES", settings.hdTextures ? L"1" : L"0");
     SetEnvironmentVariableW(L"PS2X_GS_HW_SCALE", std::to_wstring(settings.renderScale).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"1");
     // Mod idiomas: o runtime lê mods/idiomas e aplica o idioma escolhido (vazio = inglês nativo).
@@ -769,14 +776,14 @@ void App::Impl::createFonts() {
                                TRUE);
 }
 
-// The app icon (app.ico carries 16 to 256 px) doubles as the logo in the sidebar.
+// The sidebar logo is the game art (logo.ico, 16 to 256 px); app.ico, the window icon, spells the name.
 void App::Impl::loadLogoIcon() {
     if (logoIcon_) {
         DestroyIcon(logoIcon_);
         logoIcon_ = nullptr;
     }
     const int size = static_cast<int>(S(kLogoSize));
-    logoIcon_ = static_cast<HICON>(LoadImageW(instance_, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON,
+    logoIcon_ = static_cast<HICON>(LoadImageW(instance_, MAKEINTRESOURCEW(IDI_LOGO), IMAGE_ICON,
                                               size, size, LR_DEFAULTCOLOR));
 }
 
@@ -1848,6 +1855,8 @@ bool App::Impl::draftChanged() const {
            draft_.nativeVblank != settings_.nativeVblank ||
            draft_.windowMode != settings_.windowMode ||
            draft_.fpsLimit != settings_.fpsLimit ||
+           draft_.widescreen != settings_.widescreen ||
+           draft_.hdTextures != settings_.hdTextures ||
            draft_.hangDiagnostics != settings_.hangDiagnostics ||
            draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart ||
            draft_.closeLauncherOnPlay != settings_.closeLauncherOnPlay ||
@@ -1906,12 +1915,19 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
     const float controlsX = x + w - controlsW;
     const float labelW = w - controlsW - 24;
     float y = top + 116;
+    // A aba Vídeo tem sete linhas: ficam mais juntas para caber na altura mínima da janela.
+    const bool compact = settingsTab_ == SettingsTabVideo;
+    const float rowHeight = compact ? 58.0f : 64.0f;
+    const float labelTop = compact ? 4.0f : 8.0f;
+    const float pillTop = compact ? 11.0f : 14.0f;
     auto row = [&](const std::wstring& label, const std::wstring& hint) {
-        ui::drawText(graphics, label, fonts_.bodyBold, ui::color(0xE9EEFF), R(x, y + 8, labelW, 20));
+        ui::drawText(graphics, label, fonts_.bodyBold, ui::color(0xE9EEFF),
+                     R(x, y + labelTop, labelW, 20));
         ui::drawText(graphics, hint, *fonts_.smallText, ui::color(kFaint),
-                     R(x, y + 28, labelW, 30), ui::TextAlign::Left, true, true, 2);
+                     R(x, y + labelTop + (compact ? 19.0f : 20.0f), labelW, 30), ui::TextAlign::Left,
+                     true, true, 2);
         const float rowY = y;
-        y += 64;
+        y += rowHeight;
         graphics.DrawLine(&divider, S(x), S(y - 4), S(x + w), S(y - 4));
         return rowY;
     };
@@ -1923,7 +1939,7 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
         float px = controlsX;
         auto action = actions.begin();
         for (const auto& item : items) {
-            drawPill(graphics, R(px, rowY + 14, pillW, 30), item.first, item.second, *action, 0);
+            drawPill(graphics, R(px, rowY + pillTop, pillW, 30), item.first, item.second, *action, 0);
             px += pillW + gap;
             ++action;
         }
@@ -1961,10 +1977,16 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
                   L"a máquina com um pouco mais de atraso no controle."),
               {{L"30", draft_.fpsLimit == 30}, {L"60", draft_.fpsLimit == 60}},
               {ActFps30, ActFps60});
-        ui::drawText(graphics,
-                     L"O runtime ainda não tem opções de textura ou sombra.",
-                     fonts_.smallText, ui::color(kFaint), R(x, y + 6, w, 34),
-                     ui::TextAlign::Left, true, true, 2);
+        pills(row(L"Proporção da tela",
+                  L"16:9 usa o modo widescreen do próprio jogo e mostra mais cenário dos lados; os "
+                  L"menus ficam um pouco esticados."),
+              {{L"16:9", draft_.widescreen}, {L"4:3", !draft_.widescreen}},
+              {ActWideOn, ActWideOff});
+        pills(row(L"Texturas",
+                  L"HD deixa todas as texturas do jogo mais nítidas, sem baixar nada (só com o "
+                  L"renderizador GPU)."),
+              {{L"Originais", !draft_.hdTextures}, {L"HD", draft_.hdTextures}},
+              {ActTexturesOriginal, ActTexturesHd});
         break;
     }
     case SettingsTabLauncher: {
@@ -3212,6 +3234,10 @@ void App::Impl::onAction(int action, int value) {
     case ActFullscreen: draft_.windowMode = 2; break;
     case ActFps30: draft_.fpsLimit = 30; break;
     case ActFps60: draft_.fpsLimit = 60; break;
+    case ActWideOn: draft_.widescreen = true; break;
+    case ActWideOff: draft_.widescreen = false; break;
+    case ActTexturesOriginal: draft_.hdTextures = false; break;
+    case ActTexturesHd: draft_.hdTextures = true; break;
     case ActDiagOn: draft_.hangDiagnostics = true; break;
     case ActDiagOff: draft_.hangDiagnostics = false; break;
     case ActUpdatesOn: draft_.checkUpdatesOnStart = true; break;

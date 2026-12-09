@@ -29,6 +29,12 @@ bool utf8ToCp1252(const std::string& in, std::string& out);
 // (hub\level_repeat_mid.img.ps2) com as pecas de cima e de baixo. Detalhe em docs/historico-tecnico.md.
 constexpr uint64_t kHubPanelMidHash = 0xF083E7DA4398EB6Full;  // FNV-1a 64 da textura original
 bool alignPanelMidFrame(std::vector<uint8_t>& img);
+// Widescreen 16:9 (DISNEY_WIDESCREEN=1), usando o modo que o proprio jogo tem em scripts\camera.qb.
+// widenStandardCamera: o script screen_setup_standard passa a pedir a camera 16:9 (troca no mesmo tamanho).
+bool widenStandardCamera(std::vector<uint8_t>& cameraQb);
+// applyWidescreenOnLevelStart: o jogo so chama o ajuste ao carregar um save ou pelo menu, entao a mesma
+// instrucao entra no comeco de GameFlow_Startup (scripts\GAMEFLOW.qb).
+bool applyWidescreenOnLevelStart(std::vector<uint8_t>& gameflowQb);
 } // namespace detail
 
 } // namespace DisneyMods

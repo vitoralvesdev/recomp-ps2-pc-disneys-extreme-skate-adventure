@@ -1,0 +1,3 @@
+// Icon of DisneySkateRuntime.exe. GLFW loads the resource named GLFW_ICON for the
+// game window (title bar and taskbar); Explorer shows the same one for the file.
+GLFW_ICON ICON "game.ico"

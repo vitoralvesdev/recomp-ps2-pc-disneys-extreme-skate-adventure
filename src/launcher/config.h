@@ -11,6 +11,8 @@ struct Settings {
     bool nativeVblank = true;
     int windowMode = 0; // DISNEY_WINDOW_MODE: 0 janela, 1 sem borda, 2 tela cheia
     int fpsLimit = 60;  // DISNEY_FPS_LIMIT: 30 ou 60 (o vblank do jogo segue a 60 Hz)
+    bool widescreen = true; // DISNEY_WIDESCREEN: câmera e janela em 16:9; false = 4:3 original
+    bool hdTextures = true; // DISNEY_TEXTURES: filtro HD nas texturas do jogo; false = como no PS2
     bool hangDiagnostics = false;
     bool checkUpdatesOnStart = true;
     bool closeLauncherOnPlay = false; // fecha o launcher depois que o jogo abre

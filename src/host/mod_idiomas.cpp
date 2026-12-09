@@ -577,6 +577,7 @@ struct State {
     std::mutex mutex;
     bool configured = false, enabled = false, built = false, languageWritten = false;
     bool artFixes = false;  // correcoes de arte do port: ligadas sempre, com ou sem o mod
+    bool widescreen = false;  // DISNEY_WIDESCREEN=1: camera 16:9, com ou sem o mod
     fs::path modDir;
     std::string language;
     int engineLanguage = 0;
@@ -612,6 +613,8 @@ void configure(State& s)
     if (s.configured) return;
     s.configured = true;
     s.artFixes = true;
+    const char* wide = std::getenv("DISNEY_WIDESCREEN");
+    s.widescreen = wide && std::strcmp(wide, "1") == 0;
     const char* lang = std::getenv("DISNEY_IDIOMA");
     const fs::path mods = envPath("DISNEY_MODS_DIR");
     if (!lang || !*lang || lower(lang) == "en" || mods.empty()) return;
@@ -751,9 +754,10 @@ void build(State& s, const std::vector<HedEntry>& hed)
         s.overlays.push_back(std::move(o));
     };
 
-    // 1) scripts traduzidos: qb.pre (scripts globais) e os .pre das fases que tem QB proprios.
+    // 1) scripts: textos traduzidos (qb.pre e os .pre das fases que tem QB proprios) e widescreen (so qb.pre).
     Translations tr;
-    if (s.enabled && loadTranslations(s.textsPath, tr)) {
+    const bool translate = s.enabled && loadTranslations(s.textsPath, tr);
+    if (translate || s.widescreen) {
         int totalReplaced = 0, totalPres = 0;
         for (const auto& e : hed) {
             const std::string& n = e.name;
@@ -761,29 +765,48 @@ void build(State& s, const std::vector<HedEntry>& hed)
             if (n == "\\pre\\hubpanel.pre" || n == "\\pre\\lionking.pre" || n == "\\pre\\tarzan.pre" ||
                 n == "\\pre\\toystory.pre")
                 continue;  // pacotes de fonte: tratados em 2)
+            const bool globalScripts = n == "\\pre\\qb.pre";
+            if (!translate && !globalScripts) continue;
             if (!preHasQb(wad, e.offset, e.size)) continue;
             std::vector<uint8_t> raw;
             Pre pre;
             if (!readRange(wad, e.offset, e.size, raw) || !parsePre(raw, pre)) continue;
-            int replaced = 0, files = 0;
+            int replaced = 0, files = 0, wide = 0;
             bool ok = true;
             for (auto& pe : pre.entries) {
                 const std::string low = lower(pe.name);
                 if (low.size() < 3 || low.compare(low.size() - 3, 3, ".qb") != 0) continue;
+                const bool camera = s.widescreen && globalScripts && low == "scripts\\camera.qb";
+                const bool gameflow = s.widescreen && globalScripts && low == "scripts\\gameflow.qb";
+                if (!translate && !camera && !gameflow) continue;
                 if (!loadData(pe)) { ok = false; break; }
-                const int before = replaced;
-                if (!translateQb(pe.name, pe.data, tr, replaced)) { ok = false; break; }
-                if (replaced != before) { pe.modified = true; ++files; }
+                if (translate) {
+                    const int before = replaced;
+                    if (!translateQb(pe.name, pe.data, tr, replaced)) { ok = false; break; }
+                    if (replaced != before) { pe.modified = true; ++files; }
+                }
+                if ((camera && detail::widenStandardCamera(pe.data)) ||
+                    (gameflow && detail::applyWidescreenOnLevelStart(pe.data))) {
+                    pe.modified = true;
+                    ++wide;
+                }
             }
-            if (!ok) { logf("%s nao foi reconstruido; textos ficam em ingles", n.c_str()); continue; }
-            if (!files) continue;
-            add(e, buildPre(pre), n == "\\pre\\qb.pre");
-            logf("%s: %d strings trocadas em %d arquivos (%zu bytes, original %u)", n.c_str(), replaced, files,
-                 s.overlays.back().bytes.size(), e.size);
-            totalReplaced += replaced;
-            ++totalPres;
+            if (!ok) { logf("%s nao foi reconstruido; fica o original", n.c_str()); continue; }
+            if (s.widescreen && globalScripts) {
+                // opcao nativa do port: so usa a reconstrucao do qb.pre feita aqui, por isso o prefixo proprio
+                if (wide == 2) std::fputs("[widescreen] 16:9 aplicado aos scripts de camera\n", stderr);
+                else std::fprintf(stderr, "[widescreen] so %d de 2 scripts reconhecidos; a camera pode ficar em 4:3\n", wide);
+            }
+            if (!files && !wide) continue;
+            add(e, buildPre(pre), globalScripts);
+            if (files) {
+                logf("%s: %d strings trocadas em %d arquivos (%zu bytes, original %u)", n.c_str(), replaced, files,
+                     s.overlays.back().bytes.size(), e.size);
+                totalReplaced += replaced;
+                ++totalPres;
+            }
         }
-        logf("textos: %d strings trocadas em %d pacotes", totalReplaced, totalPres);
+        if (translate) logf("textos: %d strings trocadas em %d pacotes", totalReplaced, totalPres);
     }
 
     // 2) fontes com glifos novos (mod) e correcoes de arte dos paineis (port, sempre)
@@ -857,6 +880,45 @@ bool alignPanelMidFrame(std::vector<uint8_t>& img)
         std::memcpy(out + 253, row + 253, 3);    // final da moldura (253..255), contorno no lugar
         std::memcpy(row, out, kW);
     }
+    return true;
+}
+
+namespace {
+// Bytecode QB de "SetScreen Aspect = <float> angle = <nome>": 0x16 = nome (checksum), 0x07 = '=', 0x1A = float.
+// A versao 4:3 e a de screen_setup_standard; a 16:9 e, byte a byte, a de screen_setup_widescreen.
+constexpr uint8_t kSetScreenStandard[] = {
+    0x16, 0x35, 0x8E, 0x7A, 0x3E,  0x16, 0xAA, 0x3C, 0x7C, 0x0F,  0x07, 0x1A, 0xAA, 0xAA, 0xAA, 0x3F,  // SetScreen Aspect = 4/3
+    0x16, 0xF6, 0xBA, 0x7E, 0xFF,  0x07, 0x16, 0x05, 0x92, 0x52, 0x99};                                 // angle = camera_fov
+constexpr uint8_t kSetScreenWide[] = {
+    0x16, 0x35, 0x8E, 0x7A, 0x3E,  0x16, 0xAA, 0x3C, 0x7C, 0x0F,  0x07, 0x1A, 0x38, 0x8E, 0xE3, 0x3F,  // SetScreen Aspect = 16/9
+    0x16, 0xF6, 0xBA, 0x7E, 0xFF,  0x07, 0x16, 0xA7, 0x39, 0x61, 0x94};                                 // angle = widescreen_camera_fov
+static_assert(sizeof(kSetScreenStandard) == sizeof(kSetScreenWide));
+} // namespace
+
+bool widenStandardCamera(std::vector<uint8_t>& qb)
+{
+    const auto it = std::search(qb.begin(), qb.end(), std::begin(kSetScreenStandard), std::end(kSetScreenStandard));
+    if (it == qb.end()) return false;
+    std::copy(std::begin(kSetScreenWide), std::end(kSetScreenWide), it);
+    return true;
+}
+
+bool applyWidescreenOnLevelStart(std::vector<uint8_t>& qb)
+{
+    // "script GameFlow_Startup": 0x23, depois o nome. A instrucao entra depois do fim da linha do cabecalho,
+    // antes de qualquer outra; nenhum salto relativo do QB atravessa o comeco de um script.
+    constexpr uint8_t header[] = {0x23, 0x16, 0x78, 0x9B, 0xA9, 0xD8};
+    const auto it = std::search(qb.begin(), qb.end(), std::begin(header), std::end(header));
+    if (it == qb.end()) return false;
+    size_t at = static_cast<size_t>(it - qb.begin()) + sizeof(header);
+    if (at >= qb.size()) return false;
+    if (qb[at] == 0x02) at += 5;       // fim de linha com o numero da linha
+    else if (qb[at] == 0x01) at += 1;  // fim de linha simples
+    else return false;                 // cabecalho com parametros: formato nao esperado
+    if (at > qb.size()) return false;
+    std::vector<uint8_t> line(std::begin(kSetScreenWide), std::end(kSetScreenWide));
+    line.push_back(0x01);
+    qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(at), line.begin(), line.end());
     return true;
 }
 

@@ -2870,3 +2870,74 @@ entrada de uma subseção `### 0.8.0` (sem data) em `docs/releases/0.7.0.md`. A 
 para 0.8.0 fica para uma branch própria. Efeitos esperados até lá, não conferidos na tela: a linha 0.8.0 aparece em
 Atualizações marcada "nova" (`compareVersions` com 0.7.0) com link para uma release que ainda não existe, e o cartão de
 novidades da página Jogar (`history_.front()`) passa a mostrar a 0.8.0.
+
+## Widescreen 16:9 e texturas HD (09/12/2026)
+
+Branch `feat/widescreen-hd-textures`. Compilado em 09/12/2026 (runtime e launcher, CTest 4/4,
+`analysis/build-widescreen-20261209.log`). **Não jogado:** nenhum dos dois recursos rodou em jogo.
+A troca das texturas HD descrita abaixo foi compilada em seguida (CTest 4/4,
+`analysis/build-hdfilter-20261209.log`) e rodou 1.500 quadros em escala 2x com 16:9 e HD ligados
+(`analysis/smoke-hdfilter-20261209`): o renderizador GPU iniciou sem erro de shader e o log do widescreen apareceu.
+A imagem **não foi conferida**.
+
+### Widescreen
+
+- O jogo já tem o modo: `scripts\camera.qb` define `screen_setup_standard` (`SetScreen Aspect = 1.3333 angle =
+  camera_fov`, 72°) e `screen_setup_widescreen` (`Aspect = 1.7778 angle = widescreen_camera_fov`, 88,18°). O menu
+  de opções oferece os dois (`gamemenu.q:3370`), e `career_post_load` reaplica a escolha ao carregar um save.
+- A janela mostrava o quadro na proporção do framebuffer, então o 16:9 do jogo aparecia espremido.
+- `DISNEY_WIDESCREEN=1` agora faz duas coisas:
+  - `src/host/mod_idiomas.cpp` reconstrói o `qb.pre` (com ou sem mod de idioma): `widenStandardCamera` troca a
+    instrução de `screen_setup_standard` pela 16:9, no mesmo tamanho; `applyWidescreenOnLevelStart` insere a mesma
+    instrução no começo de `GameFlow_Startup` (`scripts\GAMEFLOW.qb`), sem mexer nos flags gravados no save.
+  - `src/host/pc_runtime.cpp` exibe o quadro em 16:9 e abre a janela em 854×480.
+- Conferido offline nos bytes do disco: a sequência 4:3 está em `camera.qb`, a 16:9 de `screen_setup_widescreen` é
+  idêntica à constante usada, e o cabeçalho de `GameFlow_Startup` (checksum `d8a99b78`) é seguido de fim de linha.
+- Launcher: **Vídeo → Proporção da tela**, 16:9 por padrão (`widescreen=` no ini).
+- Log esperado: `[widescreen] 16:9 aplicado aos scripts de camera`.
+- **Não medido:** se a câmera abre em todas as fases e no menu; HUD, menus 2D, vídeos e telas de loading são
+  esticados para 16:9 (o jogo não os corrige); custo de desenhar um campo de visão maior nas fases pesadas.
+
+### Texturas HD
+
+- Primeira versão (compilada, descartada no mesmo dia): pacote de PNGs numa pasta `texturas`, com opção de exportar
+  as originais. O responsável recusou: HD tem que funcionar sozinho, sem arquivos, exportação ou pasta.
+- Versão atual, em `gs_hw_backend.cpp`: com `DISNEY_TEXTURES=1`, o fragment shader troca o filtro bilinear do GS por
+  `hdTexel`: Catmull-Rom 4×4 mais realce leve (0,5 × a diferença para o bilinear), limitado entre os quatro texels
+  vizinhos para não criar halos. Vale para texturas diretas e com paleta.
+- Só entra em desenhos que o jogo já filtra (`linearFilter`) e que leem imagem da VRAM; alvos de render, leitura de
+  profundidade e amostragem por ponto ficam como no PS2. Respeita a faixa de texels dos sprites (`vUVClamp`).
+- Opção nativa: **Vídeo → Texturas** (Originais / HD), HD por padrão, `textures=hd|original` no ini; um
+  `textures=export` antigo vale como HD. Só com o renderizador GPU.
+- Não cria detalhe que não existe na arte do PS2: o ganho é de nitidez nas texturas ampliadas.
+- **Não medido:** o visual e o desempenho. Conferir bordas de sprites e fontes, emendas de
+  texturas ladrilhadas, transparências e o custo de 16 amostras por pixel nas fases pesadas (Pizza Planet, Zurg).
+
+### Retorno do responsável (09/12/2026)
+
+- Widescreen: funcionou.
+- Texturas HD: nenhuma diferença visível. O filtro está ativo no que o jogo desenha com bilinear
+  (`gs_frontend.cpp` liga `linearFilter` pelo `MMAG`/`MMIN`), mas um Catmull-Rom limitado aos texels vizinhos fica
+  muito próximo do bilinear e não cria detalhe. Um ganho visível pede texturas ampliadas por IA; não implementado.
+
+## Tela cheia com faixas pretas (09/12/2026)
+
+- Relato com print (1920×1080): faixas pretas de cerca de 16 px à esquerda e 20 px embaixo; imagem 16:9 calculada
+  para uma tela de ~1060 linhas.
+- Causa, por leitura: `pc_runtime.cpp` chamava `SetWindowSize(monitor)` com a janela ainda decorada. O Windows limita
+  a altura de uma janela com moldura, o `WindowSizeCallback` da raylib gravava essa altura menor em
+  `CORE.Window.screen`, e `ToggleFullscreen` a mantinha (em tela cheia o callback não atualiza mais o tamanho).
+- Correção: `SetWindowState(FLAG_WINDOW_UNDECORATED)` antes do `SetWindowSize`.
+- Compilado em 09/12/2026 (CTest 4/4, `analysis/build-icon-20261209.log`). **Não jogado.**
+
+## Ícone do runtime (09/12/2026)
+
+- O runtime não tinha recurso de ícone, então a barra de tarefas mostrava o ícone genérico.
+- Novos `src/host/game.ico` (16 a 256 px, no estilo do logo da barra lateral do launcher: quatro linhas nos tamanhos
+  grandes, "EXTREME SKATE" nos médios e "ES" nos pequenos) e `src/host/game.rc`, com o recurso `GLFW_ICON`, que o
+  GLFW usa na janela; `CMakeLists.original-aot.txt` adiciona o `.rc` ao `ps2EntryRunner`.
+- A pedido do responsável, o launcher (janela, barra de tarefas, `.exe` e instalador) usa o mesmo ícone:
+  `src/launcher/app.ico` é cópia de `game.ico`. A arte antiga virou `logo.ico` e continua só na barra lateral, ao
+  lado do nome do jogo.
+- Compilado em 09/12/2026 (CTest 4/4); os bytes do ícone estão nos dois executáveis. O visual na barra de tarefas
+  **não foi conferido**.

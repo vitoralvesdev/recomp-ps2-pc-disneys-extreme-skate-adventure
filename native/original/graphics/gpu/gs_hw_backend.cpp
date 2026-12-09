@@ -179,6 +179,40 @@ vec4 indexedTexel(ivec2 p)
     int idx = int(texelFetch(uTex, p, 0).r * 255.0 + 0.5);
     return texelFetch(uIdxPalette, ivec2(idx, 0), 0);
 }
+// Disney HD textures (launcher option): instead of the GS's bilinear filter, a Catmull-Rom filter over 4x4 texels
+// plus a light sharpening, so enlarged textures keep their edges. The result is held between the four nearest texels,
+// which stops the halos sharpening would draw. Works on every game texture as it is drawn; nothing is stored.
+uniform int uHd;
+vec4 hdTexel(vec2 uv)
+{
+    vec2 f = uv - 0.5;
+    vec2 base = floor(f);
+    vec2 t = f - base;
+    vec2 w[4];
+    w[0] = t * (-0.5 + t * (1.0 - 0.5 * t));
+    w[1] = 1.0 + t * t * (-2.5 + 1.5 * t);
+    w[2] = t * (0.5 + t * (2.0 - 1.5 * t));
+    w[3] = t * t * (-0.5 + 0.5 * t);
+    // sprites: never read past the texels the GS samples (the neighbour in an atlas is another picture)
+    vec2 first = floor(vUVClamp.xy) + 0.5, last = floor(vUVClamp.zw) + 0.5;
+    vec4 sum = vec4(0.0);
+    vec4 q[4]; // the 2x2 texels around the sample
+    for (int j = 0; j < 4; ++j)
+    {
+        for (int i = 0; i < 4; ++i)
+        {
+            vec2 centre = clamp(base + vec2(float(i - 1), float(j - 1)) + 0.5, first, last);
+            vec4 c = (uIndexed != 0) ? indexedTexel(ivec2(floor(centre))) : textureLod(uTex, centre / uTexSize, 0.0);
+            sum += c * (w[i].x * w[j].y);
+            if (i >= 1 && i <= 2 && j >= 1 && j <= 2)
+                q[(j - 1) * 2 + (i - 1)] = c;
+        }
+    }
+    vec4 low = min(min(q[0], q[1]), min(q[2], q[3]));
+    vec4 high = max(max(q[0], q[1]), max(q[2], q[3]));
+    vec4 bilinear = mix(mix(q[0], q[1], t.x), mix(q[2], q[3], t.x), t.y);
+    return clamp(sum + (sum - bilinear) * 0.5, low, high);
+}
 uniform int uTme, uFst, uTfx, uTcc, uIip;
 uniform int uRtTex24; // sampling a render target as PSMCT24 (1) or PSMCT16 (2): alpha comes from TEXA
 uniform float uTa0;
@@ -251,6 +285,8 @@ void main()
             ip = ivec2(clamp(ip.x, 0, uTex0.z - 1), clamp(ip.y, 0, uTex0.w - 1));
             t = reinterpretTexel(ip) * 255.0;
         }
+        else if (uHd != 0)
+            t = hdTexel(uv) * 255.0;
         else if (uIndexed != 0)
         {
             if (uLinear != 0)
@@ -529,7 +565,7 @@ struct GSHwBackend::Impl
           locAte = -1, locFailTint = -1, locAtst = -1, locAref = -1, locPass = -1, locBlendScale = -1, locRtTex24 = -1, locTa0 = -1, locTa1 = -1, locReinterp = -1, locDate = -1, locDatm = -1, locDest = -1, locZTex = -1, locZMax = -1, locTables = -1, locRtColor = -1, locPalette = -1, locTexFmt = -1, locTexFmt2 = -1,
           locRtFmt = -1, locRtFmt2 = -1, locTex0 = -1, locRtPx = -1, locAem = -1;
     GLint locFba = -1;
-    GLint locIndexed = -1, locLinear = -1, locWrap = -1, locIdxPalette = -1;
+    GLint locIndexed = -1, locLinear = -1, locWrap = -1, locIdxPalette = -1, locHd = -1;
     GLint locSwBlend = -1, locColClamp = -1, locAbcd = -1, locFix = -1, locZAlias = -1, locZAliasWrite = -1, locZAliasMax = -1;
 
     GLuint tableTex = 0, paletteTex = 0;
@@ -792,6 +828,7 @@ struct GSHwBackend::Impl
         locTex0 = loc("uTex0"); locRtPx = loc("uRtPx");
         locFba = loc("uFba");
         locIndexed = loc("uIndexed"); locLinear = loc("uLinear"); locWrap = loc("uWrap"); locIdxPalette = loc("uIdxPalette");
+        locHd = loc("uHd");
         locSwBlend = loc("uSwBlend"); locColClamp = loc("uColClamp"); locAbcd = loc("uAbcd"); locFix = loc("uFix");
         locZAlias = loc("uZAlias"); locZAliasWrite = loc("uZAliasWrite"); locZAliasMax = loc("uZAliasMax");
         locRtTex24 = loc("uRtTex24"); locTa0 = loc("uTa0"); locTa1 = loc("uTa1"); locAem = loc("uAem");
@@ -2469,6 +2506,14 @@ struct GSHwBackend::Impl
             Texture &tex = (src || rsrc || zsrc) ? dummy : indexed ? indexTextureFor(s) : textureFor(s);
             g.Uniform1i(locIndexed, indexed ? 1 : 0);
             g.Uniform1i(locLinear, s.linearFilter ? 1 : 0);
+            // HD only for the game's own images drawn with filtering: render targets and depth reads are effects
+            // that need the exact texels, and so is anything the game samples point by point.
+            static const bool hdTextures = []
+            {
+                const char *value = std::getenv("DISNEY_TEXTURES");
+                return value && std::strcmp(value, "1") == 0;
+            }();
+            g.Uniform1i(locHd, (hdTextures && s.linearFilter && !(src || rsrc || zsrc)) ? 1 : 0);
             if (indexed)
             {
                 g.ActiveTexture(kTexture0 + 5);

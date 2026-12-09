@@ -240,8 +240,8 @@ namespace
 
         // config.ini, parsed like src/launcher/config.cpp (missing file = launcher defaults).
         int renderScale = 1;
-        bool gpuRenderer = true, nativeVblank = true, hangDiagnostics = false;
-        std::string language;
+        bool gpuRenderer = true, nativeVblank = true, hangDiagnostics = false, widescreen = true;
+        std::string language, textures = "hd";
         if (std::ifstream config(stateDir / L"config.ini", std::ios::binary); config)
         {
             const auto trim = [](std::string text)
@@ -287,6 +287,10 @@ namespace
                     hangDiagnostics = parseBool(value, false);
                 else if (key == "language")
                     language = value;
+                else if (key == "widescreen")
+                    widescreen = parseBool(value, true);
+                else if (key == "textures")
+                    textures = value;
             }
             std::cout << "[startup] launcher settings loaded from config.ini" << std::endl;
         }
@@ -295,6 +299,8 @@ namespace
         setDefault(L"DISNEY_NATIVE_VBLANK", nativeVblank ? L"1" : L"0");
         setDefault(L"PS2X_GS_HW_SCALE", std::to_wstring(renderScale));
         setDefault(L"PS2X_GS_DIRECT_PRESENT", L"1");
+        setDefault(L"DISNEY_WIDESCREEN", widescreen ? L"1" : L"0");
+        setDefault(L"DISNEY_TEXTURES", textures == "original" ? L"0" : L"1");
         // The launcher's mods folder is next to launcher.exe: the folder above runtime\.
         setDefault(L"DISNEY_MODS_DIR", ((launcherDir.empty() ? root : launcherDir) / L"mods").wstring());
         if (!language.empty() && asciiOnly(std::wstring(language.begin(), language.end())))
