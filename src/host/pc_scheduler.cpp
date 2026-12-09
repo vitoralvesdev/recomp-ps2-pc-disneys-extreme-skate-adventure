@@ -13,6 +13,7 @@
 #include <stdexcept>
 
 #include "hang_diagnostics.h"
+#include "retroachievements.h"
 void disneySampleOriginalPad(uint8_t*,R5900Context*,PS2Runtime*);
 
 namespace
@@ -2047,6 +2048,8 @@ void EeScheduler::processEvent(const EeEvent &event)
         }
         m_vsyncFlagAddress = 0u;
         m_vsyncTickAddress = 0u;
+        // Uma avaliacao das conquistas por vblank, com o guest parado nesta thread executora.
+        DisneyCheevos::onVBlank();
         completeVSync(m_vsyncTick);
         if (m_gsVSyncCallback != 0u && m_runtime.hasFunction(m_gsVSyncCallback))
         {

@@ -2603,3 +2603,143 @@ interna ~2 texels mais à direita.
   medido; candidatos: a largura de 2 texels (o recorte indicava 1,7–2,1), a borda esquerda e os degraus entre a caixa
   do título e a da lista, que vêm da própria arte (`level_lower_piece` termina na coluna ~250).
 
+
+## RetroAchievements no runtime (08/12/2026)
+
+Integração da biblioteca oficial rcheevos (`rc_client`, tag `v12.5.0`) ao runtime AOT. Guia de uso em
+[docs/retroachievements.md](retroachievements.md).
+
+### Arquivos
+
+- `src/host/retroachievements.h`/`.cpp`: cliente `rc_client`, fila HTTP em WinHTTP numa thread própria, leitura de
+  memória (RDRAM `0x00000000`–`0x01FFFFFF`, scratchpad `0x02000000`–`0x02003FFF`), hash de PS2 por BCrypt MD5 e
+  credenciais em `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\retroachievements.ini` (UTF-16, APIs
+  `*PrivateProfileStringW`). Compila sem o PCH do runtime por incluir `<windows.h>`.
+- `src/host/retroachievements_overlay.cpp`: cartões em raylib (Segoe UI com Latin-1, fonte padrão como reserva),
+  até três visíveis, desenhados depois da UI de depuração e antes de `EndDrawing()`.
+- `src/host/pc_runtime.cpp` (`PS2Runtime::run`): `initialize` antes da thread do jogo, `hostTick` + `drawOverlay` a cada
+  quadro do host, `shutdown` depois do `join` da thread do jogo.
+- `src/host/pc_scheduler.cpp` (`EeScheduler::processEvent`, `VBlankStart`): `rc_client_do_frame` depois de publicar
+  o tick e a flag de vsync, antes de `completeVSync` e do callback de vsync do GS.
+- `CMakeLists.legacy.txt`: biblioteca `DisneyRcheevos` com os `.c` de `src/`, `src/rapi/`, `src/rcheevos/` e
+  `src/rhash/` (sem `rc_libretro.c` e `rc_client_raintegration.c`), via `FetchContent` ou `DISNEY_RCHEEVOS_DIR`;
+  `ps2_runtime` passa a linkar `DisneyRcheevos`, `winhttp` e `bcrypt`.
+
+### Decisões
+
+- **Onde avaliar:** o `VBlankStart` é processado pela thread executora do EE, que é cooperativa: enquanto
+  `processEvent` roda, nenhum código do guest roda, então as leituras do `rc_client_do_frame` veem um estado
+  consistente. O vblank segue o relógio do host (reancorado), então o ritmo de avaliação é o de 60 Hz do console.
+- **Hash:** o algoritmo da documentação da RetroAchievements para PS2 (nome do executável do `BOOT2` + conteúdo do
+  executável). O fonte `rc_hash_ps2` não pôde ser lido (caminhos `src/rhash/hash.c` e `hash_disc.c` da branch
+  `develop` deram 404 ao buscador); o detalhe "sem `cdrom0:\` e sem `;1`" vem da implementação de PS1/PS2 do rcheevos
+  conhecida, não de leitura do fonte nesta sessão. `SYSTEM.CNF` extraído: `BOOT2 = cdrom0:\SLUS_206.07;1`.
+  MD5 de `"SLUS_206.07"` + `original/extracted/SLUS_206.07` (2.390.920 bytes): `43468a2ace2d3c817945244499d8f94a`.
+- **Credenciais:** login por senha só na primeira vez; o token volta para o `.ini` e a chave `password` é removida.
+  `RC_INVALID_CREDENTIALS`/`RC_EXPIRED_TOKEN` limpam o token.
+- **Hardcore desligado por padrão** (`hardcore=0`): o modo é fixado antes do login, então o evento
+  `RC_CLIENT_EVENT_RESET` não é esperado e só é registrado no log.
+- **Launcher sem tela de login:** a reforma do launcher em abas (`feat/launcher-layout`,
+  `feat/window-mode-fps-limit`) ainda não está na `main`; uma aba nova aqui conflitaria com ela.
+- Assinaturas da API conferidas em `include/rc_client.h` da tag `v12.5.0` (campos `score_softcore`,
+  `num_core_achievements`, `points_core`, `rc_client_get_user_agent_clause`, `rc_client_server_error_t`).
+
+### Build (08/12/2026)
+
+Build do zero num diretório só do worktree `feat/retroachievements` (`build/port` do worktree), para não sobrescrever o
+runtime do checkout principal, que estava em outra frente. As pastas geradas e não versionadas
+(`src/generated-ghidra`, `src/generated-initial`, `src/recovered`, `native/original/{vu,iop}/generated`,
+`tools/PS2Recomp`) entraram por junção apontando para o checkout principal; `build/guest-batches` e a
+`DisneyOriginalIop.lib` do checkout principal por variável de cache; dependências já baixadas por
+`FETCHCONTENT_SOURCE_DIR_*`. O rcheevos foi baixado pelo `FetchContent` (CHANGELOG no topo: `v12.5.0`).
+
+`build/run-build-retroachievements-20261208.ps1`, log `analysis/build-retroachievements-20261208.log`:
+`configure=0 flow-test-build=0 test-targets-build=0 ctest=0 entry-runner-build=0`; CTest 4 de 4;
+`ps2EntryRunner` em 1.588 s (MSBuild serial); runtime `DisneySkateRuntime.exe` de 92.824.064 bytes, 18:43:17.
+Nenhum `error C`/`error LNK` e nenhum aviso apontando os arquivos novos.
+
+Duas falhas do CTest nas rodadas anteriores eram do diretório novo, não do código: os executáveis de
+`graphics_driver`, `native_load_decompress` e `DisneyLauncherTests` ainda não tinham sido compilados (alvo
+acrescentado ao script), e `DisneyNativeLoadDecompressTest.exe` saiu com `0xc0000135` por falta das DLLs do FFmpeg em
+`dist/native-tools/Release` (no checkout principal elas já estavam lá; copiadas de
+`build/port/ThirdParty/ffmpeg-prefix/src/ffmpeg_external/bin`).
+
+### O que **não** foi medido
+
+- `runtime_flow_test` passa a linkar o rcheevos (depende de `ps2_runtime`), mas nenhum teste exercita o módulo.
+- Nenhuma sessão: login, identificação do jogo, desbloqueio, overlay e encerramento com requisição em andamento
+  (o `shutdown` descarta a fila e espera a requisição corrente, com timeouts de 10–15 s do WinHTTP).
+- A página `retroachievements.org/game/20532/hashes` respondeu 403 com verificação anti-bot. O hash foi conferido
+  pelo endpoint público que os emuladores usam, `dorequest.php?r=hashlibrary&c=21` (biblioteca de hashes de PS2):
+  `"43468a2ace2d3c817945244499d8f94a":20532`, o jogo do port. Isso confirma também o algoritmo de hash usado.
+- O comportamento do servidor com o user agent `DisneysExtremeSkateAdventurePort/0.7.0` no hardcore.
+
+### Teste de ponta a ponta e branch paralela (08/12/2026)
+
+- A `fix/menu-ring-and-panel-frame` (`sqrt.s` e moldura do menu) foi juntada na `feat/retroachievements`; o único
+  conflito foi neste arquivo (as duas seções novas no fim), resolvido mantendo as duas. `python scripts/patch_sqrt_ft.py`
+  sem `--apply` sobre a árvore gerada: `{'ok': 439}`, nenhum arquivo a corrigir.
+- O histórico embutido do launcher (`docs/releases/0.7.0.md`, `## Histórico de versões`) ganhou a conquista como
+  primeiro tópico da 0.7.0, sem mudar a versão; primeiro porque a tela Atualizações mostra só 4 tópicos por versão
+  (`kHistoryTopicsPerRelease`).
+- Build `build/run-build-e2e-20261208.ps1` (o mesmo script, com `DisneySkateLauncher` no passo de testes), log
+  `analysis/build-e2e-20261208.log`: tudo `=0`, CTest 4/4, runtime de 92.824.576 bytes e launcher de 1.475.072 bytes.
+  Launcher e runtime copiados para o checkout principal (`Disney's Extreme Skate Adventure.exe` e
+  `runtime\DisneySkateRuntime.exe`, integridade média reaplicada); os anteriores ficaram em
+  `build\backup-pre-retroachievements-20261208\`.
+
+### Login pelo launcher (08/12/2026)
+
+Substitui a edição manual do `.ini`: a conta passa a ser conectada pelo launcher, de forma opcional.
+
+- `src/launcher/retroachievements.{h,cpp}` (em `DisneyLauncherCore`): caminho do `.ini` (o mesmo do runtime, ou
+  `DISNEY_RA_CONFIG`), leitura/gravação de `username`, `token`, `hardcore` e `enabled` em UTF-16 (o arquivo é criado
+  com BOM para as APIs `*PrivateProfileStringW` não gravarem ANSI), remoção da chave antiga `password`, e o login:
+  `POST https://retroachievements.org/dorequest.php` com `r=login2&u=…&p=…` (mesmo pedido de
+  `rc_api_init_login_request` do rcheevos `v12.5.0`), TLS 1.2 ou mais novo, resposta lida mesmo com HTTP 401 porque a senha errada vem como JSON
+  (`"Code":"invalid_credentials"`). O corpo com a senha é zerado com `SecureZeroMemory` depois do envio.
+- `src/launcher/retroachievements_dialog.{h,cpp}` (no executável): janela modal escura com usuário, senha, modo
+  hardcore, "Criar conta no site" (abre `https://retroachievements.org/`), e no estado conectado "Sair da conta" e
+  "Ver conquistas no site" (`/game/20532`). O login roda numa thread e devolve o resultado por mensagem; a janela não
+  fecha enquanto ele está em andamento (timeouts de 8–15 s). O checkbox perde o tema visual (`SetWindowTheme`) para
+  aceitar a cor do texto.
+- `src/launcher/app.cpp`: quadro **Conquistas · RetroAchievements** na tela Pronto para jogar, preso logo acima dos
+  quatro botões de baixo (o texto legal sobe quando falta espaço com aviso no topo), com o estado da conta e o botão
+  **Entrar / criar conta** ou **Gerenciar conta**; `applyGameEnvironment` passa `DISNEY_RA_CONFIG` ao runtime.
+- `src/host/retroachievements.cpp`: o runtime não cria mais o `.ini` nem aceita senha; sem arquivo ou sem token só
+  registra no log e segue sem conquistas. Token recusado (`RC_INVALID_CREDENTIALS`/`RC_EXPIRED_TOKEN`) é apagado e o
+  aviso na tela pede o login de novo pelo launcher.
+- Testes (`src/launcher/tests/launcher_tests.cpp`, `testRetroAchievements`): corpo do pedido com percent-encoding
+  UTF-8, resposta de sucesso, senha errada, HTML e resposta sem token, gravação/leitura do `.ini` e remoção da chave
+  `password`.
+
+**Build (08/12/2026):** commit `b03ba46`, mesmo script `build/run-build-e2e-20261208.ps1`: tudo `=0`, CTest 4/4;
+`DisneyLauncherTests` rodado de novo à parte em `build/port` com saída 0 (inclui `testRetroAchievements`). Launcher de
+1.510.912 bytes e runtime de 92.822.528 bytes copiados para o checkout principal, integridade média reaplicada.
+Rodado em `%TEMP%`, o mesmo teste falha nas pastas temporárias: o executável herda a integridade baixa do worktree e
+não grava lá; não é defeito do código.
+
+**Primeiro uso (relato com print, 08/12/2026):** login real funcionou ("Conectado como" com a conta do jogador). Dois
+defeitos na janela conectada: "Fechar" ficava por cima de "Ver conquistas no site" (a posição era a do estado
+desconectado, com "Entrar" ao lado) e a dica do modo hardcore era cortada em uma linha. `refresh()` agora move
+"Fechar" para a borda direita quando conectado, a dica ganhou duas linhas e a janela 12 px a mais; não compilado.
+
+**Não medido:** o layout do quadro na tela antiga; o jogo com a conta conectada (a resposta do `login2` foi tirada do
+parser do rcheevos, `rc_api_process_login_response`, não de uma chamada feita nesta sessão); o endereço de cadastro
+aponta para a página inicial do site porque o caminho exato da página de criação de conta não foi conferido.
+
+### Quadro Conquistas no launcher novo (08/12/2026, branch `feat/retroachievements-launcher`)
+
+Com o layout novo do launcher na `main` (PR #13), o trabalho de `feat/retroachievements` foi trazido para a branch
+nova `feat/retroachievements-launcher`, criada da `main` atualizada. Conflitos: este arquivo (a seção das conquistas foi
+para o fim, depois do layout, do anel de fotos e da moldura) e `src/launcher/app.cpp` (enum de ações com os dois lados;
+`drawReady` ficou o do layout novo).
+
+- `drawReady`: o quadro virou um cartão de 104 px lógicos (título, conta ou aviso de que é opcional, botão de largura
+  inteira **Entrar / criar conta** ou **Gerenciar conta**) desenhado sob a capa nítida da direita, com a largura dela,
+  quando cabe até 12 px acima do rodapé; senão entra na coluna da esquerda, abaixo do checklist, e empurra **Abrir pasta
+  do jogo**. Na janela mínima (1040×740) com e sem aviso no topo a conta dá o lugar sob a capa.
+- A janela de login já tinha a correção dos botões (`8b90609`).
+
+**Não medido:** a aparência do cartão na tela, a quebra do texto na largura da capa (cerca de 250 px) e o caso da coluna
+da esquerda.

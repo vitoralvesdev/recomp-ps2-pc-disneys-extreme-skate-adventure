@@ -71,6 +71,52 @@ list(FILTER scheduler_sources EXCLUDE REGEX "(^|/)EeScheduler[.]cpp$")
 set_property(TARGET ps2_runtime PROPERTY SOURCES "${scheduler_sources}")
 target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/pc_scheduler.cpp")
 
+# RetroAchievements (rcheevos rc_client, MIT). O repositorio do rcheevos nao traz CMake;
+# os fontes C sao compilados aqui. DISNEY_RCHEEVOS_DIR aponta para uma copia local
+# (build offline); vazio baixa a tag fixada abaixo no configure.
+set(DISNEY_RCHEEVOS_DIR "" CACHE PATH "Local rcheevos checkout (empty downloads the pinned tag)")
+set(DISNEY_RCHEEVOS_TAG "v12.5.0" CACHE STRING "rcheevos tag used when DISNEY_RCHEEVOS_DIR is empty")
+if(DISNEY_RCHEEVOS_DIR)
+ set(disney_rcheevos_src "${DISNEY_RCHEEVOS_DIR}")
+else()
+ include(FetchContent)
+ FetchContent_Declare(disney_rcheevos
+  GIT_REPOSITORY https://github.com/RetroAchievements/rcheevos.git
+  GIT_TAG "${DISNEY_RCHEEVOS_TAG}"
+  GIT_SHALLOW TRUE)
+ FetchContent_GetProperties(disney_rcheevos)
+ if(NOT disney_rcheevos_POPULATED)
+  FetchContent_Populate(disney_rcheevos)
+ endif()
+ set(disney_rcheevos_src "${disney_rcheevos_SOURCE_DIR}")
+endif()
+if(NOT EXISTS "${disney_rcheevos_src}/include/rc_client.h")
+ message(FATAL_ERROR "rcheevos not found at '${disney_rcheevos_src}'.")
+endif()
+file(GLOB disney_rcheevos_sources CONFIGURE_DEPENDS
+ "${disney_rcheevos_src}/src/*.c"
+ "${disney_rcheevos_src}/src/rapi/*.c"
+ "${disney_rcheevos_src}/src/rcheevos/*.c"
+ "${disney_rcheevos_src}/src/rhash/*.c")
+# Integracoes de libretro e RAIntegration nao sao usadas pelo port.
+list(FILTER disney_rcheevos_sources EXCLUDE REGEX "/(rc_libretro|rc_client_raintegration)[.]c$")
+add_library(DisneyRcheevos STATIC ${disney_rcheevos_sources})
+target_include_directories(DisneyRcheevos PUBLIC "${disney_rcheevos_src}/include"
+ PRIVATE "${disney_rcheevos_src}/src")
+target_compile_definitions(DisneyRcheevos PRIVATE _CRT_SECURE_NO_WARNINGS)
+if(MSVC)
+ target_compile_options(DisneyRcheevos PRIVATE /W0)
+endif()
+# Inclui <windows.h>/<winhttp.h>: fora do PCH do runtime (conflitos de nomes com raylib).
+target_sources(ps2_runtime PRIVATE
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/host/retroachievements.cpp"
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/host/retroachievements_overlay.cpp")
+set_source_files_properties(
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/host/retroachievements.cpp"
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/host/retroachievements_overlay.cpp"
+ PROPERTIES SKIP_PRECOMPILE_HEADERS ON SKIP_UNITY_BUILD_INCLUSION ON)
+target_link_libraries(ps2_runtime PRIVATE DisneyRcheevos winhttp bcrypt)
+
 
 add_executable(graphics_driver_test tests/graphics_driver_test.cpp)
 target_link_libraries(graphics_driver_test PRIVATE raylib opengl32)
