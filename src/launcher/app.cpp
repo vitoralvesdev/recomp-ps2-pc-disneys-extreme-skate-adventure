@@ -50,6 +50,7 @@ constexpr UINT WM_APP_DOWNLOAD_PROGRESS = WM_APP + 15;
 constexpr UINT WM_APP_DOWNLOAD_DONE = WM_APP + 16;
 constexpr UINT WM_APP_STARTUP = WM_APP + 17;
 constexpr UINT WM_APP_UNINSTALL_DONE = WM_APP + 18;
+constexpr UINT WM_APP_GAME_WINDOW = WM_APP + 19;
 constexpr UINT_PTR kUpdateSpinnerTimer = 1;
 
 constexpr uint32_t kBgTop = 0x080D19;
@@ -67,12 +68,26 @@ constexpr uint32_t kSuccess = 0x45D483;
 constexpr uint32_t kWarning = 0xF2C14E;
 constexpr uint32_t kDanger = 0xFF6B6B;
 constexpr uint32_t kBlue = 0x5AA9FF;
+constexpr uint32_t kSidebar = 0x0A1020;
+constexpr uint32_t kPlay = 0x34B85F;
+constexpr uint32_t kPlayLight = 0x63DC86;
+constexpr uint32_t kPlayDark = 0x268F48;
+
+// Logical (96 dpi) geometry of the frame: navigation sidebar, content margin and the
+// bar with the play button at the bottom of the JOGAR page.
+constexpr float kSidebarWidth = 236.0f;
+constexpr float kContentMargin = 24.0f;
+constexpr float kFooterHeight = 92.0f;
+constexpr float kLogoSize = 56.0f;
 
 using Gdiplus::RectF;
 
 enum Page { PageHome, PageInstalling, PageReady, PageSettings, PageUpdates, PageLogs };
 enum NoticeKind { NoticeInfo, NoticeSuccess, NoticeWarning, NoticeError };
 enum UpdateModalState { UpdateModalNone, UpdateModalChecking, UpdateModalNoUpdates };
+enum SettingsTab { SettingsTabVideo, SettingsTabLauncher, SettingsTabMods, SettingsTabFolders,
+                   SettingsTabCount };
+enum NavIcon { NavIconPlay, NavIconNotes, NavIconInstall, NavIconSettings, NavIconLogs };
 
 enum Action {
     ActNone = 0,
@@ -98,6 +113,11 @@ enum Action {
     ActSoftware,
     ActVblankOn,
     ActVblankOff,
+    ActWindowed,
+    ActBorderless,
+    ActFullscreen,
+    ActFps30,
+    ActFps60,
     ActDiagOn,
     ActDiagOff,
     ActUpdatesOn,
@@ -114,6 +134,14 @@ enum Action {
     ActUninstall,
     ActCloseUpdateModal,
     ActOpenHistoryRelease,
+    ActNavPlay,
+    ActNavInstall,
+    ActOpenRepository,
+    ActSettingsTab,
+    ActLanguageMenu,
+    ActCloseOnPlayOn,
+    ActCloseOnPlayOff,
+    ActOpenMods,
     ActClose,
 };
 
@@ -138,6 +166,9 @@ struct FontSet {
     std::unique_ptr<Gdiplus::Font> buttonSmall;
     std::unique_ptr<Gdiplus::Font> mono;
     std::unique_ptr<Gdiplus::Font> huge;
+    std::unique_ptr<Gdiplus::Font> nav;
+    std::unique_ptr<Gdiplus::Font> logo;
+    std::unique_ptr<Gdiplus::Font> play;
 };
 
 struct UpdateOutcome {
@@ -321,6 +352,8 @@ std::wstring relativeDataArgument(const Layout& layout, const fs::path& executab
 void applyGameEnvironment(const Layout& layout, const Settings& settings, bool diagnostics) {
     SetEnvironmentVariableW(L"DISNEY_RENDERER", settings.gpuRenderer ? L"gpu" : L"software");
     SetEnvironmentVariableW(L"DISNEY_NATIVE_VBLANK", settings.nativeVblank ? L"1" : L"0");
+    SetEnvironmentVariableW(L"DISNEY_WINDOW_MODE", windowModeEnvValue(settings.windowMode));
+    SetEnvironmentVariableW(L"DISNEY_FPS_LIMIT", std::to_wstring(settings.fpsLimit).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_HW_SCALE", std::to_wstring(settings.renderScale).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"1");
     // Mod idiomas: o runtime lê mods/idiomas e aplica o idioma escolhido (vazio = inglês nativo).
@@ -393,6 +426,7 @@ private:
     LRESULT handleMessage(UINT message, WPARAM wParam, LPARAM lParam);
     bool createWindow();
     void createFonts();
+    void loadLogoIcon();
     void createLogEdit();
     void destroyGraphics();
 
@@ -407,17 +441,29 @@ private:
     bool validateSelectedIso();
     bool saveSettings();
     void applyDraft();
+    bool draftChanged() const;
+    std::wstring languageName(const std::wstring& code) const;
 
     void paint(HDC target);
+    float contentTop() const { return notice_.empty() ? 24.0f : 72.0f; }
+    float contentLeft() const { return kSidebarWidth + kContentMargin; }
+
+    // Page painters receive the content column: left edge x and width w (logical units).
     void drawBackground(Gdiplus::Graphics& graphics, float width, float height);
-    void drawHeader(Gdiplus::Graphics& graphics, float width);
-    void drawNotice(Gdiplus::Graphics& graphics, float width);
-    void drawHome(Gdiplus::Graphics& graphics, float width, float height, float top);
-    void drawInstalling(Gdiplus::Graphics& graphics, float width, float height, float top);
-    void drawReady(Gdiplus::Graphics& graphics, float width, float height, float top);
-    void drawSettings(Gdiplus::Graphics& graphics, float width, float height, float top);
-    void drawUpdates(Gdiplus::Graphics& graphics, float width, float height, float top);
-    void drawLogs(Gdiplus::Graphics& graphics, float width, float height, float top);
+    void drawSidebar(Gdiplus::Graphics& graphics, float height);
+    void drawNavItem(Gdiplus::Graphics& graphics, float y, int icon, const std::wstring& label,
+                     int action, bool active, bool enabled, bool badge);
+    void drawNavIcon(Gdiplus::Graphics& graphics, int kind, const RectF& box,
+                     const Gdiplus::Color& tint);
+    void drawNotice(Gdiplus::Graphics& graphics, float x, float w);
+    void drawNewsCard(Gdiplus::Graphics& graphics, float x, float y, float w);
+    void drawPlayFooter(Gdiplus::Graphics& graphics, float x, float w, float height);
+    void drawHome(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
+    void drawInstalling(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
+    void drawReady(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
+    void drawSettings(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
+    void drawUpdates(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
+    void drawLogs(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
     void drawUpdateModal(Gdiplus::Graphics& graphics, float width, float height);
 
     void drawCard(Gdiplus::Graphics& graphics, const RectF& rect);
@@ -481,6 +527,8 @@ private:
     std::vector<LanguageOption> languages_;
     PackageReport report_;
     int page_ = PageHome;
+    int settingsTab_ = SettingsTabVideo;
+    bool languageMenuOpen_ = false;
 
     std::wstring notice_;
     NoticeKind noticeKind_ = NoticeInfo;
@@ -526,6 +574,7 @@ private:
 
     std::unique_ptr<Gdiplus::Bitmap> cover_;
     IStream* coverStream_ = nullptr;
+    HICON logoIcon_ = nullptr;
     FontSet fonts_;
     float scale_ = 1.0f;
     UINT dpi_ = 96;
@@ -553,6 +602,10 @@ void App::Impl::destroyGraphics() {
     if (coverStream_) {
         coverStream_->Release();
         coverStream_ = nullptr;
+    }
+    if (logoIcon_) {
+        DestroyIcon(logoIcon_);
+        logoIcon_ = nullptr;
     }
     if (logEditFont_) {
         DeleteObject(logEditFont_);
@@ -617,6 +670,7 @@ bool App::Impl::initialize(HINSTANCE instance, bool diagnosticsMode) {
         return false;
     }
     createFonts();
+    loadLogoIcon();
     loadCover();
     loadLocalHistory();
     createLogEdit();
@@ -652,7 +706,7 @@ bool App::Impl::createWindow() {
     if (dpi_ == 0) dpi_ = 96;
     scale_ = static_cast<float>(dpi_) / 96.0f;
 
-    RECT desired{0, 0, static_cast<LONG>(S(1040)), static_cast<LONG>(S(700))};
+    RECT desired{0, 0, static_cast<LONG>(S(1120)), static_cast<LONG>(S(720))};
     AdjustWindowRectEx(&desired, WS_OVERLAPPEDWINDOW, FALSE, 0);
     const int width = desired.right - desired.left;
     const int height = desired.bottom - desired.top;
@@ -693,6 +747,9 @@ void App::Impl::createFonts() {
     fonts_.buttonSmall = ui::createFont(family, size(12), true);
     fonts_.mono = ui::createFont(L"Consolas", size(10.5f), false);
     fonts_.huge = ui::createFont(family, size(38), true);
+    fonts_.nav = ui::createFont(family, size(12.5f), true);
+    fonts_.logo = ui::createFont(family, size(20), true);
+    fonts_.play = ui::createFont(family, size(21), true);
 
     if (logEditFont_) DeleteObject(logEditFont_);
     logEditFont_ = CreateFontW(-static_cast<int>(size(11.5f)), 0, 0, 0, FW_NORMAL, FALSE, FALSE,
@@ -700,6 +757,17 @@ void App::Impl::createFonts() {
                                CLEARTYPE_QUALITY, FIXED_PITCH | FF_MODERN, L"Consolas");
     if (logEdit_) SendMessageW(logEdit_, WM_SETFONT, reinterpret_cast<WPARAM>(logEditFont_),
                                TRUE);
+}
+
+// The app icon (app.ico carries 16 to 256 px) doubles as the logo in the sidebar.
+void App::Impl::loadLogoIcon() {
+    if (logoIcon_) {
+        DestroyIcon(logoIcon_);
+        logoIcon_ = nullptr;
+    }
+    const int size = static_cast<int>(S(kLogoSize));
+    logoIcon_ = static_cast<HICON>(LoadImageW(instance_, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON,
+                                              size, size, LR_DEFAULTCOLOR));
 }
 
 void App::Impl::createLogEdit() {
@@ -787,14 +855,15 @@ LRESULT App::Impl::handleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
                      suggested->right - suggested->left, suggested->bottom - suggested->top,
                      SWP_NOZORDER | SWP_NOACTIVATE);
         createFonts();
+        loadLogoIcon();
         layoutLogEdit();
         InvalidateRect(hwnd_, nullptr, FALSE);
         return 0;
     }
     case WM_GETMINMAXINFO: {
         auto* info = reinterpret_cast<MINMAXINFO*>(lParam);
-        info->ptMinTrackSize.x = static_cast<LONG>(S(980));
-        info->ptMinTrackSize.y = static_cast<LONG>(S(720));
+        info->ptMinTrackSize.x = static_cast<LONG>(S(1040));
+        info->ptMinTrackSize.y = static_cast<LONG>(S(740));
         return 0;
     }
     case WM_MOUSEMOVE: {
@@ -841,6 +910,9 @@ LRESULT App::Impl::handleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             else if (page_ == PageReady && !gameRunning_) onAction(ActPlay, 0);
             else if (page_ == PageSettings) onAction(ActSaveSettings, 0);
             else if (page_ == PageUpdates) onAction(ActCheckUpdates, 0);
+        } else if (wParam == VK_ESCAPE && languageMenuOpen_) {
+            languageMenuOpen_ = false;
+            InvalidateRect(hwnd_, nullptr, FALSE);
         } else if (wParam == VK_ESCAPE) {
             if (page_ == PageSettings || page_ == PageUpdates || page_ == PageLogs)
                 onAction(ActBack, 0);
@@ -877,6 +949,15 @@ LRESULT App::Impl::handleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     case WM_APP_UNINSTALL_DONE:
         handleUninstallDone(std::unique_ptr<UninstallOutcome>(
             reinterpret_cast<UninstallOutcome*>(lParam)));
+        return 0;
+    case WM_APP_GAME_WINDOW:
+        // Close only after the game window got its title (nameGameWindow runs in this
+        // process). The game has its own environment and log handle and keeps running.
+        if (settings_.closeLauncherOnPlay && gameRunning_ && !closing_) {
+            logInfo(L"Fechando o launcher após abrir o jogo (close_on_play=1).");
+            closing_ = true;
+            DestroyWindow(hwnd_);
+        }
         return 0;
     case WM_APP_GAME_EXITED:
         handleGameExited(static_cast<DWORD>(wParam));
@@ -956,19 +1037,21 @@ void App::Impl::paint(HDC target) {
         const float logicalWidth = width / scale_;
         const float logicalHeight = height / scale_;
         drawBackground(graphics, logicalWidth, logicalHeight);
-        drawHeader(graphics, logicalWidth);
-        const float top = notice_.empty() ? 94.0f : 140.0f;
-        drawNotice(graphics, logicalWidth);
+        const float top = contentTop();
+        const float x = contentLeft();
+        const float w = logicalWidth - x - kContentMargin;
 
         switch (page_) {
-        case PageHome: drawHome(graphics, logicalWidth, logicalHeight, top); break;
-        case PageInstalling: drawInstalling(graphics, logicalWidth, logicalHeight, top); break;
-        case PageReady: drawReady(graphics, logicalWidth, logicalHeight, top); break;
-        case PageSettings: drawSettings(graphics, logicalWidth, logicalHeight, top); break;
-        case PageUpdates: drawUpdates(graphics, logicalWidth, logicalHeight, top); break;
-        case PageLogs: drawLogs(graphics, logicalWidth, logicalHeight, top); break;
+        case PageHome: drawHome(graphics, x, w, logicalHeight, top); break;
+        case PageInstalling: drawInstalling(graphics, x, w, logicalHeight, top); break;
+        case PageReady: drawReady(graphics, x, w, logicalHeight, top); break;
+        case PageSettings: drawSettings(graphics, x, w, logicalHeight, top); break;
+        case PageUpdates: drawUpdates(graphics, x, w, logicalHeight, top); break;
+        case PageLogs: drawLogs(graphics, x, w, logicalHeight, top); break;
         default: break;
         }
+        drawNotice(graphics, x, w);
+        drawSidebar(graphics, logicalHeight);
         if (updateModal_ != UpdateModalNone) {
             drawUpdateModal(graphics, logicalWidth, logicalHeight);
         }
@@ -985,43 +1068,167 @@ void App::Impl::drawBackground(Gdiplus::Graphics& graphics, float width, float h
     Gdiplus::LinearGradientBrush gradient(bounds, ui::color(kBgTop), ui::color(kBgBottom),
                                           Gdiplus::LinearGradientModeVertical);
     graphics.FillRectangle(&gradient, bounds);
-
-    // Keep the background quiet: a single soft accent wash at the very top,
-    // clipped by the window, avoids the hard rectangle a large ellipse can
-    // produce behind the header.
-    Gdiplus::SolidBrush wash(ui::color(kAccent, 10));
-    graphics.FillRectangle(&wash, RectF(0, 0, width, 3));
 }
 
-void App::Impl::drawHeader(Gdiplus::Graphics& graphics, float width) {
-    ui::fillRoundRect(graphics, R(26, 22, 4, 36), S(2), ui::color(kAccent));
-    ui::drawText(graphics, L"Disney's Extreme Skate Adventure", *fonts_.title,
-                 ui::color(kText), R(42, 16, width - 220, 38));
-    ui::drawText(graphics, L"Recompilação nativa para Windows  ·  OpenGL 3.3  ·  x64",
-                 *fonts_.smallText, ui::color(kMuted), R(43, 52, width - 220, 18));
-
-    const RectF version = R(width - 112, 24, 86, 28);
-    ui::fillRoundRect(graphics, version, S(8), ui::color(kBlue, 22));
-    ui::strokeRoundRect(graphics, version, S(8), ui::color(kBlue, 90));
-    ui::drawText(graphics, L"v" DISNEY_LAUNCHER_VERSION_STRING, *fonts_.smallBoldText,
-                 ui::color(0xBFD6FF), version, ui::TextAlign::Center, false, true, 0, true);
-
-    Gdiplus::Pen line(ui::color(kBorder, 150), 1.0f);
-    graphics.DrawLine(&line, 26.0f, S(82), width - 26.0f, S(82));
+void App::Impl::drawNavIcon(Gdiplus::Graphics& graphics, int kind, const RectF& box,
+                            const Gdiplus::Color& tint) {
+    // Simple line icons drawn here, so the launcher ships no icon font or extra image.
+    Gdiplus::Pen pen(tint, S(1.8f));
+    pen.SetStartCap(Gdiplus::LineCapRound);
+    pen.SetEndCap(Gdiplus::LineCapRound);
+    pen.SetLineJoin(Gdiplus::LineJoinRound);
+    Gdiplus::SolidBrush brush(tint);
+    const float s = box.Width;
+    auto P = [&](float fx, float fy) { return Gdiplus::PointF(box.X + fx * s, box.Y + fy * s); };
+    switch (kind) {
+    case NavIconPlay: {
+        const Gdiplus::PointF triangle[] = {P(0.24f, 0.12f), P(0.86f, 0.5f), P(0.24f, 0.88f)};
+        graphics.FillPolygon(&brush, triangle, 3);
+        break;
+    }
+    case NavIconNotes: {
+        Gdiplus::GraphicsPath path;
+        path.AddRectangle(RectF(box.X + 0.18f * s, box.Y + 0.08f * s, 0.64f * s, 0.84f * s));
+        graphics.DrawPath(&pen, &path);
+        for (float fy : {0.32f, 0.5f, 0.68f}) graphics.DrawLine(&pen, P(0.34f, fy), P(0.66f, fy));
+        break;
+    }
+    case NavIconInstall: {
+        graphics.DrawLine(&pen, P(0.5f, 0.08f), P(0.5f, 0.62f));
+        const Gdiplus::PointF head[] = {P(0.28f, 0.42f), P(0.5f, 0.64f), P(0.72f, 0.42f)};
+        graphics.DrawLines(&pen, head, 3);
+        const Gdiplus::PointF tray[] = {P(0.12f, 0.62f), P(0.12f, 0.9f), P(0.88f, 0.9f),
+                                        P(0.88f, 0.62f)};
+        graphics.DrawLines(&pen, tray, 4);
+        break;
+    }
+    case NavIconSettings: {
+        const float knobs[] = {0.34f, 0.68f, 0.46f};
+        const float rows[] = {0.22f, 0.5f, 0.78f};
+        for (int i = 0; i < 3; ++i) {
+            graphics.DrawLine(&pen, P(0.1f, rows[i]), P(0.9f, rows[i]));
+            graphics.FillEllipse(&brush, RectF(box.X + (knobs[i] - 0.1f) * s,
+                                               box.Y + (rows[i] - 0.1f) * s, 0.2f * s, 0.2f * s));
+        }
+        break;
+    }
+    case NavIconLogs: {
+        Gdiplus::GraphicsPath path;
+        path.AddRectangle(RectF(box.X + 0.06f * s, box.Y + 0.14f * s, 0.88f * s, 0.72f * s));
+        graphics.DrawPath(&pen, &path);
+        const Gdiplus::PointF prompt[] = {P(0.24f, 0.36f), P(0.4f, 0.5f), P(0.24f, 0.64f)};
+        graphics.DrawLines(&pen, prompt, 3);
+        graphics.DrawLine(&pen, P(0.5f, 0.66f), P(0.74f, 0.66f));
+        break;
+    }
+    default:
+        break;
+    }
 }
 
-void App::Impl::drawNotice(Gdiplus::Graphics& graphics, float width) {
+void App::Impl::drawNavItem(Gdiplus::Graphics& graphics, float y, int icon,
+                            const std::wstring& label, int action, bool active, bool enabled,
+                            bool badge) {
+    const RectF rect = R(12, y, kSidebarWidth - 24, 44);
+    // The active page is not a hit target: re-entering Configurações would discard the draft.
+    const int id = addHit(rect, action, 0, enabled && !active);
+    const bool hot = enabled && !active && hoverId_ == id;
+    if (active) {
+        ui::fillRoundRect(graphics, rect, S(8), ui::color(kAccent, 26));
+        ui::fillRoundRect(graphics, R(12, y + 9, 4, 26), S(2), ui::color(kAccent));
+    } else if (hot) {
+        ui::fillRoundRect(graphics, rect, S(8), ui::color(0x18223A));
+    }
+    const Gdiplus::Color tint = !enabled ? ui::color(kFaint, 150)
+                                : active ? ui::color(kAccentLight)
+                                : hot    ? ui::color(0xE7EDFF)
+                                         : ui::color(kMuted);
+    drawNavIcon(graphics, icon, R(30, y + 12, 20, 20), tint);
+    ui::drawText(graphics, label, fonts_.nav, active ? ui::color(kText) : tint,
+                 R(62, y, kSidebarWidth - 62 - 34, 44), ui::TextAlign::Left, false, true, 0,
+                 true);
+    if (badge) {
+        const RectF pill = R(kSidebarWidth - 20 - 40, y + 13, 40, 18);
+        ui::fillRoundRect(graphics, pill, S(9), ui::color(kAccent));
+        ui::drawText(graphics, L"NOVA", fonts_.smallBoldText, ui::color(0x1B1004), pill,
+                     ui::TextAlign::Center, false, true, 0, true);
+    } else if (active) {
+        ui::fillEllipse(graphics, R(kSidebarWidth - 20 - 12, y + 18, 8, 8), ui::color(kAccent));
+    }
+}
+
+void App::Impl::drawSidebar(Gdiplus::Graphics& graphics, float height) {
+    Gdiplus::SolidBrush panel(ui::color(kSidebar));
+    graphics.FillRectangle(&panel, R(0, 0, kSidebarWidth, height));
+    Gdiplus::Pen edge(ui::color(kBorder, 170), 1.0f);
+    graphics.DrawLine(&edge, S(kSidebarWidth) - 0.5f, 0.0f, S(kSidebarWidth) - 0.5f, S(height));
+
+    // Logo: the launcher's own icon next to a stacked title.
+    if (logoIcon_) {
+        HDC dc = graphics.GetHDC();
+        DrawIconEx(dc, static_cast<int>(S(20)), static_cast<int>(S(26)), logoIcon_,
+                   static_cast<int>(S(kLogoSize)), static_cast<int>(S(kLogoSize)), 0, nullptr,
+                   DI_NORMAL);
+        graphics.ReleaseHDC(dc);
+    }
+    const float textX = 20 + kLogoSize + 12;
+    const float textW = kSidebarWidth - textX - 12;
+    ui::drawText(graphics, L"DISNEY'S", fonts_.smallBoldText, ui::color(kMuted),
+                 R(textX, 24, textW, 15));
+    ui::drawText(graphics, L"EXTREME", fonts_.logo, ui::color(kAccent), R(textX, 37, textW, 24));
+    ui::drawText(graphics, L"SKATE", fonts_.logo, ui::color(kAccentLight),
+                 R(textX, 58, textW, 24));
+    ui::drawText(graphics, L"ADVENTURE", fonts_.smallBoldText, ui::color(kBlue),
+                 R(textX, 82, textW, 15));
+
+    const RectF version = R(20, 110, kSidebarWidth - 40, 24);
+    ui::fillRoundRect(graphics, version, S(12), ui::color(kBlue, 18));
+    ui::strokeRoundRect(graphics, version, S(12), ui::color(kBlue, 80));
+    ui::drawText(graphics, L"Launcher v" DISNEY_LAUNCHER_VERSION_STRING L"  ·  Windows x64",
+                 fonts_.smallBoldText, ui::color(0xBFD6FF), version, ui::TextAlign::Center,
+                 false, true, 0, true);
+
+    // While the install thread runs only its page stays reachable; uninstall blocks all.
+    const bool locked = installing_ || uninstalling_;
+    const bool installPage = page_ == PageHome || page_ == PageInstalling;
+    float y = 160;
+    drawNavItem(graphics, y, NavIconPlay, L"JOGAR", ActNavPlay, page_ == PageReady, !locked,
+                false);
+    y += 50;
+    drawNavItem(graphics, y, NavIconNotes, L"ATUALIZAÇÕES", ActUpdates, page_ == PageUpdates,
+                !locked, updateHasNew_);
+    y += 50;
+    drawNavItem(graphics, y, NavIconInstall, L"INSTALAÇÃO", ActNavInstall, installPage,
+                !uninstalling_, false);
+    y += 50;
+    drawNavItem(graphics, y, NavIconSettings, L"CONFIGURAÇÕES", ActSettings,
+                page_ == PageSettings, !locked, false);
+    y += 50;
+    drawNavItem(graphics, y, NavIconLogs, L"LOGS", ActLogs, page_ == PageLogs, !locked, false);
+
+    ui::drawText(graphics, L"Port de fãs para Windows, não oficial e sem vínculo com a Disney.",
+                 fonts_.smallText, ui::color(kFaint), R(20, height - 82, kSidebarWidth - 40, 32),
+                 ui::TextAlign::Left, true, true, 2);
+    const RectF link = R(20, height - 44, kSidebarWidth - 40, 20);
+    const int linkId = addHit(link, ActOpenRepository, 0, true);
+    ui::drawText(graphics, L"github.com/" DISNEY_LAUNCHER_REPOSITORY_OWNER, fonts_.smallBoldText,
+                 ui::color(hoverId_ == linkId ? kAccent : kAccentLight), link,
+                 ui::TextAlign::Left, false, true, 0, true);
+}
+
+void App::Impl::drawNotice(Gdiplus::Graphics& graphics, float x, float w) {
     if (notice_.empty()) return;
     uint32_t accent = kBlue;
     if (noticeKind_ == NoticeSuccess) accent = kSuccess;
     else if (noticeKind_ == NoticeWarning) accent = kWarning;
     else if (noticeKind_ == NoticeError) accent = kDanger;
-    const RectF rect = R(26, 92, width - 52, 38);
+    const RectF rect = R(x, 20, w, 38);
+    ui::fillRoundRect(graphics, rect, S(9), ui::color(kCard, 235));
     ui::fillRoundRect(graphics, rect, S(9), ui::color(accent, 22));
     ui::strokeRoundRect(graphics, rect, S(9), ui::color(accent, 90));
-    ui::fillEllipse(graphics, R(40, 104, 10, 10), ui::color(accent));
+    ui::fillEllipse(graphics, R(x + 14, 34, 10, 10), ui::color(accent));
     ui::drawText(graphics, firstLine(notice_), *fonts_.smallText, ui::color(0xE8EEFF),
-                 R(58, 102, width - 90, 20));
+                 R(x + 32, 30, w - 46, 20));
 }
 
 void App::Impl::drawCard(Gdiplus::Graphics& graphics, const RectF& rect) {
@@ -1058,36 +1265,43 @@ void App::Impl::drawButton(Gdiplus::Graphics& graphics, const RectF& rect,
         fill = ui::color(enabled ? (hot ? 0x4A222C : 0x361A22) : 0x241C28);
         border = ui::color(enabled ? 0x7A3040 : 0x40303E);
         text = ui::color(enabled ? 0xFFB9C2 : kFaint);
+    } else if (style == 4) { // play
+        fill = enabled ? ui::color(kPlay) : ui::color(0x1C2E25);
+        border = enabled ? ui::color(down ? kPlayDark : kPlayLight, 170) : ui::color(0x2C4436);
+        text = enabled ? ui::color(0x062012) : ui::color(0x6F8F7A);
     } else { // ghost
         fill = ui::color(0, 0);
         border = ui::color(0, 0);
         text = enabled ? ui::color(kMuted) : ui::color(kFaint);
     }
+    const float radius = style == 4 ? S(12) : S(10);
     if (fill.GetA() > 0) {
-        if (style == 0 && enabled) {
+        if ((style == 0 || style == 4) && enabled) {
+            const uint32_t topColor =
+                style == 4 ? (hot ? 0x8BEDA6 : kPlayLight) : kAccentLight;
+            const uint32_t bottomColor =
+                style == 4 ? (down ? kPlayDark : kPlay) : (down ? 0xE87512 : kAccent);
             RectF gradientRect = rect;
             if (down) gradientRect.Offset(0, S(1));
-            Gdiplus::LinearGradientBrush gradient(gradientRect, ui::color(kAccentLight),
-                                                  ui::color(down ? 0xE87512 : kAccent),
+            Gdiplus::LinearGradientBrush gradient(gradientRect, ui::color(topColor),
+                                                  ui::color(bottomColor),
                                                   Gdiplus::LinearGradientModeVertical);
             Gdiplus::GraphicsPath path;
-            const float radius = std::min({S(10), rect.Width / 2, rect.Height / 2});
-            path.AddArc(rect.X, rect.Y, radius * 2, radius * 2, 180, 90);
-            path.AddArc(rect.X + rect.Width - radius * 2, rect.Y, radius * 2, radius * 2, 270,
-                        90);
-            path.AddArc(rect.X + rect.Width - radius * 2, rect.Y + rect.Height - radius * 2,
-                        radius * 2, radius * 2, 0, 90);
-            path.AddArc(rect.X, rect.Y + rect.Height - radius * 2, radius * 2, radius * 2, 90,
-                        90);
+            const float r = std::min({radius, rect.Width / 2, rect.Height / 2});
+            path.AddArc(rect.X, rect.Y, r * 2, r * 2, 180, 90);
+            path.AddArc(rect.X + rect.Width - r * 2, rect.Y, r * 2, r * 2, 270, 90);
+            path.AddArc(rect.X + rect.Width - r * 2, rect.Y + rect.Height - r * 2, r * 2, r * 2,
+                        0, 90);
+            path.AddArc(rect.X, rect.Y + rect.Height - r * 2, r * 2, r * 2, 90, 90);
             path.CloseFigure();
             graphics.FillPath(&gradient, &path);
         } else {
-            ui::fillRoundRect(graphics, rect, S(10), fill);
+            ui::fillRoundRect(graphics, rect, radius, fill);
         }
     }
-    if (border.GetA() > 0) ui::strokeRoundRect(graphics, rect, S(10), border);
-    ui::drawText(graphics, label, fonts_.button, text, rect, ui::TextAlign::Center, false, true,
-                 0, true);
+    if (border.GetA() > 0) ui::strokeRoundRect(graphics, rect, radius, border);
+    ui::drawText(graphics, label, style == 4 ? fonts_.play : fonts_.button, text, rect,
+                 ui::TextAlign::Center, false, true, 0, true);
 }
 
 void App::Impl::drawPill(Gdiplus::Graphics& graphics, const RectF& rect,
@@ -1160,32 +1374,30 @@ void App::Impl::drawStepIcon(Gdiplus::Graphics& graphics, float x, float y, Step
                  false, true, 0, true);
 }
 
-void App::Impl::drawHome(Gdiplus::Graphics& graphics, float width, float height, float top) {
+void App::Impl::drawHome(Gdiplus::Graphics& graphics, float x, float w, float height, float top) {
     const float cardHeight = height - top - 24;
     const float gap = 18;
-    const float leftWidth = (width - 52) * 0.61f;
-    const RectF left = R(26, top, leftWidth, cardHeight);
-    const RectF right = R(26 + leftWidth + gap, top, width - 52 - leftWidth - gap, cardHeight);
-    drawCard(graphics, left);
-    drawCard(graphics, right);
+    const float leftWidth = (w - gap) * 0.6f;
+    const float rightLeft = x + leftWidth + gap;
+    const float rightWidth = w - leftWidth - gap;
+    drawCard(graphics, R(x, top, leftWidth, cardHeight));
+    drawCard(graphics, R(rightLeft, top, rightWidth, cardHeight));
 
+    const float fieldX = x + 24;
+    const float fieldW = leftWidth - 48;
     ui::drawText(graphics, L"Instalar o jogo", *fonts_.heading, ui::color(kText),
-                 R(left.X / scale_ + 24, top + 20, left.Width / scale_ - 48, 30));
+                 R(fieldX, top + 20, fieldW, 30));
     ui::drawText(graphics,
                  L"Selecione a imagem do disco de PlayStation 2 (edição americana). "
                  L"Os arquivos são extraídos e preparados apenas neste computador.",
-                 *fonts_.body, ui::color(kMuted),
-                 R(left.X / scale_ + 24, top + 58, left.Width / scale_ - 48, 48), 
+                 *fonts_.body, ui::color(kMuted), R(fieldX, top + 58, fieldW, 48),
                  ui::TextAlign::Left, true);
 
     ui::drawText(graphics,
                  L"1  validar a ISO     2  extrair os dados     3  preparar os assets e o áudio",
-                 *fonts_.smallText, ui::color(kFaint),
-                 R(left.X / scale_ + 24, top + 112, left.Width / scale_ - 48, 20));
+                 *fonts_.smallText, ui::color(kFaint), R(fieldX, top + 112, fieldW, 20));
 
-    const float fieldX = left.X / scale_ + 24;
     const float fieldY = top + 146;
-    const float fieldW = left.Width / scale_ - 48;
     const RectF field = R(fieldX, fieldY, fieldW, 52);
     ui::fillRoundRect(graphics, field, S(9), ui::color(kField));
     ui::strokeRoundRect(graphics, field, S(9), ui::color(isoValid_ ? kSuccess : kBorder, 190));
@@ -1203,7 +1415,9 @@ void App::Impl::drawHome(Gdiplus::Graphics& graphics, float width, float height,
     std::wstring status = isoStatus_;
     Gdiplus::Color statusColor = ui::color(kMuted);
     if (status.empty()) {
-        status = L"A imagem será verificada antes de qualquer extração.";
+        status = report_.ready
+                     ? L"O jogo já está instalado. Para reinstalar, desinstale em Configurações."
+                     : L"A imagem será verificada antes de qualquer extração.";
     } else if (isoValid_) {
         statusColor = ui::color(kSuccess);
     } else {
@@ -1221,8 +1435,8 @@ void App::Impl::drawHome(Gdiplus::Graphics& graphics, float width, float height,
                  ui::color(kFaint), R(fieldX, buttonY + 50, fieldW, 16));
 
     // Component status -------------------------------------------------------
-    const float rightX = right.X / scale_ + 22;
-    const float rightW = right.Width / scale_ - 44;
+    const float rightX = rightLeft + 22;
+    const float rightW = rightWidth - 44;
     ui::drawText(graphics, L"Componentes", *fonts_.subheading, ui::color(kText),
                  R(rightX, top + 20, rightW, 26));
     struct Row {
@@ -1250,13 +1464,13 @@ void App::Impl::drawHome(Gdiplus::Graphics& graphics, float width, float height,
                1, true, ActRefreshPackage);
 }
 
-void App::Impl::drawInstalling(Gdiplus::Graphics& graphics, float width, float height,
-                               float top) {
+void App::Impl::drawInstalling(Gdiplus::Graphics& graphics, float left, float width,
+                               float height, float top) {
     const float cardHeight = height - top - 24;
-    const RectF card = R(26, top, width - 52, cardHeight);
+    const RectF card = R(left, top, width, cardHeight);
     drawCard(graphics, card);
-    const float x = 26 + 26;
-    const float w = width - 52 - 52;
+    const float x = left + 26;
+    const float w = width - 52;
 
     ui::drawText(graphics, L"Preparando o jogo", *fonts_.heading, ui::color(kText),
                  R(x, top + 20, w - 120, 30));
@@ -1334,67 +1548,225 @@ void App::Impl::drawInstalling(Gdiplus::Graphics& graphics, float width, float h
     }
 }
 
-void App::Impl::drawReady(Gdiplus::Graphics& graphics, float width, float height, float top) {
-    const float cardHeight = height - top - 24;
-    const float leftWidth = 306;
-    const RectF left = R(26, top, leftWidth, cardHeight);
-    const RectF right = R(26 + leftWidth + 18, top, width - 52 - leftWidth - 18, cardHeight);
-    drawCard(graphics, left);
-    drawCard(graphics, right);
+void App::Impl::drawNewsCard(Gdiplus::Graphics& graphics, float x, float y, float w) {
+    static const std::vector<std::wstring> noTopics;
+    const float h = 172;
+    const RectF card = R(x, y, w, h);
+    ui::fillRoundRect(graphics, card, S(14), ui::color(kCard, 228));
+    ui::strokeRoundRect(graphics, card, S(14), ui::color(kBorder, 210));
 
-    const float coverX = 26 + 22;
-    const float coverY = top + 22;
-    const float coverW = leftWidth - 44;
-    const float coverH = cardHeight - 148;
-    const RectF coverBounds = R(coverX, coverY, coverW, coverH);
-    if (cover_) {
-        const RectF fitted = ui::fitInto(coverBounds, 315.0f / 451.0f);
-        Gdiplus::SolidBrush shadow(ui::color(0x000000, 90));
-        graphics.FillRectangle(&shadow, RectF(fitted.X + S(4), fitted.Y + S(6), fitted.Width,
-                                              fitted.Height));
-        graphics.DrawImage(cover_.get(), fitted);
-        ui::strokeRoundRect(graphics, fitted, S(4), ui::color(kBorder, 200));
-    } else {
-        ui::fillRoundRect(graphics, coverBounds, S(10), ui::color(kCardSoft));
-        ui::drawText(graphics, L"Disney's Extreme\nSkate Adventure", *fonts_.subheading,
-                     ui::color(kMuted), coverBounds, ui::TextAlign::Center, true);
+    const bool fresh = updateHasNew_ && !release_.tag.empty();
+    const ReleaseInfo* entry = fresh ? &release_ : history_.empty() ? nullptr : &history_.front();
+    const std::vector<std::wstring>& topics =
+        !fresh && !historyTopics_.empty() ? historyTopics_.front() : noTopics;
+
+    const std::wstring badge = fresh ? L"NOVA VERSÃO" : L"NOVIDADES";
+    const float badgeW = fresh ? 98.0f : 84.0f;
+    const RectF badgeRect = R(x + 18, y + 16, badgeW, 22);
+    ui::fillRoundRect(graphics, badgeRect, S(6), ui::color(kAccent, fresh ? 60 : 24));
+    ui::strokeRoundRect(graphics, badgeRect, S(6), ui::color(kAccent, 200));
+    ui::drawText(graphics, badge, fonts_.smallBoldText, ui::color(kAccentLight), badgeRect,
+                 ui::TextAlign::Center, false, true, 0, true);
+    if (entry) {
+        const std::wstring date = formatReleaseDate(entry->publishedAt);
+        ui::drawText(graphics, L"v" + entry->tag + (date.empty() ? L"" : L"   " + date),
+                     fonts_.smallBoldText, ui::color(kMuted),
+                     R(x + 28 + badgeW, y + 16, w - 46 - badgeW, 22), ui::TextAlign::Left,
+                     false, true, 0, true);
     }
 
-    drawButton(graphics, R(coverX, top + cardHeight - 108, coverW, 62),
-               gameRunning_ ? L"JOGO ABERTO" : L"\u25B6  JOGAR", 0,
-               report_.ready && !gameRunning_, ActPlay);
-    if (gameRunning_) {
-        drawButton(graphics, R(coverX, top + cardHeight - 40, coverW, 28), L"Trazer para frente",
-                   1, true, ActBringGame);
-    } else {
-        ui::drawText(graphics, L"Salve e feche o jogo para voltar ao launcher.",
-                     fonts_.smallText, ui::color(kFaint),
-                     R(coverX, top + cardHeight - 40, coverW, 16), ui::TextAlign::Center);
-    }
+    std::wstring title = L"Histórico indisponível";
+    if (fresh) title = L"A versão " + release_.tag + L" está disponível";
+    else if (entry) title = L"O que mudou na versão " + entry->tag;
+    ui::drawText(graphics, title, fonts_.subheading, ui::color(kText),
+                 R(x + 18, y + 46, w - 36, 26));
 
-    const float rx = right.X / scale_ + 26;
-    const float rw = right.Width / scale_ - 52;
-    ui::drawText(graphics, L"Pronto para jogar", *fonts_.heading, ui::color(kText),
-                 R(rx, top + 22, rw, 30));
-    const RectF pill = R(rx + rw - 150, top + 27, 150, 26);
-    ui::fillRoundRect(graphics, pill, S(13), ui::color(report_.ready ? kSuccess : kWarning, 28));
-    ui::strokeRoundRect(graphics, pill, S(13), ui::color(report_.ready ? kSuccess : kWarning, 120));
-    drawStatusDot(graphics, pill.X / scale_ + 12, top + 36,
-                  ui::color(report_.ready ? kSuccess : kWarning));
-    ui::drawText(graphics, report_.ready ? L"Pacote pronto" : L"Revisar pacote",
-                 fonts_.smallBoldText, ui::color(0xDDE7FF), R(pill.X / scale_ + 26, top + 30, 116, 20));
-
-    if (gameRunning_) {
+    float lineY = y + 76;
+    if (fresh) {
         ui::drawText(graphics,
-                     L"O jogo está em execução. Feche a janela do jogo para voltar a esta tela.",
-                     fonts_.body, ui::color(kAccentLight), R(rx, top + 60, rw, 22));
+                     L"Veja a página da versão e baixe o instalador na tela de atualizações.",
+                     fonts_.smallText, ui::color(0xC8D3EC), R(x + 18, lineY, w - 36, 36),
+                     ui::TextAlign::Left, true, true, 2);
+    } else if (!entry) {
+        ui::drawText(graphics, L"Este launcher não traz o histórico de versões embutido.",
+                     fonts_.smallText, ui::color(0xC8D3EC), R(x + 18, lineY, w - 36, 18));
     } else {
-        ui::drawText(graphics, L"Versão do launcher " DISNEY_LAUNCHER_VERSION_STRING
-                     L"  ·  " + report_.runtimeStamp,
-                     fonts_.smallText, ui::color(kMuted), R(rx, top + 60, rw, 18));
+        const size_t shown = std::min<size_t>(topics.size(), 3);
+        for (size_t t = 0; t < shown; ++t) {
+            ui::drawText(graphics, L"• " + topics[t], fonts_.smallText, ui::color(0xC8D3EC),
+                         R(x + 18, lineY + static_cast<float>(t) * 18.0f, w - 36, 18));
+        }
+        if (topics.empty()) {
+            ui::drawText(graphics, L"Sem tópicos listados nesta versão.", fonts_.smallText,
+                         ui::color(kFaint), R(x + 18, lineY, w - 36, 18));
+        }
     }
 
-    float rowY = top + 96;
+    const RectF link = R(x + 18, y + h - 34, 230, 20);
+    const int linkId = addHit(link, ActUpdates, 1, true);
+    ui::drawText(graphics, L"Ver o histórico de atualizações  →", fonts_.smallBoldText,
+                 ui::color(hoverId_ == linkId ? kAccent : kAccentLight), link,
+                 ui::TextAlign::Left, false, true, 0, true);
+}
+
+void App::Impl::drawPlayFooter(Gdiplus::Graphics& graphics, float x, float w, float height) {
+    const float footerTop = height - kFooterHeight;
+    const float right = x + w + kContentMargin;
+    const RectF footer = R(kSidebarWidth, footerTop, right - kSidebarWidth, kFooterHeight);
+    Gdiplus::SolidBrush fill(ui::color(kSidebar, 245));
+    graphics.FillRectangle(&fill, footer);
+    Gdiplus::Pen line(ui::color(kAccent, 120), S(1.5f));
+    graphics.DrawLine(&line, footer.X, footer.Y, footer.X + footer.Width, footer.Y);
+
+    const float buttonW = 250;
+    const float buttonX = x + (w - buttonW) / 2;
+
+    // Left: the two settings players change most, as shortcuts to Configurações.
+    const float fieldW = std::min(230.0f, buttonX - x - 20);
+    ui::drawText(graphics, L"AJUSTES DO JOGO", fonts_.smallBoldText, ui::color(kFaint),
+                 R(x, footerTop + 10, fieldW, 16));
+    const std::wstring renderer = std::wstring(settings_.gpuRenderer ? L"GPU" : L"Software") +
+                                  L"  ·  " + std::to_wstring(settings_.renderScale) + L"x";
+    auto field = [&](float fy, const std::wstring& label, const std::wstring& value, int slot) {
+        const RectF rect = R(x, fy, fieldW, 26);
+        const int id = addHit(rect, ActSettings, slot, !installing_ && !uninstalling_);
+        const bool hot = hoverId_ == id;
+        ui::fillRoundRect(graphics, rect, S(7), ui::color(hot ? 0x17233C : kField));
+        ui::strokeRoundRect(graphics, rect, S(7), ui::color(hot ? 0x3A4D75 : kBorder));
+        ui::drawText(graphics, label, fonts_.smallText, ui::color(kFaint),
+                     R(x + 10, fy, 70, 26), ui::TextAlign::Left, false, true, 0, true);
+        ui::drawText(graphics, value, fonts_.smallBoldText, ui::color(0xDDE7FF),
+                     R(x + 80, fy, fieldW - 104, 26), ui::TextAlign::Left, false, true, 0, true);
+        ui::drawText(graphics, L"›", fonts_.bodyBold, ui::color(kMuted),
+                     R(x + fieldW - 22, fy, 14, 26), ui::TextAlign::Center, false, false, 0,
+                     true);
+    };
+    field(footerTop + 30, L"Vídeo", renderer, 1);
+    field(footerTop + 60, L"Idioma", languageName(settings_.language), 2);
+
+    // Center: the big play button (brings the open game forward while it runs).
+    const RectF play = R(buttonX, footerTop + 16, buttonW, 60);
+    if (gameRunning_) {
+        drawButton(graphics, play, L"TRAZER PARA FRENTE", 1, true, ActBringGame);
+    } else {
+        drawButton(graphics, play, L"▶  JOGAR", 4, report_.ready && !uninstalling_, ActPlay);
+    }
+
+    // Right: launcher version state and package state.
+    const float infoX = buttonX + buttonW + 20;
+    const float infoW = x + w - infoX;
+    if (infoW < 60) return;
+    std::wstring versionState = L"não verificado";
+    uint32_t versionColor = kMuted;
+    if (updateChecking_) {
+        versionState = L"verificando...";
+    } else if (updateHasNew_) {
+        versionState = L"nova versão " + release_.tag;
+        versionColor = kAccentLight;
+    } else if (!release_.tag.empty()) {
+        versionState = L"atualizado";
+        versionColor = kSuccess;
+    }
+    const RectF versionRect = R(infoX, footerTop + 16, infoW, 20);
+    if (updateHasNew_) addHit(versionRect, ActUpdates, 2, !installing_ && !uninstalling_);
+    ui::drawText(graphics, L"v" DISNEY_LAUNCHER_VERSION_STRING L"  ·  " + versionState,
+                 fonts_.bodyBold, ui::color(versionColor), versionRect, ui::TextAlign::Right);
+
+    std::wstring packageState;
+    uint32_t packageColor = kMuted;
+    if (gameRunning_) {
+        packageState = L"Jogo em execução";
+        packageColor = kAccentLight;
+    } else if (!report_.ready) {
+        packageState = L"Pacote incompleto: veja Instalação";
+        packageColor = kWarning;
+    } else if (report_.warningCount > 0) {
+        packageState = L"Disco SLUS_206.07  ·  " + std::to_wstring(report_.warningCount) +
+                       L" aviso(s) de mídia";
+        packageColor = kWarning;
+    } else {
+        packageState = L"Disco SLUS_206.07  ·  pacote pronto";
+    }
+    ui::drawText(graphics, packageState, fonts_.smallText, ui::color(packageColor),
+                 R(infoX, footerTop + 40, infoW, 18), ui::TextAlign::Right);
+    ui::drawText(graphics, report_.runtimeStamp, fonts_.smallText, ui::color(kFaint),
+                 R(infoX, footerTop + 58, infoW, 18), ui::TextAlign::Right);
+}
+
+void App::Impl::drawReady(Gdiplus::Graphics& graphics, float x, float w, float height,
+                          float top) {
+    const float footerTop = height - kFooterHeight;
+    const float heroWidth = x + w + kContentMargin - kSidebarWidth;
+    const RectF hero = R(kSidebarWidth, 0, heroWidth, footerTop);
+
+    // Backdrop: the cover, cropped to the hero and softened by drawing it through a small
+    // bitmap, then darkened so the cards stay readable. No image beyond the cover is used.
+    if (cover_ && hero.Width > 0 && hero.Height > 0) {
+        const float imageW = static_cast<float>(cover_->GetWidth());
+        const float imageH = static_cast<float>(cover_->GetHeight());
+        const float aspect = hero.Width / hero.Height;
+        float srcW = imageW;
+        float srcH = imageW / aspect;
+        if (srcH > imageH) {
+            srcH = imageH;
+            srcW = imageH * aspect;
+        }
+        const float srcX = (imageW - srcW) / 2;
+        const float srcY = (imageH - srcH) * 0.3f;
+        const INT softW = 96;
+        const INT softH = std::max<INT>(1, static_cast<INT>(96.0f / aspect));
+        Gdiplus::Bitmap soft(softW, softH, PixelFormat32bppARGB);
+        {
+            Gdiplus::Graphics thumb(&soft);
+            thumb.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+            thumb.DrawImage(cover_.get(),
+                            RectF(0, 0, static_cast<float>(softW), static_cast<float>(softH)),
+                            srcX, srcY, srcW, srcH, Gdiplus::UnitPixel);
+        }
+        Gdiplus::ImageAttributes wrap;
+        wrap.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
+        graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBilinear);
+        graphics.DrawImage(&soft, hero, 0.0f, 0.0f, static_cast<float>(softW),
+                           static_cast<float>(softH), Gdiplus::UnitPixel, &wrap);
+    }
+    Gdiplus::LinearGradientBrush shade(RectF(hero.X - 1, hero.Y, hero.Width + 2, hero.Height),
+                                       ui::color(kBgTop, 236), ui::color(kBgTop, 150),
+                                       Gdiplus::LinearGradientModeHorizontal);
+    graphics.FillRectangle(&shade, hero);
+    const RectF fade = R(kSidebarWidth, footerTop - 140, heroWidth, 140);
+    Gdiplus::LinearGradientBrush fadeBrush(RectF(fade.X, fade.Y - 1, fade.Width, fade.Height + 2),
+                                           ui::color(kBgBottom, 0), ui::color(kBgBottom, 235),
+                                           Gdiplus::LinearGradientModeVertical);
+    graphics.FillRectangle(&fadeBrush, fade);
+
+    // Box art on the right, sharp.
+    float coverW = 0;
+    if (cover_) {
+        const float coverH = std::min(360.0f, footerTop - top - 48);
+        coverW = coverH * 315.0f / 451.0f;
+        if (coverH > 120 && w - coverW > 360) {
+            graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+            const RectF box = R(x + w - coverW, top + 4, coverW, coverH);
+            Gdiplus::SolidBrush shadow(ui::color(0x000000, 110));
+            graphics.FillRectangle(&shadow,
+                                   RectF(box.X + S(6), box.Y + S(8), box.Width, box.Height));
+            graphics.DrawImage(cover_.get(), box);
+            ui::strokeRoundRect(graphics, box, S(3), ui::color(kBorder, 220));
+        } else {
+            coverW = 0;
+        }
+    }
+    graphics.SetInterpolationMode(Gdiplus::InterpolationModeDefault);
+
+    const float columnW = std::min(460.0f, coverW > 0 ? w - coverW - 28 : w);
+    drawNewsCard(graphics, x, top, columnW);
+
+    // Package status under the news card.
+    float rowY = top + 172 + 24;
+    ui::drawText(graphics, report_.ready ? L"PACOTE PRONTO" : L"REVISAR O PACOTE",
+                 fonts_.smallBoldText, ui::color(report_.ready ? kSuccess : kWarning),
+                 R(x, rowY, columnW, 16));
+    rowY += 26;
     for (const wchar_t* label : {L"Runtime do jogo", L"Dados originais", L"Assets nativos",
                                  L"Catálogo de áudio"}) {
         const CheckItem* item = report_.find(label);
@@ -1403,191 +1775,293 @@ void App::Impl::drawReady(Gdiplus::Graphics& graphics, float width, float height
                                       ? ui::color(kSuccess)
                                       : item->status == CheckStatus::Warning ? ui::color(kWarning)
                                                                              : ui::color(kDanger);
-        drawChecklistRow(graphics, rx, rowY, rw, label, item->detail, dotColor);
-        rowY += 48;
+        drawChecklistRow(graphics, x, rowY, columnW, label, item->detail, dotColor);
+        rowY += 44;
     }
-
     if (report_.warningCount > 0) {
         ui::drawText(graphics,
                      std::to_wstring(report_.warningCount) +
                          L" aviso(s) de mídia. O jogo pode abrir com áudio ou vídeo incompletos.",
-                     fonts_.smallText, ui::color(kWarning), R(rx, rowY + 2, rw, 18));
+                     fonts_.smallText, ui::color(kWarning), R(x, rowY, columnW, 18));
+        rowY += 22;
     }
-
-    const float buttonsY = top + cardHeight - 112;
-    const float buttonW = (rw - 16) / 2;
-    drawButton(graphics, R(rx, buttonsY, buttonW, 42), L"Configurações", 1, true, ActSettings);
-    drawButton(graphics, R(rx + buttonW + 16, buttonsY, buttonW, 42), L"Atualizações", 1, true,
-               ActUpdates);
-    drawButton(graphics, R(rx, buttonsY + 50, buttonW, 42), L"Logs e diagnóstico", 1, true,
-               ActLogs);
-    drawButton(graphics, R(rx + buttonW + 16, buttonsY + 50, buttonW, 42), L"Abrir pasta do jogo",
-               1, true, ActOpenGameFolder);
-
+    const float actionsY = std::min(rowY + 6, footerTop - 92);
+    drawButton(graphics, R(x, actionsY, 190, 34), L"Abrir pasta do jogo", 1, true,
+               ActOpenGameFolder);
     ui::drawText(graphics,
-                 L"Os saves ficam em " + relativeDisplayPath(layout_.savesDir, layout_.dataRoot),
-                 fonts_.smallText, ui::color(kFaint), R(rx, buttonsY + 98, rw, 16));
-    ui::drawText(graphics,
-                 L"Projeto não oficial, sem vínculo com os titulares. "
-                 L"A ISO e os dados do jogo não acompanham o launcher.",
-                 fonts_.smallText, ui::color(kFaint), R(rx, top + 330, rw, 38),
-                 ui::TextAlign::Left, true);
+                 L"Os saves ficam em " + relativeDisplayPath(layout_.savesDir, layout_.dataRoot) +
+                     L". A ISO e os dados do jogo não acompanham o launcher.",
+                 fonts_.smallText, ui::color(kFaint), R(x, actionsY + 42, columnW, 34),
+                 ui::TextAlign::Left, true, true, 2);
+
+    drawPlayFooter(graphics, x, w, height);
 }
 
-void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float width, float height,
-                             float top) {
-    const float cardHeight = height - top - 24;
-    const RectF card = R(26, top, width - 52, cardHeight);
-    drawCard(graphics, card);
-    const float x = 26 + 26;
-    const float w = width - 52 - 52;
-    ui::drawText(graphics, L"Configurações", *fonts_.heading, ui::color(kText),
-                 R(x, top + 20, w, 30));
-    drawButton(graphics, R(x + w - 110, top + 18, 110, 34), L"Voltar", 1, !uninstalling_,
-               ActBack);
+bool App::Impl::draftChanged() const {
+    return draft_.renderScale != settings_.renderScale ||
+           draft_.gpuRenderer != settings_.gpuRenderer ||
+           draft_.nativeVblank != settings_.nativeVblank ||
+           draft_.windowMode != settings_.windowMode ||
+           draft_.fpsLimit != settings_.fpsLimit ||
+           draft_.hangDiagnostics != settings_.hangDiagnostics ||
+           draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart ||
+           draft_.closeLauncherOnPlay != settings_.closeLauncherOnPlay ||
+           draft_.language != settings_.language;
+}
 
-    const float leftWidth = (w - 24) * 0.57f;
-    const float rightX = x + leftWidth + 24;
-    const float rightW = w - leftWidth - 24;
-    float y = top + 68;
-    auto optionRow = [&](const std::wstring& label, const std::wstring& hint,
-                         const std::function<void(float)>& pills) {
-        ui::drawText(graphics, label, fonts_.bodyBold, ui::color(0xE9EEFF), R(x, y, leftWidth, 20));
+std::wstring App::Impl::languageName(const std::wstring& code) const {
+    if (code.empty()) return L"Inglês (nativo)";
+    for (const LanguageOption& option : languages_) {
+        if (_wcsicmp(option.code.c_str(), code.c_str()) == 0) return option.name;
+    }
+    return code; // configured language whose mod is no longer installed
+}
+
+void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float width,
+                             float height, float top) {
+    const float cardHeight = height - top - 24;
+    const RectF card = R(left, top, width, cardHeight);
+    drawCard(graphics, card);
+    const float x = left + 26;
+    const float w = width - 52;
+    // No Voltar button: the sidebar and Esc leave the page; Cancelar discards the draft.
+    ui::drawText(graphics, L"Configurações", *fonts_.heading, ui::color(kText),
+                 R(x, top + 20, w * 0.5f, 30));
+    ui::drawText(graphics, L"As alterações valem na próxima vez que o jogo for aberto.",
+                 fonts_.smallText, ui::color(kFaint), R(x + w * 0.5f, top + 28, w * 0.5f, 18),
+                 ui::TextAlign::Right);
+
+    // Category tabs. Mods (what changes the game) stays apart from the native options.
+    static constexpr const wchar_t* tabNames[] = {L"Vídeo", L"Launcher", L"Mods",
+                                                  L"Pastas e dados"};
+    float tabX = x;
+    for (int tab = 0; tab < SettingsTabCount; ++tab) {
+        const float tabW = tab == SettingsTabFolders ? 136.0f : 104.0f;
+        const RectF rect = R(tabX, top + 62, tabW, 34);
+        const bool selected = settingsTab_ == tab;
+        const int id = addHit(rect, ActSettingsTab, tab, !selected && !uninstalling_);
+        const bool hot = hoverId_ == id && !selected;
+        if (selected) {
+            ui::fillRoundRect(graphics, rect, S(8), ui::color(kAccent, 30));
+            ui::fillRoundRect(graphics, R(tabX + 14, top + 62 + 31, tabW - 28, 3), S(1.5f),
+                              ui::color(kAccent));
+        } else if (hot) {
+            ui::fillRoundRect(graphics, rect, S(8), ui::color(0x1A2540));
+        }
+        ui::drawText(graphics, tabNames[tab], fonts_.buttonSmall,
+                     ui::color(selected ? kText : hot ? 0xE7EDFF : kMuted), rect,
+                     ui::TextAlign::Center, false, true, 0, true);
+        tabX += tabW + 6;
+    }
+    Gdiplus::Pen divider(ui::color(kBorder, 200), 1.0f);
+    graphics.DrawLine(&divider, S(x), S(top + 104), S(x + w), S(top + 104));
+
+    // One option per row: name and hint on the left, controls aligned to the right edge.
+    const float controlsW = std::min(300.0f, w * 0.42f);
+    const float controlsX = x + w - controlsW;
+    const float labelW = w - controlsW - 24;
+    float y = top + 116;
+    auto row = [&](const std::wstring& label, const std::wstring& hint) {
+        ui::drawText(graphics, label, fonts_.bodyBold, ui::color(0xE9EEFF), R(x, y + 8, labelW, 20));
         ui::drawText(graphics, hint, *fonts_.smallText, ui::color(kFaint),
-                     R(x, y + 19, leftWidth, 16));
-        pills(y + 34);
-        y += 62;
+                     R(x, y + 28, labelW, 30), ui::TextAlign::Left, true, true, 2);
+        const float rowY = y;
+        y += 64;
+        graphics.DrawLine(&divider, S(x), S(y - 4), S(x + w), S(y - 4));
+        return rowY;
+    };
+    // Pills share the controls column; the first label sits at its left edge.
+    auto pills = [&](float rowY, std::initializer_list<std::pair<const wchar_t*, bool>> items,
+                     std::initializer_list<int> actions) {
+        const float gap = 8;
+        const float pillW = (controlsW - gap * (items.size() - 1)) / items.size();
+        float px = controlsX;
+        auto action = actions.begin();
+        for (const auto& item : items) {
+            drawPill(graphics, R(px, rowY + 14, pillW, 30), item.first, item.second, *action, 0);
+            px += pillW + gap;
+            ++action;
+        }
     };
 
-    optionRow(L"Idioma",
-              languages_.empty()
-                  ? L"Nenhum mod de idioma encontrado em mods\\idiomas."
-                  : L"Textos dos menus pelo mod mods\\idiomas; o que não foi traduzido fica em inglês.",
-              [&](float pillY) {
-                  float px = x;
-                  auto pill = [&](const std::wstring& label, bool selected, int value) {
-                      const float pw = std::min(leftWidth - (px - x),
-                                                28.0f + 7.5f * static_cast<float>(label.size()));
-                      if (pw < 40) return;
-                      drawPill(graphics, R(px, pillY, pw, 30), label, selected, ActLanguage, value);
-                      px += pw + 8;
-                  };
-                  pill(L"Inglês (nativo)", draft_.language.empty(), 0);
-                  for (size_t i = 0; i < languages_.size(); ++i)
-                      pill(languages_[i].name,
-                           _wcsicmp(draft_.language.c_str(), languages_[i].code.c_str()) == 0,
-                           static_cast<int>(i + 1));
-              });
-    optionRow(L"Qualidade de renderização", L"Aumenta a resolução interna do GS; 1x é o mais leve.",
-              [&](float pillY) {
-                  drawPill(graphics, R(x, pillY, 86, 30), L"1x", draft_.renderScale == 1,
-                           ActScale1, 0);
-                  drawPill(graphics, R(x + 94, pillY, 86, 30), L"2x", draft_.renderScale == 2,
-                           ActScale2, 0);
-                  drawPill(graphics, R(x + 188, pillY, 86, 30), L"3x", draft_.renderScale == 3,
-                           ActScale3, 0);
-              });
-    optionRow(L"Renderizador", L"GPU usa OpenGL 3.3; software é um fallback mais lento.",
-              [&](float pillY) {
-                  drawPill(graphics, R(x, pillY, 110, 30), L"GPU", draft_.gpuRenderer, ActGpu,
-                           0);
-                  drawPill(graphics, R(x + 118, pillY, 110, 30), L"Software",
-                           !draft_.gpuRenderer, ActSoftware, 0);
-              });
-    optionRow(L"V-Sync nativo", L"Alinha o ritmo do jogo ao refresh do monitor.",
-              [&](float pillY) {
-                  drawPill(graphics, R(x, pillY, 110, 30), L"Ligado", draft_.nativeVblank,
-                           ActVblankOn, 0);
-                  drawPill(graphics, R(x + 118, pillY, 110, 30), L"Desligado",
-                           !draft_.nativeVblank, ActVblankOff, 0);
-              });
-    optionRow(L"Diagnóstico de travamentos", L"Grava relatórios em logs\\hang-reports quando a GPU para.",
-              [&](float pillY) {
-                  drawPill(graphics, R(x, pillY, 110, 30), L"Ligado", draft_.hangDiagnostics,
-                           ActDiagOn, 0);
-                  drawPill(graphics, R(x + 118, pillY, 110, 30), L"Desligado",
-                           !draft_.hangDiagnostics, ActDiagOff, 0);
-              });
-    optionRow(L"Verificar atualizações", L"Consulta o GitHub ao abrir o launcher.",
-              [&](float pillY) {
-                  drawPill(graphics, R(x, pillY, 130, 30), L"Ao abrir", draft_.checkUpdatesOnStart,
-                           ActUpdatesOn, 0);
-                  drawPill(graphics, R(x + 138, pillY, 130, 30), L"Manual",
-                           !draft_.checkUpdatesOnStart, ActUpdatesOff, 0);
-              });
-
+    RectF languageField;
+    bool languageFieldShown = false;
     const bool uninstallEnabled = !gameRunning_ && !installing_ && !uninstalling_ &&
                                   !externalGameRunning_;
-    const float buttonsY = top + cardHeight - 58;
-    // Fica na linha dos botões de rodapé para dar lugar às seis opções da coluna esquerda.
-    drawButton(graphics, R(x, buttonsY + 2, 190, 36), L"Desinstalar jogo", 2, uninstallEnabled,
-               ActUninstall);
-    std::wstring uninstallHint = L"Remove dados e assets; saves, configuração, logs e runtime são mantidos.";
-    if (uninstalling_) uninstallHint = L"Aguarde a conclusão da desinstalação.";
-    else if (externalGameRunning_) {
-        uninstallHint = runtimeCheckError_.empty()
-                            ? L"Feche o jogo antes de desinstalar."
-                            : firstLine(runtimeCheckError_);
+
+    switch (settingsTab_) {
+    case SettingsTabVideo: {
+        pills(row(L"Qualidade de renderização",
+                  L"Resolução interna do GS: 1x é o mais leve; 2x e 3x deixam a imagem mais nítida "
+                  L"e pedem mais da placa de vídeo."),
+              {{L"1x", draft_.renderScale == 1},
+               {L"2x", draft_.renderScale == 2},
+               {L"3x", draft_.renderScale == 3}},
+              {ActScale1, ActScale2, ActScale3});
+        pills(row(L"Renderizador", L"GPU usa OpenGL 3.3; software é um fallback mais lento."),
+              {{L"GPU", draft_.gpuRenderer}, {L"Software", !draft_.gpuRenderer}},
+              {ActGpu, ActSoftware});
+        pills(row(L"V-Sync nativo", L"Alinha o ritmo do jogo ao refresh do monitor."),
+              {{L"Ligado", draft_.nativeVblank}, {L"Desligado", !draft_.nativeVblank}},
+              {ActVblankOn, ActVblankOff});
+        pills(row(L"Modo de janela",
+                  L"Sem borda cobre o monitor sem trocar a resolução; tela cheia usa a resolução "
+                  L"atual do monitor."),
+              {{L"Janela", draft_.windowMode == 0},
+               {L"Sem borda", draft_.windowMode == 1},
+               {L"Tela cheia", draft_.windowMode == 2}},
+              {ActWindowed, ActBorderless, ActFullscreen});
+        pills(row(L"Limite de FPS",
+                  L"Quadros mostrados na janela. O jogo segue no ritmo do PS2 (60 Hz); 30 alivia "
+                  L"a máquina com um pouco mais de atraso no controle."),
+              {{L"30", draft_.fpsLimit == 30}, {L"60", draft_.fpsLimit == 60}},
+              {ActFps30, ActFps60});
+        ui::drawText(graphics,
+                     L"O runtime ainda não tem opções de textura ou sombra.",
+                     fonts_.smallText, ui::color(kFaint), R(x, y + 6, w, 34),
+                     ui::TextAlign::Left, true, true, 2);
+        break;
     }
-    ui::drawText(graphics, uninstallHint, *fonts_.smallText, ui::color(kFaint),
-                 R(x + 202, buttonsY + 2, std::max(60.0f, w - 272 - 202 - 16), 36),
-                 ui::TextAlign::Left, true);
+    case SettingsTabLauncher: {
+        pills(row(L"Verificar atualizações", L"Consulta o GitHub ao abrir o launcher."),
+              {{L"Ao abrir", draft_.checkUpdatesOnStart},
+               {L"Manual", !draft_.checkUpdatesOnStart}},
+              {ActUpdatesOn, ActUpdatesOff});
+        pills(row(L"Ao abrir o jogo",
+                  L"Fechar o launcher libera a memória dele; o jogo continua aberto e os logs "
+                  L"continuam sendo gravados."),
+              {{L"Manter aberto", !draft_.closeLauncherOnPlay},
+               {L"Fechar launcher", draft_.closeLauncherOnPlay}},
+              {ActCloseOnPlayOff, ActCloseOnPlayOn});
+        pills(row(L"Diagnóstico de travamentos",
+                  L"Grava relatórios em logs\\hang-reports quando a GPU para."),
+              {{L"Ligado", draft_.hangDiagnostics}, {L"Desligado", !draft_.hangDiagnostics}},
+              {ActDiagOn, ActDiagOff});
+        break;
+    }
+    case SettingsTabMods: {
+        ui::drawText(graphics,
+                     L"Mods mudam o conteúdo do jogo e ficam na pasta mods, ao lado do launcher. "
+                     L"Vídeo e Launcher guardam só as opções nativas do port.",
+                     fonts_.smallText, ui::color(kMuted), R(x, y, w, 34), ui::TextAlign::Left,
+                     true, true, 2);
+        y += 40;
+        const float rowY = row(L"Idioma do jogo (mods\\idiomas)",
+                               languages_.empty()
+                                   ? L"Nenhum mod de idioma encontrado em mods\\idiomas."
+                                   : L"Traduz menus, falas e metas; o que não foi traduzido fica "
+                                     L"em inglês.");
+        languageField = R(controlsX, rowY + 14, controlsW, 32);
+        languageFieldShown = true;
+        const int fieldId = addHit(languageField, ActLanguageMenu, 0, !languages_.empty());
+        const bool hot = hoverId_ == fieldId || languageMenuOpen_;
+        ui::fillRoundRect(graphics, languageField, S(8), ui::color(hot ? 0x17233C : kField));
+        ui::strokeRoundRect(graphics, languageField, S(8),
+                            ui::color(languageMenuOpen_ ? kAccent : hot ? 0x3A4D75 : kBorder,
+                                      languageMenuOpen_ ? 200 : 255));
+        ui::drawText(graphics, languageName(draft_.language), fonts_.bodyBold,
+                     ui::color(languages_.empty() ? kFaint : 0xE9EEFF),
+                     R(controlsX + 12, rowY + 14, controlsW - 44, 32), ui::TextAlign::Left, false,
+                     true, 0, true);
+        ui::drawText(graphics, languageMenuOpen_ ? L"▴" : L"▾", fonts_.bodyBold,
+                     ui::color(kMuted), R(controlsX + controlsW - 30, rowY + 14, 20, 32),
+                     ui::TextAlign::Center, false, false, 0, true);
 
-    ui::drawText(graphics, L"Pastas", *fonts_.subheading, ui::color(kText),
-                 R(rightX, top + 68, rightW, 24));
-    auto pathRow = [&](const std::wstring& label, const fs::path& path, int action, float rowY) {
-        ui::drawText(graphics, label, *fonts_.smallBoldText, ui::color(kMuted),
-                     R(rightX, rowY, rightW, 16));
-        ui::drawText(graphics, relativeDisplayPath(path, layout_.dataRoot), *fonts_.smallText,
-                     ui::color(0xD5DEF5), R(rightX, rowY + 17, rightW - 80, 18));
-        drawButton(graphics, R(rightX + rightW - 72, rowY + 8, 72, 28), L"Abrir", 1, true,
-                   action);
-    };
-    pathRow(L"Dados do jogo", layout_.gameDir, ActOpenGameFolder, top + 100);
-    pathRow(L"Saves", layout_.savesDir, ActOpenSaves, top + 142);
-    pathRow(L"Logs", layout_.logsDir, ActOpenLogsFolder, top + 184);
+        const float folderY = row(L"Pasta de mods",
+                                  relativeDisplayPath(modsDirectory(layout_.exeDir),
+                                                      layout_.exeDir));
+        drawButton(graphics, R(controlsX + controlsW - 110, folderY + 14, 110, 30), L"Abrir", 1,
+                   true, ActOpenMods);
+        break;
+    }
+    case SettingsTabFolders: {
+        auto pathRow = [&](const std::wstring& label, const fs::path& path, int action) {
+            const float rowY = row(label, relativeDisplayPath(path, layout_.dataRoot));
+            if (action != ActNone) {
+                drawButton(graphics, R(controlsX + controlsW - 110, rowY + 14, 110, 30), L"Abrir",
+                           1, true, action);
+            }
+        };
+        pathRow(L"Dados do jogo", layout_.gameDir, ActOpenGameFolder);
+        pathRow(L"Saves", layout_.savesDir, ActOpenSaves);
+        pathRow(L"Logs", layout_.logsDir, ActOpenLogsFolder);
+        pathRow(L"Arquivo de configuração", layout_.configPath, ActNone);
+        const float controlsRow =
+            row(L"Controles", L"Teclado: WASD/setas, Espaço/X, C, Enter, Tab, Q/E. Controle Xbox: "
+                              L"botões por posição, com zona morta de 18%.");
+        drawButton(graphics, R(controlsX, controlsRow + 14, controlsW, 30),
+                   L"Abrir guia de controles", 1, true, ActOpenControls);
+        std::wstring uninstallHint =
+            L"Remove dados e assets; saves, configuração, logs e runtime são mantidos.";
+        if (uninstalling_) uninstallHint = L"Aguarde a conclusão da desinstalação.";
+        else if (externalGameRunning_) {
+            uninstallHint = runtimeCheckError_.empty() ? L"Feche o jogo antes de desinstalar."
+                                                       : firstLine(runtimeCheckError_);
+        }
+        const float uninstallRow = row(L"Desinstalar jogo", uninstallHint);
+        drawButton(graphics, R(controlsX, uninstallRow + 14, controlsW, 30), L"Desinstalar jogo",
+                   2, uninstallEnabled, ActUninstall);
+        break;
+    }
+    default:
+        break;
+    }
 
-    ui::drawText(graphics, L"Controles", *fonts_.subheading, ui::color(kText),
-                 R(rightX, top + 226, rightW, 24));
-    ui::drawText(graphics,
-                 L"Teclado: WASD/setas, Espaço/X, C, Enter, Tab, Q/E.\n"
-                 L"Controle Xbox: botões por posição, com zona morta de 18%.",
-                 fonts_.smallText, ui::color(kMuted), R(rightX, top + 256, rightW, 40),
-                 ui::TextAlign::Left, true);
-    drawButton(graphics, R(rightX, top + 302, rightW, 36), L"Abrir guia de controles", 1, true,
-               ActOpenControls);
-    ui::drawText(graphics,
-                 L"As alterações valem na próxima vez que o jogo for aberto.\n"
-                 L"Configuração: " + relativeDisplayPath(layout_.configPath, layout_.dataRoot),
-                 fonts_.smallText, ui::color(kFaint), R(rightX, top + 348, rightW, 36),
-                 ui::TextAlign::Left, true);
-
+    const float buttonsY = top + cardHeight - 58;
     drawButton(graphics, R(x + w - 130, buttonsY, 130, 40), L"Salvar", 0, !uninstalling_,
                ActSaveSettings);
     drawButton(graphics, R(x + w - 272, buttonsY, 130, 40), L"Cancelar", 1, !uninstalling_,
                ActCancelSettings);
-    if (draft_.renderScale != settings_.renderScale ||
-        draft_.gpuRenderer != settings_.gpuRenderer ||
-        draft_.nativeVblank != settings_.nativeVblank ||
-        draft_.hangDiagnostics != settings_.hangDiagnostics ||
-        draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart ||
-        draft_.language != settings_.language) {
+    if (draftChanged()) {
         ui::drawText(graphics, L"Alterações não salvas", *fonts_.smallText, ui::color(kWarning),
-                     R(x + w - 272, buttonsY - 24, 272, 20), ui::TextAlign::Right);
+                     R(x, buttonsY + 10, w - 290, 20), ui::TextAlign::Right);
+    }
+
+    // The open language list is painted last so it covers the rows (and their hit targets)
+    // below the field.
+    if (languageFieldShown && languageMenuOpen_) {
+        const size_t count = languages_.size() + 1;
+        const float itemH = 32;
+        const RectF list(languageField.X, languageField.Y + languageField.Height + S(4),
+                         languageField.Width, S(itemH * static_cast<float>(count) + 8));
+        Gdiplus::SolidBrush shadow(ui::color(0x000000, 90));
+        graphics.FillRectangle(&shadow, RectF(list.X + S(3), list.Y + S(5), list.Width,
+                                              list.Height));
+        ui::fillRoundRect(graphics, list, S(8), ui::color(kCardSoft));
+        ui::strokeRoundRect(graphics, list, S(8), ui::color(kAccent, 160));
+        addHit(list, ActLanguageMenu, 1, true); // padding closes the list instead of falling through
+        for (size_t i = 0; i < count && i < 16; ++i) {
+            const int value = static_cast<int>(i);
+            const std::wstring name = i == 0 ? languageName(L"") : languages_[i - 1].name;
+            const bool selected = i == 0 ? draft_.language.empty()
+                                         : _wcsicmp(draft_.language.c_str(),
+                                                    languages_[i - 1].code.c_str()) == 0;
+            const RectF item(list.X + S(4), list.Y + S(4) + S(itemH) * static_cast<float>(i),
+                             list.Width - S(8), S(itemH));
+            const int id = addHit(item, ActLanguage, value, true);
+            if (hoverId_ == id || selected) {
+                ui::fillRoundRect(graphics, item, S(6),
+                                  ui::color(selected ? kAccent : 0x223052, selected ? 40 : 255));
+            }
+            ui::drawText(graphics, (selected ? L"✓  " : L"     ") + name,
+                         fonts_.body, ui::color(selected ? kAccentLight : 0xE9EEFF),
+                         RectF(item.X + S(8), item.Y, item.Width - S(16), item.Height),
+                         ui::TextAlign::Left, false, true, 0, true);
+        }
     }
 }
 
-void App::Impl::drawUpdates(Gdiplus::Graphics& graphics, float width, float height, float top) {
+void App::Impl::drawUpdates(Gdiplus::Graphics& graphics, float left, float width, float height,
+                            float top) {
     static const std::vector<std::wstring> noTopics;
 
     const float cardHeight = height - top - 24;
-    const RectF card = R(26, top, width - 52, cardHeight);
+    const RectF card = R(left, top, width, cardHeight);
     drawCard(graphics, card);
-    const float x = 26 + 26;
-    const float w = width - 52 - 52;
+    const float x = left + 26;
+    const float w = width - 52;
     ui::drawText(graphics, L"Atualizações", *fonts_.heading, ui::color(kText),
                  R(x, top + 20, w, 30));
-    drawButton(graphics, R(x + w - 110, top + 18, 110, 34), L"Voltar", 1, true, ActBack);
 
     ui::drawText(graphics, L"Versão instalada: " DISNEY_LAUNCHER_VERSION_STRING, fonts_.bodyBold,
                  ui::color(kText), R(x, top + 68, w, 20));
@@ -1776,19 +2250,19 @@ void App::Impl::drawUpdateModal(Gdiplus::Graphics& graphics, float width, float 
                ActCloseUpdateModal);
 }
 
-void App::Impl::drawLogs(Gdiplus::Graphics& graphics, float width, float height, float top) {
+void App::Impl::drawLogs(Gdiplus::Graphics& graphics, float left, float width, float height,
+                         float top) {
     const float cardHeight = height - top - 24;
-    const RectF card = R(26, top, width - 52, cardHeight);
+    const RectF card = R(left, top, width, cardHeight);
     drawCard(graphics, card);
-    const float x = 26 + 26;
-    const float w = width - 52 - 52;
+    const float x = left + 26;
+    const float w = width - 52;
     ui::drawText(graphics, L"Logs e diagnóstico", *fonts_.heading, ui::color(kText),
-                 R(x, top + 20, w - 500, 30));
-    drawButton(graphics, R(x + w - 110, top + 18, 110, 34), L"Voltar", 1, true, ActBack);
-    drawButton(graphics, R(x + w - 226, top + 18, 108, 34), L"Copiar", 1, true,
+                 R(x, top + 20, w - 384, 30));
+    drawButton(graphics, R(x + w - 108, top + 18, 108, 34), L"Copiar", 1, true,
                ActCopyDiagnostics);
-    drawButton(graphics, R(x + w - 342, top + 18, 108, 34), L"Pasta", 1, true, ActOpenLogsFolder);
-    drawButton(graphics, R(x + w - 458, top + 18, 108, 34), L"Atualizar", 1, true,
+    drawButton(graphics, R(x + w - 224, top + 18, 108, 34), L"Pasta", 1, true, ActOpenLogsFolder);
+    drawButton(graphics, R(x + w - 340, top + 18, 108, 34), L"Atualizar", 1, true,
                ActRefreshLogs);
     ui::drawText(graphics,
                  L"analysis\\launcher.log, analysis\\game-session.log e relatórios de travamento.",
@@ -1832,12 +2306,17 @@ void App::Impl::onMouseUp(POINT point) {
     const int pressed = pressedId_;
     pressedId_ = 0;
     if (GetCapture() == hwnd_) ReleaseCapture();
-    if (pressed && pressed == released) onAction(pressed / 16, pressed % 16);
+    if (pressed && pressed == released) {
+        onAction(pressed / 16, pressed % 16);
+    } else if (!released && languageMenuOpen_) {
+        languageMenuOpen_ = false; // click outside the open language list
+    }
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
 void App::Impl::setPage(int page) {
     page_ = page;
+    languageMenuOpen_ = false;
     if (page_ == PageLogs) {
         if (logEdit_) ShowWindow(logEdit_, SW_SHOW);
         refreshLogEdit();
@@ -1851,6 +2330,7 @@ void App::Impl::setPage(int page) {
 void App::Impl::setNotice(const std::wstring& text, NoticeKind kind) {
     notice_ = text;
     noticeKind_ = kind;
+    layoutLogEdit(); // the notice moves the content column down
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
@@ -1869,10 +2349,12 @@ void App::Impl::setUpdateModal(UpdateModalState state) {
 
 void App::Impl::refreshPackage() {
     if (uninstalling_) return;
+    const bool wasReady = report_.ready;
     report_ = inspectPackageForLaunch(layout_);
     if (report_.ready) {
         setNotice(L"Pacote pronto: o jogo está pronto para abrir.", NoticeSuccess);
-        if (page_ == PageHome) setPage(PageReady);
+        // Instalação stays open when the player re-checks an installed package from it.
+        if (page_ == PageHome && !wasReady) setPage(PageReady);
     } else {
         std::wstring message = L"O pacote ainda está incompleto.";
         for (const CheckItem& item : report_.items) {
@@ -1888,7 +2370,9 @@ void App::Impl::refreshPackage() {
 }
 
 bool App::Impl::canInstall() const {
-    return !isoPath_.empty() && !installing_ && !uninstalling_;
+    // Instalação is reachable from the sidebar after install; reinstalling over a ready
+    // package goes through Desinstalar first.
+    return !isoPath_.empty() && !installing_ && !uninstalling_ && !report_.ready;
 }
 
 bool App::Impl::validateSelectedIso() {
@@ -2202,6 +2686,7 @@ void App::Impl::startGame() {
     HANDLE processHandle = process.hProcess;
     std::thread([target, pid, processHandle]() {
         nameGameWindow(pid);
+        PostMessageW(target, WM_APP_GAME_WINDOW, 0, 0);
         WaitForSingleObject(processHandle, INFINITE);
         DWORD exitCode = 0;
         GetExitCodeProcess(processHandle, &exitCode);
@@ -2507,11 +2992,14 @@ void App::Impl::layoutLogEdit() {
     GetClientRect(hwnd_, &client);
     const float width = (client.right - client.left) / scale_;
     const float height = (client.bottom - client.top) / scale_;
-    const float top = notice_.empty() ? 94.0f : 140.0f;
+    // Same column as drawLogs: card at contentLeft(), edit inset by 22.
+    const float top = contentTop();
+    const float left = contentLeft();
+    const float cardWidth = width - left - kContentMargin;
     const float cardHeight = height - top - 24;
-    const int editX = static_cast<int>(S(26 + 22));
+    const int editX = static_cast<int>(S(left + 22));
     const int editY = static_cast<int>(S(top + 82));
-    const int editW = static_cast<int>(S(width - 52 - 44));
+    const int editW = static_cast<int>(S(cardWidth - 44));
     const int editH = static_cast<int>(S(cardHeight - 106));
     SetWindowPos(logEdit_, nullptr, editX, editY, std::max(10, editW), std::max(10, editH),
                  SWP_NOZORDER | SWP_NOACTIVATE);
@@ -2554,6 +3042,7 @@ void App::Impl::copyDiagnostics() {
 
 void App::Impl::onAction(int action, int value) {
     if (uninstalling_) return;
+    if (action != ActLanguageMenu) languageMenuOpen_ = false;
     switch (action) {
     case ActSelectIso: {
         wchar_t file[32768]{};
@@ -2586,7 +3075,10 @@ void App::Impl::onAction(int action, int value) {
             }
             settings_.lastIsoPath = isoPath_;
             if (!saveSettings()) return;
-            setNotice(L"ISO validada e caminho salvo. Clique em Instalar jogo para começar.",
+            setNotice(report_.ready
+                          ? L"ISO validada e caminho salvo. O jogo já está instalado; "
+                            L"desinstale em Configurações para reinstalar."
+                          : L"ISO validada e caminho salvo. Clique em Instalar jogo para começar.",
                       NoticeSuccess);
             InvalidateRect(hwnd_, nullptr, FALSE);
         }
@@ -2621,6 +3113,8 @@ void App::Impl::onAction(int action, int value) {
         bringGameToFront();
         break;
     case ActSettings:
+        // The footer's Idioma shortcut (value 2) opens the Mods tab; everything else starts at Vídeo.
+        settingsTab_ = value == 2 ? SettingsTabMods : SettingsTabVideo;
         draft_ = settings_;
         runtimeCheckError_.clear();
         externalGameRunning_ = gameRunning_ || runtimeProcessRunning(layout_, runtimeCheckError_);
@@ -2668,10 +3162,30 @@ void App::Impl::onAction(int action, int value) {
     case ActSoftware: draft_.gpuRenderer = false; break;
     case ActVblankOn: draft_.nativeVblank = true; break;
     case ActVblankOff: draft_.nativeVblank = false; break;
+    case ActWindowed: draft_.windowMode = 0; break;
+    case ActBorderless: draft_.windowMode = 1; break;
+    case ActFullscreen: draft_.windowMode = 2; break;
+    case ActFps30: draft_.fpsLimit = 30; break;
+    case ActFps60: draft_.fpsLimit = 60; break;
     case ActDiagOn: draft_.hangDiagnostics = true; break;
     case ActDiagOff: draft_.hangDiagnostics = false; break;
     case ActUpdatesOn: draft_.checkUpdatesOnStart = true; break;
     case ActUpdatesOff: draft_.checkUpdatesOnStart = false; break;
+    case ActSettingsTab:
+        if (value >= 0 && value < SettingsTabCount) settingsTab_ = value;
+        break;
+    case ActLanguageMenu:
+        languageMenuOpen_ = !languageMenuOpen_ && !languages_.empty();
+        break;
+    case ActCloseOnPlayOn: draft_.closeLauncherOnPlay = true; break;
+    case ActCloseOnPlayOff: draft_.closeLauncherOnPlay = false; break;
+    case ActOpenMods: {
+        const fs::path mods = modsDirectory(layout_.exeDir);
+        std::error_code ec;
+        fs::create_directories(mods, ec);
+        openPath(mods);
+        break;
+    }
     case ActLanguage:
         if (value == 0) draft_.language.clear();
         else if (value <= static_cast<int>(languages_.size())) draft_.language = languages_[value - 1].code;
@@ -2681,6 +3195,19 @@ void App::Impl::onAction(int action, int value) {
         break;
     case ActOpenRelease:
         if (!release_.htmlUrl.empty()) openPath(release_.htmlUrl);
+        break;
+    case ActNavPlay:
+        if (installing_) setPage(PageInstalling);
+        else setPage(report_.ready ? PageReady : PageHome);
+        break;
+    case ActNavInstall:
+        // A failed install keeps its page (Tentar novamente) until the player leaves with Voltar.
+        setPage(installing_ || (installFinished_ && !installSucceeded_) ? PageInstalling
+                                                                        : PageHome);
+        break;
+    case ActOpenRepository:
+        openPath(L"https://github.com/" DISNEY_LAUNCHER_REPOSITORY_OWNER L"/"
+                 DISNEY_LAUNCHER_REPOSITORY_NAME);
         break;
     case ActOpenHistoryRelease:
         if (value >= 0 && static_cast<size_t>(value) < history_.size() &&

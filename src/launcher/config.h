@@ -9,8 +9,11 @@ struct Settings {
     int renderScale = 1; // PS2X_GS_HW_SCALE: 1x, 2x or 3x
     bool gpuRenderer = true;
     bool nativeVblank = true;
+    int windowMode = 0; // DISNEY_WINDOW_MODE: 0 janela, 1 sem borda, 2 tela cheia
+    int fpsLimit = 60;  // DISNEY_FPS_LIMIT: 30 ou 60 (o vblank do jogo segue a 60 Hz)
     bool hangDiagnostics = false;
     bool checkUpdatesOnStart = true;
+    bool closeLauncherOnPlay = false; // fecha o launcher depois que o jogo abre
     std::wstring language; // código do mod idiomas (DISNEY_IDIOMA); vazio = inglês nativo
     std::wstring sourceRoot; // optional source checkout used for preparation/build steps
 };
@@ -31,5 +34,7 @@ private:
 };
 
 const wchar_t* renderScaleLabel(int scale);
+// Valor de DISNEY_WINDOW_MODE para Settings::windowMode.
+const wchar_t* windowModeEnvValue(int mode);
 
 } // namespace ds

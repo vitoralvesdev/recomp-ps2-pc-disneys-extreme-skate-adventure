@@ -2335,6 +2335,146 @@ Smoke `build/smoke-texversoes-20261208.ps1` (`exit=75`), linhas `[gs-hw]` a cada
 - Nenhum erro ou exceção no log. Não medido: Pizza Planet com os brinquedos ligados, imagem (textura errada por
   colisão de hash de 64 bits teria probabilidade desprezível, a mesma premissa da correção anterior).
 
+## Novo layout do launcher: barra lateral, página Jogar e rodapé (08/12/2026, branch `feat/launcher-layout`)
+
+Pedido: reorganizar a interface do launcher com a organização de launchers de recompilação mais recentes (barra lateral
+de navegação, imagem grande com cartão de novidades, rodapé com o botão de jogar), sem copiar código, imagens ou ícones de
+outro projeto e sem perder nenhuma função. Tudo em `src/launcher/app.cpp`; `ui.cpp`, `launcher.rc` e os recursos não
+mudaram.
+
+- **Moldura.** O cabeçalho com título e selo de versão saiu. `paint` desenha o fundo, a página na coluna de conteúdo
+  (`contentLeft()` = 236 + 24; largura = janela − coluna − 24), o aviso (`drawNotice`, agora no topo da coluna, com
+  `contentTop()` 24 sem aviso e 72 com aviso), a barra lateral (`drawSidebar`) e o modal de atualização. As páginas
+  recebem `x`/`w` da coluna em vez de calcular a partir de 26. Janela inicial 1120×720 lógicos e mínimo de 1040×740
+  (antes 1040×700 e 980×720).
+- **Barra lateral.** `drawSidebar`, `drawNavItem` e `drawNavIcon`. O logo é o `IDI_APP` (o `app.ico` traz 16 a 256 px),
+  carregado em 56 px lógicos por `loadLogoIcon` (também no `WM_DPICHANGED`) e desenhado com `DrawIconEx` sobre o HDC do
+  GDI+; o título é texto. Os ícones dos cinco itens são linhas e polígonos GDI+ (triângulo, folha, seta com bandeja,
+  três controles deslizantes, terminal), sem fonte de ícones. Itens: **JOGAR** (`ActNavPlay`: página pronta, instalação
+  ou progresso), **ATUALIZAÇÕES** (`ActUpdates`, selo **NOVA** com `updateHasNew_`), **INSTALAÇÃO** (`ActNavInstall`:
+  progresso enquanto instala ou depois de falha, senão a antiga tela inicial), **CONFIGURAÇÕES** (`ActSettings`, que já
+  zera o rascunho e confere o processo do jogo) e **LOGS** (`ActLogs`). O item ativo não é alvo de clique, para que
+  reentrar em Configurações não descarte o rascunho. Com `installing_` só Instalação fica clicável; com `uninstalling_`
+  nenhum (o `onAction` já ignorava tudo). O link do rodapé (`ActOpenRepository`) abre
+  `https://github.com/<dono>/<repo>` com `openPath`, as mesmas macros de `version.h` usadas pelo updater.
+- **Página Jogar** (`drawReady`, `drawNewsCard`, `drawPlayFooter`). Fundo: a capa recortada na proporção da área,
+  desenhada num bitmap de 96 px de largura e ampliada com bilinear (`WrapModeTileFlipXY` para não escurecer as bordas),
+  coberta por um degradê horizontal escuro e um esmaecimento de 140 px sobre o rodapé. A capa nítida (até 360 px de
+  altura) vai à direita quando sobra coluna de 360 px. O cartão de novidades usa `history_.front()` e
+  `historyTopics_.front()` (o histórico embutido; `localHistory` não preenche `title`, por isso o título é "O que mudou
+  na versão x") ou, com `updateHasNew_`, `release_`. Abaixo: o checklist de quatro componentes, o aviso de mídia, **Abrir
+  pasta do jogo** e o texto dos saves com o aviso de que ISO e dados não acompanham o launcher. Rodapé de 92 px: atalhos
+  **Vídeo** (`GPU/Software · Nx`) e **Idioma** (nome do mod ou "Inglês (nativo)"), ambos `ActSettings`; botão
+  **JOGAR** em estilo novo 4 (verde, fonte de 21 px) ou **TRAZER PARA FRENTE** (`ActBringGame`) com o jogo aberto;
+  versão e estado da verificação (o clique abre Atualizações quando há versão nova), estado do pacote e
+  `report_.runtimeStamp`.
+- **Mudanças de comportamento pequenas.** `canInstall()` passou a exigir `!report_.ready`, porque a tela de instalação
+  agora é alcançável com o jogo instalado (antes só aparecia com pacote incompleto); Enter na página também respeita
+  isso. `refreshPackage` só leva da Instalação para Jogar quando o pacote acabou de ficar pronto (`wasReady`), para que
+  **Verificar pacote** não tire o jogador da página. A mensagem de ISO validada explica a desinstalação quando o jogo já
+  está instalado. `setNotice` reposiciona o campo de logs, que antes ficava na altura antiga quando o aviso aparecia
+  ou sumia com a tela de logs aberta. Configurações, Atualizações e Logs perderam o botão **Voltar** (barra lateral e Esc
+  substituem; `ActBack` continua no Esc).
+- **Sem recurso novo.** Nenhuma imagem, fonte ou ícone foi adicionado; o `launcher.rc` é o mesmo.
+
+### O que **não** foi medido
+
+Nada foi compilado nem aberto (regra 6 do `AGENTS.md`: build só a pedido). Não foram conferidos: compilação do
+`app.cpp` com MSVC, `DisneyLauncherTests` (o alvo não compila `app.cpp`, então não deve mudar), a aparência em 100 %,
+125 % e 150 % de escala, a legibilidade de "ATUALIZAÇÕES" e "CONFIGURAÇÕES" na largura de 236 px, a nitidez do fundo
+feito a partir de uma capa de 315×451 px, a transparência do ícone via `DrawIconEx` no bitmap compatível e o campo de
+logs com aviso visível.
+
+### Configurações em abas, aba Mods e "fechar ao abrir o jogo" (mesma branch, 08/12/2026)
+
+**Pesquisa no launcher de referência** (`FrosttysBots/Disney-Extreme-Skaters-Recomp`, lido pela API do GitHub em
+08/12/2026, só para comparar; nada copiado). A tela de configurações do launcher dele (`crates/launcher/src/ui.rs`,
+`settings_page`) tem só: imagem do disco, pasta de instalação, "fechar o launcher quando o jogo abrir", verificar
+atualizações, criar atalhos e desinstalar. Os ajustes de vídeo ficam dentro do jogo dele
+(`crates/viewer/src/bin/map_viewer/settings.rs`): modo de janela (janela, sem borda, tela cheia), tamanho da janela,
+V-Sync, limite de FPS (0, 30, 60, 120, 144, 240), proporção com faixas laterais e um "look" de pós-processamento
+(névoa, exposição, saturação, céu, chuva...) que existe porque aquele projeto é um motor reescrito, não uma
+recompilação. Nenhum dos dois tem opção de textura ou sombra.
+
+**O que o nosso runtime aceita hoje** (busca por `getenv` em `src/`, `native/` e `runtime/`): `PS2X_GS_HW_SCALE`,
+`DISNEY_RENDERER`, `DISNEY_NATIVE_VBLANK`, `DISNEY_IDIOMA`, os diagnósticos e variáveis de depuração `GOW_GS_HW_*`.
+A janela é criada por raylib em `PS2Runtime::initialize` (`src/host/pc_runtime.cpp`) com `FLAG_WINDOW_RESIZABLE` e
+`SetTargetFPS(60)` fixo; não há tela cheia, sem borda, limite de FPS nem filtro configurável. Por isso a única opção
+nova é a que depende só do launcher; modo de janela e limite de FPS exigem mudança no runtime e ficaram de fora
+(feitos depois, na seção "Modo de janela e limite de FPS" logo abaixo).
+
+**Mudanças.**
+- `Settings::closeLauncherOnPlay` (`config.h`), chave `close_on_play` em `config.cpp`, padrão desligado;
+  `testConfig` em `tests/launcher_tests.cpp` confere ida e volta e o padrão.
+- `drawSettings` reescrito em abas (`SettingsTab`, `ActSettingsTab`): Vídeo (escala, renderizador, V-Sync e o aviso
+  de que tela cheia, limite de FPS, textura e sombra não existem no runtime; o aviso passou a citar só textura e
+  sombra com a seção seguinte), Launcher (atualizações, "Ao abrir o
+  jogo", diagnóstico), Mods (idioma e pasta `mods`, `ActOpenMods`) e Pastas e dados (pastas, arquivo de
+  configuração, guia de controles, desinstalação). Cada opção é uma linha com nome e dica à esquerda e controles numa
+  coluna à direita (`min(300, 42 % da largura)`).
+- Idioma virou seletor: campo com o nome atual (`languageName`) e lista suspensa (`languageMenuOpen_`,
+  `ActLanguageMenu`) desenhada por último para cobrir as linhas e os alvos de clique abaixo dela. Fecha ao escolher,
+  ao clicar fora (`onMouseUp` sem alvo), com Esc, com qualquer outra ação e ao trocar de página. O valor do idioma no
+  alvo de clique continua limitado a 4 bits (até 15 mods de idioma), como já era.
+- `ActSettings` com valor 2 (atalho Idioma do rodapé) abre a aba Mods; os demais abrem Vídeo.
+- Fechar ao abrir: a thread que espera o jogo posta `WM_APP_GAME_WINDOW` depois de `nameGameWindow`; o handler fecha o
+  launcher se a opção estiver ligada e o jogo ainda estiver aberto. Assim o título da janela do jogo continua sendo
+  aplicado (quem o aplica é o launcher). Se a janela não aparecer em 15 s, o launcher fecha mesmo assim.
+- `draftChanged()` substitui a comparação inline e inclui a opção nova.
+
+**O que não foi medido:** nada compilado, CTest não rodado, telas não abertas. Não conferidos: a lista suspensa com
+vários idiomas na altura da janela, o fechamento do launcher com o jogo aberto (o jogo herda o handle do log e deve
+continuar gravando `game-session.log`) e a legibilidade das abas a 125 % e 150 %.
+
+### Modo de janela e limite de FPS (branch `feat/window-mode-fps-limit`, 08/12/2026)
+
+**Por que o limite de FPS não muda o ritmo do jogo** (leitura do código, nada medido):
+- O jogo roda em `gameThread` (`PS2Runtime::run`, `src/host/pc_runtime.cpp`); a janela raylib roda na thread
+  principal. `VBlankStart` é agendado por `EeScheduler` com `hostDeadline = steady_clock::now() + kVBlankPeriod`
+  (16.667 µs, `src/host/pc_scheduler.cpp`). Com `DISNEY_NATIVE_VBLANK` ligado, `processDueDeadlines` dispara o vblank só
+  pelo relógio do host; desligado, exige também o prazo em ciclos do EE e o `hostDeadline`. Nos dois casos nada
+  depende do laço da janela nem de `SetTargetFPS`.
+- `UploadFrame` só pega quadro novo (`latchHostPresentationFrame` + cópia) quando `currentVSyncTick()` mudou; nos
+  outros quadros da janela redesenha a textura antiga. Acima de 60 FPS a janela só repete quadros; abaixo, pula
+  vblanks na tela e faz menos cópias do quadro (menos trabalho para a thread de vídeo, `Present` é um `call()` na
+  fila do `DisneyGpuWorker`).
+- Efeitos colaterais de um limite menor: `PollInputEvents` (no `EndDrawing`) e `disneyCaptureHostPadEvents` rodam
+  por quadro da janela, então o controle é amostrado a 30 Hz com limite 30 (teclas apertadas ficam em
+  `latchedKeyboard` até o jogo ler, não se perdem). `DISNEY_DIAG_INPUT`, `DISNEY_DIAG_MENU_INPUT` e
+  `DISNEY_SESSION_FRAMES`/`DISNEY_CAPTURE_INTERVAL` contam quadros da janela e mudam de duração com o limite (só
+  diagnóstico).
+
+**Mudanças.**
+- Runtime (`src/host/pc_runtime.cpp`): `hostWindowModeFromEnv` lê `DISNEY_WINDOW_MODE` (`windowed` padrão,
+  `borderless`, `fullscreen`, sem diferenciar maiúsculas; outro valor = janela). Em `PS2Runtime::initialize`, depois do
+  `InitWindow` (raylib 5.5): sem borda chama `ToggleBorderlessWindowed()`; tela cheia faz
+  `SetWindowSize(GetMonitorWidth, GetMonitorHeight)` do monitor atual e `ToggleFullscreen()`, porque o
+  `ToggleFullscreen` troca o modo do monitor para o tamanho da janela e, sem isso, cairia para 640x448.
+  `hostFpsLimitFromEnv` lê `DISNEY_FPS_LIMIT` (inteiro, limitado a 15–60; ausente ou inválido = 60) e substitui o
+  `SetTargetFPS(60)` fixo. A apresentação já usa `GetScreenWidth/Height` com proporção preservada, então a imagem
+  acompanha o tamanho da tela.
+- Launcher: `Settings::windowMode` (0/1/2) e `Settings::fpsLimit` (30/60) em `config.h`; chaves `window_mode`
+  (`windowed`/`borderless`/`fullscreen`) e `fps_limit` (outro valor = 60) em `config.cpp`; `windowModeEnvValue`;
+  `applyGameEnvironment` define `DISNEY_WINDOW_MODE` e `DISNEY_FPS_LIMIT`; `draftChanged()` compara as duas; aba Vídeo
+  com as linhas "Modo de janela" (`ActWindowed`, `ActBorderless`, `ActFullscreen`) e "Limite de FPS" (`ActFps30`,
+  `ActFps60`); o aviso no fim da aba cita só textura e sombra. `testConfig` confere ida e volta, padrões e
+  `windowModeEnvValue(1)`.
+- O launcher só oferece 30 e 60: acima de 60 não há quadro novo para mostrar.
+
+**O que não foi medido:** nada compilado, CTest não rodado, jogo e launcher não abertos. Não conferidos: os três modos
+de janela numa sessão (incluindo monitor com escala de DPI, Alt+Tab em tela cheia e segundo monitor), `game_fps` do
+`session-performance.csv` com `DISNEY_FPS_LIMIT=30` (deve continuar ~60) e a aba Vídeo com cinco linhas a 125 % e
+150 %. Não há atalho para alternar a tela cheia durante o jogo (Enter já é START).
+
+**Build de 08/12/2026 (pedido pelo usuário).** `Compilar-Candidato-Original.ps1 -SomenteRuntime` fechou com código 0
+(`analysis/build-runtime-20261208-janela-fps.log`). O primeiro `Empacotar-Instalador.ps1` falhou no launcher:
+`app.cpp` (capa da página Jogar, vinda de `feat/launcher-layout`) usava uma variável `Gdiplus::Graphics small`, e
+`small` é macro de `char` em `rpcndr.h` (C2628). Renomeada para `thumb`. O segundo
+(`analysis/build-instalador-20261208-janela-fps-2.log`) compilou launcher e testes, passou `DisneyLauncherTests`
+(incluindo `[Configuração]`; o teste de link foi ignorado por falta de privilégio, como antes) e gerou instalador e ZIP
+portátil 0.7.0 em `dist/teste-janela-fps/`. O launcher raiz recebeu de novo `icacls /setintegritylevel M`. Jogo e
+launcher ainda não abertos.
+
 ## Anel de fotos do menu torto: `sqrt.s` recompilado lendo o registrador errado (08/12/2026)
 
 Relato com dois prints (Jessie selecionada, tela "Escolher fase"): o anel de fotos em volta do pedestal para com a
