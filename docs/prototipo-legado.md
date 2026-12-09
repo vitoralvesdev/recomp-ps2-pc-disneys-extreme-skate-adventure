@@ -54,10 +54,6 @@ Ainda permanece em uma espera gráfica em `0x0015CA10/0x0015CA18`, com
 `DAT_00346B34=0x00C275D0` no estado capturado. A tela segue preta nos testes.
 Menu, fase, controles em gameplay, áudio do jogo e saves continuam sem validação.
 
-O driver NVIDIA 616.56 passou no teste isolado de OpenGL. O relatório e a opção
-de atualização compatível estão em `analysis/driver-assessment.md`. Não foi
-alterado o driver do computador.
-
 ## Reproduzir
 
 1. `scripts/Compilar-Port.ps1` prepara as adaptações e compila o port e a regressão.
@@ -68,7 +64,6 @@ alterado o driver do computador.
 Ferramentas portáteis ficam em tools. Dependências de compilação usam o caminho
 mais curto `C:/Users/vitor/OneDrive/Documentos/ChatGPT/REA/deps-ps2` para contornar
 limites de caminhos do Windows. Compilador: MSVC 2022 x64; C++20; AVX2.
-Hardware observado: i5-11400, RTX 3060, aproximadamente 16 GB RAM.
 Base: PS2Recomp commit e5636981a1c9de368f6b71e819c3dc188dfedbf4.
 Os fontes complementares gerados podem ser recriados pelos scripts.
 

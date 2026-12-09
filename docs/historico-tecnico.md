@@ -2941,3 +2941,27 @@ A imagem **não foi conferida**.
   lado do nome do jogo.
 - Compilado em 09/12/2026 (CTest 4/4); os bytes do ícone estão nos dois executáveis. O visual na barra de tarefas
   **não foi conferido**.
+
+## Prioridade de desempenho (09/12/2026)
+
+Pedido: dizer qual item do plano de desempenho rende mais. Só leitura do repositório; nada foi compilado nem
+medido em jogo. O EE, o VIF1, o VU1 e o GIF dividem uma thread só.
+
+Ordem:
+
+1. **Medir o Mundo do Zurg** (item 4 do `README.md`). Não rende FPS, mas decide o resto: se a thread de vídeo
+   (`worker_busy_pct`) saturar antes da thread do EE, o item 9 (OpenGL por lote) passa à frente.
+2. **VIF1/VU1 em outro núcleo** (item 6). Maior aposta enquanto a thread do EE for o gargalo. No quarto do Toy Story
+   `vif1_pct` é 14–15 e `vu1_pct` 12–13; quanto essas parcelas se sobrepõem não foi conferido, e a fração no Zurg é
+   desconhecida.
+3. **VU1 com contabilidade por bloco** (item 5).
+4. **Chamadas diretas e `ctx->pc`** (itens 7 e 8).
+
+Sobre o kick assíncrono de 08/12/2026
+([registro](#kick-assíncrono-de-vif1gif-08122026-branch-perfvif1-kick-travadas-compilado-ctest-44-smoke-sem-ganho-mensurável)):
+ele já levava a cadeia VIF1 → VU1 → GIF para uma thread de trabalho, e o smoke usado para compará-lo ficou no teto
+de 60 FPS nas três variantes. O resultado é inconclusivo, não uma prova de que a divisão não rende. Uma nova
+tentativa precisa de uma cena abaixo de 60 FPS e de um contador do tempo de espera nas barreiras.
+
+Texto anterior do item 6 no `README.md`: "**Kick de VIF1/GIF síncrono:** 15% da thread do EE no quarto do Toy Story;
+o caminho assíncrono foi retirado sem ganho e o caminho rápido de `UNPACK` com salto continua sem compilar."
