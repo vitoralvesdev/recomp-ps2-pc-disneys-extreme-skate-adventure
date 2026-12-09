@@ -2682,6 +2682,20 @@ queda); nenhuma exceção no `game-stderr.log`; 20 eventos `[hang-game-pad]` (o 
 - **Não medido:** ganho de FPS (o smoke fica no teto do vsync), Mundo do Zurg, Pizza Planet, HUB e sessão humana.
   O teste que responde é jogar o Zurg com o runtime novo e, se preciso, com `build/baseline-20261209/` para comparar.
 
+### Retorno em jogo e build com RetroAchievements (09/12/2026)
+
+- Jogado com o runtime de 01:03:04: "teve melhorias pequenas" (relato). Sem contadores da sessão e sem dizer a fase.
+- A branch `docs/performance-priority-list` recebeu `feat/retroachievements-launcher` (merge `704fc6f`; único conflito
+  foi o fim deste arquivo, as duas seções mantidas). Build por `build/run-build-retro-o2-20261209.ps1`: `configure=0`
+  (baixou o rcheevos `v12.5.0`), `flow-test-build=0` (258 s, inclui `rc_client.c`, `retroachievements.cpp` e
+  `retroachievements_overlay.cpp`), `test-targets-build=1`: `LNK1104` ao gravar `Disney's Extreme Skate Adventure.exe`,
+  aberto pelo usuário (PID 34188). O resto foi refeito sem o launcher por `build/run-build-retro-o2b-20261209.ps1`:
+  `test-targets-build=0 ctest=0 entry-runner-build=0`, CTest 4 de 4, nenhum `error`/`warning C`. Runtime
+  98.434.048 bytes, 01:35:53 (o `/O2` do EE não foi recompilado: só 6 s no `ps2EntryRunner`).
+- Com o launcher fechado pelo usuário, `build/run-build-retro-launcher-20261209.ps1`: `launcher-build=0
+  launcher-tests=0`, sem `error`/`warning C`; launcher 1.530.880 bytes, 01:38:12, com o texto "RetroAchievements".
+- Não testado: conquistas com conta logada no jogo e o launcher novo aberto.
+
 ### Referências externas consultadas
 
 - `ran-j/PS2Recomp` (projeto de origem): o README diz que o desempenho "é muito ruim para VU e GS" e não descreve

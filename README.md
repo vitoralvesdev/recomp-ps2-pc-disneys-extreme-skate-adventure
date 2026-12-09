@@ -87,7 +87,7 @@ Ordem pelo efeito em gameplay, FPS e travadas. Cada item diz o próximo passo co
 
 Relato de 09/12/2026: o jogo roda liso nas fases leves, mas o Mundo do Zurg e as fases com muitos objetos em movimento voltam a ter lag e falhas. Lista refeita por leitura do código; nenhum item foi medido nessas fases ([detalhe](docs/historico-tecnico.md#plano-de-desempenho-para-as-fases-pesadas-09122026)).
 
-3. **Código do jogo (EE) compilado com otimização mínima:** os 41.864 handlers do `ps2EntryRunner` usavam `/O1 /Ob1`; desde 09/12/2026 usam `/O2 /Ob2 /bigobj`. Compilado (CTest 4/4) e smoke de 4.000 quadros sem erro; o quarto do Toy Story já estava no teto de 60, então o ganho só aparece no Zurg, ainda não jogado.
+3. **Código do jogo (EE) compilado com otimização mínima:** os 41.864 handlers do `ps2EntryRunner` usavam `/O1 /Ob1`; desde 09/12/2026 usam `/O2 /Ob2 /bigobj`. Compilado (CTest 4/4) e smoke sem erro; jogado em 09/12/2026: "melhorias pequenas" (relato), sem medição no Zurg.
 4. **Medir as fases pesadas:** não há uma linha de contador do Mundo do Zurg nem do Pizza Planet com os brinquedos; sessão com `GOW_GS_HW_STATS=1` e `DISNEY_HANG_DIAGNOSTICS=1` diz se o gargalo é a thread do EE ou a de vídeo.
 5. **VU1 recompilado com contabilidade por instrução:** cada instrução confere o orçamento e grava a prontidão de cada componente na memória (~12,5 ns por ciclo do VU, 13% da thread do EE). Próximo passo: calcular as esperas do pipeline na recompilação e conferir o orçamento por bloco.
 6. **Kick de VIF1/GIF síncrono:** 15% da thread do EE no quarto do Toy Story; o caminho assíncrono foi retirado sem ganho e o caminho rápido de `UNPACK` com salto continua sem compilar.
