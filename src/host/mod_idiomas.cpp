@@ -576,6 +576,7 @@ struct Overlay {
 struct State {
     std::mutex mutex;
     bool configured = false, enabled = false, built = false, languageWritten = false;
+    bool artFixes = false;  // correcoes de arte do port: ligadas sempre, com ou sem o mod
     fs::path modDir;
     std::string language;
     int engineLanguage = 0;
@@ -603,10 +604,14 @@ fs::path envPath(const char* name)
     return {};
 }
 
+// A area virtual do WAD serve o mod (textos/fontes) e as correcoes de arte do port.
+bool active(const State& s) { return s.enabled || s.artFixes; }
+
 void configure(State& s)
 {
     if (s.configured) return;
     s.configured = true;
+    s.artFixes = true;
     const char* lang = std::getenv("DISNEY_IDIOMA");
     const fs::path mods = envPath("DISNEY_MODS_DIR");
     if (!lang || !*lang || lower(lang) == "en" || mods.empty()) return;
@@ -748,7 +753,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
 
     // 1) scripts traduzidos: qb.pre (scripts globais) e os .pre das fases que tem QB proprios.
     Translations tr;
-    if (loadTranslations(s.textsPath, tr)) {
+    if (s.enabled && loadTranslations(s.textsPath, tr)) {
         int totalReplaced = 0, totalPres = 0;
         for (const auto& e : hed) {
             const std::string& n = e.name;
@@ -781,24 +786,33 @@ void build(State& s, const std::vector<HedEntry>& hed)
         logf("textos: %d strings trocadas em %d pacotes", totalReplaced, totalPres);
     }
 
-    // 2) fontes com glifos novos
+    // 2) fontes com glifos novos (mod) e correcoes de arte dos paineis (port, sempre)
     std::map<uint64_t, Recipe> recipes;
     std::error_code ec;
-    for (const auto& f : fs::directory_iterator(s.recipesDir, ec)) {
-        if (f.path().extension() != ".receita") continue;
-        Recipe r;
-        if (parseRecipe(f.path(), r)) recipes[r.hash] = std::move(r);
-        else logf("receita invalida: %s", utf8(f.path()).c_str());
+    if (s.enabled) {
+        for (const auto& f : fs::directory_iterator(s.recipesDir, ec)) {
+            if (f.path().extension() != ".receita") continue;
+            Recipe r;
+            if (parseRecipe(f.path(), r)) recipes[r.hash] = std::move(r);
+            else logf("receita invalida: %s", utf8(f.path()).c_str());
+        }
     }
     for (const char* name : {"\\pre\\hubpanel.pre", "\\pre\\lionking.pre", "\\pre\\tarzan.pre", "\\pre\\toystory.pre"}) {
         const HedEntry* e = lookup(name);
         std::vector<uint8_t> raw;
         Pre pre;
         if (!e || !readRange(wad, e->offset, e->size, raw) || !parsePre(raw, pre)) continue;
-        int added = 0, fonts = 0;
+        int added = 0, fonts = 0, art = 0;
         for (auto& pe : pre.entries) {
             const std::string low = lower(pe.name);
-            if (low.size() < 8 || low.compare(low.size() - 8, 8, ".fnt.ps2") != 0) continue;
+            if (s.artFixes && low.size() >= 24 && low.compare(low.size() - 24, 24, "level_repeat_mid.img.ps2") == 0) {
+                if (loadData(pe) && fnv64(pe.data) == detail::kHubPanelMidHash && detail::alignPanelMidFrame(pe.data)) {
+                    pe.modified = true;
+                    ++art;
+                }
+                continue;
+            }
+            if (recipes.empty() || low.size() < 8 || low.compare(low.size() - 8, 8, ".fnt.ps2") != 0) continue;
             if (!loadData(pe)) continue;
             auto it = recipes.find(fnv64(pe.data));
             if (it == recipes.end() || it->second.size != pe.data.size()) continue;
@@ -807,9 +821,10 @@ void build(State& s, const std::vector<HedEntry>& hed)
             if (applyRecipe(font, it->second, n) && n) { pe.data.swap(font); pe.modified = true; added += n; ++fonts; }
             else if (n == 0) logf("receita nao aplicada em %s", pe.name.c_str());
         }
-        if (fonts) {
+        if (fonts || art) {
             add(*e, buildPre(pre), false);
-            logf("%s: %d glifos em %d fontes", name, added, fonts);
+            if (fonts) logf("%s: %d glifos em %d fontes", name, added, fonts);
+            if (art) logf("%s: moldura do painel de menu alinhada (%d textura)", name, art);
         }
     }
 }
@@ -820,6 +835,30 @@ uint32_t sectorsOf(size_t bytes) { return static_cast<uint32_t>((bytes + kSector
 
 // ------------------------------------------------------------------ partes puras
 namespace detail {
+
+// images\PanelSprites\SkateSprites\hub\level_repeat_mid.img.ps2 (hubpanel.pre), 8736 bytes: cabecalho de 0x20,
+// CLUT CT16 de 256 cores (0x200) e 256x32 indices PSMT8 lineares. As linhas dos itens do menu de fases repetem
+// esta peca; a moldura direita dela tem 18 colunas (238..255) contra ~16 das pecas de cima e de baixo, e a borda
+// interna da caixa fica ~2 texels mais para dentro so nessas linhas (degrau medido nos prints do port).
+// Remove 2 das 4 colunas lisas iguais (249..252) e estende o azul 2 colunas: a borda interna passa a 240 e a
+// borda externa (contorno amarelo, coluna 255) nao se move.
+bool alignPanelMidFrame(std::vector<uint8_t>& img)
+{
+    constexpr size_t kHeader = 0x20, kClut = 0x200, kW = 256, kH = 32;
+    if (img.size() != kHeader + kClut + kW * kH || rd32(&img[8]) != 8 || rd32(&img[12]) != 5 || rd32(&img[16]) != 0x13)
+        return false;
+    for (size_t y = 0; y < kH; ++y) {
+        uint8_t* row = &img[kHeader + kClut + y * kW];
+        uint8_t out[kW];
+        std::memcpy(out, row, 238);              // interior e moldura esquerda
+        out[238] = row[237];                     // azul estendido
+        out[239] = row[237];
+        std::memcpy(out + 240, row + 238, 13);   // inicio da moldura (238..250)
+        std::memcpy(out + 253, row + 253, 3);    // final da moldura (253..255), contorno no lugar
+        std::memcpy(row, out, kW);
+    }
+    return true;
+}
 
 std::vector<uint8_t> lzssDecode(const uint8_t* src, size_t srcSize, size_t outSize)
 {
@@ -932,7 +971,7 @@ void onCdSearchFile(uint8_t* ram, uint32_t fileAddr, uint32_t nameAddr, int32_t 
     State& s = state();
     std::lock_guard<std::mutex> lock(s.mutex);
     configure(s);
-    if (!s.enabled || result == 0) return;
+    if (!active(s) || result == 0) return;
     const std::string name = lower(readGuestString(ram, nameAddr));
     if (name.find("skate4.wad") == std::string::npos) return;
     const uint32_t addr = fileAddr & kRamMask;
@@ -945,7 +984,7 @@ bool serveCdRead(uint8_t* ram, uint32_t lbn, uint32_t sectors, uint32_t dst)
 {
     State& s = state();
     std::lock_guard<std::mutex> lock(s.mutex);
-    if (!s.enabled || !s.haveWad || s.overlays.empty() || lbn < s.wadLsn) return false;
+    if (!active(s) || !s.haveWad || s.overlays.empty() || lbn < s.wadLsn) return false;
     const uint64_t offset = static_cast<uint64_t>(lbn - s.wadLsn) * kSector;
     if (offset < kVirtualBase) return false;
     for (const auto& o : s.overlays) {
@@ -976,7 +1015,7 @@ void onOpen(uint8_t* ram, uint32_t pathAddr, int32_t fd)
     State& s = state();
     std::lock_guard<std::mutex> lock(s.mutex);
     configure(s);
-    if (!s.enabled || fd < 0) return;
+    if (!active(s) || fd < 0) return;
     if (lower(readGuestString(ram, pathAddr)).find("skate4.hed") != std::string::npos) s.hedFd = fd;
 }
 
@@ -984,7 +1023,7 @@ void onRead(uint8_t* ram, int32_t fd, uint32_t buffer, int32_t bytesRead)
 {
     State& s = state();
     std::lock_guard<std::mutex> lock(s.mutex);
-    if (!s.enabled || fd != s.hedFd || bytesRead <= 0) return;
+    if (!active(s) || fd != s.hedFd || bytesRead <= 0) return;
     const uint32_t addr = buffer & kRamMask;
     if (addr + static_cast<uint32_t>(bytesRead) > PS2_RAM_SIZE) return;
     const std::vector<HedEntry> hed = parseHed(ram + addr, static_cast<size_t>(bytesRead));
