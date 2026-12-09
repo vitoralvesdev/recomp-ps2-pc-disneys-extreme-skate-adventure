@@ -2743,7 +2743,7 @@ para o fim, depois do layout, do anel de fotos e da moldura) e `src/launcher/app
 
 **Build (08/12/2026):** commit `df1f20d`, `build/run-build-e2e-20261208.ps1`: tudo `=0`, CTest 4/4; launcher de
 1.530.880 bytes e runtime de 92.825.088 bytes copiados para o checkout principal (integridade média reaplicada);
-anteriores em `buildackup-pre-retroachievements-launcher-20261208\`.
+anteriores em `build\backup-pre-retroachievements-launcher-20261208\`.
 
 **Não medido:** a aparência do cartão na tela, a quebra do texto na largura da capa (cerca de 250 px) e o caso da coluna
 da esquerda.
