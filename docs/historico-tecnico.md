@@ -2603,3 +2603,106 @@ interna ~2 texels mais à direita.
   medido; candidatos: a largura de 2 texels (o recorte indicava 1,7–2,1), a borda esquerda e os degraus entre a caixa
   do título e a da lista, que vêm da própria arte (`level_lower_piece` termina na coluna ~250).
 
+
+## Plano de desempenho para as fases pesadas (09/12/2026)
+
+Relato do jogador em 09/12/2026: depois das correções de 08/12 o jogo roda liso, "melhor que no PS2", mas o Mundo do
+Zurg e as fases com mais objetos em movimento voltam a ter lag e falhas. A lista "Alto" do `README.md` foi refeita
+nesta data **só por leitura do código** (branch `docs/performance-priority-list`); nada foi compilado nem medido.
+
+### Achados por leitura
+
+1. **EE em `/O1 /Ob1`.** `CMakeLists.original-aot.txt:104`: `target_compile_options(ps2EntryRunner PRIVATE /O1 /Ob1)`,
+   com o comentário "Favor smaller original EE blocks during integration; VU/IOP remain optimized". Os builds usam
+   `--config Release` (`scripts/Compilar-*.ps1`), então o resto do runtime fica no `/O2` padrão do CMake/MSVC e o IOP
+   tem `/O2` explícito (`native/original/iop/CMakeLists.txt:15`). `/Ob1` só expande funções marcadas `inline`; os
+   lambdas de `READ32`/`READ128` e os `Ps2FastRead*`/`Ps2FastWrite*` de
+   `tools/PS2Recomp/ps2xRuntime/include/ps2_runtime_macros.h:585–693` dependem do inlining. Custos a medir: tempo de
+   build e tamanho do executável (hoje ~92,6 MB). Hipótese, não medida: é o ganho mais barato da lista.
+2. **Sem números nas fases pesadas.** Todos os contadores de 08/12 são do quarto do Toy Story ou da abertura
+   (`analysis/smoke-gsstats-20261208/`, `analysis/smoke-pbo-20261208/`, `analysis/smoke-texversoes-20261208/`). Uma
+   sessão no Mundo do Zurg e no Pizza Planet com `GOW_GS_HW_STATS=1` e `DISNEY_HANG_DIAGNOSTICS=1` separa thread do EE
+   (`vif1_pct`, VU1, GIF) de thread de vídeo (`worker_busy_pct`, `presentUs`, `texDecodes`).
+3. **VU1 AOT.** `native/original/vu/generated/vu1/vu1_87bd03b7fadb25f4_*.cpp` (7 partes, ~2,7 MB de fonte): cada
+   instrução começa com `if (cyc >= budget)`, calcula a espera com `rmax` sobre `vu.m_vfReady[reg][lane]` e grava de
+   novo `m_vfReady`/`m_accReady`/`m_viReady` e `m_viBranchBackup*` na estrutura do VU. Medido em 08/12 (quarto):
+   ~720 ciclos por job, 12,2–12,7 ns por ciclo, ~15.400 jobs/s, 13–14% da thread do EE. Dentro de um bloco sem
+   desvio as latências são constantes; calcular as esperas no gerador e conferir o orçamento uma vez por bloco tira
+   a maior parte desse trabalho, desde que a retomada pelo orçamento (`exit_budget`) continue exata.
+4. **Kick de VIF1/GIF síncrono:** itens 3 e 4 da lista anterior (texto abaixo); 15–16% da thread do EE no quarto.
+5. **Despachante de chamadas.** O código gerado chama `runtime->dispatchGuestBranch(...)` em todo `jal`
+   (`src/generated-ghidra/FUN_00207820_0x207820.cpp`, por exemplo). Em `src/host/pc_runtime.cpp`
+   (`PS2Runtime::dispatchGuestBranch`): `eeCheckpointDue`, `canRunGuestCode` → `hasFunction`, `lookupFunction`
+   (teste de `DisneyHang::enabled()`, `DisneyHang::dispatch`, `pushDispatchPc`, consulta à tabela), teste de
+   `Ps2Exp::on(kMacro)`, guarda de profundidade `thread_local` e três comparações de `ctx->pc` na volta. Para alvos
+   conhecidos no build, uma chamada direta com o checkpoint mantido preservaria o comportamento; não foi escrito.
+6. **`ctx->pc` por instrução.** O gerador escreve `ctx->pc = 0x...u;` antes de cada instrução; como `ctx` é memória
+   visível às funções chamadas, o compilador não elimina essas gravações. Mudança no gerador do PS2Recomp + regeneração
+   do AOT (que ainda não é reproduzível em clone limpo: 91 arquivos com patches).
+7. **OpenGL por lote.** `native/original/graphics/gpu/gs_hw_backend.cpp:2480–2610`: por lote, ~25 chamadas `Uniform*`,
+   até 6 `TexParameteri`, `BindVertexArray`/`BindBuffer` e `BufferData` com `kStreamDraw`; o caminho de volume de sombra
+   (`COLCLAMP=0`) faz `DrawArrays` de 3 vértices com `TextureBarrier` entre cada triângulo. No quarto: ~130 lotes por
+   quadro (38.472–39.294 por 5 s); a sessão de `texversoes` teve até 570.062 desenhos/s, 2–3 vezes o quarto. Candidatos:
+   bloco de uniformes, objetos de sampler, buffer de vértices persistente. Ganho depende do item 2 mostrar a thread de
+   vídeo saturada.
+
+### Item 1 aplicado (09/12/2026, pedido do usuário)
+
+`CMakeLists.original-aot.txt:102–107`: `target_compile_options(ps2EntryRunner PRIVATE /O1 /Ob1)` virou
+`/O2 /Ob2 /bigobj`, com o comentário atualizado. `/bigobj` é preventivo: o `ps2EntryRunner` usa unity build em lotes de
+32 arquivos (`PS2X_RUNNER_UNITY_BUILD_BATCH_SIZE`, `tools/PS2Recomp/ps2xRuntime/CMakeLists.txt:9`) e o inlining maior
+pode passar do limite de seções do COFF (erro C1128); não se sabe se passaria sem ele. Sem compilação: não medidos o
+tempo de build, o tamanho do executável, a memória do `cl.exe` por lote, o FPS nem diferenças de comportamento (o
+código do EE não usa `/fp:fast`; `/O2` não muda a semântica de ponto flutuante do MSVC em relação a `/O1`).
+
+### Build e smoke do item 1 (09/12/2026, pedido do usuário)
+
+Build por `build/run-build-ee-o2-20261209.ps1` (cópia do roteiro de `texversoes`, fluxo da regra 6):
+`analysis/build-ee-o2-20261209.exit` = `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`. Nenhum
+`error C`, `fatal error`, `error LNK` nem `warning C` no log; CTest 4 de 4 (roda antes do `ps2EntryRunner` e não
+exercita o código do EE). O `ps2EntryRunner` recompilou tudo: **1.856 s** (~31 min; os builds incrementais de 08/12
+levavam 11–13 s), com o `cl.exe` chegando a ~1,3 GB no último lote. Runtime: **98.231.296 bytes** (era 92.825.088,
++5,8%), 01:03:04. O runtime anterior ficou em `build/baseline-20261209/` para A/B.
+
+Smoke `build/smoke-ee-o2-20261209.ps1` (o mesmo de `smoke-pbo`, só a pasta muda), `exit=75` (teto do smoke, não
+queda); nenhuma exceção no `game-stderr.log`; 20 eventos `[hang-game-pad]` (o smoke de referência `pbo` teve 15).
+
+| Quadros 3000–4000 | `smoke-pbo` (08/12, `/O1`) | `smoke-ee-o2` (09/12, `/O2`) |
+| --- | --- | --- |
+| game_fps | 58,78–60,04 | 59,81–60,11 |
+| flip_fps | 15,26–91,35 (instável por entrada do controle) | 58,45–59,74 |
+| `game_cpu_pct` | 85–96 | 86–91 |
+| vif1 / gif / vu1 (% da thread do EE) | 14–15 / 6 / 13 (3300–3600) | 14–15 / 6 / 12–13 |
+| `worker_busy_pct` | 57–61 (3300–3600) | 60–67 |
+| `present_us` (média da sessão) | ~2.000–2.090 | ~1.810–1.850 |
+
+- `game_cpu_pct` é o tempo de CPU da thread do jogo (`GetThreadTimes`, `src/host/hang_diagnostics.h:120`) e fica
+  perto de 90% também no teto de 60 FPS: a thread não dorme o tempo que sobra, então essa coluna não mede folga.
+- VIF1, GIF e VU1 não mudaram: são código do runtime e do VU1, já compilados em `/O2` antes desta troca.
+- **Não medido:** ganho de FPS (o smoke fica no teto do vsync), Mundo do Zurg, Pizza Planet, HUB e sessão humana.
+  O teste que responde é jogar o Zurg com o runtime novo e, se preciso, com `build/baseline-20261209/` para comparar.
+
+### Referências externas consultadas
+
+- `ran-j/PS2Recomp` (projeto de origem): o README diz que o desempenho "é muito ruim para VU e GS" e não descreve
+  flags, inlining nem ligação direta de chamadas. Títulos de PRs de desempenho, sem leitura do conteúdo: #285 "GS
+  performance patch 1" (rascunho), #278 "reduce VU1 interpreter overhead", #250 "reduce FMAC flag packing and
+  initialization work" e #245 "occupancy masks for VU pipeline queues" (fechados sem merge). Servem de ideia para o
+  item 3; o VU1 deste projeto é AOT, não interpretado.
+- ISO de GameCube (site de ROMs) não foi baixado: dados de jogo não podem entrar no repositório e o código é PowerPC,
+  sem uso direto para o EE. O formato QB comum às duas versões já foi aproveitado
+  ([comparação com o projeto em Rust](comparacao-desa-rust.md)).
+- Posts do Reddit sobre emulação (Dolphin, 2015) e do r/360hacks: não lidos nesta data.
+
+### Texto integral dos itens 3–7 substituídos no README
+
+3. **Câmera lenta e quedas de FPS na gameplay:** o kick de VIF1/GIF segue síncrono (~298 ms por segundo na thread do EE); o caminho assíncrono de 08/12/2026 foi compilado, não mostrou ganho e foi retirado; no smoke de 08/12/2026 o VIF1 ocupa 15% da thread do EE no quarto do Toy Story.
+4. **Ganhos de FPS já escritos:** compilar o caminho rápido do VIF1 para `UNPACK` com salto (formato dos vértices do jogo; relido em 08/12/2026 sem defeito encontrado) e jogar com `Flush`/`Sync` sem espera, conferindo piscadas e partes faltando.
+5. **Travadas seguidas de aceleração e lentidão progressiva no Pizza Planet:** três correções na thread de vídeo em 08/12/2026: cache de texturas indexado por página da VRAM (jogado: lag bem menor, mas trava com os brinquedos ligados), leitura do quadro assíncrona (~3,9 → ~2,1 ms de espera por quadro) e versões anteriores de cada textura guardadas (~930 decodificações evitadas a cada 5 s em jogo). Compiladas, CTest 4/4 e smoke; Pizza Planet não jogado com as duas últimas.
+6. **FPS fora de `ToyStory_Bedroom`:** o HUB registrou 18–27 FPS em 06/11/2026; a correção do cache de texturas (item 5) atua no mesmo gargalo da thread de vídeo, sem medição no HUB.
+7. **Tempo de carregamento:** medir em jogo a entrada em fase com o descompressor nativo.
+
+### O que **não** foi medido
+
+Nada desta seção foi compilado ou executado. A ordem é estimativa por leitura (custo por instrução × frequência); a
+ordem real sai do item 2. Ghidra não foi usado: nenhum endereço novo do ELF foi consultado.

@@ -82,25 +82,30 @@ Ordem pelo efeito em gameplay, FPS e travadas. Cada item diz o próximo passo co
 1. **Kid Skater parado no início da fase:** o controle chega ao jogo, mas a velocidade fica em zero; causa não identificada. Próximo passo: sonda em `estado+0x40` entre as chamadas de `0x207820` (exige build).
 2. **Fases que travam ou fecham o jogo:** só o HUB e uma fase de Toy Story foram registrados. Jogar as demais fases e personagens e anotar onde trava.
 
-### Alto — FPS e travadas
+### Alto — desempenho, do mais crítico para o mais leve
 
-3. **Câmera lenta e quedas de FPS na gameplay:** o kick de VIF1/GIF segue síncrono (~298 ms por segundo na thread do EE); o caminho assíncrono de 08/12/2026 foi compilado, não mostrou ganho e foi retirado; no smoke de 08/12/2026 o VIF1 ocupa 15% da thread do EE no quarto do Toy Story ([detalhe](docs/historico-tecnico.md)).
-4. **Ganhos de FPS já escritos:** compilar o caminho rápido do VIF1 para `UNPACK` com salto (formato dos vértices do jogo; relido em 08/12/2026 sem defeito encontrado) e jogar com `Flush`/`Sync` sem espera, conferindo piscadas e partes faltando.
-5. **Travadas seguidas de aceleração e lentidão progressiva no Pizza Planet:** três correções na thread de vídeo em 08/12/2026: cache de texturas indexado por página da VRAM (jogado: lag bem menor, mas trava com os brinquedos ligados), leitura do quadro assíncrona (~3,9 → ~2,1 ms de espera por quadro) e versões anteriores de cada textura guardadas (~930 decodificações evitadas a cada 5 s em jogo). Compiladas, CTest 4/4 e smoke; Pizza Planet não jogado com as duas últimas ([detalhe](docs/historico-tecnico.md)).
-6. **FPS fora de `ToyStory_Bedroom`:** o HUB registrou 18–27 FPS em 06/11/2026; a correção do cache de texturas (item 5) atua no mesmo gargalo da thread de vídeo, sem medição no HUB.
-7. **Tempo de carregamento:** medir em jogo a entrada em fase com o descompressor nativo.
+Relato de 09/12/2026: o jogo roda liso nas fases leves, mas o Mundo do Zurg e as fases com muitos objetos em movimento voltam a ter lag e falhas. Lista refeita por leitura do código; nenhum item foi medido nessas fases ([detalhe](docs/historico-tecnico.md#plano-de-desempenho-para-as-fases-pesadas-09122026)).
+
+3. **Código do jogo (EE) compilado com otimização mínima:** os 41.864 handlers do `ps2EntryRunner` usavam `/O1 /Ob1`; desde 09/12/2026 usam `/O2 /Ob2 /bigobj`. Compilado (CTest 4/4) e smoke de 4.000 quadros sem erro; o quarto do Toy Story já estava no teto de 60, então o ganho só aparece no Zurg, ainda não jogado.
+4. **Medir as fases pesadas:** não há uma linha de contador do Mundo do Zurg nem do Pizza Planet com os brinquedos; sessão com `GOW_GS_HW_STATS=1` e `DISNEY_HANG_DIAGNOSTICS=1` diz se o gargalo é a thread do EE ou a de vídeo.
+5. **VU1 recompilado com contabilidade por instrução:** cada instrução confere o orçamento e grava a prontidão de cada componente na memória (~12,5 ns por ciclo do VU, 13% da thread do EE). Próximo passo: calcular as esperas do pipeline na recompilação e conferir o orçamento por bloco.
+6. **Kick de VIF1/GIF síncrono:** 15% da thread do EE no quarto do Toy Story; o caminho assíncrono foi retirado sem ganho e o caminho rápido de `UNPACK` com salto continua sem compilar.
+7. **Toda chamada de função passa pelo despachante:** cada `jal` faz checkpoint, duas consultas à tabela, anel de diagnóstico e guarda de profundidade; chamadas diretas a funções conhecidas podem ir direto ao alvo.
+8. **`ctx->pc` gravado a cada instrução do EE:** o valor só é lido em chamadas, acessos especiais e exceções; tirar as gravações intermediárias exige mudar o gerador e regenerar o AOT.
+9. **Estado do OpenGL refeito a cada lote:** ~25 `Uniform`, filtros e um `BufferData` por lote (~130 por quadro no quarto, 2–3 vezes mais em cenas cheias); sombras desenham um triângulo por vez. Trocar por blocos de uniformes e buffer persistente.
+10. **Pizza Planet, HUB e carregamento:** cache de texturas, leitura assíncrona do quadro e versões de textura de 08/12/2026 estão compilados, mas o Pizza Planet com brinquedos, o HUB (18–27 FPS em 06/11/2026) e o tempo de entrada em fase não foram jogados de novo.
 
 ### Médio — fidelidade da gameplay
 
-8. **Gráficos:** 2x/3x deixou de embaralhar a imagem e, desde 08/12/2026, o campo entrelaçado de 240 linhas é desenhado com as 480 da imagem inteira; compilado com CTest 4/4, não jogado ([detalhe](docs/historico-tecnico.md)); fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
-9. **Áudio:** mixagem em partidas completas e conferência das falas de cada personagem e fase.
-10. **Vídeos:** frames, sincronização e áudio das cutscenes no fluxo do jogo.
-11. **Saves:** salvar e carregar já funcionam; falta uma partida longa com vários saves e o slot 2 do memory card.
+11. **Gráficos:** 2x/3x deixou de embaralhar a imagem e, desde 08/12/2026, o campo entrelaçado de 240 linhas é desenhado com as 480 da imagem inteira; compilado com CTest 4/4, não jogado ([detalhe](docs/historico-tecnico.md)); fidelidade, cores e transparências; DMAC em modo MFIFO e `GIF` em `PATH3` dependem da leitura de `[hang-dma] modes=`.
+12. **Áudio:** mixagem em partidas completas e conferência das falas de cada personagem e fase.
+13. **Vídeos:** frames, sincronização e áudio das cutscenes no fluxo do jogo.
+14. **Saves:** salvar e carregar já funcionam; falta uma partida longa com vários saves e o slot 2 do memory card.
 
 ### Leve — conferências
 
-12. **Controles:** jogar com dois controles físicos e abrir o jogo com o GameSir Nova Lite em XInput; conferir em jogo a zona morta contínua de 08/12/2026.
-13. **Sondas sem leitura:** `[quad-align]`, `[vif-gs-parity]`, `[ee-interp]`, `[setup-thread]`, `[irq-register]`, `[vif0] unpack dropped` e `[irq-gated]` decidem se cada caminho dispara em jogo ou pode ser arquivado.
+15. **Controles:** jogar com dois controles físicos e abrir o jogo com o GameSir Nova Lite em XInput; conferir em jogo a zona morta contínua de 08/12/2026.
+16. **Sondas sem leitura:** `[quad-align]`, `[vif-gs-parity]`, `[ee-interp]`, `[setup-thread]`, `[irq-register]`, `[vif0] unpack dropped` e `[irq-gated]` decidem se cada caminho dispara em jogo ou pode ser arquivado.
 
 ### Fora da gameplay — distribuição e infraestrutura
 
