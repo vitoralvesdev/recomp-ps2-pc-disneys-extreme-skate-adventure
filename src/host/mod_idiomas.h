@@ -25,6 +25,10 @@ namespace detail {
 std::vector<uint8_t> lzssDecode(const uint8_t* src, size_t srcSize, size_t outSize);
 std::vector<uint8_t> lzssEncode(const std::vector<uint8_t>& data);
 bool utf8ToCp1252(const std::string& in, std::string& out);
+// Correcao de arte do port (sempre ligada): alinha a moldura direita da peca repetida do painel de menus
+// (hub\level_repeat_mid.img.ps2) com as pecas de cima e de baixo. Detalhe em docs/historico-tecnico.md.
+constexpr uint64_t kHubPanelMidHash = 0xF083E7DA4398EB6Full;  // FNV-1a 64 da textura original
+bool alignPanelMidFrame(std::vector<uint8_t>& img);
 } // namespace detail
 
 } // namespace DisneyMods
