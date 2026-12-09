@@ -216,6 +216,14 @@ static HostWindowMode hostWindowModeFromEnv()
     return HostWindowMode::Windowed;
 }
 
+// DISNEY_WIDESCREEN=1: the game renders its own 16:9 camera (mod_idiomas.cpp patches its scripts) into the same
+// framebuffer, anamorphic, so the window has to show that picture at 16:9.
+static bool hostWidescreenFromEnv()
+{
+    const char *value = std::getenv("DISNEY_WIDESCREEN");
+    return value && std::strcmp(value, "1") == 0;
+}
+
 // The guest presents at most one new frame per 60 Hz vblank, so a host loop
 // above 60 FPS only redraws the same texture: the limit is clamped to 15..60.
 static int hostFpsLimitFromEnv()
@@ -1038,7 +1046,10 @@ bool PS2Runtime::initialize(const char *title)
         InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title); // raylib vita does not support audio
 #else
         SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-        InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
+        if (hostWidescreenFromEnv())
+            InitWindow(854, 480, title);
+        else
+            InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
         switch (hostWindowModeFromEnv())
         {
         case HostWindowMode::Borderless:
@@ -1050,7 +1061,11 @@ bool PS2Runtime::initialize(const char *title)
             // ToggleFullscreen switches the monitor to the window size: grow the
             // window to the monitor's current mode first so the desktop
             // resolution is kept instead of dropping to 640x448.
+            // The title bar goes first: Windows caps a framed window below the
+            // monitor height, raylib would keep that smaller size in fullscreen
+            // and the picture would leave black bars at the sides and bottom.
             const int monitor = GetCurrentMonitor();
+            SetWindowState(FLAG_WINDOW_UNDECORATED);
             SetWindowSize(GetMonitorWidth(monitor), GetMonitorHeight(monitor));
             ToggleFullscreen();
             break;
@@ -3428,9 +3443,10 @@ void PS2Runtime::run()
         const float srcHeight = static_cast<float>(std::max<uint32_t>(1u, presentHeight));
         const float screenWidth = static_cast<float>(GetScreenWidth());
         const float screenHeight = static_cast<float>(GetScreenHeight());
-        const float scale = std::min(screenWidth / srcWidth, screenHeight / srcHeight);
-        const float dstWidth = srcWidth * scale;
-        const float dstHeight = srcHeight * scale;
+        static const bool widescreen = hostWidescreenFromEnv();
+        const float displayAspect = widescreen ? 16.0f / 9.0f : srcWidth / srcHeight;
+        const float dstWidth = std::min(screenWidth, screenHeight * displayAspect);
+        const float dstHeight = dstWidth / displayAspect;
         const Rectangle srcRect{0.0f, 0.0f, srcWidth, srcHeight};
         const Rectangle dstRect{
             (screenWidth - dstWidth) * 0.5f,

@@ -77,6 +77,9 @@ target_sources(ps2_runtime PRIVATE native/original/vu/ps2_vu1_core.cpp ${vu_sour
 target_include_directories(ps2_runtime BEFORE PUBLIC
  "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu/include")
 target_include_directories(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu")
+if(WIN32)
+ target_sources(ps2EntryRunner PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/game.rc")
+endif()
 set(disney_runtime_output_dir "${CMAKE_SOURCE_DIR}/runtime" CACHE PATH "Output directory for the original AOT runtime and media DLLs")
 set_target_properties(ps2EntryRunner PROPERTIES OUTPUT_NAME DisneySkateRuntime
  RUNTIME_OUTPUT_DIRECTORY "${disney_runtime_output_dir}")
