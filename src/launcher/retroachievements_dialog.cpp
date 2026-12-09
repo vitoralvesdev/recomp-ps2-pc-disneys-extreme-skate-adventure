@@ -137,16 +137,16 @@ struct Dialog {
                      0);
         add(L"STATIC",
             L"Conta no ranking hardcore do site. Vale a partir da próxima vez que o jogo abrir.",
-            SS_LEFT, IdHardcoreHint, 44, 276, w - 20, 18, smallFont);
+            SS_LEFT, IdHardcoreHint, 44, 276, w - 20, 32, smallFont);
 
-        add(L"STATIC", L"", SS_LEFT | SS_NOPREFIX, IdStatus, 24, 302, w, 34, smallFont);
+        add(L"STATIC", L"", SS_LEFT | SS_NOPREFIX, IdStatus, 24, 314, w, 34, smallFont);
 
-        add(L"BUTTON", L"", BS_PUSHBUTTON | WS_TABSTOP, IdLeft, 24, 344, 150, 32, bodyFont);
-        add(L"BUTTON", L"Ver conquistas no site", BS_PUSHBUTTON | WS_TABSTOP, IdMiddle, 182, 344,
+        add(L"BUTTON", L"", BS_PUSHBUTTON | WS_TABSTOP, IdLeft, 24, 356, 150, 32, bodyFont);
+        add(L"BUTTON", L"Ver conquistas no site", BS_PUSHBUTTON | WS_TABSTOP, IdMiddle, 182, 356,
             160, 32, bodyFont);
-        add(L"BUTTON", L"", BS_PUSHBUTTON | WS_TABSTOP, IdCancel, 24 + w - 214, 344, 100, 32,
+        add(L"BUTTON", L"", BS_PUSHBUTTON | WS_TABSTOP, IdCancel, 24 + w - 214, 356, 100, 32,
             bodyFont);
-        add(L"BUTTON", L"Entrar", BS_DEFPUSHBUTTON | WS_TABSTOP, IdOk, 24 + w - 106, 344, 106, 32,
+        add(L"BUTTON", L"Entrar", BS_DEFPUSHBUTTON | WS_TABSTOP, IdOk, 24 + w - 106, 356, 106, 32,
             bodyFont);
         refresh();
     }
@@ -160,6 +160,11 @@ struct Dialog {
         SetWindowTextW(item(IdConnected), (L"Conectado como " + account.username).c_str());
         SetWindowTextW(item(IdLeft), connected ? L"Sair da conta" : L"Criar conta no site");
         SetWindowTextW(item(IdCancel), connected ? L"Fechar" : L"Cancelar");
+        // Conectado, "Entrar" some e "Fechar" vai para a borda direita; senão ficaria por cima de
+        // "Ver conquistas no site".
+        const float cancelX = 24.0f + (480.0f - 48.0f) - (connected ? 100.0f : 214.0f);
+        SetWindowPos(item(IdCancel), nullptr, S(cancelX), S(356), 0, 0,
+                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         for (int id : {IdUser, IdPass, IdHardcore, IdLeft, IdMiddle, IdCancel, IdOk})
             EnableWindow(item(id), !busy);
         InvalidateRect(hwnd, nullptr, TRUE);
@@ -376,7 +381,7 @@ bool showRetroAchievementsDialog(HWND owner, HINSTANCE instance, UINT dpi) {
     dialog->account = ra::loadAccount(dialog->path);
 
     const DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU;
-    RECT size{0, 0, dialog->S(480), dialog->S(396)};
+    RECT size{0, 0, dialog->S(480), dialog->S(408)};
     AdjustWindowRectEx(&size, style, FALSE, WS_EX_DLGMODALFRAME);
     const int width = size.right - size.left;
     const int height = size.bottom - size.top;

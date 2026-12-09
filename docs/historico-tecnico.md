@@ -2450,7 +2450,12 @@ Substitui a edição manual do `.ini`: a conta passa a ser conectada pelo launch
 Rodado em `%TEMP%`, o mesmo teste falha nas pastas temporárias: o executável herda a integridade baixa do worktree e
 não grava lá; não é defeito do código.
 
-**Não medido:** nenhuma interação com a janela nem o layout do quadro na tela; nenhum login real (a resposta do `login2` foi tirada do
+**Primeiro uso (relato com print, 08/12/2026):** login real funcionou ("Conectado como" com a conta do jogador). Dois
+defeitos na janela conectada: "Fechar" ficava por cima de "Ver conquistas no site" (a posição era a do estado
+desconectado, com "Entrar" ao lado) e a dica do modo hardcore era cortada em uma linha. `refresh()` agora move
+"Fechar" para a borda direita quando conectado, a dica ganhou duas linhas e a janela 12 px a mais; não compilado.
+
+**Não medido:** o layout do quadro na tela antiga; o jogo com a conta conectada (a resposta do `login2` foi tirada do
 parser do rcheevos, `rc_api_process_login_response`, não de uma chamada feita nesta sessão); o endereço de cadastro
 aponta para a página inicial do site porque o caminho exato da página de criação de conta não foi conferido.
 
