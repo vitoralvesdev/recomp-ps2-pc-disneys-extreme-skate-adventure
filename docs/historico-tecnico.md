@@ -2334,3 +2334,132 @@ Smoke `build/smoke-texversoes-20261208.ps1` (`exit=75`), linhas `[gs-hw]` a cada
   mostram que trocas de conteúdo no mesmo endereço são frequentes em jogo e que o cache as absorve, não o ganho de FPS.
 - Nenhum erro ou exceção no log. Não medido: Pizza Planet com os brinquedos ligados, imagem (textura errada por
   colisão de hash de 64 bits teria probabilidade desprezível, a mesma premissa da correção anterior).
+
+## Anel de fotos do menu torto: `sqrt.s` recompilado lendo o registrador errado (08/12/2026)
+
+Relato com dois prints (Jessie selecionada, tela "Escolher fase"): o anel de fotos em volta do pedestal para com a
+emenda Woody|Jessie na frente, e o painel do menu parece torto. Os dois prints mostram o anel exatamente na mesma
+posição: defeito determinístico.
+
+### Caminho até a causa
+
+- Descartados por leitura: perspectiva da textura no backend (`vSTQ` `noperspective`, S/Q por fragmento) e Q no parser
+  GIF (`gs_frontend.cpp`), ambos iguais ao GS.
+- Descartados com o exe já compilado: `PS2X_VU1_VERIFY=1`/`PS2X_VU0_VERIFY=1` até o menu (~15.600 jobs de VU1/s) sem
+  divergência; captura `DISNEY_GPU_CAPTURE` do menu mostra cada foto do anel como um quad de 2 triângulos com
+  perspectiva coerente (posição e Q de três vértices preveem o quarto com erro < 0,2 px).
+- Com o Buzz, a sessão automática mostra o anel com a foto dele de frente; o erro aparece quando o anel gira.
+- Scripts QB do jogo decompilados offline (`qb.pre` e `SkateShop.pre`, com o leitor de `mods/idiomas/ferramentas/idiomas.py`;
+  saída fora do repositório). Em `Levels\SkateShop\SkateShop_scripts.qb` o anel (`movie_strip`, 14 fotos, Woody no índice 6) gira com
+  `angle = ((360 * (disney_skater - 6)) / array_size)` e `movie_strip : Obj_Rotate axis_angle = angle absolute = (0,0,-1) time = ... FLAG_MAX_COORDS`.
+- `Obj_Rotate` é `0x1e8100` (checksums `axis_angle` `0x4074e01a`, `absolute` `0x592089a9`, `time` `0x906b67ba`): monta a
+  matriz de destino e chama `0x1e8000`, que cria um interpolador (`+0x370`), guarda `time` em `+0x374` e chama
+  `0x103d98`. Esta calcula a rotação delta e passa por `0x1035c0` (matriz → eixo e ângulo, ângulo em `+0x90`).
+- Em `0x1035c0`, a palavra `0x46010504` em `0x103658` é `sqrt.s $f20, $f1` (`ft = 1`, `fs = 0`, `fd = 20`); o
+  desmontador do gerador a lista como `c1 0x10504`. `$f1` é a soma dos quadrados do vetor antissimétrico (2·sen θ ao
+  quadrado) e `$f0` é o traço da matriz. O código gerado fazia `ctx->f[20] = FPU_SQRT_S(ctx->f[0])`: o seno saía como
+  √traço e `atan2(√traço, traço − 1)` (`0x2d5510`) dava ~42,9° para um passo de 25,7°. O anel girava além do alvo.
+  As rotações com `time = 0` não passam por esse caminho, por isso a posição inicial sai certa.
+
+### Causa
+
+`fpu_translator.cpp` emitia `SQRT.S` com o campo `fs`. No R5900, `SQRT.S fd, ft` lê `ft` (bits 20..16) e `fs` vale
+zero; o interpretador de contingência (`src/host/ps2_ee_interpreter.cpp:308`) já usava `ft`.
+
+### Correção
+
+- `tools/PS2Recomp/ps2xRecomp/src/lib/fpu_translator.cpp`, `COP1_S_SQRT`: operando `ft`. Seção nova no fim de
+  `vendor/PS2Recomp-port.patch`; `git apply --reverse --check` do patch inteiro contra `tools/PS2Recomp` passou.
+- Árvore já gerada, sem regenerar o AOT: `scripts/patch_sqrt_ft.py` (`--apply`) lê a palavra da instrução no comentário que precede
+  cada `FPU_SQRT_S` e reescreve o operando. 439 sítios em 293 arquivos (273 em `src/generated-ghidra`, 166 em `src/generated-initial` e
+  `src/recovered`); 186 corrigidos em 157 arquivos (100, 56 e 1; por exemplo `0x101b64`, `0x103658`, `0x10567c`,
+  `0x10bce8`), 253 já certos por terem `ft = $f0`. Segunda passada: 439 certos.
+
+### Hipótese descartada na mesma data: relógio do jogo
+
+O Timer 0 do EE, que é o relógio do jogo (`0x274ab0`, handler `0x274a28`, leituras `0x275010`/`0x274f78`), avança com os
+ciclos estimados do EE, e o vblank nativo segue o host. No log `[hang-progress]` da sessão automática foram medidos
+~0,45–0,65 milhão de ciclos por vblank nos menus (9–13% dos 4.915.200 do PS2) e 7–8,5 milhões nos carregamentos. Uma
+correção que lia o relógio do host nas duas leituras foi compilada (`analysis/build-relogio-20261208.exit` com tudo em
+0, CTest 4/4, runtime de 92.615.168 bytes às 18:00:05). O jogador relatou o mesmo comportamento, e a alteração foi
+desfeita em `src/host/guest_entries.cpp`. O descasamento dos relógios continua real e não foi corrigido.
+
+### O que **não** foi medido
+
+- Build feito em 08/12/2026 (`build/run-build-sqrt-20261208.ps1`, log `analysis/build-sqrt-20261208.log`): configure,
+  `runtime_flow_test`, CTest 4/4 e `ps2EntryRunner` com código 0; runtime de 92.614.656 bytes às 21:42:43. O jogo
+  **não** foi aberto: o anel do menu ainda não foi conferido com esse exe.
+- As outras 185 raízes corrigidas (física, câmera, normalizações) mudam de valor; o efeito em gameplay não foi conferido.
+- O painel "Escolher fase" não dependia do `sqrt.s`: o jogador confirmou o anel certo e o painel ainda torto. A causa
+  é da arte; ver a seção seguinte.
+- As três árvores geradas são ignoradas pelo git: a correção delas vive no build local e no emissor; um AOT regenerado
+  com o patch já sai certo.
+- As capturas da sessão automática sobrescreveram `session-*.png` na raiz (ignorados pelo `.gitignore`).
+
+### Retorno em jogo (08/12/2026)
+
+- O jogador confirmou o anel de fotos centralizado com o runtime de 21:42:43 ("perfeito agora resolveu").
+- Os dois builds (21:42:43 e 22:20:34) saíram da branch `feat/window-mode-fps-limit`, que ainda tinha código de
+  janela/FPS fora da `main`; estas correções foram separadas depois para `fix/menu-ring-and-panel-frame`, a partir da
+  `main`, sem novo build nessa base.
+
+## Moldura do menu "Escolher fase" torta: arte original alinhada pelo runtime (08/12/2026)
+
+Melhoria sobre o PS2, não correção de emulação: o jogador pediu que o port melhore o original.
+
+### Caminho até a causa
+
+- O painel é montado por `create_level_select_menu` / `level_select_create_top_bar` / `level_select_create_menu_block`
+  (`scripts_gamemenu.qb`): `mainbar` em escala `menu_scale` (1,1 em inglês), depois `level_top_piece`, uma
+  `level_repeat_mid` por item, `level_lower_piece` e `level_bottom_piece`, todas com `bg_x_scale` (1,1), `just = [left top]`
+  e empilhadas por `GetStackedScreenElementPos`. No shop as texturas vêm de `\pre\hubpanel.pre`
+  (`images\PanelSprites\SkateSprites\hub\`).
+- Descartados: o emissor de FPU inteiro foi conferido contra o R5900 (operandos e funções `ps2_*` de
+  `ps2_runtime_macros.h`), sem outro desvio; o layout "not English" (escala 1,25) não vale, porque o mod de idiomas usa
+  `"motor": 0` para pt-BR e o motor continua em inglês; a CLUT CT16 da peça do meio tem todas as cores com o bit de alfa.
+- Referência: miniatura do vídeo do YouTube `etoHmIxhQ6Q` (LEVEL SELECT do Xbox, 480×360) comparada lado a lado com o
+  print do jogador (`analysis/comparacao-escolher-fase.png`, ignorado pelo git): mesma montagem e o mesmo degrau de ~4–5 px
+  entre a caixa do título e a da lista, ou seja, o desenho é o do original.
+- Recorte do jogador na borda direita, medido coluna a coluna: o contorno amarelo é reto em toda a caixa da lista, mas
+  a borda interna (azul → moldura cinza) entra ~4 px do recorte (≈ 2 texels a 1,1×) nas linhas das peças
+  `level_repeat_mid` em relação a `level_top_piece` e `level_lower_piece`.
+
+### Causa
+
+`hub\level_repeat_mid.img.ps2` (8.736 bytes; cabeçalho 0x20, CLUT CT16 de 256 cores, 256×32 índices PSMT8 lineares,
+tamanho original 256×20) tem a moldura direita com 18 colunas (238..255: linha avermelhada, claro, 2 escuras, relevo,
+4 colunas lisas iguais 249..252, contorno). A moldura esquerda tem 17 colunas, e as peças de cima e de baixo têm a borda
+interna ~2 texels mais à direita.
+
+### Correção
+
+- `src/host/mod_idiomas.cpp` / `.h`: `detail::alignPanelMidFrame` remove 2 das 4 colunas lisas (251 e 252) e repete a
+  última coluna azul (237) em 238 e 239, em todas as 32 linhas. A borda interna vai para 240 e as colunas 253..255
+  (contorno) ficam onde estavam. Só é aplicada se o arquivo bate com FNV-1a 64 `0xF083E7DA4398EB6F` e com o cabeçalho
+  esperado (log2 256×32, PSMT8).
+- A área virtual do WAD, que era só do mod de idiomas, passa a atender também as correções de arte do port
+  (`State::artFixes`, sempre ligado; `active()` nas pontes). Sem o mod, só `hubpanel.pre` é reconstruído e redirecionado
+  no `SKATE4.HED`; o carregamento de textos e receitas de fonte continua exigindo o mod.
+- `mods/idiomas/ferramentas/idiomas.py`: `align_panel_mid` espelha a correção e `comparar` confere a textura servida
+  pelo teste offline.
+- Conferido em Python sobre a textura extraída do WAD: hash igual, tamanho preservado, colunas 238/239 azuis, moldura a
+  partir de 240, colunas 253..255 inalteradas.
+
+### O que **não** foi medido
+
+- Build em 08/12/2026 (`build/run-build-moldura-20261208.ps1`, log `analysis/build-moldura-20261208.log`): configure,
+  `runtime_flow_test`, CTest 4/4 e `ps2EntryRunner` com código 0 (`mod_idiomas.cpp` recompilado); runtime de 92.615.168
+  bytes às 22:20:34. `tests/mod_idiomas_offline_test.cpp` não rodado e jogo não aberto: o painel corrigido não foi visto.
+- A largura de 2 texels saiu do recorte do jogador (≈ 1,7–2,1 texels); 1 px de diferença residual é possível.
+- Só a borda direita foi medida. A esquerda não mostrou degrau nos prints, mas não foi medida coluna a coluna.
+- Os painéis de `tarzan.pre`, `lionking.pre` e `toystory.pre` (menu de fases aberto dentro dessas fases) têm peças de
+  outras larguras (`level_repeat_mid` de 247 px, `level_top_piece` de 254 px) e não foram corrigidos nem vistos.
+- Com o runtime sempre redirecionando `hubpanel.pre`, um `SKATE4.HED` diferente do disco original apenas deixa a
+  correção de fora (hash não bate).
+
+### Retorno em jogo (08/12/2026)
+
+- Jogado com o runtime de 22:20:34: "ainda não está perfeito, mas já melhorou muito" (relato). O resíduo não foi
+  medido; candidatos: a largura de 2 texels (o recorte indicava 1,7–2,1), a borda esquerda e os degraus entre a caixa
+  do título e a da lista, que vêm da própria arte (`level_lower_piece` termina na coluna ~250).
+
