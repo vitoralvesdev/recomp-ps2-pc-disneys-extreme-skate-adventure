@@ -8,6 +8,7 @@
 #include "layout.h"
 #include "package.h"
 #include "child_process.h"
+#include "retroachievements.h"
 #include "update.h"
 #include "validate.h"
 #include "version.h"
@@ -798,6 +799,53 @@ void run(const wchar_t* name, void (*function)()) {
 
 } // namespace
 
+void testRetroAchievements() {
+    // Pedido login2 igual ao do rcheevos (rc_api_init_login_request), com UTF-8 percent-encoded.
+    CHECK(ds::ra::loginRequestBody(L"Skater_01", L"a b&c=ç") ==
+          "r=login2&u=Skater_01&p=a%20b%26c%3D%C3%A7");
+
+    ds::ra::Account account;
+    std::wstring error;
+    CHECK(ds::ra::parseLoginResponse(
+        R"({"Success":true,"User":"Skater","Token":"abc123","Score":10,"SoftcoreScore":2})",
+        account, error));
+    CHECK(account.username == L"Skater");
+    CHECK(account.token == L"abc123");
+    CHECK(account.connected());
+
+    ds::ra::Account refused;
+    CHECK(!ds::ra::parseLoginResponse(
+        R"({"Success":false,"Status":401,"Code":"invalid_credentials","Error":"Invalid username/password."})",
+        refused, error));
+    CHECK(error == L"Usuário ou senha incorretos.");
+    CHECK(!refused.connected());
+    CHECK(!ds::ra::parseLoginResponse("<html>erro</html>", refused, error));
+    CHECK(!error.empty());
+    CHECK(!ds::ra::parseLoginResponse(R"({"Success":true,"User":"Skater"})", refused, error));
+
+    TempDir temp;
+    const auto path = temp.path / L"ra" / L"retroachievements.ini";
+    CHECK(!ds::ra::loadAccount(path).connected());
+    ds::ra::Account saved;
+    saved.username = L"Patinadora";
+    saved.token = L"tok";
+    saved.hardcore = true;
+    CHECK(ds::ra::saveAccount(path, saved, error));
+    CHECK_MSG(error.empty(), error);
+    WritePrivateProfileStringW(L"RetroAchievements", L"password", L"antiga", path.c_str());
+    CHECK(ds::ra::saveAccount(path, saved, error));
+    wchar_t password[32]{};
+    GetPrivateProfileStringW(L"RetroAchievements", L"password", L"", password, 32, path.c_str());
+    CHECK(password[0] == L'\0');
+    const ds::ra::Account loaded = ds::ra::loadAccount(path);
+    CHECK(loaded.username == L"Patinadora");
+    CHECK(loaded.token == L"tok");
+    CHECK(loaded.hardcore);
+    saved.token.clear();
+    CHECK(ds::ra::saveAccount(path, saved, error));
+    CHECK(!ds::ra::loadAccount(path).connected());
+}
+
 int wmain() {
     SetConsoleOutputCP(CP_UTF8);
     std::wcout << L"Disney's Extreme Skate Adventure - testes do launcher\n";
@@ -811,6 +859,7 @@ int wmain() {
     run(L"Desinstalação", testUninstall);
     run(L"Progresso", testInstallProgress);
     run(L"Processos", testProcess);
+    run(L"RetroAchievements", testRetroAchievements);
     run(L"ISO", testIso);
     std::wcout << L"\n" << (g_failures == 0 ? L"OK" : L"FALHAS") << L": " << g_checks
                << L" verificações, " << g_failures << L" falha(s)\n";

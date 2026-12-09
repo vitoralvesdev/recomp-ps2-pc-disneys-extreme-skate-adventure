@@ -2603,3 +2603,270 @@ interna ~2 texels mais à direita.
   medido; candidatos: a largura de 2 texels (o recorte indicava 1,7–2,1), a borda esquerda e os degraus entre a caixa
   do título e a da lista, que vêm da própria arte (`level_lower_piece` termina na coluna ~250).
 
+
+## Plano de desempenho para as fases pesadas (09/12/2026)
+
+Relato do jogador em 09/12/2026: depois das correções de 08/12 o jogo roda liso, "melhor que no PS2", mas o Mundo do
+Zurg e as fases com mais objetos em movimento voltam a ter lag e falhas. A lista "Alto" do `README.md` foi refeita
+nesta data **só por leitura do código** (branch `docs/performance-priority-list`); nada foi compilado nem medido.
+
+### Achados por leitura
+
+1. **EE em `/O1 /Ob1`.** `CMakeLists.original-aot.txt:104`: `target_compile_options(ps2EntryRunner PRIVATE /O1 /Ob1)`,
+   com o comentário "Favor smaller original EE blocks during integration; VU/IOP remain optimized". Os builds usam
+   `--config Release` (`scripts/Compilar-*.ps1`), então o resto do runtime fica no `/O2` padrão do CMake/MSVC e o IOP
+   tem `/O2` explícito (`native/original/iop/CMakeLists.txt:15`). `/Ob1` só expande funções marcadas `inline`; os
+   lambdas de `READ32`/`READ128` e os `Ps2FastRead*`/`Ps2FastWrite*` de
+   `tools/PS2Recomp/ps2xRuntime/include/ps2_runtime_macros.h:585–693` dependem do inlining. Custos a medir: tempo de
+   build e tamanho do executável (hoje ~92,6 MB). Hipótese, não medida: é o ganho mais barato da lista.
+2. **Sem números nas fases pesadas.** Todos os contadores de 08/12 são do quarto do Toy Story ou da abertura
+   (`analysis/smoke-gsstats-20261208/`, `analysis/smoke-pbo-20261208/`, `analysis/smoke-texversoes-20261208/`). Uma
+   sessão no Mundo do Zurg e no Pizza Planet com `GOW_GS_HW_STATS=1` e `DISNEY_HANG_DIAGNOSTICS=1` separa thread do EE
+   (`vif1_pct`, VU1, GIF) de thread de vídeo (`worker_busy_pct`, `presentUs`, `texDecodes`).
+3. **VU1 AOT.** `native/original/vu/generated/vu1/vu1_87bd03b7fadb25f4_*.cpp` (7 partes, ~2,7 MB de fonte): cada
+   instrução começa com `if (cyc >= budget)`, calcula a espera com `rmax` sobre `vu.m_vfReady[reg][lane]` e grava de
+   novo `m_vfReady`/`m_accReady`/`m_viReady` e `m_viBranchBackup*` na estrutura do VU. Medido em 08/12 (quarto):
+   ~720 ciclos por job, 12,2–12,7 ns por ciclo, ~15.400 jobs/s, 13–14% da thread do EE. Dentro de um bloco sem
+   desvio as latências são constantes; calcular as esperas no gerador e conferir o orçamento uma vez por bloco tira
+   a maior parte desse trabalho, desde que a retomada pelo orçamento (`exit_budget`) continue exata.
+4. **Kick de VIF1/GIF síncrono:** itens 3 e 4 da lista anterior (texto abaixo); 15–16% da thread do EE no quarto.
+5. **Despachante de chamadas.** O código gerado chama `runtime->dispatchGuestBranch(...)` em todo `jal`
+   (`src/generated-ghidra/FUN_00207820_0x207820.cpp`, por exemplo). Em `src/host/pc_runtime.cpp`
+   (`PS2Runtime::dispatchGuestBranch`): `eeCheckpointDue`, `canRunGuestCode` → `hasFunction`, `lookupFunction`
+   (teste de `DisneyHang::enabled()`, `DisneyHang::dispatch`, `pushDispatchPc`, consulta à tabela), teste de
+   `Ps2Exp::on(kMacro)`, guarda de profundidade `thread_local` e três comparações de `ctx->pc` na volta. Para alvos
+   conhecidos no build, uma chamada direta com o checkpoint mantido preservaria o comportamento; não foi escrito.
+6. **`ctx->pc` por instrução.** O gerador escreve `ctx->pc = 0x...u;` antes de cada instrução; como `ctx` é memória
+   visível às funções chamadas, o compilador não elimina essas gravações. Mudança no gerador do PS2Recomp + regeneração
+   do AOT (que ainda não é reproduzível em clone limpo: 91 arquivos com patches).
+7. **OpenGL por lote.** `native/original/graphics/gpu/gs_hw_backend.cpp:2480–2610`: por lote, ~25 chamadas `Uniform*`,
+   até 6 `TexParameteri`, `BindVertexArray`/`BindBuffer` e `BufferData` com `kStreamDraw`; o caminho de volume de sombra
+   (`COLCLAMP=0`) faz `DrawArrays` de 3 vértices com `TextureBarrier` entre cada triângulo. No quarto: ~130 lotes por
+   quadro (38.472–39.294 por 5 s); a sessão de `texversoes` teve até 570.062 desenhos/s, 2–3 vezes o quarto. Candidatos:
+   bloco de uniformes, objetos de sampler, buffer de vértices persistente. Ganho depende do item 2 mostrar a thread de
+   vídeo saturada.
+
+### Item 1 aplicado (09/12/2026, pedido do usuário)
+
+`CMakeLists.original-aot.txt:102–107`: `target_compile_options(ps2EntryRunner PRIVATE /O1 /Ob1)` virou
+`/O2 /Ob2 /bigobj`, com o comentário atualizado. `/bigobj` é preventivo: o `ps2EntryRunner` usa unity build em lotes de
+32 arquivos (`PS2X_RUNNER_UNITY_BUILD_BATCH_SIZE`, `tools/PS2Recomp/ps2xRuntime/CMakeLists.txt:9`) e o inlining maior
+pode passar do limite de seções do COFF (erro C1128); não se sabe se passaria sem ele. Sem compilação: não medidos o
+tempo de build, o tamanho do executável, a memória do `cl.exe` por lote, o FPS nem diferenças de comportamento (o
+código do EE não usa `/fp:fast`; `/O2` não muda a semântica de ponto flutuante do MSVC em relação a `/O1`).
+
+### Build e smoke do item 1 (09/12/2026, pedido do usuário)
+
+Build por `build/run-build-ee-o2-20261209.ps1` (cópia do roteiro de `texversoes`, fluxo da regra 6):
+`analysis/build-ee-o2-20261209.exit` = `configure=0 flow-test-build=0 ctest=0 entry-runner-build=0`. Nenhum
+`error C`, `fatal error`, `error LNK` nem `warning C` no log; CTest 4 de 4 (roda antes do `ps2EntryRunner` e não
+exercita o código do EE). O `ps2EntryRunner` recompilou tudo: **1.856 s** (~31 min; os builds incrementais de 08/12
+levavam 11–13 s), com o `cl.exe` chegando a ~1,3 GB no último lote. Runtime: **98.231.296 bytes** (era 92.825.088,
++5,8%), 01:03:04. O runtime anterior ficou em `build/baseline-20261209/` para A/B.
+
+Smoke `build/smoke-ee-o2-20261209.ps1` (o mesmo de `smoke-pbo`, só a pasta muda), `exit=75` (teto do smoke, não
+queda); nenhuma exceção no `game-stderr.log`; 20 eventos `[hang-game-pad]` (o smoke de referência `pbo` teve 15).
+
+| Quadros 3000–4000 | `smoke-pbo` (08/12, `/O1`) | `smoke-ee-o2` (09/12, `/O2`) |
+| --- | --- | --- |
+| game_fps | 58,78–60,04 | 59,81–60,11 |
+| flip_fps | 15,26–91,35 (instável por entrada do controle) | 58,45–59,74 |
+| `game_cpu_pct` | 85–96 | 86–91 |
+| vif1 / gif / vu1 (% da thread do EE) | 14–15 / 6 / 13 (3300–3600) | 14–15 / 6 / 12–13 |
+| `worker_busy_pct` | 57–61 (3300–3600) | 60–67 |
+| `present_us` (média da sessão) | ~2.000–2.090 | ~1.810–1.850 |
+
+- `game_cpu_pct` é o tempo de CPU da thread do jogo (`GetThreadTimes`, `src/host/hang_diagnostics.h:120`) e fica
+  perto de 90% também no teto de 60 FPS: a thread não dorme o tempo que sobra, então essa coluna não mede folga.
+- VIF1, GIF e VU1 não mudaram: são código do runtime e do VU1, já compilados em `/O2` antes desta troca.
+- **Não medido:** ganho de FPS (o smoke fica no teto do vsync), Mundo do Zurg, Pizza Planet, HUB e sessão humana.
+  O teste que responde é jogar o Zurg com o runtime novo e, se preciso, com `build/baseline-20261209/` para comparar.
+
+### Retorno em jogo e build com RetroAchievements (09/12/2026)
+
+- Jogado com o runtime de 01:03:04: "teve melhorias pequenas" (relato). Sem contadores da sessão e sem dizer a fase.
+- A branch `docs/performance-priority-list` recebeu `feat/retroachievements-launcher` (merge `704fc6f`; único conflito
+  foi o fim deste arquivo, as duas seções mantidas). Build por `build/run-build-retro-o2-20261209.ps1`: `configure=0`
+  (baixou o rcheevos `v12.5.0`), `flow-test-build=0` (258 s, inclui `rc_client.c`, `retroachievements.cpp` e
+  `retroachievements_overlay.cpp`), `test-targets-build=1`: `LNK1104` ao gravar `Disney's Extreme Skate Adventure.exe`,
+  aberto pelo usuário (PID 34188). O resto foi refeito sem o launcher por `build/run-build-retro-o2b-20261209.ps1`:
+  `test-targets-build=0 ctest=0 entry-runner-build=0`, CTest 4 de 4, nenhum `error`/`warning C`. Runtime
+  98.434.048 bytes, 01:35:53 (o `/O2` do EE não foi recompilado: só 6 s no `ps2EntryRunner`).
+- Com o launcher fechado pelo usuário, `build/run-build-retro-launcher-20261209.ps1`: `launcher-build=0
+  launcher-tests=0`, sem `error`/`warning C`; launcher 1.530.880 bytes, 01:38:12, com o texto "RetroAchievements".
+- Não testado: conquistas com conta logada no jogo e o launcher novo aberto.
+
+### Referências externas consultadas
+
+- `ran-j/PS2Recomp` (projeto de origem): o README diz que o desempenho "é muito ruim para VU e GS" e não descreve
+  flags, inlining nem ligação direta de chamadas. Títulos de PRs de desempenho, sem leitura do conteúdo: #285 "GS
+  performance patch 1" (rascunho), #278 "reduce VU1 interpreter overhead", #250 "reduce FMAC flag packing and
+  initialization work" e #245 "occupancy masks for VU pipeline queues" (fechados sem merge). Servem de ideia para o
+  item 3; o VU1 deste projeto é AOT, não interpretado.
+- ISO de GameCube (site de ROMs) não foi baixado: dados de jogo não podem entrar no repositório e o código é PowerPC,
+  sem uso direto para o EE. O formato QB comum às duas versões já foi aproveitado
+  ([comparação com o projeto em Rust](comparacao-desa-rust.md)).
+- Posts do Reddit sobre emulação (Dolphin, 2015) e do r/360hacks: não lidos nesta data.
+
+### Texto integral dos itens 3–7 substituídos no README
+
+3. **Câmera lenta e quedas de FPS na gameplay:** o kick de VIF1/GIF segue síncrono (~298 ms por segundo na thread do EE); o caminho assíncrono de 08/12/2026 foi compilado, não mostrou ganho e foi retirado; no smoke de 08/12/2026 o VIF1 ocupa 15% da thread do EE no quarto do Toy Story.
+4. **Ganhos de FPS já escritos:** compilar o caminho rápido do VIF1 para `UNPACK` com salto (formato dos vértices do jogo; relido em 08/12/2026 sem defeito encontrado) e jogar com `Flush`/`Sync` sem espera, conferindo piscadas e partes faltando.
+5. **Travadas seguidas de aceleração e lentidão progressiva no Pizza Planet:** três correções na thread de vídeo em 08/12/2026: cache de texturas indexado por página da VRAM (jogado: lag bem menor, mas trava com os brinquedos ligados), leitura do quadro assíncrona (~3,9 → ~2,1 ms de espera por quadro) e versões anteriores de cada textura guardadas (~930 decodificações evitadas a cada 5 s em jogo). Compiladas, CTest 4/4 e smoke; Pizza Planet não jogado com as duas últimas.
+6. **FPS fora de `ToyStory_Bedroom`:** o HUB registrou 18–27 FPS em 06/11/2026; a correção do cache de texturas (item 5) atua no mesmo gargalo da thread de vídeo, sem medição no HUB.
+7. **Tempo de carregamento:** medir em jogo a entrada em fase com o descompressor nativo.
+
+### O que **não** foi medido
+
+Nada desta seção foi compilado ou executado. A ordem é estimativa por leitura (custo por instrução × frequência); a
+ordem real sai do item 2. Ghidra não foi usado: nenhum endereço novo do ELF foi consultado.
+
+## RetroAchievements no runtime (08/12/2026)
+
+Integração da biblioteca oficial rcheevos (`rc_client`, tag `v12.5.0`) ao runtime AOT. Guia de uso em
+[docs/retroachievements.md](retroachievements.md).
+
+### Arquivos
+
+- `src/host/retroachievements.h`/`.cpp`: cliente `rc_client`, fila HTTP em WinHTTP numa thread própria, leitura de
+  memória (RDRAM `0x00000000`–`0x01FFFFFF`, scratchpad `0x02000000`–`0x02003FFF`), hash de PS2 por BCrypt MD5 e
+  credenciais em `%LOCALAPPDATA%\HighSky\DisneysExtremeSkateAdventure\retroachievements.ini` (UTF-16, APIs
+  `*PrivateProfileStringW`). Compila sem o PCH do runtime por incluir `<windows.h>`.
+- `src/host/retroachievements_overlay.cpp`: cartões em raylib (Segoe UI com Latin-1, fonte padrão como reserva),
+  até três visíveis, desenhados depois da UI de depuração e antes de `EndDrawing()`.
+- `src/host/pc_runtime.cpp` (`PS2Runtime::run`): `initialize` antes da thread do jogo, `hostTick` + `drawOverlay` a cada
+  quadro do host, `shutdown` depois do `join` da thread do jogo.
+- `src/host/pc_scheduler.cpp` (`EeScheduler::processEvent`, `VBlankStart`): `rc_client_do_frame` depois de publicar
+  o tick e a flag de vsync, antes de `completeVSync` e do callback de vsync do GS.
+- `CMakeLists.legacy.txt`: biblioteca `DisneyRcheevos` com os `.c` de `src/`, `src/rapi/`, `src/rcheevos/` e
+  `src/rhash/` (sem `rc_libretro.c` e `rc_client_raintegration.c`), via `FetchContent` ou `DISNEY_RCHEEVOS_DIR`;
+  `ps2_runtime` passa a linkar `DisneyRcheevos`, `winhttp` e `bcrypt`.
+
+### Decisões
+
+- **Onde avaliar:** o `VBlankStart` é processado pela thread executora do EE, que é cooperativa: enquanto
+  `processEvent` roda, nenhum código do guest roda, então as leituras do `rc_client_do_frame` veem um estado
+  consistente. O vblank segue o relógio do host (reancorado), então o ritmo de avaliação é o de 60 Hz do console.
+- **Hash:** o algoritmo da documentação da RetroAchievements para PS2 (nome do executável do `BOOT2` + conteúdo do
+  executável). O fonte `rc_hash_ps2` não pôde ser lido (caminhos `src/rhash/hash.c` e `hash_disc.c` da branch
+  `develop` deram 404 ao buscador); o detalhe "sem `cdrom0:\` e sem `;1`" vem da implementação de PS1/PS2 do rcheevos
+  conhecida, não de leitura do fonte nesta sessão. `SYSTEM.CNF` extraído: `BOOT2 = cdrom0:\SLUS_206.07;1`.
+  MD5 de `"SLUS_206.07"` + `original/extracted/SLUS_206.07` (2.390.920 bytes): `43468a2ace2d3c817945244499d8f94a`.
+- **Credenciais:** login por senha só na primeira vez; o token volta para o `.ini` e a chave `password` é removida.
+  `RC_INVALID_CREDENTIALS`/`RC_EXPIRED_TOKEN` limpam o token.
+- **Hardcore desligado por padrão** (`hardcore=0`): o modo é fixado antes do login, então o evento
+  `RC_CLIENT_EVENT_RESET` não é esperado e só é registrado no log.
+- **Launcher sem tela de login:** a reforma do launcher em abas (`feat/launcher-layout`,
+  `feat/window-mode-fps-limit`) ainda não está na `main`; uma aba nova aqui conflitaria com ela.
+- Assinaturas da API conferidas em `include/rc_client.h` da tag `v12.5.0` (campos `score_softcore`,
+  `num_core_achievements`, `points_core`, `rc_client_get_user_agent_clause`, `rc_client_server_error_t`).
+
+### Build (08/12/2026)
+
+Build do zero num diretório só do worktree `feat/retroachievements` (`build/port` do worktree), para não sobrescrever o
+runtime do checkout principal, que estava em outra frente. As pastas geradas e não versionadas
+(`src/generated-ghidra`, `src/generated-initial`, `src/recovered`, `native/original/{vu,iop}/generated`,
+`tools/PS2Recomp`) entraram por junção apontando para o checkout principal; `build/guest-batches` e a
+`DisneyOriginalIop.lib` do checkout principal por variável de cache; dependências já baixadas por
+`FETCHCONTENT_SOURCE_DIR_*`. O rcheevos foi baixado pelo `FetchContent` (CHANGELOG no topo: `v12.5.0`).
+
+`build/run-build-retroachievements-20261208.ps1`, log `analysis/build-retroachievements-20261208.log`:
+`configure=0 flow-test-build=0 test-targets-build=0 ctest=0 entry-runner-build=0`; CTest 4 de 4;
+`ps2EntryRunner` em 1.588 s (MSBuild serial); runtime `DisneySkateRuntime.exe` de 92.824.064 bytes, 18:43:17.
+Nenhum `error C`/`error LNK` e nenhum aviso apontando os arquivos novos.
+
+Duas falhas do CTest nas rodadas anteriores eram do diretório novo, não do código: os executáveis de
+`graphics_driver`, `native_load_decompress` e `DisneyLauncherTests` ainda não tinham sido compilados (alvo
+acrescentado ao script), e `DisneyNativeLoadDecompressTest.exe` saiu com `0xc0000135` por falta das DLLs do FFmpeg em
+`dist/native-tools/Release` (no checkout principal elas já estavam lá; copiadas de
+`build/port/ThirdParty/ffmpeg-prefix/src/ffmpeg_external/bin`).
+
+### O que **não** foi medido
+
+- `runtime_flow_test` passa a linkar o rcheevos (depende de `ps2_runtime`), mas nenhum teste exercita o módulo.
+- Nenhuma sessão: login, identificação do jogo, desbloqueio, overlay e encerramento com requisição em andamento
+  (o `shutdown` descarta a fila e espera a requisição corrente, com timeouts de 10–15 s do WinHTTP).
+- A página `retroachievements.org/game/20532/hashes` respondeu 403 com verificação anti-bot. O hash foi conferido
+  pelo endpoint público que os emuladores usam, `dorequest.php?r=hashlibrary&c=21` (biblioteca de hashes de PS2):
+  `"43468a2ace2d3c817945244499d8f94a":20532`, o jogo do port. Isso confirma também o algoritmo de hash usado.
+- O comportamento do servidor com o user agent `DisneysExtremeSkateAdventurePort/0.7.0` no hardcore.
+
+### Teste de ponta a ponta e branch paralela (08/12/2026)
+
+- A `fix/menu-ring-and-panel-frame` (`sqrt.s` e moldura do menu) foi juntada na `feat/retroachievements`; o único
+  conflito foi neste arquivo (as duas seções novas no fim), resolvido mantendo as duas. `python scripts/patch_sqrt_ft.py`
+  sem `--apply` sobre a árvore gerada: `{'ok': 439}`, nenhum arquivo a corrigir.
+- O histórico embutido do launcher (`docs/releases/0.7.0.md`, `## Histórico de versões`) ganhou a conquista como
+  primeiro tópico da 0.7.0, sem mudar a versão; primeiro porque a tela Atualizações mostra só 4 tópicos por versão
+  (`kHistoryTopicsPerRelease`).
+- Build `build/run-build-e2e-20261208.ps1` (o mesmo script, com `DisneySkateLauncher` no passo de testes), log
+  `analysis/build-e2e-20261208.log`: tudo `=0`, CTest 4/4, runtime de 92.824.576 bytes e launcher de 1.475.072 bytes.
+  Launcher e runtime copiados para o checkout principal (`Disney's Extreme Skate Adventure.exe` e
+  `runtime\DisneySkateRuntime.exe`, integridade média reaplicada); os anteriores ficaram em
+  `build\backup-pre-retroachievements-20261208\`.
+
+### Login pelo launcher (08/12/2026)
+
+Substitui a edição manual do `.ini`: a conta passa a ser conectada pelo launcher, de forma opcional.
+
+- `src/launcher/retroachievements.{h,cpp}` (em `DisneyLauncherCore`): caminho do `.ini` (o mesmo do runtime, ou
+  `DISNEY_RA_CONFIG`), leitura/gravação de `username`, `token`, `hardcore` e `enabled` em UTF-16 (o arquivo é criado
+  com BOM para as APIs `*PrivateProfileStringW` não gravarem ANSI), remoção da chave antiga `password`, e o login:
+  `POST https://retroachievements.org/dorequest.php` com `r=login2&u=…&p=…` (mesmo pedido de
+  `rc_api_init_login_request` do rcheevos `v12.5.0`), TLS 1.2 ou mais novo, resposta lida mesmo com HTTP 401 porque a senha errada vem como JSON
+  (`"Code":"invalid_credentials"`). O corpo com a senha é zerado com `SecureZeroMemory` depois do envio.
+- `src/launcher/retroachievements_dialog.{h,cpp}` (no executável): janela modal escura com usuário, senha, modo
+  hardcore, "Criar conta no site" (abre `https://retroachievements.org/`), e no estado conectado "Sair da conta" e
+  "Ver conquistas no site" (`/game/20532`). O login roda numa thread e devolve o resultado por mensagem; a janela não
+  fecha enquanto ele está em andamento (timeouts de 8–15 s). O checkbox perde o tema visual (`SetWindowTheme`) para
+  aceitar a cor do texto.
+- `src/launcher/app.cpp`: quadro **Conquistas · RetroAchievements** na tela Pronto para jogar, preso logo acima dos
+  quatro botões de baixo (o texto legal sobe quando falta espaço com aviso no topo), com o estado da conta e o botão
+  **Entrar / criar conta** ou **Gerenciar conta**; `applyGameEnvironment` passa `DISNEY_RA_CONFIG` ao runtime.
+- `src/host/retroachievements.cpp`: o runtime não cria mais o `.ini` nem aceita senha; sem arquivo ou sem token só
+  registra no log e segue sem conquistas. Token recusado (`RC_INVALID_CREDENTIALS`/`RC_EXPIRED_TOKEN`) é apagado e o
+  aviso na tela pede o login de novo pelo launcher.
+- Testes (`src/launcher/tests/launcher_tests.cpp`, `testRetroAchievements`): corpo do pedido com percent-encoding
+  UTF-8, resposta de sucesso, senha errada, HTML e resposta sem token, gravação/leitura do `.ini` e remoção da chave
+  `password`.
+
+**Build (08/12/2026):** commit `b03ba46`, mesmo script `build/run-build-e2e-20261208.ps1`: tudo `=0`, CTest 4/4;
+`DisneyLauncherTests` rodado de novo à parte em `build/port` com saída 0 (inclui `testRetroAchievements`). Launcher de
+1.510.912 bytes e runtime de 92.822.528 bytes copiados para o checkout principal, integridade média reaplicada.
+Rodado em `%TEMP%`, o mesmo teste falha nas pastas temporárias: o executável herda a integridade baixa do worktree e
+não grava lá; não é defeito do código.
+
+**Primeiro uso (relato com print, 08/12/2026):** login real funcionou ("Conectado como" com a conta do jogador). Dois
+defeitos na janela conectada: "Fechar" ficava por cima de "Ver conquistas no site" (a posição era a do estado
+desconectado, com "Entrar" ao lado) e a dica do modo hardcore era cortada em uma linha. `refresh()` agora move
+"Fechar" para a borda direita quando conectado, a dica ganhou duas linhas e a janela 12 px a mais; não compilado.
+
+**Não medido:** o layout do quadro na tela antiga; o jogo com a conta conectada (a resposta do `login2` foi tirada do
+parser do rcheevos, `rc_api_process_login_response`, não de uma chamada feita nesta sessão); o endereço de cadastro
+aponta para a página inicial do site porque o caminho exato da página de criação de conta não foi conferido.
+
+### Quadro Conquistas no launcher novo (08/12/2026, branch `feat/retroachievements-launcher`)
+
+Com o layout novo do launcher na `main` (PR #13), o trabalho de `feat/retroachievements` foi trazido para a branch
+nova `feat/retroachievements-launcher`, criada da `main` atualizada. Conflitos: este arquivo (a seção das conquistas foi
+para o fim, depois do layout, do anel de fotos e da moldura) e `src/launcher/app.cpp` (enum de ações com os dois lados;
+`drawReady` ficou o do layout novo).
+
+- `drawReady`: o quadro virou um cartão de 104 px lógicos (título, conta ou aviso de que é opcional, botão de largura
+  inteira **Entrar / criar conta** ou **Gerenciar conta**) desenhado sob a capa nítida da direita, com a largura dela,
+  quando cabe até 12 px acima do rodapé; senão entra na coluna da esquerda, abaixo do checklist, e empurra **Abrir pasta
+  do jogo**. Na janela mínima (1040×740) com e sem aviso no topo a conta dá o lugar sob a capa.
+- A janela de login já tinha a correção dos botões (`8b90609`).
+
+**Build (08/12/2026):** commit `df1f20d`, `build/run-build-e2e-20261208.ps1`: tudo `=0`, CTest 4/4; launcher de
+1.530.880 bytes e runtime de 92.825.088 bytes copiados para o checkout principal (integridade média reaplicada);
+anteriores em `build\backup-pre-retroachievements-launcher-20261208\`.
+
+**Não medido:** a aparência do cartão na tela, a quebra do texto na largura da capa (cerca de 250 px) e o caso da coluna
+da esquerda.
+
+**Histórico do launcher (pedido do jogador, 08/12/2026):** o tópico das conquistas saiu da 0.7.0 e virou a primeira
+entrada de uma subseção `### 0.8.0` (sem data) em `docs/releases/0.7.0.md`. A versão do launcher continua 0.7.0; a troca
+para 0.8.0 fica para uma branch própria. Efeitos esperados até lá, não conferidos na tela: a linha 0.8.0 aparece em
+Atualizações marcada "nova" (`compareVersions` com 0.7.0) com link para uma release que ainda não existe, e o cartão de
+novidades da página Jogar (`history_.front()`) passa a mostrar a 0.8.0.

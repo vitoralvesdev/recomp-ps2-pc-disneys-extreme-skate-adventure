@@ -38,6 +38,7 @@ void disneyAudioStatsFinal();
 #include <sstream>
 
 #include "hang_diagnostics.h"
+#include "retroachievements.h"
 #include "ps2_ee_interpreter.h"
 #include "runtime/ps2_profile.h"
 #include "runtime/ps2_exp_trace.h"
@@ -3350,6 +3351,9 @@ void PS2Runtime::run()
     SetTextureFilter(frameTex, TEXTURE_FILTER_BILINEAR);
     UnloadImage(blank);
 
+    // RetroAchievements: inerte sem credenciais; avalia as conquistas no vblank (pc_scheduler.cpp).
+    DisneyCheevos::initialize(m_memory.getRDRAM(), m_memory.getScratchpad(), getIoPaths().elfPath);
+
     std::atomic<bool> gameThreadFinished{false};
 
     std::thread gameThread([&]()
@@ -3438,6 +3442,8 @@ void PS2Runtime::run()
         {
             m_debugUiDrawCallback(*this, m_debugUiUserData);
         }
+        DisneyCheevos::hostTick();
+        DisneyCheevos::drawOverlay(GetScreenWidth(), GetScreenHeight());
         // Unattended diagnostic session: the menu script drives the game while
         // the host records a screenshot and a performance sample every
         // DISNEY_CAPTURE_INTERVAL frames (default 300), bounded by
@@ -3597,6 +3603,7 @@ void PS2Runtime::run()
     {
         gameThread.join();
     }
+    DisneyCheevos::shutdown();
 
     if (m_debugUiInitialized && m_debugUiShutdownCallback)
     {
