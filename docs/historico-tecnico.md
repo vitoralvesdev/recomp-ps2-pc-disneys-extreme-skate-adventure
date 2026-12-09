@@ -2747,3 +2747,9 @@ anteriores em `build\backup-pre-retroachievements-launcher-20261208\`.
 
 **Não medido:** a aparência do cartão na tela, a quebra do texto na largura da capa (cerca de 250 px) e o caso da coluna
 da esquerda.
+
+**Histórico do launcher (pedido do jogador, 08/12/2026):** o tópico das conquistas saiu da 0.7.0 e virou a primeira
+entrada de uma subseção `### 0.8.0` (sem data) em `docs/releases/0.7.0.md`. A versão do launcher continua 0.7.0; a troca
+para 0.8.0 fica para uma branch própria. Efeitos esperados até lá, não conferidos na tela: a linha 0.8.0 aparece em
+Atualizações marcada "nova" (`compareVersions` com 0.7.0) com link para uma release que ainda não existe, e o cartão de
+novidades da página Jogar (`history_.front()`) passa a mostrar a 0.8.0.
