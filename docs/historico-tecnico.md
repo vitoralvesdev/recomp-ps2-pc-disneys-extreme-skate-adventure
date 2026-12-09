@@ -2444,7 +2444,13 @@ Substitui a edição manual do `.ini`: a conta passa a ser conectada pelo launch
   UTF-8, resposta de sucesso, senha errada, HTML e resposta sem token, gravação/leitura do `.ini` e remoção da chave
   `password`.
 
-**Não medido:** nada desta subseção foi compilado ainda; nenhum login real (a resposta do `login2` foi tirada do
+**Build (08/12/2026):** commit `b03ba46`, mesmo script `build/run-build-e2e-20261208.ps1`: tudo `=0`, CTest 4/4;
+`DisneyLauncherTests` rodado de novo à parte em `build/port` com saída 0 (inclui `testRetroAchievements`). Launcher de
+1.510.912 bytes e runtime de 92.822.528 bytes copiados para o checkout principal, integridade média reaplicada.
+Rodado em `%TEMP%`, o mesmo teste falha nas pastas temporárias: o executável herda a integridade baixa do worktree e
+não grava lá; não é defeito do código.
+
+**Não medido:** nenhuma interação com a janela nem o layout do quadro na tela; nenhum login real (a resposta do `login2` foi tirada do
 parser do rcheevos, `rc_api_process_login_response`, não de uma chamada feita nesta sessão); o endereço de cadastro
 aponta para a página inicial do site porque o caminho exato da página de criação de conta não foi conferido.
 

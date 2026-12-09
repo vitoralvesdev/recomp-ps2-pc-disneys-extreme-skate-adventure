@@ -5,8 +5,8 @@ O runtime do port fala com a [RetroAchievements](https://retroachievements.org/g
 são as mesmas do jogo de PlayStation 2: o runtime entrega à biblioteca a memória do EE e a biblioteca avalia as
 condições do conjunto publicado no site.
 
-> **Estado:** login pelo launcher implementado em 08/12/2026, **ainda não compilado nem jogado**. O runtime foi
-> compilado antes (CTest 4/4) e o hash do jogo foi conferido no servidor (jogo 20532). Veja "Pendências" no fim.
+> **Estado:** launcher (com o login) e runtime compilados em 08/12/2026, CTest 4/4 com os testes novos do launcher.
+> **Login real e jogo ainda não testados.** O hash do jogo foi conferido no servidor (jogo 20532). Veja "Pendências".
 
 ## Como ligar
 
@@ -65,6 +65,6 @@ Arquivos: `src/host/retroachievements.{h,cpp}` (cliente, HTTP, hash, leitura da 
 
 - Jogar uma sessão com conta real: login, identificação, um desbloqueio e o overlay.
 - Hardcore: a RetroAchievements pode tratar um cliente não registrado de forma diferente no hardcore; não verificado.
-- Compilar e testar a janela de login do launcher (login certo, senha errada, sem internet, sair da conta).
+- Testar a janela de login do launcher (login certo, senha errada, sem internet, sair da conta) e o layout do quadro.
 - Levar o quadro Conquistas para o launcher novo em abas quando a reforma (`feat/launcher-layout`) entrar na `main`.
 - Copiar a licença do rcheevos para `docs/third-party-runtime/` no empacotamento.
