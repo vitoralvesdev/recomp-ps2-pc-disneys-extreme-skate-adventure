@@ -48,7 +48,9 @@ target_sources(runtime_flow_test PRIVATE
  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00304260_0x304260.cpp"
  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d2b90_0x2d2b90.cpp"
  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d3848_0x2d3848.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d3888_0x2d3888.cpp")
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d3888_0x2d3888.cpp"
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_001624c0_0x1624c0.cpp"
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/host/native_visibility.cpp")
 target_include_directories(runtime_flow_test PRIVATE
  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra"
  "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu")
@@ -165,3 +167,31 @@ add_executable(DisneyNativeAsyncGfxTest tests/native_async_gfx_test.cpp)
 target_link_libraries(DisneyNativeAsyncGfxTest PRIVATE ps2_runtime)
 set_target_properties(DisneyNativeAsyncGfxTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/native-tools")
 add_test(NAME native_async_gfx COMMAND DisneyNativeAsyncGfxTest)
+
+# Link-time code generation for the hot host code: runtime, VU programs and GS renderer, which are split over many
+# files. The recompiled EE code stays out: it is reached through a function table and would multiply the link time.
+option(DISNEY_LTCG "Link-time code generation for the runtime and the GPU renderer" ON)
+# Profile-guided optimization, on top of DISNEY_LTCG:
+#   instrument - the game writes DisneySkateRuntime-session!N.pgc next to the executable when it is closed
+#   optimize   - after "pgomgr /merge DisneySkateRuntime-session!*.pgc DisneySkateRuntime.pgd", the linker
+#                optimizes the paths that were actually played
+set(DISNEY_PGO "off" CACHE STRING "Profile-guided optimization: off, instrument or optimize")
+set_property(CACHE DISNEY_PGO PROPERTY STRINGS off instrument optimize)
+if(MSVC AND DISNEY_LTCG)
+ set_target_properties(ps2_runtime DisneyNativeGpu PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+ target_link_options(ps2EntryRunner PRIVATE "$<$<CONFIG:Release>:/LTCG>")
+ set(disney_pgd "${disney_runtime_output_dir}/DisneySkateRuntime.pgd")
+ if(DISNEY_PGO STREQUAL "instrument")
+  target_link_options(ps2EntryRunner PRIVATE "$<$<CONFIG:Release>:/GENPROFILE:PGD=${disney_pgd}>")
+  # main.cpp saves the profile before leaving; only that file, so the guest code is not rebuilt.
+  set_source_files_properties(src/host/main.cpp TARGET_DIRECTORY ps2EntryRunner
+   PROPERTIES COMPILE_DEFINITIONS DISNEY_PGO_INSTRUMENT)
+  target_link_libraries(ps2EntryRunner PRIVATE pgobootrun)
+  # The instrumented executable needs the PGO runtime beside it.
+  get_filename_component(disney_compiler_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
+  # Copied at configure time: a POST_BUILD step is only allowed in the directory that created the target.
+  file(COPY "${disney_compiler_dir}/pgort140.dll" DESTINATION "${disney_runtime_output_dir}")
+ elseif(DISNEY_PGO STREQUAL "optimize")
+  target_link_options(ps2EntryRunner PRIVATE "$<$<CONFIG:Release>:/USEPROFILE:PGD=${disney_pgd}>")
+ endif()
+endif()

@@ -48,6 +48,10 @@ target_sources(ps2EntryRunner PRIVATE src/host/platform_bridges.cpp)
 # Mod "idiomas": textos traduzidos e glifos novos servidos pelas pontes de CD/arquivo.
 target_sources(ps2EntryRunner PRIVATE src/host/mod_idiomas.cpp)
 target_sources(ps2EntryRunner PRIVATE src/host/guest_entries.cpp)
+target_sources(ps2EntryRunner PRIVATE src/host/native_visibility.cpp)
+# Own translation unit: its fenv_access pragma must not reach the other files of a unity batch.
+set_source_files_properties(src/host/native_visibility.cpp TARGET_DIRECTORY ps2EntryRunner
+ PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 target_sources(ps2EntryRunner PRIVATE src/host/mc_diagnostics.cpp)
 # Includes <windows.h>; must not see the runtime PCH (raylib/Win32 name clashes).
 set_source_files_properties(src/host/mc_diagnostics.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)

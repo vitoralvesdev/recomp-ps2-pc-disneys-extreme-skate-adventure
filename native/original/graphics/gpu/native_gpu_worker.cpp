@@ -3,22 +3,34 @@
 #include "native_gpu_capture.h"
 #include "native_gpu_stats.h"
 #include <condition_variable>
+#include <cstring>
 #include <deque>
 #include <functional>
 #include <future>
 #include <mutex>
 #include <thread>
+#include <type_traits>
 #include <vector>
 #include <xmmintrin.h>
 
 namespace {
+// Consecutive primitives almost always share the whole draw state, which is bigger than their vertices. A chunk
+// stores each distinct state once and every primitive only points at it.
+struct StagedPrimitive {
+    std::array<GSVertex,3> vertices;
+    uint16_t state;
+    uint8_t vertexCount;
+};
+static_assert(std::is_trivially_copyable_v<GSDrawState>,"draw states are copied and compared byte by byte");
+
 // One queue entry for both draw batches and control calls. Batches carry the payload inline: the geometric
 // path submits one batch per GS primitive, and boxing it in std::function heap-allocated on every triangle.
 struct GpuOp {
     enum class Kind : uint8_t { Call, BatchRange };
     Kind kind = Kind::Call;
     unsigned csr = 0;
-    std::vector<GSPrimitiveBatch> batches;
+    std::vector<StagedPrimitive> primitives;
+    std::vector<GSDrawState> states;
     std::function<void()> fn;
 };
 
@@ -37,28 +49,32 @@ class DisneyGpuWorker final : public GSRasterBackend {
     // behind, which is not reachable at normal play cadence.
     static constexpr size_t kQueueLimit = 2048u;
     // The geometric path submits one batch per GS primitive (~31k per gameplay frame). Locking, allocating a deque
-    // node and waking the worker for each of them cost more than the draw itself, so the batches are staged and
-    // handed over in chunks: one lock, one node and one wake per chunk.
+    // node and waking the worker for each of them cost more than the draw itself, so the primitives are staged and
+    // handed over in chunks: one node and one wake per chunk.
     static constexpr size_t kBatchChunk = 256u;
     static constexpr size_t kQueueBatchLimit = 8192u;
-    mutable std::vector<GSPrimitiveBatch> stagedBatches;
+    mutable std::vector<StagedPrimitive> stagedPrimitives;
+    mutable std::vector<GSDrawState> stagedStates;
     mutable size_t stagedCsr = 0;
     mutable size_t queuedBatches = 0;
 
     void flushStagedLocked(std::unique_lock<std::mutex>& lock) const {
-        if(stagedBatches.empty())return;
-        if(queuedBatches + stagedBatches.size() > kQueueBatchLimit){
+        if(stagedPrimitives.empty())return;
+        if(queuedBatches + stagedPrimitives.size() > kQueueBatchLimit){
             DisneyGpuStats::Timer<decltype(DisneyGpuStats::queueBlockNs)> blockTimer(DisneyGpuStats::queueBlockNs);
             ++DisneyGpuStats::queueBlocks;
-            space.wait(lock,[&]{return queuedBatches + stagedBatches.size() <= kQueueBatchLimit || stopping;});
+            space.wait(lock,[&]{return queuedBatches + stagedPrimitives.size() <= kQueueBatchLimit || stopping;});
         }
         if(stopping)throw std::runtime_error("Native GPU worker has stopped");
+        // another producer may have taken the chunk while this one waited for space
+        if(stagedPrimitives.empty())return;
         GpuOp op;op.kind=GpuOp::Kind::BatchRange;op.csr=static_cast<unsigned>(stagedCsr);
-        op.batches.swap(stagedBatches);
-        // the swap leaves an empty vector: without this the next chunk regrows 1, 2, 4 ... 256, copying the batches
-        // (three vertices plus the whole draw state, a few hundred bytes each) about twice over before the hand-off
-        stagedBatches.reserve(kBatchChunk);
-        queuedBatches+=op.batches.size();
+        op.primitives.swap(stagedPrimitives);
+        op.states.swap(stagedStates);
+        // the swap leaves an empty vector: without this the next chunk regrows 1, 2, 4 ... 256, copying twice over
+        stagedPrimitives.reserve(kBatchChunk);
+        stagedStates.reserve(op.states.size());
+        queuedBatches+=op.primitives.size();
         queue.emplace_back(std::move(op));ready.notify_one();
     }
     void enqueue(GpuOp&& op) const {
@@ -101,14 +117,23 @@ class DisneyGpuWorker final : public GSRasterBackend {
                     const auto old=_mm_getcsr();_mm_setcsr(op.csr);
                     std::exception_ptr error;
                     try {
-                        for(auto& batch:op.batches){
+                        // Rebuilds the batch the backend expects; the state is copied only when it changes.
+                        GSPrimitiveBatch batch{};
+                        size_t loaded=op.states.size();
+                        for(const auto& primitive:op.primitives){
+                            if(primitive.state!=loaded){
+                                loaded=primitive.state;
+                                std::memcpy(&batch.state,&op.states[loaded],sizeof(GSDrawState));
+                            }
+                            batch.vertices=primitive.vertices;
+                            batch.vertexCount=primitive.vertexCount;
                             capture.record(DisneyCapture::Submit,batch);
                             backend->Submit(batch);
                         }
                     }catch(...){error=std::current_exception();}
                     _mm_setcsr(old);
                     {
-                        std::lock_guard lock(mutex);queuedBatches-=op.batches.size();
+                        std::lock_guard lock(mutex);queuedBatches-=op.primitives.size();
                     }
                     space.notify_all();
                     if(error)std::rethrow_exception(error);
@@ -129,9 +154,14 @@ public:
     void Submit(const GSPrimitiveBatch& batch) override {
         if(batch.vertexCount==0u)return;
         std::unique_lock lock(mutex);
-        if(stagedBatches.empty())stagedCsr=_mm_getcsr();
-        stagedBatches.push_back(batch);
-        if(stagedBatches.size()>=kBatchChunk)flushStagedLocked(lock);
+        if(stagedPrimitives.empty()){stagedCsr=_mm_getcsr();stagedStates.clear();}
+        // byte copies and byte comparison, padding included: the backend compares states with memcmp too
+        if(stagedStates.empty() || std::memcmp(&stagedStates.back(),&batch.state,sizeof(GSDrawState))!=0){
+            stagedStates.emplace_back();
+            std::memcpy(&stagedStates.back(),&batch.state,sizeof(GSDrawState));
+        }
+        stagedPrimitives.push_back({batch.vertices,static_cast<uint16_t>(stagedStates.size()-1u),batch.vertexCount});
+        if(stagedPrimitives.size()>=kBatchChunk)flushStagedLocked(lock);
     }
     void LoadClut(const GSTex0Reg& t,const GSTexClutReg& c) override {post([=,this]{capture.record(DisneyCapture::Clut,DisneyCapture::ClutData{t,c});backend->LoadClut(t,c);});}
     void BeginTransfer(const GSTransferCommand& c) override {post([=,this]{capture.record(DisneyCapture::Transfer,c);backend->BeginTransfer(c);});}

@@ -683,12 +683,32 @@ int32_t PS2Memory::tlbProbe(uint32_t vpn) const
 }
 
 // The GS parser runs on the graphics worker, so the EE waits before changing a GS
-// privileged register. IMR is the exception: the game masks it around every kick and
-// the parser does not read it, so waiting there would undo the overlap.
-static void syncBeforeGsPrivWrite(uint32_t address)
+// privileged register. Three are the exception, because the game's GS interrupt handler touches them between the
+// parts of a frame and waiting there would undo the overlap:
+//  - IMR: the parser does not read it;
+//  - CSR: atomic, and its status bits are write-one-to-clear. Only a write that asks for a GS flush or reset waits;
+//  - SIGLBLID: the handler only reads it and clears a bit it never looks at.
+static bool isGsRegisterSharedWithWorker(uint32_t address)
 {
+    const uint32_t reg = address & ~0x7u;
+    return reg == 0x12001000u || reg == 0x12001080u;
+}
+
+static void syncBeforeGsPrivRead(uint32_t address)
+{
+    if (!isGsRegisterSharedWithWorker(address))
+        disney::async_gfx::barrier();
+}
+
+static void syncBeforeGsPrivWrite(uint32_t address, uint64_t value)
+{
+    constexpr uint32_t kGsCsr = 0x12001000u;
     constexpr uint32_t kGsImr = 0x12001010u;
-    if ((address & ~0x7u) != kGsImr)
+    constexpr uint64_t kCsrFlushOrReset = 0x300u;
+    if ((address & ~0x7u) == kGsImr)
+        return;
+    const bool csrCommand = (address & ~0x3u) == kGsCsr && (value & kCsrFlushOrReset) != 0u;
+    if (!isGsRegisterSharedWithWorker(address) || csrCommand)
         disney::async_gfx::barrier();
 }
 
@@ -700,11 +720,11 @@ static bool isGraphicsSyncedRegister(uint32_t address)
            (address >= 0x1000E000u && address < 0x1000E100u) || address == 0x1000F520u || address == 0x1000F590u;
 }
 
-static void syncBeforeRegisterWrite(uint32_t address)
+static void syncBeforeRegisterWrite(uint32_t address, uint64_t value)
 {
     if (address >= PS2_GS_PRIV_REG_BASE && address < PS2_GS_PRIV_REG_BASE + 0x2000u)
     {
-        syncBeforeGsPrivWrite(address);
+        syncBeforeGsPrivWrite(address, value);
         return;
     }
     // Setting up or kicking a VIF1/GIF channel only has to wait when that channel is still
@@ -714,7 +734,7 @@ static void syncBeforeRegisterWrite(uint32_t address)
     if (vif1Channel || gifChannel)
     {
         if (disney::async_gfx::pending(vif1Channel ? 1u : 2u))
-            disney::async_gfx::barrier();
+            disney::async_gfx::waitChannel(vif1Channel ? 1u : 2u);
         else
             disney::async_gfx::poll();
         return;
@@ -802,7 +822,7 @@ uint32_t PS2Memory::read32(uint32_t address)
 
     if (isGsPrivReg(address))
     {
-        disney::async_gfx::barrier();
+        syncBeforeGsPrivRead(address);
         uint32_t off = address & 7;
         const uint32_t regOff = (address - PS2_GS_PRIV_REG_BASE) & ~0x7u;
         if (regOff == kGsCsrRegOffset)
@@ -851,7 +871,7 @@ uint64_t PS2Memory::read64(uint32_t address)
 
     if (isGsPrivReg(address))
     {
-        disney::async_gfx::barrier();
+        syncBeforeGsPrivRead(address);
         const uint32_t regOff = (address - PS2_GS_PRIV_REG_BASE) & ~0x7u;
         if (regOff == kGsCsrRegOffset)
         {
@@ -961,7 +981,7 @@ void PS2Memory::write8(uint32_t address, uint8_t value)
         uint32_t regAddr = physAddr & ~0x3;
         uint32_t shift = (physAddr & 3) * 8;
         uint32_t mask = ~(0xFF << shift);
-        syncBeforeRegisterWrite(regAddr);
+        syncBeforeRegisterWrite(regAddr, static_cast<uint64_t>(value) << shift);
         uint32_t newValue = (m_ioRegisters[regAddr] & mask) | ((uint32_t)value << shift);
         writeIORegister(regAddr, newValue);
     }
@@ -1004,7 +1024,7 @@ void PS2Memory::write16(uint32_t address, uint16_t value)
         uint32_t regAddr = physAddr & ~0x3;
         uint32_t shift = (physAddr & 2) * 8;
         uint32_t mask = ~(0xFFFF << shift);
-        syncBeforeRegisterWrite(regAddr);
+        syncBeforeRegisterWrite(regAddr, static_cast<uint64_t>(value) << shift);
         uint32_t newValue = (m_ioRegisters[regAddr] & mask) | ((uint32_t)value << shift);
         writeIORegister(regAddr, newValue);
     }
@@ -1019,7 +1039,7 @@ void PS2Memory::write32(uint32_t address, uint32_t value)
 
     if (isGsPrivReg(address))
     {
-        syncBeforeGsPrivWrite(address);
+        syncBeforeGsPrivWrite(address, value);
         uint32_t off = address & 7;
         const uint32_t regOff = (address - PS2_GS_PRIV_REG_BASE) & ~0x7u;
         if (regOff == kGsCsrRegOffset)
@@ -1080,7 +1100,7 @@ void PS2Memory::write64(uint32_t address, uint64_t value)
 
     if (isGsPrivReg(address))
     {
-        syncBeforeGsPrivWrite(address);
+        syncBeforeGsPrivWrite(address, value);
         const uint32_t regOff = (address - PS2_GS_PRIV_REG_BASE) & ~0x7u;
         if (regOff == kGsCsrRegOffset)
         {
@@ -1228,7 +1248,7 @@ static uint32_t dmacChannelBit(uint32_t channelBase)
 
 bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
 {
-    syncBeforeRegisterWrite(address);
+    syncBeforeRegisterWrite(address, value);
 
     size_t timerIndex = 0u;
     uint32_t timerOffset = 0u;

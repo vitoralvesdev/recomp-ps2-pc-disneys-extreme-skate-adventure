@@ -3113,3 +3113,129 @@ pronto. Executável anterior guardado em `build/backup-pre-quit-game-20261210/`.
 
 O que **não** foi feito: rodar o CTest, `mod_idiomas_offline_test`/`comparar` e jogar
 (aparência do menu com 7 linhas, caixa de confirmação, voltar com Cancelar e o fechamento).
+
+## Custo por chamada do VU0 (10/12/2026)
+
+Relato: quedas de FPS ao deslizar por rampas. Branch `perf/vu0-call-overhead`.
+
+### Medição que motivou
+
+Log de uma sessão de 32 minutos de 10/12 com o diagnóstico de travamentos ligado (que distorce os tempos), 1.803
+amostras de 1 s com o jogo ativo: abaixo de 50 FPS em 73% e abaixo de 30 em 17%. A fração `vu0=` de
+`[hang-progress]` sobe quando o FPS cai: 7% (57–60 FPS), 13% (40–45), 22% (25–30), 27% (15–25), com 33–60 mil
+chamadas por segundo. O log não marca quando o personagem está numa rampa.
+
+### Causa (leitura do código)
+
+`VU1Interpreter::run` (`native/original/vu/ps2_vu1_core.cpp`), em cada chamada do VU0, zerava dois buffers de 16 KB
+na pilha, copiava 4 KB de código e 4 KB de dados para eles e copiava os dados de volta. Além disso,
+`lookupCompiledVu0Program` usa o ponteiro do código como parte da chave do cache e recebia o endereço da cópia na
+pilha: quando a profundidade da pilha mudava, o hash FNV-1a dos 16 KB era recalculado.
+
+### Correção
+
+- O código do VU0 não é mais copiado: o cache recebe o ponteiro da própria memória de código, estável, e a imagem de
+  16 KB só é montada quando o hash precisa ser calculado (mudança de geração do microcódigo).
+- Os dados usam uma janela de 16 KB `thread_local`; só os 4 KB reais são copiados na ida e na volta. Os 12 KB de cima
+  continuam zero porque todos os acessos da imagem VU0 gerada passam por `qaddrV0`, que mascara em `0xFFF`.
+- O VU1 não muda de comportamento; deixa de reservar os 32 KB de pilha que não usava.
+
+### Pendente
+
+Compilado em 10/12 junto com a seção seguinte (CTest 5/5, que inclui `testVu0CollisionKernel`,
+`testVu0BudgetSlices` e `testVu0DataMemory`). Falta uma sessão na mesma rampa com o diagnóstico ligado e desligado.
+O ganho não foi medido.
+
+## Teste de visibilidade sem o VU0 (10/12/2026)
+
+`FUN_001624c0` diz se uma esfera (centro em `$a0`, raio em `$f12`) está escondida por um dos oclusores ativos e soma
+`$a1` ao contador do primeiro que a esconde. No log de 10/12 chegava a ~25% do tempo nas amostras de 15–25 FPS.
+
+### Os dois caminhos do jogo (leitura do código gerado)
+
+- `0x2FD40C != 0`: microprograma VU0 `0x458`. `0x2FD408` é a contagem. `FUN_001616f8` monta os registros em
+  `0x365CC0` (0x70 bytes, cinco planos em `+0x10`, contador em `+0x60`), copia os planos para a memória do VU0 e roda
+  o programa `0x30`, que grava um registro sentinela no fim e transpõe os dados em grupos de quatro.
+- `0x2FD40C == 0`: laço escalar na FPU (`0x16254c`–`0x1625f8`), lendo do scratchpad se `0x2FD410 != 0`.
+
+O programa `0x458` devolve o primeiro registro em que, nos cinco planos, `(((d + r) + nx*x) + ny*y) + nz*z` tem o bit
+de sinal ligado, e o EE credita o contador em RDRAM.
+
+### Correção
+
+`src/host/native_visibility.cpp`, registrado em `0x1624c0`: com `0x2FD40C != 0`, faz a conta acima em C++, na mesma
+ordem e com arredondamento para zero, lendo e escrevendo os registros em RDRAM; com a flag zerada, chama o corpo
+original. A montagem dos oclusores (incluindo o programa `0x30`) continua igual. `native/original/occlusion.cpp`
+não foi usado: ele porta o caminho escalar, cuja ordem das somas é outra.
+
+### Teste
+
+`testNativeOccluderMatchesVu0` (`tests/runtime_flow_test.cpp`) prepara oclusores com o programa `0x30`, roda o
+`FUN_001624c0` original e o nativo com as mesmas esferas e exige o mesmo retorno e os mesmos contadores, com 0, 1, 3,
+4 e 7 oclusores.
+
+### Pendente
+
+Build de 10/12/2026 (`analysis/build-vu0-20261210.log`, já com o commit do Sair do Jogo na branch): alvos de teste,
+CTest 5/5 (inclusive `PASS: native occluder test matches the VU0 path`) e `ps2EntryRunner`, todos com código 0.
+`--atualizar-manifesto` e `--verificar` passaram sobre 7.569 arquivos. Executável anterior guardado em
+`build/backup-pre-vu0-20261210/`.
+
+O jogo não foi aberto (pedido do responsável): nada conferido em jogo e o ganho não foi medido.
+
+## Envio em bloco para a GPU e LTCG (10/12/2026)
+
+Pedido depois de um teste sem ganho de FPS com as mudanças do VU0: itens 1 e 5 de uma análise da arquitetura.
+
+### Envio dos primitivos (`native/original/graphics/gpu/native_gpu_worker.cpp`)
+
+Cada primitivo atravessava a fila como um `GSPrimitiveBatch` completo (três vértices mais todo o `GSDrawState`),
+cerca de 31 mil por quadro. Agora cada bloco de até 256 guarda cada estado distinto uma vez (comparado byte a byte,
+como o backend já faz) e cada primitivo guarda só os vértices e o índice do estado. A thread de vídeo remonta o
+`GSPrimitiveBatch`, copiando o estado só quando ele muda; ordem, backend e formato de captura não mudam.
+
+As chamadas de desenho do OpenGL **não** diminuem: o backend já juntava primitivos de mesmo estado. O ganho esperado
+é só o de copiar menos memória entre as threads, menor do que a análise inicial supunha.
+
+### LTCG e PGO (`CMakeLists.original-aot.txt`)
+
+- `DISNEY_LTCG` (ligado): otimização entre arquivos em `ps2_runtime` e `DisneyNativeGpu`. O código EE recompilado
+  fica de fora para o link não crescer demais.
+- `DISNEY_PGO` (`off` por padrão): `instrument` gera um executável que grava `DisneySkateRuntime!N.pgc` em `runtime/`
+  ao ser fechado; depois de jogar, `optimize` relinka usando esses arquivos.
+
+### Pendente
+
+Build de 10/12/2026 com LTCG (`analysis/build-ltcg-20261210.log`): alvos de teste (299 s), CTest 5/5 (inclusive os
+testes de arredondamento do VU0) e `ps2EntryRunner` (97 s), todos com código 0. `--atualizar-manifesto` e
+`--verificar` passaram sobre 7.569 arquivos. Executável anterior em `build/backup-pre-ltcg-20261210/`.
+
+Não conferido em jogo (visual e FPS). O PGO não foi usado.
+
+## Esperas menores pela thread de gráficos (10/12/2026)
+
+Depois do build com LTCG o responsável relatou que "melhorou bem" e pediu para seguir corrigindo.
+
+### Causa (leitura do código)
+
+- Escrever num canal DMA ocupado (VIF1 ou GIF) chamava `async_gfx::barrier()`, que espera **todos** os jobs,
+  inclusive o do outro canal, ao contrário do que o comentário em `native_memory.cpp` descrevia.
+- O handler de interrupção do GS do jogo (`0x15a690`) lê e escreve `CSR` e `SIGLBLID` antes de enviar o próximo
+  pedaço do quadro, e qualquer acesso a registrador privilegiado do GS (menos escrever `IMR`) esperava tudo.
+
+### Correção
+
+- `async_gfx::waitChannel(canal)`: espera só até os jobs daquele canal rodarem.
+- `CSR` e `SIGLBLID` deixaram de esperar. `CSR` é atômico; uma escrita pedindo flush ou reset do GS (bits `0x300`)
+  continua esperando. O handler lê `SIGLBLID` apenas para limpar o bit 0, sem usar o valor.
+
+### Teste
+
+`tests/native_async_gfx_test.cpp` mantém um job longo no canal GIF e exige que `waitChannel(1)` e os acessos a
+`CSR`/`SIGLBLID` voltem antes dele terminar, e que o reset do GS espere.
+
+### Pendente
+
+Nada compilado, testado nem jogado. O ganho não foi medido. Risco: a interrupção do GS passa a rodar com a thread de
+gráficos ainda trabalhando; se algo depender da ordem antiga, o sintoma esperado é a tela congelar ou falhas
+visuais. Nesse caso, reverter `native_memory.cpp` e `async_gfx.{h,cpp}`.
