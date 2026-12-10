@@ -3201,8 +3201,10 @@ As chamadas de desenho do OpenGL **não** diminuem: o backend já juntava primit
 
 - `DISNEY_LTCG` (ligado): otimização entre arquivos em `ps2_runtime` e `DisneyNativeGpu`. O código EE recompilado
   fica de fora para o link não crescer demais.
-- `DISNEY_PGO` (`off` por padrão): `instrument` gera um executável que grava `DisneySkateRuntime!N.pgc` em `runtime/`
-  ao ser fechado; depois de jogar, `optimize` relinka usando esses arquivos.
+- `DISNEY_PGO` (`off` por padrão): `instrument` gera um executável que grava `DisneySkateRuntime-session!N.pgc` em
+  `runtime/` ao ser fechado (`main.cpp` chama `PogoAutoSweepA`, porque a saída por `std::_Exit` não gravaria nada);
+  depois de jogar, juntar com `pgomgr /merge DisneySkateRuntime-session!*.pgc DisneySkateRuntime.pgd` e relinkar com
+  `optimize`.
 
 ### Pendente
 
@@ -3236,6 +3238,7 @@ Depois do build com LTCG o responsável relatou que "melhorou bem" e pediu para 
 
 ### Pendente
 
-Nada compilado, testado nem jogado. O ganho não foi medido. Risco: a interrupção do GS passa a rodar com a thread de
+Esta mudança nunca terminou de compilar: os builds de gravação do PGO e o final de 10/12 foram interrompidos (o
+último porque a pasta de trabalho trocou de branch no meio). Nada testado nem jogado. O ganho não foi medido. Risco: a interrupção do GS passa a rodar com a thread de
 gráficos ainda trabalhando; se algo depender da ordem antiga, o sintoma esperado é a tela congelar ou falhas
 visuais. Nesse caso, reverter `native_memory.cpp` e `async_gfx.{h,cpp}`.
