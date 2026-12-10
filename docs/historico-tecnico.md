@@ -3279,3 +3279,20 @@ Esta mudança nunca terminou de compilar: os builds de gravação do PGO e o fin
 último porque a pasta de trabalho trocou de branch no meio). Nada testado nem jogado. O ganho não foi medido. Risco: a interrupção do GS passa a rodar com a thread de
 gráficos ainda trabalhando; se algo depender da ordem antiga, o sintoma esperado é a tela congelar ou falhas
 visuais. Nesse caso, reverter `native_memory.cpp` e `async_gfx.{h,cpp}`.
+
+## Versão 0.8.1 do launcher (10/12/2026)
+
+Versão de correção sobre a 0.8.0 (publicada em 10/12/2026), com o que entrou na `main` depois da tag `0.8.0`:
+PRs 19 (Sair do Jogo), 20 (custo do VU0, envio para a GPU, LTCG e esperas pela thread de gráficos) e 21
+(idiomas nativos). O PR 18 só mudou documentação.
+
+- Número da versão em `src/launcher/version.h`, `launcher.rc`, `launcher.manifest` e
+  `installer/DisneySkateLauncher.iss`; exemplos de comando em `docs/BUILDING.md`, `docs/DISTRIBUTION.md`,
+  `docs/launcher.md` e `installer/LEIA-ME.md`.
+- `IDR_RELEASE_NOTES` passa a embutir `docs/releases/0.8.1.md`, que repete os verbetes das versões anteriores.
+- A linha da versão 0.8.0 no `README.md` dizia "Teste: launcher compilado e testado; não publicada"; a release
+  foi publicada em 10/12/2026.
+
+**Não verificado:** nada foi compilado, testado nem empacotado nesta branch. A `main` com os PRs 19, 20 e 21
+juntos não tem build registrado, e a mudança de esperas pela thread de gráficos (PR 20) nunca terminou de
+compilar. Antes de publicar: compilar runtime e launcher, rodar o CTest, empacotar e jogar.

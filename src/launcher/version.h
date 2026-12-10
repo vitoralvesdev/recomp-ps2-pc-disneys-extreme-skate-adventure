@@ -2,13 +2,13 @@
 
 // Single source of truth for the launcher version. launcher.rc uses the numeric
 // fields; the strings are shown in the UI and recorded in install-state.ini.
-#define DISNEY_LAUNCHER_VERSION_STRING L"0.8.0"
+#define DISNEY_LAUNCHER_VERSION_STRING L"0.8.1"
 #define DISNEY_LAUNCHER_VERSION_MAJOR 0
 #define DISNEY_LAUNCHER_VERSION_MINOR 8
-#define DISNEY_LAUNCHER_VERSION_PATCH 0
+#define DISNEY_LAUNCHER_VERSION_PATCH 1
 #define DISNEY_LAUNCHER_VERSION_BUILD 0
 
-#define DISNEY_LAUNCHER_VERSION_STRING_UTF8 "0.8.0"
+#define DISNEY_LAUNCHER_VERSION_STRING_UTF8 "0.8.1"
 
 // Default update source. A fork can override this in config.ini in the future;
 // for now the official repository is the only accepted origin.
