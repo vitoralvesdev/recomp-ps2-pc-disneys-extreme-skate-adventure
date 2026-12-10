@@ -726,3 +726,55 @@ Delete failed!	Falha ao apagar!	scripts\MEMCARDMESSAGES.qb
 Delete successful.	Apagado com sucesso.	scripts\MEMCARDMESSAGES.qb
 Files Deleted	Arquivos apagados	scripts\MEMCARDMESSAGES.qb
 Warning ...	Atenção...	scripts\MEMCARDMESSAGES.qb
+# --- telas de salvar, carregar e apagar do memory card
+  SAVE GAME	  SALVAR JOGO	scripts\MEMCARD.qb
+  LOAD GAME	  CARREGAR JOGO	scripts\MEMCARD.qb
+              Create new	              Criar novo	scripts\MEMCARD.qb
+SAVE NAME	NOME DO SAVE	scripts\MEMCARD.qb
+Save Deleted	Save apagado	scripts\MEMCARD.qb
+File Deleted	Arquivo apagado	scripts\MEMCARD.qb
+Delete successful	Apagado com sucesso	scripts\MEMCARD.qb
+Delete successful.	Apagado com sucesso.	scripts\MEMCARD.qb
+Delete the SAVED %t\\n'%s'?	Apagar o save de %t\\n'%s'?	scripts\MEMCARD.qb
+Delete the %t file\\n'%s'?	Apagar o arquivo de %t\\n'%s'?	scripts\MEMCARD.qb
+Delete the D.E.S.A. file\\n'%s'?	Apagar o arquivo D.E.S.A.\\n'%s'?	scripts\MEMCARD.qb
+OK to overwrite the existing D.E.S.A. Save Game\\n'%s'?	Sobrescrever o jogo salvo D.E.S.A.\\n'%s'?	scripts\MEMCARD.qb
+Cancel Save?	Cancelar salvamento?	scripts\MEMCARD.qb
+Are you sure you want to cancel the save?	Quer mesmo cancelar o salvamento?	scripts\MEMCARD.qb
+Confirm Save	Confirmar	scripts\MEMCARD.qb
+Overwrite	Sobrescrever	scripts\MEMCARD.qb
+Delete	Apagar	scripts\MEMCARD.qb
+Delete	Apagar	scripts\MEMCARDMESSAGES.qb
+Continue	Continuar	scripts\MEMCARD.qb
+Continue	Continuar	scripts\MEMCARDMESSAGES.qb
+Retry	Tentar de novo	scripts\MEMCARDMESSAGES.qb
+Quit	Sair	scripts\MEMCARDMESSAGES.qb
+Continue without saving	Continuar sem salvar	scripts\MEMCARD.qb
+Continue without saving	Continuar sem salvar	scripts\MEMCARDMESSAGES.qb
+Continue Without Saving	Continuar sem salvar	scripts\MEMCARDMESSAGES.qb
+Continue without saving files	Continuar sem salvar	scripts\MEMCARDMESSAGES.qb
+\\m0 = Accept	\\m0 = Aceitar	scripts\MEMCARD.qb
+\\m1 = Back	\\m1 = Voltar	scripts\MEMCARD.qb
+\\md = Delete	\\md = Apagar	scripts\MEMCARD.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = Escolher	scripts\MEMCARD.qb
+DAMAGED FILE!	ARQUIVO DANIFICADO!	scripts\MEMCARD.qb
+CORRUPT FILE!	ARQUIVO CORROMPIDO!	scripts\MEMCARD.qb
+BAD VERSION NUMBER!	VERSÃO INCOMPATÍVEL!	scripts\MEMCARD.qb
+DAMAGED %s	%s DANIFICADO	scripts\MEMCARD.qb
+%d blocks	%d blocos	scripts\MEMCARD.qb
+Needed: %n blocks	Preciso: %n blocos	scripts\MEMCARD.qb
+Needed: %n KB	Preciso: %n KB	scripts\MEMCARD.qb
+Free: %f blocks	Livre: %f blocos	scripts\MEMCARD.qb
+Free: %f KB	Livre: %f KB	scripts\MEMCARD.qb
+Free: 50000+	Livre: 50000+	scripts\MEMCARD.qb
+Saves: %t/%m	Saves: %t/%m	scripts\MEMCARD.qb
+Files: %t	Arquivos: %t	scripts\MEMCARD.qb
+Files: %t/%m	Arquivos: %t/%m	scripts\MEMCARD.qb
+\\c3Adventure Mode:  %g/%t goals complete,  %p\\%	\\c3Modo Aventura:  %g/%t metas,  %p\\%	scripts\MEMCARD.qb
+Accessing ...	Acessando...	scripts\MEMCARDMESSAGES.qb
+Unable to delete.	Não foi possível apagar.	scripts\MEMCARDMESSAGES.qb
+Failed trying to save.	Não foi possível salvar.	scripts\MEMCARDMESSAGES.qb
+Delete File	Apagar arquivo	scripts\MEMCARDMESSAGES.qb
+Delete/Overwrite D.E.S.A. files	Apagar/sobrescrever arquivos D.E.S.A.	scripts\MEMCARDMESSAGES.qb
+Format	Formatar	scripts\MEMCARDMESSAGES.qb
+Format Memory Card	Formatar memory card	scripts\MEMCARDMESSAGES.qb

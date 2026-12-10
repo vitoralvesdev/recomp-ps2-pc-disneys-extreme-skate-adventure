@@ -726,3 +726,55 @@ Delete failed!	Échec de la suppression !	scripts\MEMCARDMESSAGES.qb
 Delete successful.	Suppression réussie.	scripts\MEMCARDMESSAGES.qb
 Files Deleted	Fichiers supprimés	scripts\MEMCARDMESSAGES.qb
 Warning ...	Attention...	scripts\MEMCARDMESSAGES.qb
+# --- telas de salvar, carregar e apagar do memory card
+  SAVE GAME	  SAUVEGARDER	scripts\MEMCARD.qb
+  LOAD GAME	  CHARGER	scripts\MEMCARD.qb
+              Create new	              Nouveau	scripts\MEMCARD.qb
+SAVE NAME	NOM DU FICHIER	scripts\MEMCARD.qb
+Save Deleted	Sauvegarde supprimée	scripts\MEMCARD.qb
+File Deleted	Fichier supprimé	scripts\MEMCARD.qb
+Delete successful	Suppression réussie	scripts\MEMCARD.qb
+Delete successful.	Suppression réussie.	scripts\MEMCARD.qb
+Delete the SAVED %t\\n'%s'?	Supprimer la sauvegarde %t\\n'%s' ?	scripts\MEMCARD.qb
+Delete the %t file\\n'%s'?	Supprimer le fichier %t\\n'%s' ?	scripts\MEMCARD.qb
+Delete the D.E.S.A. file\\n'%s'?	Supprimer le fichier D.E.S.A.\\n'%s' ?	scripts\MEMCARD.qb
+OK to overwrite the existing D.E.S.A. Save Game\\n'%s'?	Écraser la sauvegarde D.E.S.A.\\n'%s' ?	scripts\MEMCARD.qb
+Cancel Save?	Annuler la sauvegarde ?	scripts\MEMCARD.qb
+Are you sure you want to cancel the save?	Veux-tu vraiment annuler la sauvegarde ?	scripts\MEMCARD.qb
+Confirm Save	Confirmer	scripts\MEMCARD.qb
+Overwrite	Écraser	scripts\MEMCARD.qb
+Delete	Supprimer	scripts\MEMCARD.qb
+Delete	Supprimer	scripts\MEMCARDMESSAGES.qb
+Continue	Continuer	scripts\MEMCARD.qb
+Continue	Continuer	scripts\MEMCARDMESSAGES.qb
+Retry	Réessayer	scripts\MEMCARDMESSAGES.qb
+Quit	Quitter	scripts\MEMCARDMESSAGES.qb
+Continue without saving	Continuer sans sauvegarder	scripts\MEMCARD.qb
+Continue without saving	Continuer sans sauvegarder	scripts\MEMCARDMESSAGES.qb
+Continue Without Saving	Continuer sans sauvegarder	scripts\MEMCARDMESSAGES.qb
+Continue without saving files	Continuer sans sauvegarder	scripts\MEMCARDMESSAGES.qb
+\\m0 = Accept	\\m0 = Accepter	scripts\MEMCARD.qb
+\\m1 = Back	\\m1 = Retour	scripts\MEMCARD.qb
+\\md = Delete	\\md = Supprimer	scripts\MEMCARD.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = Choisir	scripts\MEMCARD.qb
+DAMAGED FILE!	FICHIER ENDOMMAGÉ !	scripts\MEMCARD.qb
+CORRUPT FILE!	FICHIER CORROMPU !	scripts\MEMCARD.qb
+BAD VERSION NUMBER!	VERSION INCOMPATIBLE !	scripts\MEMCARD.qb
+DAMAGED %s	%s ENDOMMAGÉ	scripts\MEMCARD.qb
+%d blocks	%d blocs	scripts\MEMCARD.qb
+Needed: %n blocks	Requis : %n blocs	scripts\MEMCARD.qb
+Needed: %n KB	Requis : %n Ko	scripts\MEMCARD.qb
+Free: %f blocks	Libre : %f blocs	scripts\MEMCARD.qb
+Free: %f KB	Libre : %f Ko	scripts\MEMCARD.qb
+Free: 50000+	Libre : 50000+	scripts\MEMCARD.qb
+Saves: %t/%m	Sauv. : %t/%m	scripts\MEMCARD.qb
+Files: %t	Fichiers : %t	scripts\MEMCARD.qb
+Files: %t/%m	Fichiers : %t/%m	scripts\MEMCARD.qb
+\\c3Adventure Mode:  %g/%t goals complete,  %p\\%	\\c3Mode Aventure :  %g/%t objectifs,  %p\\%	scripts\MEMCARD.qb
+Accessing ...	Accès...	scripts\MEMCARDMESSAGES.qb
+Unable to delete.	Suppression impossible.	scripts\MEMCARDMESSAGES.qb
+Failed trying to save.	Échec de la sauvegarde.	scripts\MEMCARDMESSAGES.qb
+Delete File	Supprimer le fichier	scripts\MEMCARDMESSAGES.qb
+Delete/Overwrite D.E.S.A. files	Supprimer/écraser des fichiers D.E.S.A.	scripts\MEMCARDMESSAGES.qb
+Format	Formater	scripts\MEMCARDMESSAGES.qb
+Format Memory Card	Formater la carte mémoire	scripts\MEMCARDMESSAGES.qb

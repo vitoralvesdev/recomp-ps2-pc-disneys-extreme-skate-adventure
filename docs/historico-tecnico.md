@@ -3066,3 +3066,18 @@ foram fundidos no quarto.
 
 Launcher 0.8.0 compilado em 10/12/2026 com os testes do launcher sem falhas (`analysis/build-launcher-080-20261210.log`);
 um teste de link foi ignorado por falta de privilégio. Sem pacote nem Release publicada.
+
+## Mod de idiomas: telas do memory card em inglês (10/12/2026)
+
+Relato: ao salvar, carregar e gerenciar saves, as mensagens de sucesso apareciam em inglês.
+
+Causa: as traduções são restritas por arquivo QB, e `Delete successful.` e outras mensagens também existem em
+`scripts\MEMCARD.qb`, para o qual só havia entradas em `MEMCARDMESSAGES.qb`. Os títulos `SAVE GAME`, `LOAD GAME` e
+`Create new` não tinham entrada.
+
+Correção: 51 entradas novas em `mods/idiomas/textos/pt-BR.tsv` e em `fr.tsv` (títulos, confirmações, resultados,
+botões e espaço livre). `Yes` e `No` continuam em inglês por estarem em `nao-traduzir.txt` (o jogo os compara).
+
+Validação: `idiomas.py conferir` ok e `simular` com 1.043 strings trocadas em 25 arquivos, 0 problemas, nos dois
+idiomas. O runtime lê os `.tsv` ao abrir; nada foi compilado. Não conferido em jogo (inclusive se os textos mais
+longos cabem nas caixas). O tópico no histórico da 0.8.0 só aparece no launcher depois de recompilá-lo.
