@@ -1,0 +1,43 @@
+# Idiomas
+
+Traduções do port Windows de **Disney's Extreme Skate Adventure** (SLUS_206.07): trocam os textos
+dos menus e completam as fontes do jogo com os acentos que faltam. A pasta contém só texto e
+receitas: os dados do jogo continuam vindo da ISO do próprio jogador, e nada do disco é alterado.
+
+## Idiomas disponíveis
+
+| Código | Nome | Situação |
+| --- | --- | --- |
+| *(vazio)* | Inglês (original) | texto do disco |
+| `pt-BR` | Português (Brasil) | gerado com ajuda de IA, a revisar no jogo |
+| `fr` | Français | gerado com ajuda de IA, a revisar no jogo |
+
+O que não está nos arquivos de `textos/` continua em inglês.
+
+## Estrutura
+
+```
+idiomas/
+  textos/<código>.tsv original<TAB>tradução[<TAB>arquivo QB opcional], UTF-8
+  fontes/*.receita    receitas dos glifos acentuados, uma por fonte (hash FNV-1a 64 do arquivo)
+  ferramentas/idiomas.py
+```
+
+## Como o port usa a pasta
+
+O jogador escolhe o idioma em **Configurações → Idioma**; o launcher grava `language=` no
+`config.ini` e abre o runtime com `DISNEY_IDIOMAS_DIR` e `DISNEY_IDIOMA`. O runtime
+(`src/host/mod_idiomas.cpp`) reconstrói em memória o `qb.pre` com os textos traduzidos e os
+pacotes de fonte com os glifos novos, e os serve no lugar dos originais quando o jogo lê o
+`SKATE4.HED`/`SKATE4.WAD`. Detalhes e evidência do Ghidra em `docs/mod-traducao.md`.
+
+## Adicionar um idioma
+
+1. Extraia as strings: `python -I ferramentas/idiomas.py extrair <pasta-extraida-da-ISO> todas.tsv`.
+2. Crie `textos/<código>.tsv` com `original<TAB>tradução`. Mantenha `%s`, `%d`, `%i` e os
+   espaços finais do original. Use `\t`, `\n` e `\\` para tabulação, quebra de linha e barra.
+3. Acrescente o código e o nome em `src/launcher/languages.cpp`.
+4. Confira: `python -I ferramentas/idiomas.py conferir <pasta> textos/<código>.tsv` e
+   `python -I ferramentas/idiomas.py simular <pasta> textos/<código>.tsv`.
+5. Se o idioma usar letras que ainda não têm receita, inclua-as em `TARGETS` da ferramenta e
+   regenere: `python -I ferramentas/idiomas.py glifos <pasta> fontes --previa <pasta-de-previas>`.

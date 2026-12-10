@@ -1,8 +1,8 @@
 #pragma once
 
-// Mod "idiomas": troca os textos e completa as fontes do jogo sem alterar os arquivos do disco.
+// Idiomas do jogo: troca os textos e completa as fontes sem alterar os arquivos do disco.
 //
-// O runtime le mods/idiomas (DISNEY_MODS_DIR) e o idioma escolhido (DISNEY_IDIOMA) e, quando
+// O runtime le a pasta idiomas (DISNEY_IDIOMAS_DIR) e o idioma escolhido (DISNEY_IDIOMA) e, quando
 // o jogo le o SKATE4.HED, redireciona as entradas reconstruidas (qb.pre traduzido e os .pre das
 // fontes com glifos novos) para uma area virtual do SKATE4.WAD que estas pontes atendem.
 // Evidencia do Ghidra e formatos em docs/mod-traducao.md.

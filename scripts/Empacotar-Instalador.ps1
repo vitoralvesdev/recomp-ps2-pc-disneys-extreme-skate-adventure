@@ -144,10 +144,11 @@ try {
         Copy-Item -LiteralPath (Join-Path $projectRoot $relative) -Destination $destination -Force
     }
 
-    # Mods ficam ao lado do launcher (o launcher passa DISNEY_MODS_DIR=<app>\mods ao runtime).
-    $modsSource = Join-Path $projectRoot 'mods'
-    if (Test-Path -LiteralPath $modsSource -PathType Container) {
-        Copy-Item -LiteralPath $modsSource -Destination (Join-Path $payload 'mods') -Recurse -Force
+    # Idiomas ficam ao lado do launcher (o launcher passa DISNEY_IDIOMAS_DIR=<app>\idiomas ao runtime).
+    # So os dados que o runtime le; as ferramentas ficam no repositorio.
+    New-Item -ItemType Directory -Force -Path (Join-Path $payload 'idiomas') | Out-Null
+    foreach ($folder in @('textos', 'fontes')) {
+        Copy-Item -LiteralPath (Join-Path $projectRoot "idiomas/$folder") -Destination (Join-Path $payload "idiomas/$folder") -Recurse -Force
     }
 
     $pythonExtract = Join-Path $work 'python'

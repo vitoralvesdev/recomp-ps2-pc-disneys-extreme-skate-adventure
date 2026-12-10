@@ -2,9 +2,9 @@
 
 #include "config.h"
 #include "install.h"
+#include "languages.h"
 #include "layout.h"
 #include "log.h"
-#include "mods.h"
 #include "package.h"
 #include "child_process.h"
 #include "resource.h"
@@ -87,7 +87,7 @@ using Gdiplus::RectF;
 enum Page { PageHome, PageInstalling, PageReady, PageSettings, PageUpdates, PageLogs };
 enum NoticeKind { NoticeInfo, NoticeSuccess, NoticeWarning, NoticeError };
 enum UpdateModalState { UpdateModalNone, UpdateModalChecking, UpdateModalNoUpdates };
-enum SettingsTab { SettingsTabVideo, SettingsTabLauncher, SettingsTabMods, SettingsTabFolders,
+enum SettingsTab { SettingsTabVideo, SettingsTabLanguage, SettingsTabLauncher, SettingsTabFolders,
                    SettingsTabCount };
 enum NavIcon { NavIconPlay, NavIconNotes, NavIconInstall, NavIconSettings, NavIconLogs };
 
@@ -147,7 +147,6 @@ enum Action {
     ActLanguageMenu,
     ActCloseOnPlayOn,
     ActCloseOnPlayOff,
-    ActOpenMods,
     ActRetroAchievements,
     ActClose,
 };
@@ -366,8 +365,9 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     SetEnvironmentVariableW(L"DISNEY_TEXTURES", settings.hdTextures ? L"1" : L"0");
     SetEnvironmentVariableW(L"PS2X_GS_HW_SCALE", std::to_wstring(settings.renderScale).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"1");
-    // Mod idiomas: o runtime lê mods/idiomas e aplica o idioma escolhido (vazio = inglês nativo).
-    SetEnvironmentVariableW(L"DISNEY_MODS_DIR", modsDirectory(layout.exeDir).wstring().c_str());
+    // O runtime lê a pasta idiomas e aplica o idioma escolhido (vazio = inglês original).
+    SetEnvironmentVariableW(L"DISNEY_IDIOMAS_DIR",
+                            languagesDirectory(layout.exeDir).wstring().c_str());
     SetEnvironmentVariableW(L"DISNEY_IDIOMA",
                             settings.language.empty() ? nullptr : settings.language.c_str());
     // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI). Only override it
@@ -536,7 +536,6 @@ private:
     Config config_;
     Settings settings_;
     Settings draft_;
-    std::vector<LanguageOption> languages_;
     ra::Account raAccount_;
     PackageReport report_;
     int page_ = PageHome;
@@ -669,7 +668,6 @@ bool App::Impl::initialize(HINSTANCE instance, bool diagnosticsMode) {
     }
     settings_ = config_.settings();
     draft_ = settings_;
-    languages_ = listLanguages(modsDirectory(layout_.exeDir));
     isoPath_ = settings_.lastIsoPath;
     raAccount_ = ra::loadAccount(ra::configPath());
     logInfo(raAccount_.connected()
@@ -1864,11 +1862,11 @@ bool App::Impl::draftChanged() const {
 }
 
 std::wstring App::Impl::languageName(const std::wstring& code) const {
-    if (code.empty()) return L"Inglês (nativo)";
-    for (const LanguageOption& option : languages_) {
+    if (code.empty()) return L"Inglês (original)";
+    for (const LanguageOption& option : availableLanguages()) {
         if (_wcsicmp(option.code.c_str(), code.c_str()) == 0) return option.name;
     }
-    return code; // configured language whose mod is no longer installed
+    return code; // unknown code left in config.ini
 }
 
 void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float width,
@@ -1885,8 +1883,8 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
                  fonts_.smallText, ui::color(kFaint), R(x + w * 0.5f, top + 28, w * 0.5f, 18),
                  ui::TextAlign::Right);
 
-    // Category tabs. Mods (what changes the game) stays apart from the native options.
-    static constexpr const wchar_t* tabNames[] = {L"Vídeo", L"Launcher", L"Mods",
+    // Category tabs.
+    static constexpr const wchar_t* tabNames[] = {L"Vídeo", L"Idioma", L"Launcher",
                                                   L"Pastas e dados"};
     float tabX = x;
     for (int tab = 0; tab < SettingsTabCount; ++tab) {
@@ -2006,39 +2004,23 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
               {ActDiagOn, ActDiagOff});
         break;
     }
-    case SettingsTabMods: {
-        ui::drawText(graphics,
-                     L"Mods mudam o conteúdo do jogo e ficam na pasta mods, ao lado do launcher. "
-                     L"Vídeo e Launcher guardam só as opções nativas do port.",
-                     fonts_.smallText, ui::color(kMuted), R(x, y, w, 34), ui::TextAlign::Left,
-                     true, true, 2);
-        y += 40;
-        const float rowY = row(L"Idioma do jogo (mods\\idiomas)",
-                               languages_.empty()
-                                   ? L"Nenhum mod de idioma encontrado em mods\\idiomas."
-                                   : L"Traduz menus, falas e metas; o que não foi traduzido fica "
-                                     L"em inglês.");
+    case SettingsTabLanguage: {
+        const float rowY = row(L"Idioma do jogo",
+                               L"Traduz menus, falas e metas; o que não foi traduzido fica em inglês.");
         languageField = R(controlsX, rowY + 14, controlsW, 32);
         languageFieldShown = true;
-        const int fieldId = addHit(languageField, ActLanguageMenu, 0, !languages_.empty());
+        const int fieldId = addHit(languageField, ActLanguageMenu, 0, true);
         const bool hot = hoverId_ == fieldId || languageMenuOpen_;
         ui::fillRoundRect(graphics, languageField, S(8), ui::color(hot ? 0x17233C : kField));
         ui::strokeRoundRect(graphics, languageField, S(8),
                             ui::color(languageMenuOpen_ ? kAccent : hot ? 0x3A4D75 : kBorder,
                                       languageMenuOpen_ ? 200 : 255));
         ui::drawText(graphics, languageName(draft_.language), fonts_.bodyBold,
-                     ui::color(languages_.empty() ? kFaint : 0xE9EEFF),
-                     R(controlsX + 12, rowY + 14, controlsW - 44, 32), ui::TextAlign::Left, false,
-                     true, 0, true);
+                     ui::color(0xE9EEFF), R(controlsX + 12, rowY + 14, controlsW - 44, 32),
+                     ui::TextAlign::Left, false, true, 0, true);
         ui::drawText(graphics, languageMenuOpen_ ? L"▴" : L"▾", fonts_.bodyBold,
                      ui::color(kMuted), R(controlsX + controlsW - 30, rowY + 14, 20, 32),
                      ui::TextAlign::Center, false, false, 0, true);
-
-        const float folderY = row(L"Pasta de mods",
-                                  relativeDisplayPath(modsDirectory(layout_.exeDir),
-                                                      layout_.exeDir));
-        drawButton(graphics, R(controlsX + controlsW - 110, folderY + 14, 110, 30), L"Abrir", 1,
-                   true, ActOpenMods);
         break;
     }
     case SettingsTabFolders: {
@@ -2087,7 +2069,8 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
     // The open language list is painted last so it covers the rows (and their hit targets)
     // below the field.
     if (languageFieldShown && languageMenuOpen_) {
-        const size_t count = languages_.size() + 1;
+        const std::vector<LanguageOption>& languages = availableLanguages();
+        const size_t count = languages.size() + 1;
         const float itemH = 32;
         const RectF list(languageField.X, languageField.Y + languageField.Height + S(4),
                          languageField.Width, S(itemH * static_cast<float>(count) + 8));
@@ -2099,10 +2082,10 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
         addHit(list, ActLanguageMenu, 1, true); // padding closes the list instead of falling through
         for (size_t i = 0; i < count && i < 16; ++i) {
             const int value = static_cast<int>(i);
-            const std::wstring name = i == 0 ? languageName(L"") : languages_[i - 1].name;
+            const std::wstring name = i == 0 ? languageName(L"") : languages[i - 1].name;
             const bool selected = i == 0 ? draft_.language.empty()
                                          : _wcsicmp(draft_.language.c_str(),
-                                                    languages_[i - 1].code.c_str()) == 0;
+                                                    languages[i - 1].code.c_str()) == 0;
             const RectF item(list.X + S(4), list.Y + S(4) + S(itemH) * static_cast<float>(i),
                              list.Width - S(8), S(itemH));
             const int id = addHit(item, ActLanguage, value, true);
@@ -3180,8 +3163,8 @@ void App::Impl::onAction(int action, int value) {
         bringGameToFront();
         break;
     case ActSettings:
-        // The footer's Idioma shortcut (value 2) opens the Mods tab; everything else starts at Vídeo.
-        settingsTab_ = value == 2 ? SettingsTabMods : SettingsTabVideo;
+        // The footer's Idioma shortcut (value 2) opens the Idioma tab; everything else starts at Vídeo.
+        settingsTab_ = value == 2 ? SettingsTabLanguage : SettingsTabVideo;
         draft_ = settings_;
         runtimeCheckError_.clear();
         externalGameRunning_ = gameRunning_ || runtimeProcessRunning(layout_, runtimeCheckError_);
@@ -3246,20 +3229,14 @@ void App::Impl::onAction(int action, int value) {
         if (value >= 0 && value < SettingsTabCount) settingsTab_ = value;
         break;
     case ActLanguageMenu:
-        languageMenuOpen_ = !languageMenuOpen_ && !languages_.empty();
+        languageMenuOpen_ = !languageMenuOpen_;
         break;
     case ActCloseOnPlayOn: draft_.closeLauncherOnPlay = true; break;
     case ActCloseOnPlayOff: draft_.closeLauncherOnPlay = false; break;
-    case ActOpenMods: {
-        const fs::path mods = modsDirectory(layout_.exeDir);
-        std::error_code ec;
-        fs::create_directories(mods, ec);
-        openPath(mods);
-        break;
-    }
     case ActLanguage:
         if (value == 0) draft_.language.clear();
-        else if (value <= static_cast<int>(languages_.size())) draft_.language = languages_[value - 1].code;
+        else if (value <= static_cast<int>(availableLanguages().size()))
+            draft_.language = availableLanguages()[value - 1].code;
         break;
     case ActCheckUpdates:
         startUpdateCheck(true);

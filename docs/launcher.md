@@ -51,7 +51,7 @@ A janela tem uma barra lateral fixa à esquerda e a página escolhida à direita
 - **Instalação** é a antiga tela inicial e continua acessível depois de instalar, para conferir os
   componentes; com o pacote pronto, **Instalar jogo** fica desligado e a reinstalação passa por
   **Configurações → Desinstalar jogo**.
-- **Configurações** tem as abas Vídeo, Launcher, Mods e Pastas e dados (seção Configurações abaixo).
+- **Configurações** tem as abas Vídeo, Idioma, Launcher e Pastas e dados (seção Configurações abaixo).
 - **Configurações**, **Atualizações** e **Logs** perderam o botão **Voltar**: a barra lateral e a
   tecla Esc saem da página, e **Cancelar** continua descartando as alterações das configurações.
 
@@ -194,12 +194,11 @@ A tela é dividida em quatro abas; **Salvar** e **Cancelar** valem para todas, e
 | Launcher | Verificar atualizações | Consulta ao GitHub ao abrir | `check_updates` / — |
 | Launcher | Ao abrir o jogo: manter aberto ou fechar launcher | Fecha o launcher assim que a janela do jogo aparece e recebe o título | `close_on_play` / — |
 | Launcher | Diagnóstico de travamentos | Relatórios de travamento | `hang_diagnostics` / `DISNEY_HANG_DIAGNOSTICS` e `DISNEY_HANG_OUTPUT` |
-| Mods | Idioma do jogo | Seletor com os idiomas de `mods\idiomas` e "Inglês (nativo)" | `language` / `DISNEY_IDIOMA` |
-| Mods | Pasta de mods | Abre `mods` ao lado do launcher (cria se faltar) | — |
+| Idioma | Idioma do jogo | Inglês (original), Português (Brasil) ou Français; os dados ficam em `idiomas\` | `language` / `DISNEY_IDIOMA` |
 | Pastas e dados | Dados do jogo, saves, logs, arquivo de configuração, guia de controles e **Desinstalar jogo** | Abrem as pastas; a desinstalação é a descrita abaixo | — |
 
-A aba **Mods** separa o que muda o conteúdo do jogo das opções nativas do port. O atalho **Idioma**
-no rodapé da página Jogar abre direto nessa aba; o atalho **Vídeo**, na aba Vídeo.
+O atalho **Idioma** no rodapé da página Jogar abre direto na aba Idioma; o atalho **Vídeo**, na aba
+Vídeo.
 
 No modo janela, a janela do jogo é livremente redimensionável; a escala altera só a resolução
 interna do GS. O limite de FPS vale só para a janela: o vblank do jogo é contado pelo relógio do
