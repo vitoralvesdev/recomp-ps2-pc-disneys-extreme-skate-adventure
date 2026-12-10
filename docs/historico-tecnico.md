@@ -3036,3 +3036,33 @@ Texto anterior dos itens 5–7 do `README.md`:
   `docs/releases/0.7.0.md`. Os cinco tópicos anteriores viraram quatro (a tela mostra no máximo quatro por versão), com
   o desempenho em primeiro.
 - Não compilado, não empacotado e sem Release publicada: os passos de download do `README.md` continuam na 0.7.0.
+
+## Vídeos da Disney e da Toys for Bob piscando (10/12/2026)
+
+Relato: `DI_LOGO.PSS` e `TFBLOGO.PSS` piscam; `ATVI.PSS` não.
+
+**Reprodução:** `DISNEY_PRESENT_DEBUG=1 DISNEY_PRESENT_DUMP=3` (grava em `run26/`). Do present ~1090 ao ~2530, um
+quadro sim e outro não sai preto, igual no runtime anterior à thread de gráficos.
+
+**Observado** (`GOW_GS_HW_DUMP=1500 GOW_GS_HW_DUMPALL=1`): a cada vblank o jogo limpa um dos buffers (`fbp` 0 ou 80,
+scissor 640×240) e desenha o sprite do vídeo com textura em `TBP 0x1400`, enviada por transferências de 16×16.
+
+**Causa (por leitura do código):** `0x1400` fica na linha 256 de `fbp 80`. Se esse render target já desenhou mais de
+256 linhas, `findReinterpretSource` considera que a textura está dentro dele; `uploadedSinceDraw` deixa de barrar assim
+que o alvo recebe outro desenho (de só 240 linhas), e o sprite amostra a sobra preta. A altura do alvo não foi lida em
+execução.
+
+**Correção** (`native/original/graphics/gpu/gs_hw_backend.cpp`): `noteUploadInsideTargets` guarda em cada render target o
+intervalo de blocos que uma transferência escreveu depois do primeiro bloco dele; `findReinterpretSource` ignora o alvo
+nesse intervalo até um desenho alcançar essas linhas de novo.
+
+**Validação (10/12/2026):** `ps2EntryRunner` Release sem erros (`analysis/build-intro-flicker-20261210.log`); nova
+captura de 70 s com os mesmos parâmetros sem a alternância (restam os intervalos pretos entre vídeos e dois quadros
+isolados perto do present 1773); relato do jogador: "resolvido".
+
+**Não validado:** filmes de fase e as passagens que leem render targets como textura (sombras, neblina). A tela
+Atualizações da 0.8.0 passou a ter o tópico das aberturas como segundo; widescreen, Texturas HD, tela cheia e ícone
+foram fundidos no quarto.
+
+Launcher 0.8.0 compilado em 10/12/2026 com os testes do launcher sem falhas (`analysis/build-launcher-080-20261210.log`);
+um teste de link foi ignorado por falta de privilégio. Sem pacote nem Release publicada.
