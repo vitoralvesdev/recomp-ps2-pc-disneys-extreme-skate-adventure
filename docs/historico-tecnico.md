@@ -3303,7 +3303,11 @@ os arquivos 0.8.0 locais em `dist/`; os publicados no GitHub não mudaram). O pa
 worktree separado em `18f082f`, com o launcher compilado e testado ali e o runtime do build acima
 (`analysis/package-release081.log`); os SHA-256 conferem com `dist/SHA256SUMS.txt`.
 
-**Não verificado:** o jogo não foi aberto nem o instalador executado. FPS não medido.
+**Publicação (10/12/2026):** o responsável relatou ter testado a versão, sem detalhar o que foi conferido, e fez o
+merge do PR 22. A release `0.8.1` foi publicada no commit `483451f` com o instalador, o ZIP portátil e o
+`SHA256SUMS.txt`; os digests no GitHub conferem com os arquivos locais.
+
+**Não verificado:** FPS não medido.
 
 ## Espanhol, árabe, japonês e chinês (10/12/2026)
 
