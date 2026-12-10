@@ -35,6 +35,9 @@ bool widenStandardCamera(std::vector<uint8_t>& cameraQb);
 // applyWidescreenOnLevelStart: o jogo so chama o ajuste ao carregar um save ou pelo menu, entao a mesma
 // instrucao entra no comeco de GameFlow_Startup (scripts\GAMEFLOW.qb).
 bool applyWidescreenOnLevelStart(std::vector<uint8_t>& gameflowQb);
+// Opcao do port (sempre ligada): acrescenta "Quit Game", com confirmacao, abaixo de "Options" no menu principal
+// (Levels\SkateShop\SkateShop_scripts.qb). A confirmacao chama GotoXboxDashboard (0x23a188).
+bool addQuitGameOption(std::vector<uint8_t>& skateshopQb);
 } // namespace detail
 
 } // namespace DisneyMods

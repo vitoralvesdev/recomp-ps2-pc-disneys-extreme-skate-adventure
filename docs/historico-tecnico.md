@@ -3081,3 +3081,35 @@ botões e espaço livre). `Yes` e `No` continuam em inglês por estarem em `nao-
 Validação: `idiomas.py conferir` ok e `simular` com 1.043 strings trocadas em 25 arquivos, 0 problemas, nos dois
 idiomas. O runtime lê os `.tsv` ao abrir; nada foi compilado. Não conferido em jogo (inclusive se os textos mais
 longos cabem nas caixas). O tópico no histórico da 0.8.0 só aparece no launcher depois de recompilá-lo.
+
+## Opção Sair do Jogo no menu principal (10/12/2026)
+
+Pedido: o disco de PS2 não tem como sair do jogo; no PC, em tela cheia, faltava uma opção no menu.
+
+Menu: `create_main_menu`, em `Levels\SkateShop\SkateShop_scripts.qb` (`\pre\SkateShop.pre`).
+`detail::addQuitGameOption` (`src/host/mod_idiomas.cpp`) altera o QB em memória, com ou sem o mod de idiomas:
+
+- `create_menu_bg ... num_items = <num_items>` vira `num_items = 7` (mesmo tamanho), para a moldura ter uma linha a mais;
+- um `main_menu_add_item` "Quit Game" entra depois de "Options" (282 bytes). Ele abre `create_error_box` com título
+  `QUIT?`, texto `Quit the game?` e os botões `Cancel` (primeiro, volta a `create_main_menu`) e `Quit`
+  (`go_to_xbox_dashboard`, de `NET.qb`). Não usa `menu_confirm_quit` porque os botões dele são `Yes`/`No`,
+  que ficam sem tradução (`nao-traduzir.txt`).
+
+Saída: `go_to_xbox_dashboard` chama a função de script `GotoXboxDashboard`, que no ELF de PS2 é um `return 1` vazio
+em `0x23a188`; a única referência a esse endereço é a tabela de funções de script (`0x2ffff4`, sem `jal`/`j`).
+`src/host/guest_entries.cpp` registra ali `disneyQuitGame`, que chama `requestStop()`, o mesmo encerramento de fechar
+a janela. Não há gravação automática: progresso não salvo se perde.
+
+Textos: a inserção acontece antes da tradução; `pt-BR.tsv` e `fr.tsv` ganharam 5 entradas cada, restritas a esse QB.
+`idiomas.py` ganhou `add_quit_game`, espelho da função C++, usado por `comparar`; `conferir` aceita os textos novos.
+
+Validação offline: `add_quit_game` aplicado ao QB extraído do disco, retokenizado sem erro, saltos conferidos,
+5 strings traduzidas em cada idioma, decompilado com `qb_tool.py` mostrando o item no lugar esperado; `conferir` ok
+nos dois idiomas.
+
+Build de 10/12/2026: `ps2EntryRunner` e `runtime_flow_test` compilados (código 0,
+`analysis/build-quit-game-20261210.log`); `--atualizar-manifesto` e `--verificar` sobre 7.569 arquivos, pacote
+pronto. Executável anterior guardado em `build/backup-pre-quit-game-20261210/`.
+
+O que **não** foi feito: rodar o CTest, `mod_idiomas_offline_test`/`comparar` e jogar
+(aparência do menu com 7 linhas, caixa de confirmação, voltar com Cancelar e o fechamento).

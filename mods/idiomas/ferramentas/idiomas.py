@@ -21,6 +21,7 @@ import math
 import os
 import struct
 import sys
+import zlib
 
 SECTOR = 2048
 
@@ -243,6 +244,57 @@ def read_translation(path):
     return rows
 
 
+QUIT_GAME_FILE = 'levels\\skateshop\\skateshop_scripts.qb'
+QUIT_GAME_STRINGS = ('Quit Game', 'QUIT?', 'Quit the game?', 'Cancel', 'Quit')
+
+
+def add_quit_game(data):
+    """Espelho de detail::addQuitGameOption (src/host/mod_idiomas.cpp): opcao do port no menu principal."""
+    def name(n):
+        return b'\x16' + struct.pack('<I', zlib.crc32(n.lower().encode()) ^ 0xFFFFFFFF)
+
+    def assign(n):
+        return name(n) + b'\x07'
+
+    def text(s):
+        return b'\x1b' + struct.pack('<I', len(s) + 1) + s.encode('cp1252') + b'\0'
+
+    def integer(v):
+        return b'\x17' + struct.pack('<i', v)
+
+    def button(label, action):
+        return (b'\x03' + assign('font') + name('small') + assign('text') + text(label) +
+                assign('pad_choose_script') + name(action) + b'\x04\x01')
+
+    script = data.find(b'\x23' + name('create_main_menu'))
+    variable = b'\x2d' + name('num_items')
+    call = assign('num_items') + variable
+    items = data.find(call, script) if script >= 0 else -1
+    insert = data.find(b'\x25' + name('isTrue') + name('Bootstrap_Build'), items) if items >= 0 else -1
+    after = data.find(name('main_menu_add_bootstrap_quit'), script) if script >= 0 else -1
+    if min(items, insert, after) < 0 or insert > after or after - insert > 32:
+        return None
+    item = b''.join([
+        name('main_menu_add_item'), b'\x03', assign('text'), text('Quit Game'), b'\x01',
+        assign('pad_choose_script'), name('main_menu_exit'), b'\x01',
+        assign('pad_choose_params'), b'\x03', assign('new_menu_script'), name('create_error_box'), b'\x01',
+        assign('title'), text('QUIT?'), assign('text'), text('Quit the game?'), b'\x01',
+        assign('pos'), b'\x1f', struct.pack('<ff', 310.0, 183.0),
+        assign('just'), b'\x05', name('center'), name('center'), b'\x06\x01',
+        assign('text_rgba'), b'\x05', integer(88), integer(105), integer(112), integer(128), b'\x06\x01',
+        assign('pad_back_script'), name('create_main_menu'), b'\x01',
+        assign('buttons'), b'\x05\x01',
+        button('Cancel', 'create_main_menu'),
+        button('Quit', 'go_to_xbox_dashboard'),
+        b'\x06\x01\x04\x01',
+        name('mark_first_input'), b'\x01\x04\x01'])
+    out = bytearray(data)
+    at = items + len(call) - len(variable)
+    out[at:at + len(variable)] = integer(7) + b'\x01'
+    out[insert:insert] = item
+    return bytes(out)
+
+
 def cmd_conferir(args):
     game = Game(args.pasta)
     originals = collections.Counter(raw.decode('cp1252', errors='replace') for _n, _k, raw in qb_strings(game))
@@ -251,6 +303,8 @@ def cmd_conferir(args):
     per_file = collections.defaultdict(set)
     for name, _k, raw in qb_strings(game):
         per_file[name.lower()].add(raw.decode('cp1252', errors='replace'))
+    per_file[QUIT_GAME_FILE].update(QUIT_GAME_STRINGS)
+    originals.update(QUIT_GAME_STRINGS)
     for ln, src, dst, ctx in read_translation(args.traducao):
         if ctx and src not in per_file.get(ctx.lower(), ()):
             print('linha %d: original nao existe em %s: %r' % (ln, ctx, src))
@@ -983,7 +1037,10 @@ def cmd_comparar(args):
         if not pre.endswith('.pre') or pre in fonts:
             continue
         files = game.pre(pre)
-        expected = {n: (translate_qb(d, table_for(n))[0] if n.lower().endswith('.qb') else d) for n, d in files}
+        # a opcao "Quit Game" entra antes da traducao, como no runtime
+        source = {n: (add_quit_game(d) or d) if n.lower() == QUIT_GAME_FILE else d for n, d in files}
+        expected = {n: (translate_qb(d, table_for(n))[0] if n.lower().endswith('.qb') else d)
+                    for n, d in source.items()}
         changed = any(expected[n] != d for n, d in files)
         path = os.path.join(args.saida, pre.split('\\')[-1])
         if not os.path.exists(path):

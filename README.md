@@ -77,6 +77,7 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Texturas HD**          | Opção em Configurações → Vídeo (Originais / HD), HD por padrão: a GPU filtra todas as texturas do jogo para ficarem mais nítidas, sem baixar nada. | Jogado em 09/12/2026: sem diferença visível (relato) ([detalhe](docs/historico-tecnico.md#widescreen-169-e-texturas-hd-09122026)) |
 | **Tela cheia sem bordas** | A janela perde a barra de título antes de ir para tela cheia; o Windows a limitava abaixo de 1080 linhas e sobravam faixas pretas nas laterais e embaixo. | Compilado, CTest 4/4; não jogado ([detalhe](docs/historico-tecnico.md#tela-cheia-com-faixas-pretas-09122026)) |
 | **Ícone do jogo**        | Jogo e launcher usam o mesmo ícone com o nome do jogo (antes o jogo mostrava o ícone genérico do Windows). | Compilado, CTest 4/4; não conferido na tela ([detalhe](docs/historico-tecnico.md#ícone-do-runtime-09122026)) |
+| **Sair do Jogo**          | Opção nova no menu principal, abaixo de Opções, com confirmação (Cancelar / Sair), em inglês, pt-BR e francês. | Compilado e pacote verificado em 10/12/2026; não jogado ([detalhe](docs/historico-tecnico.md#opção-sair-do-jogo-no-menu-principal-10122026)) |
 | **Pull request automático** | Um push em qualquer branch fora a `main` abre o PR para ela (`.github/workflows/auto-pull-request.yml`).    | Ainda não executado                                        |
 
 Arquivos e linhas, números medidos e **o que não foi medido** de cada item estão em [docs/historico-tecnico.md](docs/historico-tecnico.md).
