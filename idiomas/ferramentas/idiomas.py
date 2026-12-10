@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ferramenta do mod "idiomas" de Disney's Extreme Skate Adventure (SLUS_206.07).
+"""Ferramenta dos idiomas de Disney's Extreme Skate Adventure (SLUS_206.07).
 
 Le os arquivos do jogo extraidos da ISO do proprio usuario (SKATE4.HED/SKATE4.WAD) e:
 
@@ -7,7 +7,7 @@ Le os arquivos do jogo extraidos da ISO do proprio usuario (SKATE4.HED/SKATE4.WA
   glifos   -> gera as receitas de glifos acentuados para as fontes (.fnt.ps2)
   conferir -> confere um arquivo de traducao contra as strings originais
 
-Nada do jogo e gravado no mod: as receitas guardam so codigos de caractere, coordenadas,
+Nada do jogo e gravado no repositorio: as receitas guardam so codigos de caractere, coordenadas,
 mascaras de 1 bit e indices de paleta; o runtime aplica a receita sobre a fonte original.
 
 Uso:

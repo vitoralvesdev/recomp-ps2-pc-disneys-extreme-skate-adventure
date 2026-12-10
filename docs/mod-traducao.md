@@ -1,4 +1,6 @@
-# Mod de tradução — como o jogo guarda e carrega os textos
+# Tradução — como o jogo guarda e carrega os textos
+
+A tradução começou como mod e desde 10/12/2026 faz parte do port (pasta `idiomas/`).
 
 Levantamento de 07/12/2026 sobre o ELF `SLUS_206.07` (NTSC-U, inglês) e os arquivos extraídos da
 ISO. Endereços são do ELF (segmento único: arquivo `0x1000` → `0x100000`, ou seja,

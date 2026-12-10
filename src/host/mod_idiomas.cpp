@@ -1,4 +1,4 @@
-// Mod "idiomas" - veja src/host/mod_idiomas.h e docs/mod-traducao.md.
+// Idiomas do jogo - veja src/host/mod_idiomas.h e docs/mod-traducao.md.
 #include "mod_idiomas.h"
 
 #include "ps2_runtime.h"
@@ -22,9 +22,6 @@ namespace {
 
 namespace fs = std::filesystem;
 
-// Ghidra (SLUS_206.07): idioma do motor lido por FUN_0023c850 e pelas funcoes de script
-// English/French/german; 1 Japanese, 2 English, 3 French, 5 German, 8 Portuguese (FUN_002747a0).
-constexpr uint32_t kEngineLanguageAddr = 0x00300BE0u;
 // Inicio da area virtual do SKATE4.WAD: 3,5 GiB, acima de qualquer LBN que o runtime atribua
 // aos arquivos do disco (pseudo-LBN a partir de 0x100000 e ISO de ~3,2 GB).
 constexpr uint32_t kVirtualBase = 0xE0000000u;
@@ -35,7 +32,7 @@ void logf(const char* fmt, ...)
 {
     std::va_list args;
     va_start(args, fmt);
-    std::fputs("[mod-idiomas] ", stderr);
+    std::fputs("[idiomas] ", stderr);
     std::vfprintf(stderr, fmt, args);
     std::fputc('\n', stderr);
     std::fflush(stderr);
@@ -79,86 +76,6 @@ uint64_t fnv64(const std::vector<uint8_t>& data)
     for (uint8_t c : data) { h ^= c; h *= 0x100000001B3ull; }
     return h;
 }
-
-// ------------------------------------------------------------------ JSON minimo (mod.json)
-struct Json {
-    enum Kind { Null, Bool, Number, String, Array, Object } kind = Null;
-    bool b = false;
-    double n = 0;
-    std::string s;
-    std::vector<Json> a;
-    std::vector<std::pair<std::string, Json>> o;
-    const Json* get(const char* key) const {
-        for (const auto& [k, v] : o) if (k == key) return &v;
-        return nullptr;
-    }
-    std::string str(const char* key) const { const Json* v = get(key); return v && v->kind == String ? v->s : std::string(); }
-    int num(const char* key, int def) const { const Json* v = get(key); return v && v->kind == Number ? static_cast<int>(v->n) : def; }
-};
-
-struct JsonParser {
-    const std::string& t;
-    size_t i = 0;
-    bool ok = true;
-    void ws() { while (i < t.size() && std::isspace(static_cast<unsigned char>(t[i]))) ++i; }
-    bool eat(char c) { ws(); if (i < t.size() && t[i] == c) { ++i; return true; } return false; }
-    std::string string() {
-        std::string out;
-        if (!eat('"')) { ok = false; return out; }
-        while (i < t.size() && t[i] != '"') {
-            char c = t[i++];
-            if (c == '\\' && i < t.size()) {
-                char e = t[i++];
-                switch (e) {
-                case 'n': out += '\n'; break;
-                case 't': out += '\t'; break;
-                case 'r': out += '\r'; break;
-                case 'u': {
-                    unsigned cp = static_cast<unsigned>(std::strtoul(t.substr(i, 4).c_str(), nullptr, 16));
-                    i += 4;
-                    if (cp < 0x80) out += static_cast<char>(cp);
-                    else if (cp < 0x800) { out += static_cast<char>(0xC0 | (cp >> 6)); out += static_cast<char>(0x80 | (cp & 0x3F)); }
-                    else { out += static_cast<char>(0xE0 | (cp >> 12)); out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F)); out += static_cast<char>(0x80 | (cp & 0x3F)); }
-                    break;
-                }
-                default: out += e;
-                }
-            } else {
-                out += c;
-            }
-        }
-        if (i >= t.size()) ok = false; else ++i;
-        return out;
-    }
-    Json value() {
-        Json v;
-        ws();
-        if (i >= t.size()) { ok = false; return v; }
-        char c = t[i];
-        if (c == '{') {
-            ++i; v.kind = Json::Object;
-            if (eat('}')) return v;
-            do { std::string k = string(); if (!eat(':')) { ok = false; return v; } v.o.emplace_back(k, value()); } while (ok && eat(','));
-            if (!eat('}')) ok = false;
-        } else if (c == '[') {
-            ++i; v.kind = Json::Array;
-            if (eat(']')) return v;
-            do { v.a.push_back(value()); } while (ok && eat(','));
-            if (!eat(']')) ok = false;
-        } else if (c == '"') {
-            v.kind = Json::String; v.s = string();
-        } else if (t.compare(i, 4, "true") == 0) { v.kind = Json::Bool; v.b = true; i += 4; }
-        else if (t.compare(i, 5, "false") == 0) { v.kind = Json::Bool; i += 5; }
-        else if (t.compare(i, 4, "null") == 0) { i += 4; }
-        else {
-            char* end = nullptr;
-            v.kind = Json::Number; v.n = std::strtod(t.c_str() + i, &end);
-            if (end == t.c_str() + i) ok = false;
-            i = static_cast<size_t>(end - t.c_str());
-        }
-        return v;
-    }
-};
 
 bool readFile(const fs::path& p, std::vector<uint8_t>& out)
 {
@@ -565,22 +482,18 @@ bool applyRecipe(std::vector<uint8_t>& font, const Recipe& r, int& added)
     return true;
 }
 
-// ------------------------------------------------------------------ estado do mod
+// ------------------------------------------------------------------ estado
 struct Overlay {
     std::string hedName;  // em minusculas, como "\pre\qb.pre"
     uint32_t offset = 0;
     std::vector<uint8_t> bytes;
-    bool scripts = false;
 };
 
 struct State {
     std::mutex mutex;
-    bool configured = false, enabled = false, built = false, languageWritten = false;
-    bool artFixes = false;  // correcoes de arte do port: ligadas sempre, com ou sem o mod
-    bool widescreen = false;  // DISNEY_WIDESCREEN=1: camera 16:9, com ou sem o mod
-    fs::path modDir;
-    std::string language;
-    int engineLanguage = 0;
+    bool configured = false, enabled = false, built = false;  // enabled: idioma diferente do ingles
+    bool artFixes = false;  // correcoes de arte do port: ligadas sempre, em qualquer idioma
+    bool widescreen = false;  // DISNEY_WIDESCREEN=1: camera 16:9, em qualquer idioma
     fs::path textsPath, recipesDir;
     std::vector<Overlay> overlays;
     uint32_t wadLsn = 0;
@@ -605,7 +518,7 @@ fs::path envPath(const char* name)
     return {};
 }
 
-// A area virtual do WAD serve o mod (textos/fontes) e as correcoes de arte do port.
+// A area virtual do WAD serve os idiomas (textos/fontes) e as correcoes de arte do port.
 bool active(const State& s) { return s.enabled || s.artFixes; }
 
 void configure(State& s)
@@ -616,29 +529,22 @@ void configure(State& s)
     const char* wide = std::getenv("DISNEY_WIDESCREEN");
     s.widescreen = wide && std::strcmp(wide, "1") == 0;
     const char* lang = std::getenv("DISNEY_IDIOMA");
-    const fs::path mods = envPath("DISNEY_MODS_DIR");
-    if (!lang || !*lang || lower(lang) == "en" || mods.empty()) return;
-    s.language = lang;
-    s.modDir = mods / "idiomas";
-    std::vector<uint8_t> raw;
-    if (!readFile(s.modDir / "mod.json", raw)) { logf("mod.json nao encontrado em %s", utf8(s.modDir).c_str()); return; }
-    const std::string text(raw.begin(), raw.end());
-    JsonParser jp{text};
-    const Json root = jp.value();
-    if (!jp.ok || root.kind != Json::Object) { logf("mod.json invalido"); return; }
-    const Json* langs = root.get("idiomas");
-    if (!langs || langs->kind != Json::Array) { logf("mod.json sem lista de idiomas"); return; }
-    for (const auto& l : langs->a) {
-        if (lower(l.str("codigo")) != lower(s.language)) continue;
-        s.engineLanguage = l.num("motor", 0);
-        s.textsPath = s.modDir / fromUtf8(l.str("textos"));
-        const std::string fonts = root.str("fontes");
-        s.recipesDir = s.modDir / fromUtf8(fonts.empty() ? "fontes" : fonts);
-        s.enabled = true;
-        logf("idioma %s (motor %d), textos %s", s.language.c_str(), s.engineLanguage, utf8(s.textsPath).c_str());
+    const fs::path dir = envPath("DISNEY_IDIOMAS_DIR");
+    if (!lang || !*lang || lower(lang) == "en" || dir.empty()) return;
+    const std::string code = lang;
+    // o codigo vira nome de arquivo: so letras, digitos e hifen
+    const bool valid = std::all_of(code.begin(), code.end(),
+                                   [](unsigned char c) { return std::isalnum(c) || c == '-'; });
+    const fs::path texts = dir / "textos" / fromUtf8(code + ".tsv");
+    std::error_code ec;
+    if (!valid || !fs::is_regular_file(texts, ec)) {
+        logf("idioma %s sem textos em %s", code.c_str(), utf8(dir).c_str());
         return;
     }
-    logf("idioma %s nao esta no mod.json", s.language.c_str());
+    s.textsPath = texts;
+    s.recipesDir = dir / "fontes";
+    s.enabled = true;
+    logf("idioma %s, textos %s", code.c_str(), utf8(s.textsPath).c_str());
 }
 
 std::string unescapeTsv(const std::string& in)
@@ -741,15 +647,15 @@ void build(State& s, const std::vector<HedEntry>& hed)
 {
     s.built = true;
     const fs::path wad = findCdFile("skate4.wad");
-    if (wad.empty()) { logf("SKATE4.WAD nao encontrado em %s; mod desligado", utf8(PS2Runtime::getIoPaths().cdRoot).c_str()); return; }
+    if (wad.empty()) { logf("SKATE4.WAD nao encontrado em %s; fica o jogo original", utf8(PS2Runtime::getIoPaths().cdRoot).c_str()); return; }
     auto lookup = [&](const char* name) -> const HedEntry* {
         for (const auto& e : hed) if (e.name == name) return &e;
         return nullptr;
     };
     uint32_t next = kVirtualBase;
-    auto add = [&](const HedEntry& e, std::vector<uint8_t> bytes, bool scripts) {
+    auto add = [&](const HedEntry& e, std::vector<uint8_t> bytes) {
         Overlay o;
-        o.hedName = e.name; o.offset = next; o.bytes = std::move(bytes); o.scripts = scripts;
+        o.hedName = e.name; o.offset = next; o.bytes = std::move(bytes);
         next += (static_cast<uint32_t>(o.bytes.size()) + kSector - 1) & ~(kSector - 1);
         s.overlays.push_back(std::move(o));
     };
@@ -811,7 +717,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 else std::fputs("[sair-do-jogo] menu principal nao reconhecido; fica sem a opcao\n", stderr);
             }
             if (!files && !wide && !quit) continue;
-            add(e, buildPre(pre), globalScripts);
+            add(e, buildPre(pre));
             if (files) {
                 logf("%s: %d strings trocadas em %d arquivos (%zu bytes, original %u)", n.c_str(), replaced, files,
                      s.overlays.back().bytes.size(), e.size);
@@ -822,7 +728,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
         if (translate) logf("textos: %d strings trocadas em %d pacotes", totalReplaced, totalPres);
     }
 
-    // 2) fontes com glifos novos (mod) e correcoes de arte dos paineis (port, sempre)
+    // 2) fontes com glifos novos (idiomas) e correcoes de arte dos paineis (sempre)
     std::map<uint64_t, Recipe> recipes;
     std::error_code ec;
     if (s.enabled) {
@@ -858,7 +764,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
             else if (n == 0) logf("receita nao aplicada em %s", pe.name.c_str());
         }
         if (fonts || art) {
-            add(*e, buildPre(pre), false);
+            add(*e, buildPre(pre));
             if (fonts) logf("%s: %d glifos em %d fontes", name, added, fonts);
             if (art) logf("%s: moldura do painel de menu alinhada (%d textura)", name, art);
         }
@@ -1153,13 +1059,6 @@ bool serveCdRead(uint8_t* ram, uint32_t lbn, uint32_t sectors, uint32_t dst)
         for (uint64_t k = 0; k < bytes; ++k) {
             const uint64_t src = from + k;
             ram[addr + k] = src < o.bytes.size() ? o.bytes[static_cast<size_t>(src)] : 0;
-        }
-        if (o.scripts && s.engineLanguage > 0 && !s.languageWritten) {
-            // FUN_0023c850 ja escolheu o pacote (qb.pre) antes desta leitura; a partir daqui
-            // os scripts consultam o idioma e usam o layout "not English".
-            put32(ram + kEngineLanguageAddr, static_cast<uint32_t>(s.engineLanguage));
-            s.languageWritten = true;
-            logf("idioma do motor ajustado para %d", s.engineLanguage);
         }
         return true;
     }
