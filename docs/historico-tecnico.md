@@ -3293,6 +3293,14 @@ PRs 19 (Sair do Jogo), 20 (custo do VU0, envio para a GPU, LTCG e esperas pela t
 - A linha da versão 0.8.0 no `README.md` dizia "Teste: launcher compilado e testado; não publicada"; a release
   foi publicada em 10/12/2026.
 
-**Não verificado:** nada foi compilado, testado nem empacotado nesta branch. A `main` com os PRs 19, 20 e 21
-juntos não tem build registrado, e a mudança de esperas pela thread de gráficos (PR 20) nunca terminou de
-compilar. Antes de publicar: compilar runtime e launcher, rodar o CTest, empacotar e jogar.
+**Build (10/12/2026):** código da `main` (`4029a23`, igual ao desta branch fora número de versão e documentação):
+alvos de teste (334 s), CTest 5/5, `ps2EntryRunner` (124 s), `--atualizar-manifesto` e `--verificar`, todos com
+código 0 (`analysis/build-release081.log`). Isso inclui a mudança de esperas pela thread de gráficos do PR 20, que
+até então nunca tinha terminado de compilar.
+
+A pasta de trabalho trocou de branch durante esse build, e o pacote daquela rodada saiu como 0.8.0 (sobrescreveu
+os arquivos 0.8.0 locais em `dist/`; os publicados no GitHub não mudaram). O pacote 0.8.1 foi gerado depois, num
+worktree separado em `18f082f`, com o launcher compilado e testado ali e o runtime do build acima
+(`analysis/package-release081.log`); os SHA-256 conferem com `dist/SHA256SUMS.txt`.
+
+**Não verificado:** o jogo não foi aberto nem o instalador executado. FPS não medido.
