@@ -70,9 +70,11 @@ A coluna **Validação** diz até onde cada item foi conferido: **jogado** (sess
 | **Versão 0.7.0**         | Launcher, instalador e ZIP 0.7.0 refeitos com o memory card e o mod de idiomas; o histórico do launcher lista as duas correções. | Teste: CTest 4/4 e pacote auditado; sem sessão de jogo     |
 | **Versão 0.8.0**         | Número do launcher e histórico da tela Atualizações com as novidades e o ganho de desempenho. | Publicada em 10/12/2026                                    |
 | **Versão 0.8.1**         | Número do launcher e histórico da tela Atualizações com as correções de desempenho, Sair do Jogo e idiomas nativos. | Build, CTest 5/5; testada pelo responsável e publicada em 10/12/2026 ([detalhe](docs/historico-tecnico.md#versão-081-do-launcher-10122026)) |
+| **Versão 0.9.0**         | Número do launcher e histórico da tela Atualizações com os quatro idiomas novos; a versão ainda vai receber ajustes. | Build, CTest 5/5 e `--verificar`; em preparação, não publicada ([detalhe](docs/historico-tecnico.md#versão-090-do-launcher-10122026)) |
 | **Aberturas piscando**    | Vídeos da Disney e da Toys for Bob alternavam com quadros pretos: o renderizador lia a textura de um buffer de tela antigo. | Captura sem o pisca-pisca e jogado em 10/12/2026           |
 | **Memory card traduzido** | Mensagens de sucesso, títulos e botões de salvar, carregar e apagar em pt-BR e francês no mod de idiomas. | Offline: `simular` sem problemas; não conferido em jogo     |
 | **Idiomas nativos**      | PT-BR e FR (menus, falas, metas e memory card) fazem parte do port, em `idiomas/`, e são escolhidos em Configurações → Idioma; a aba Mods saiu e `mods/` fica para conteúdo externo. | Build, CTest 5/5 e teste offline em pt-BR, fr e inglês; não conferido em jogo ([detalhe](docs/historico-tecnico.md#idiomas-nativos-fim-do-mod-10122026)) |
+| **Mais idiomas**         | Espanhol, árabe, japonês (kana) e chinês simplificado em Configurações → Idioma, traduzidos com IA; árabe, japonês e chinês são desenhados com as fontes do Windows. | Jogo e launcher compilados, CTest 5/5 e teste offline dos idiomas em 10/12/2026; não jogado ([detalhe](docs/historico-tecnico.md#espanhol-árabe-japonês-e-chinês-10122026)) |
 | **RetroAchievements**    | Conquistas do jogo pela [RetroAchievements](https://retroachievements.org/game/20532) (rcheevos), opcionais: login pela conta do site no quadro Conquistas do launcher (só o token fica salvo), aviso na tela e avaliação a cada vblank ([guia](docs/retroachievements.md)). | Hash confirmado no servidor (jogo 20532); login real feito no launcher em 08/12/2026; layout novo compilado, CTest 4/4; jogo com conta não testado ([detalhe](docs/historico-tecnico.md)) |
 | **Widescreen 16:9**      | Liga o modo 16:9 do próprio jogo (câmera mais aberta) e mostra a janela em 16:9; opção em Configurações → Vídeo, ligada por padrão. Menus e HUD ficam esticados. | Jogado em 09/12/2026: funcionou (relato) ([detalhe](docs/historico-tecnico.md#widescreen-169-e-texturas-hd-09122026)) |
 | **Texturas HD**          | Opção em Configurações → Vídeo (Originais / HD), HD por padrão: a GPU filtra todas as texturas do jogo para ficarem mais nítidas, sem baixar nada. | Jogado em 09/12/2026: sem diferença visível (relato) ([detalhe](docs/historico-tecnico.md#widescreen-169-e-texturas-hd-09122026)) |
@@ -301,7 +303,7 @@ tests/             Testes do runtime e dos drivers gráficos
 scripts/           Preparação de dados, compilação e análise
 recomp/            Configuração da recompilação
 docs/              Documentação técnica e arquitetura
-idiomas/           Traduções (textos e glifos acentuados) que acompanham o port
+idiomas/           Traduções (textos e glifos acentuados; árabe, japonês e chinês usam as fontes do Windows) que acompanham o port
 mods/              Reservada para conteúdo externo; hoje vazia
 ```
 

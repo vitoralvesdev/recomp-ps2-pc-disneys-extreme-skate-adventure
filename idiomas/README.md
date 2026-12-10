@@ -1,7 +1,7 @@
 # Idiomas
 
 Traduções do port Windows de **Disney's Extreme Skate Adventure** (SLUS_206.07): trocam os textos
-dos menus e completam as fontes do jogo com os acentos que faltam. A pasta contém só texto e
+dos menus e completam as fontes do jogo com as letras que faltam. A pasta contém só texto e
 receitas: os dados do jogo continuam vindo da ISO do próprio jogador, e nada do disco é alterado.
 
 ## Idiomas disponíveis
@@ -11,6 +11,10 @@ receitas: os dados do jogo continuam vindo da ISO do próprio jogador, e nada do
 | *(vazio)* | Inglês (original) | texto do disco |
 | `pt-BR` | Português (Brasil) | gerado com ajuda de IA, a revisar no jogo |
 | `fr` | Français | gerado com ajuda de IA, a revisar no jogo |
+| `es` | Español | gerado com ajuda de IA, nunca visto no jogo |
+| `ar` | العربية (árabe) | gerado com ajuda de IA, nunca visto no jogo |
+| `ja` | 日本語 (japonês, só kana) | gerado com ajuda de IA, nunca visto no jogo |
+| `zh-CN` | 简体中文 (chinês simplificado) | gerado com ajuda de IA, nunca visto no jogo |
 
 O que não está nos arquivos de `textos/` continua em inglês.
 
@@ -30,6 +34,19 @@ O jogador escolhe o idioma em **Configurações → Idioma**; o launcher grava `
 (`src/host/mod_idiomas.cpp`) reconstrói em memória o `qb.pre` com os textos traduzidos e os
 pacotes de fonte com os glifos novos, e os serve no lugar dos originais quando o jogo lê o
 `SKATE4.HED`/`SKATE4.WAD`. Detalhes e evidência do Ghidra em `docs/mod-traducao.md`.
+
+## Árabe, japonês e chinês
+
+Essas escritas não cabem nas fontes do jogo (um byte por letra, até 255 glifos), então não usam
+receitas: o runtime desenha as letras na hora com as fontes instaladas no Windows (Tahoma, Yu
+Gothic, Microsoft YaHei e substitutas). Nenhum arquivo de fonte vai para o repositório. No Windows
+sem os pacotes de fonte asiáticos, os caracteres sem desenho ficam em branco.
+
+- **Árabe:** o `.tsv` é escrito em árabe normal, na ordem de leitura e sem sinais vocálicos. O
+  runtime liga as letras e inverte cada linha ao desenhar. Limite de 128 letras e sinais
+  diferentes (hoje 123).
+- **Japonês e chinês:** até 96 caracteres diferentes por texto (hoje no máximo 55). Use espaços
+  entre as frases: é neles que o jogo quebra a linha.
 
 ## Adicionar um idioma
 

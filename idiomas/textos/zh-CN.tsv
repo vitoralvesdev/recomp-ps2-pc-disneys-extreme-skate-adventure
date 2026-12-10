@@ -1,0 +1,783 @@
+# original<TAB>traducao[<TAB>arquivo QB, ex. scripts\strings.qb]
+# 简体中文. Gerado com ajuda de IA em 10/12/2026; revisar no jogo. O que nao esta aqui fica em ingles.
+# Textos de textos/nao-traduzir.txt (preferencias/comparacoes) sao ignorados pelo runtime.
+Done	完成
+OK	确定
+Back	返回
+BACK	返回
+DONE	完成
+Free Skate	自由滑
+GAME PROGRESS	游戏进度
+TOTAL GOALS:	目标总数:
+TOTAL GAPS:	缺口总数:
+TOTAL TRICKS:	动作总数:
+GOALS	目标
+GAPS	缺口
+SPECIAL TRICKS	特技
+Kid Skaters	小滑手
+VIEW GOALS	查看目标
+ENTER INITIALS	输入名字
+RECORD SCORES	最高记录
+Best Session Score:	单局最高分:
+Best Combo Score:	连招最高分:
+Longest grind:	最长滑杆:
+Longest manual:	最长平衡:
+Longest lip:	最长边缘:
+Longest combo:	最长连招:
+%i tricks	%i 个动作
+Abort Save	中止保存
+Formatting...	格式化中...
+Team mode off	不分队
+2 Teams	2 队
+3 Teams	3 队
+4 Teams	4 队
+Gorilla Mode	大猩猩模式
+Kid Mode	儿童模式
+Big Head Mode	大头模式
+Paused	暂停
+CONTINUE	继续
+Host Options	主机设置
+Server Options	服务器设置
+START GAME	开始游戏
+CHANGE LEVEL	换关卡
+END CURRENT GAME	结束本局
+OPTIONS	设置
+RETURN TO OLLIEWOOD	回奥利坞
+SAVE GAME	保存游戏
+GOTO RESTART	回起点
+EXIT TO STAGE	回到场地
+EXIT DEMO	退出试玩
+QUIT?	退出?
+Exit Demo?	退出试玩?
+Exit Demo	退出试玩
+RESTART	重新开始
+Trick Name	动作名称
+GAP CHECKLIST	缺口清单
+All Gaps!	全部缺口!
+Incredible! You got every single gap in the game!	太棒了! 游戏里的缺口 你全拿到了!
+RETURN?	返回?
+Return to Olliewood?	回奥利坞?
+End?	结束?
+End Current Game?	结束本局?
+EXIT?	退出?
+Return to Skate Stage?	回滑板场?
+PRO SKATERS	职业滑手
+APPEARANCE	外观
+CREATE-A-SKATER	创建滑手
+LEVEL SELECT	选择关卡
+Unlock in Adventure Mode.	在冒险模式中解锁
+CONTROLS	操作
+ADJUST GAMMA	调整亮度
+SCREEN MODE	画面模式
+SOUND OPTIONS	声音设置
+CHEATS	秘技
+SCORE DISPLAY MODE	分数显示
+GAMMA	亮度
+RED:    	红:    
+GREEN:    	绿:    
+BLUE:    	蓝:    
+HORIZONTAL	水平
+VERTICAL	垂直
+STANDARD 4:3	标准 4:3
+WIDESCREEN 16:9	宽屏 16:9
+HUD: off	界面: 关
+HUD: on	界面: 开
+LEVELS UNLOCKED: 	已解锁关卡: 
+SOUND	声音
+SONGS:   RANDOM 	歌曲:   随机 
+SONGS:  IN ORDER	歌曲:  顺序
+SKIP TRACK	下一首
+SOUNDTRACK	配乐
+PLAYLIST	歌单
+MUSIC LEVEL:    	音乐音量:    
+SOUND LEVEL:    	音效音量:    
+SONG ORDER	歌曲顺序
+SOUND MODE	声音模式
+SOUNDTRACKS	配乐
+Music Mode: Goals Only	音乐: 只在目标中
+Music Mode: Always On	音乐: 一直开
+PLAYER TWO	玩家二
+PLAYER ONE	玩家一
+RUMBLE    	震动    
+VIBRATION    	震动    
+END CURRENT RUN	结束本次
+RETRY LAST GOAL	重试上个目标
+END CURRENT GOAL	结束当前目标
+VIEW GAPS	查看缺口
+VIEW TRICKS	查看动作
+Complete Pro Challenge to unlock	完成职业挑战后解锁
+Locked	未解锁
+Career Mode	生涯模式
+Quickstart 2P	双人快速开始
+TWO PLAYERS	双人
+SPLIT MODE	分屏模式
+Skate Shop	滑板店
+CREATE A SKATER	创建滑手
+Play Game	开始游戏	scripts\strings.qb
+Load Game	读取游戏	scripts\strings.qb
+Save Game	保存游戏	scripts\strings.qb
+Free Skate	自由滑	scripts\strings.qb
+2 Player	双人游戏	scripts\strings.qb
+Network Play	网络对战	scripts\strings.qb
+Options	设置	scripts\strings.qb
+OPTIONS	设置	scripts\strings.qb
+New Game	新游戏	scripts\strings.qb
+Control Setup	操作设置	scripts\strings.qb
+Game Progress	游戏进度	scripts\strings.qb
+Sound Options	声音设置	scripts\strings.qb
+Cheat Codes	秘技码	scripts\strings.qb
+Movies	影片	scripts\strings.qb
+CAREER OPTIONS	生涯设置	scripts\strings.qb
+Continue Career	继续生涯	scripts\strings.qb
+New Career	新生涯	scripts\strings.qb
+Load Career	读取生涯	scripts\strings.qb
+Overwrite	覆盖	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current adventure will be lost.\\nContinue?	注意!\\n当前冒险中没保存的内容 会丢失。\\n继续吗?	scripts\strings.qb
+PLAYER TWO	玩家二	scripts\strings.qb
+PLAYER ONE	玩家一	scripts\strings.qb
+FREE SKATE	自由滑	scripts\strings.qb
+KID SKATERS	小滑手	scripts\strings.qb
+Ready	准备好了	scripts\strings.qb
+Edit Skater	修改滑手	scripts\strings.qb
+Create-A-Skaters	自创滑手	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current create-a-skater will be lost.\\nContinue?	注意!\\n当前滑手没保存的修改 会丢失。\\n继续吗?	scripts\strings.qb
+Choose Gender	选择性别	scripts\strings.qb
+Choose the gender of your skater.	请选择滑手的性别。	scripts\strings.qb
+Male	男孩	scripts\strings.qb
+Female	女孩	scripts\strings.qb
+CAREER	生涯	scripts\strings.qb
+Play Level	玩这一关	scripts\strings.qb
+Clothes and Gear	衣服和装备	scripts\strings.qb
+Player Name	玩家名字	scripts\strings.qb
+PAUSED	暂停	scripts\strings.qb
+View Models	查看模型	scripts\strings.qb
+Quit Practice	结束练习	scripts\strings.qb
+Head Options	头部	scripts\strings.qb
+Torso Options	上身	scripts\strings.qb
+Leg Options	腿部	scripts\strings.qb
+Scale Options	大小	scripts\strings.qb
+Board Options	滑板	scripts\strings.qb
+Create New	新建	scripts\strings.qb
+Reset all	全部重置	scripts\strings.qb
+Wheel Color	轮子颜色	scripts\strings.qb
+Hair Color	头发颜色	scripts\strings.qb
+Hat Color	帽子颜色	scripts\strings.qb
+Hat Logo	帽子图案	scripts\strings.qb
+Glasses Color	眼镜颜色	scripts\strings.qb
+Shirt Color	上衣颜色	scripts\strings.qb
+Shirt Logo	上衣图案	scripts\strings.qb
+Elbowpads Color	护肘颜色	scripts\strings.qb
+Pack Color	背包颜色	scripts\strings.qb
+Accessories Color	配件颜色	scripts\strings.qb
+Pants Color	裤子颜色	scripts\strings.qb
+Socks Color	袜子颜色	scripts\strings.qb
+Shoe Color	鞋子颜色	scripts\strings.qb
+Kneepads Color	护膝颜色	scripts\strings.qb
+Glasses	眼镜	scripts\strings.qb
+Face Paint	脸部彩绘	scripts\strings.qb
+Hats	帽子	scripts\strings.qb
+Hat	帽子	scripts\strings.qb
+Accessories	配件	scripts\strings.qb
+Shoes	鞋子	scripts\strings.qb
+Face	脸	scripts\strings.qb
+Hair	头发	scripts\strings.qb
+Shirt	上衣	scripts\strings.qb
+Pants	裤子	scripts\strings.qb
+Kneepads	护膝	scripts\strings.qb
+Elbowpads	护肘	scripts\strings.qb
+Socks	袜子	scripts\strings.qb
+Backpack	背包	scripts\strings.qb
+Points Available:	可用点数:	scripts\strings.qb
+Please Wait...	请稍等...	scripts\strings.qb
+Unavailable in career mode	生涯模式中不能用	scripts\strings.qb
+%d more medals needed	还要 %d 个奖牌	scripts\strings.qb
+1 medal needed	要 1 个奖牌	scripts\strings.qb
+1 more medal needed	还要 1 个奖牌	scripts\strings.qb
+%d more goals needed	还要 %d 个目标	scripts\strings.qb
+1 more goal needed	还要 1 个目标	scripts\strings.qb
+Level is locked !!!	关卡还没解锁!!!	scripts\strings.qb
+Unlock in career mode	在生涯模式中解锁	scripts\strings.qb
+%d goals for next level	下一关要 %d 个目标	scripts\strings.qb
+%d medals for next level	下一关要 %d 个奖牌	scripts\strings.qb
+Free space: %d KB	剩余空间: %d KB	scripts\strings.qb
+Free space: Unknown	剩余空间: 不明	scripts\strings.qb
+%i of 25 %k Collected	已收集 %i/25 %k	scripts\disneygoals.qb
+You got speed stat points	得到速度点数	scripts\disneygoals.qb
+You got trick stat points	得到动作点数	scripts\disneygoals.qb
+You got spin stat points	得到转体点数	scripts\disneygoals.qb
+You got balance stat points	得到平衡点数	scripts\disneygoals.qb
+You got ollie stat points	得到跳跃点数	scripts\disneygoals.qb
+1st place	第一名	scripts\strings.qb
+Little Green Man	小绿人	scripts\strings.qb
+Little Green Men	小绿人	scripts\strings.qb
+Army Man	玩具兵	scripts\strings.qb
+Automatic Defense System	自动防御系统	scripts\strings.qb
+Tough Kid	小霸王	scripts\strings.qb
+Store Owner	店主	scripts\strings.qb
+Gorilla	大猩猩	scripts\strings.qb
+Henchman	手下	scripts\strings.qb
+Elephant	大象	scripts\strings.qb
+Elephant Spirit	大象之灵	scripts\strings.qb
+Lioness	母狮	scripts\strings.qb
+Hyena	鬣狗	scripts\strings.qb
+Birdy	小鸟	scripts\strings.qb
+Okay	好的	scripts\strings.qb
+Get the High Score	拿到高分	scripts\strings.qb
+Get an Extreme Score!	拿到超高分!	scripts\strings.qb
+Collect S-K-A-T-E	收集 S-K-A-T-E	scripts\strings.qb
+Collect the S-K-A-T-E letters	收集 S-K-A-T-E 字母	scripts\strings.qb
+Collect 8 Recyclable Items	收集 8 个可回收物	scripts\strings.qb
+Collect and Return Recyclables	收集可回收物 并送回	scripts\strings.qb
+Take your recyclables to the Recycling Center!	把可回收物 送到回收站!	scripts\strings.qb
+Get 1000 Dollars in Groceries!	撞倒 1000 元的商品!	scripts\strings.qb
+Cash	钱	scripts\strings.qb
+Collect 5 Bottles of Soda!	收集 5 瓶汽水!	scripts\strings.qb
+Collect 5 Bottles of Soda	收集 5 瓶汽水	scripts\strings.qb
+Soda	汽水	scripts\strings.qb
+Collect 4 new ringtones	收集 4 个新铃声	scripts\strings.qb
+Gather 4 new ringtones	收集 4 个新铃声	scripts\strings.qb
+RingTones	铃声	scripts\strings.qb
+Grind the top of the Lighthouse!	在灯塔顶上滑一圈!	scripts\strings.qb
+Grind the top of the Lighthouse	在灯塔顶上滑一圈	scripts\strings.qb
+New Record!	新记录!	scripts\strings.qb
+Lighthouse	灯塔	scripts\strings.qb
+Win the Race against other Skaters!	赢过其他滑手!	scripts\strings.qb
+Race against other Skaters!	和其他滑手比赛!	scripts\strings.qb
+Checkpoints	检查点	scripts\strings.qb
+Race Starts in	比赛开始	scripts\strings.qb
+Go!	出发!	scripts\strings.qb
+Head to the first checkpoint! 	去第一个检查点! 	scripts\strings.qb
+Head to checkpoint two! 	去第二个检查点! 	scripts\strings.qb
+Now get to checkpoint three!	现在去第三个!	scripts\strings.qb
+Head to checkpoint four! 	去第四个检查点! 	scripts\strings.qb
+Get to Checkpoint five!	去第五个检查点!	scripts\strings.qb
+Head to the finish!	冲向终点!	scripts\strings.qb
+Bird perch grinds	鸟停的滑杆	scripts\strings.qb
+Bird perch grinds 	鸟停的滑杆 	scripts\strings.qb
+Movie Grind	影院滑杆	scripts\strings.qb
+Deliver Double-Cheeseburger to Hamish!	把双层汉堡送给哈米什!	scripts\strings.qb
+Deliver 4 food items	送出 4 份食物	scripts\strings.qb
+Food	食物	scripts\strings.qb
+Deliver fries to Shopkeeper McDougal	把薯条送给店主麦克	scripts\strings.qb
+Deliver milk to Leslie	把牛奶送给莱斯利	scripts\strings.qb
+Deliver apple pie to Cap'n Salty	把苹果派送给老船长	scripts\strings.qb
+%c of %n %t Completed	完成 %c/%n %t	scripts\strings.qb
+Head back to McDonalds!	回麦当劳!	scripts\strings.qb
+If you want to play %i, you need to %j	想玩 %i, 得先 %j	scripts\strings.qb
+%i (You've already completed %k goal.)	%i (你已完成 %k 个目标)	scripts\strings.qb
+%i (You've already completed %k goals.)	%i (你已完成 %k 个目标)	scripts\strings.qb
+Level Locked!	关卡未解锁!	scripts\strings.qb
+Press \\m5 to warp to %i	按 \\m5 传送到 %i	scripts\strings.qb
+Warp to %i?	传送到 %i?	scripts\strings.qb
+You're not a fish!	你又不是鱼!	scripts\strings.qb
+Entering Lighthouse	进入灯塔	scripts\strings.qb
+Exiting Movie	离开影院	scripts\strings.qb
+Entering Grocery	进入商店	scripts\strings.qb
+Exiting Grocery	离开商店	scripts\strings.qb
+Entering Movie	进入影院	scripts\strings.qb
+Salad Bar Bonus!	沙拉台奖励!	scripts\strings.qb
+Ledge Grind	边缘滑行	scripts\strings.qb
+Dock Grind	码头滑行	scripts\strings.qb
+Head back over to the Nokia Store!	回诺基亚店!	scripts\strings.qb
+Bring the Sleepy Little Green Men Home	把想睡的小绿人 送回家	scripts\strings.qb
+Bring the Sleepy LGMs Home	送小绿人回家	scripts\strings.qb
+LGMs	小绿人	scripts\strings.qb
+Turn on all 16 Arcade Machines!	打开全部 16 台游戏机!	scripts\strings.qb
+Games	游戏机	scripts\strings.qb
+%c of %n %t Activated	已打开 %c/%n %t	scripts\strings.qb
+Get the High Score!	拿到高分!	scripts\strings.qb
+Grind past the rocket's joystick to release The Claw!	滑过火箭的操纵杆 放出神爪!	scripts\strings.qb
+Grind past the rocket's joystick!	滑过火箭的操纵杆!	scripts\strings.qb
+Complete all the requested AIR tricks!	做出所有指定的空中动作!	scripts\strings.qb
+Perform requested AIR tricks!	做指定的空中动作!	scripts\strings.qb
+Jump on the chairs!	跳到椅子上!	scripts\strings.qb
+Jump on all 7 chairs!	跳上全部 7 把椅子!	scripts\strings.qb
+Chairs	椅子	scripts\strings.qb
+Pizza Delivery!	送披萨!	scripts\strings.qb
+Kitchen Shortcut!	厨房近路!	scripts\strings.qb
+Hot! Hot! Hot!	烫! 烫! 烫!	scripts\strings.qb
+Cooked to a Crispy Crunch	烤得又香又脆	scripts\strings.qb
+How did I get here?	我怎么到这儿了?	scripts\strings.qb
+Beat the High Score	打破高分	scripts\strings.qb
+Top the Extreme Score	超过超高分	scripts\strings.qb
+Wake Clayton up by grinding the 'Xylophone of Doom!'	在 '末日木琴' 上滑行 叫醒克莱顿!	scripts\strings.qb
+Wake Clayton	叫醒克莱顿	scripts\strings.qb
+Thrash all twelve weak spots to bring down Clayton's Tent!	打掉十二个弱点 让克莱顿的帐篷倒下!	scripts\strings.qb
+Bring down Clayton's Tent!	弄倒克莱顿的帐篷!	scripts\strings.qb
+Weak Spots	弱点	scripts\strings.qb
+Harvest the Shuggifruit!	摘下丛林甜果!	scripts\strings.qb
+Shuggifruit	甜果	scripts\strings.qb
+Extinguish the campfires by grinding around the firepits!	绕着火堆滑行 把营火灭掉!	scripts\strings.qb
+Put out the campfires	灭掉营火	scripts\strings.qb
+Fires Extinguished	已灭的火	scripts\strings.qb
+Light the campfires by grinding around the firepits!	绕着火堆滑行 把营火点着!	scripts\strings.qb
+Light the campfires	点着营火	scripts\strings.qb
+Fires Started	已点的火	scripts\strings.qb
+Destroy everything!	全部撞坏!	scripts\strings.qb
+Hurry to Collect Those Letters!	快去收集字母!	scripts\strings.qb
+King of the Jungle?	丛林之王?	scripts\strings.qb
+All Wet	全湿了	scripts\strings.qb
+Back to the Camp!	回营地!	scripts\strings.qb
+Back to Base Camp!	回大本营!	scripts\strings.qb
+Please Collect S-K-A-T-E	请收集 S-K-A-T-E	scripts\strings.qb
+Jungle Shortcut!	丛林近路!	scripts\strings.qb
+Jungle Passage	丛林通道	scripts\strings.qb
+Pretty Waterfalls!	好美的瀑布!	scripts\strings.qb
+Stop, Drop, and Roll	停下 趴下 打滚	scripts\strings.qb
+Ouch!	哎哟!	scripts\strings.qb
+That Really Burns	太烫了	scripts\strings.qb
+Hollow Tree Shortcut!	树洞近路!	scripts\strings.qb
+Secret Slide!!!	秘密滑道!!!	scripts\strings.qb
+Into the Bathroom!	进浴室!	scripts\strings.qb
+Back to the Bedroom	回卧室	scripts\strings.qb
+Time for Bed	该睡觉了	scripts\strings.qb
+To the Saloon	去酒馆	scripts\strings.qb
+Get a High Score!	拿个高分!	scripts\strings.qb
+Race through the domino course!	冲过骨牌赛道!	scripts\strings.qb
+Find the next gate!	找下一个门!	scripts\strings.qb
+Go that way!	走那边!	scripts\strings.qb
+Go find the next gate!	快找下一个门!	scripts\strings.qb
+Keep Going!	继续前进!	scripts\strings.qb
+Now hit the fifth gate!	现在去第五个门!	scripts\strings.qb
+Go find number six!	去找第六个!	scripts\strings.qb
+Almost there!	快到了!	scripts\strings.qb
+Now head to the finish!	现在冲向终点!	scripts\strings.qb
+Find Wheezy's Squeaker!	找到吱吱的哨子!	scripts\strings.qb
+Squeaker	哨子	scripts\strings.qb
+Globe Dislodged!	地球仪掉下来了!	scripts\strings.qb
+Squeaker Revealed!	哨子出现了!	scripts\strings.qb
+Shortcut Revealed!	近路出现了!	scripts\strings.qb
+Flushed the Toilet!	马桶冲水了!	scripts\strings.qb
+Cold Water Off	冷水关	scripts\strings.qb
+Cold Water On	冷水开	scripts\strings.qb
+Hot Water Off	热水关	scripts\strings.qb
+Hot Water On	热水开	scripts\strings.qb
+Do a \\t1 on the Chest Lock!	在箱子锁上做 \\t1!	scripts\strings.qb
+Do a trick on the Chest Lock!	在箱子锁上做动作!	scripts\strings.qb
+Rescue Hamm!	救出火腿!	scripts\strings.qb
+Flusher	冲水把手	scripts\strings.qb
+Bust a trick on each of the A-N-D-Y blocks!	在 A-N-D-Y 每块积木上 做个动作!	scripts\strings.qb
+Trick on A-N-D-Y blocks!	在 A-N-D-Y 积木上做动作!	scripts\strings.qb
+Dunk 7 Hyenas	让 7 只鬣狗落水	scripts\strings.qb
+Collect twenty elephant spirits	收集二十个大象之灵	scripts\strings.qb
+\\t1 on Four Giant Skulls	在四个大头骨上做 \\t1	scripts\strings.qb
+Entertain the Elephant Spirits!	让大象之灵开心!	scripts\strings.qb
+Skulls Pleased	开心的头骨	scripts\strings.qb
+Hit Zazu's cage 3 times!	撞扎祖的笼子 3 次!	scripts\strings.qb
+Free Zazu	救出扎祖	scripts\strings.qb
+Jumps\\n%i hits	跳跃\\n撞中 %i 次	scripts\strings.qb
+You smashed into the cage!	你撞中笼子了!	scripts\strings.qb
+You missed.	没撞中。	scripts\strings.qb
+Lava is Hot!	岩浆很烫!	scripts\strings.qb
+Spicy Sauce	辣酱	scripts\strings.qb
+Hot in the Hot Tub	热水澡	scripts\strings.qb
+Hot'n'Bubbly	热气腾腾	scripts\strings.qb
+To the Chasm	去峡谷	scripts\strings.qb
+Spicy Skater Soup	麻辣滑手汤	scripts\strings.qb
+To the Lava Pits	去岩浆池	scripts\strings.qb
+Back to the SnakeRun	回蛇形道	scripts\strings.qb
+Into the Cave	进山洞	scripts\strings.qb
+Chasm Crossing	穿越峡谷	scripts\strings.qb
+Going Down	下去	scripts\strings.qb
+Ascension	上升	scripts\strings.qb
+To the Green Vista	去绿色高地	scripts\strings.qb
+Low Gravity Zone	低重力区	scripts\strings.qb
+Returning to Standard Gravity Area	回到正常重力区	scripts\strings.qb
+Press (\\b3) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	在空中按 (\\b3)\\n就能越过坑口边缘\\n做跨坡动作	scripts\strings.qb
+Press (\\bg or \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	在空中按 (\\bg 或 \\bh)\\n就能越过坑口边缘\\n做跨坡动作	scripts\strings.qb
+Press (\\b9) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	在空中按 (\\b9)\\n就能越过坑口边缘\\n做跨坡动作	scripts\strings.qb
+Press (\\bg and \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	在空中按 (\\bg 和 \\bh)\\n就能越过坑口边缘\\n做跨坡动作	scripts\strings.qb
+Spine Transfer the Crater	跨过大坑	scripts\strings.qb
+Now \\n\\t1 (\\k1) while Spine Transfering the crater	现在跨过大坑时\\n做 \\t1 (\\k1)	scripts\strings.qb
+Now \\n\\t2 (\\k2) while Spine Transfering the wall	现在跨过墙时\\n做 \\t2 (\\k2)	scripts\strings.qb
+Skitch behind the UFO	抓住飞碟滑行	scripts\strings.qb
+Grab hold of the UFO to launch for Height and Distance! Hold up (\\b7) to grab onto the UFO. Release the button to let go.	抓住飞碟 飞得又高又远! 按住上 (\\b7) 抓住飞碟。 放开按键就松手。	scripts\strings.qb
+You reached 350 feet!!\\n\\nNow skitch the other\\nside of the UFO\\nand go for height! Try to get 150 high!	你到了 350 英尺!!\\n\\n现在抓住飞碟的\\n另一边\\n挑战高度! 试试飞到 150!	scripts\strings.qb
+You reached 350'!!	你到了 350'!!	scripts\strings.qb
+You reached 150 feet high!!\\n\\nNow skitch the other side\\nof the UFO to go\\nfor distance (350').	你飞到 150 英尺高了!!\\n\\n现在抓住飞碟\\n另一边\\n挑战距离 (350')。	scripts\strings.qb
+You reached 150'!!	你到了 150'!!	scripts\strings.qb
+Need more height!!	还要更高!!	scripts\strings.qb
+Out of Bounds!	出界了!	scripts\strings.qb
+New Distance Record: %f'%i''\\n	距离新记录: %f'%i''\\n	scripts\strings.qb
+Grind Open the Fortress Entryway!	滑行打开要塞大门!	scripts\strings.qb
+Deactivate Zurg's Force Field Batteries	关掉扎克的力场电池	scripts\strings.qb
+Force Field Batteries	力场电池	scripts\strings.qb
+%c of %n %t	%c/%n %t	scripts\strings.qb
+Race through the LGM race course!	跑完小绿人赛道!	scripts\strings.qb
+Follow the Arrow to the next Race Marker!	跟着箭头去下一个标记!	scripts\strings.qb
+Go find the next Race marker!	快找下一个标记!	scripts\strings.qb
+Now hit the fourth gate!	现在去第四个门!	scripts\strings.qb
+Go find number five!	去找第五个!	scripts\strings.qb
+Not far to go!	不远了!	scripts\strings.qb
+Hmm...	嗯...	scripts\strings.qb
+Spacecraft Sector	飞船区	scripts\strings.qb
+Control Room	控制室	scripts\strings.qb
+First Floor	一楼	scripts\strings.qb
+Entering Zurg's Complex	进入扎克基地	scripts\strings.qb
+Returning to the Planetary Surface	回到星球地面	scripts\strings.qb
+Bottomless Pit!	无底洞!	scripts\strings.qb
+Down for the count.	倒下了。	scripts\strings.qb
+Aaaaaahhhhh!	啊啊啊啊啊!	scripts\strings.qb
+It's a long way down...	好深啊...	scripts\strings.qb
+You fell down a pit	你掉进坑里了	scripts\strings.qb
+Bottomless Abyss!	无底深渊!	scripts\strings.qb
+Very long fall	掉得好久	scripts\strings.qb
+That's going to leave a bruise.	这下要青一块了。	scripts\strings.qb
+Don't go down there	别下去那里	scripts\strings.qb
+To Infinity and Beyond!	飞向太空 无限遥远!	scripts\strings.qb
+You wish to enter the Tower of Zurg. Speak to our Brother, he alone holds the knowledge.	你想进入扎克之塔。 去问我们的兄弟, 只有他知道。	scripts\strings.qb
+Do a Lip Trick on the Ape's Branch!	在猩猩的树枝上 做边缘动作!	scripts\strings.qb
+Lip trick on the Ape's Branch!	在猩猩树枝上做边缘动作!	scripts\strings.qb
+Grind the Log to topple the Dead Tree!	沿木头滑行 弄倒枯树!	scripts\strings.qb
+Grind the Bowsprit Pole!	滑过船头长杆!	scripts\strings.qb
+Find and return 3 fruits to your buddy	找 3 个水果 带给伙伴	scripts\strings.qb
+Find the fruit	找水果	scripts\strings.qb
+\\c7Elephant:\\c0\\nHey kid, head on into this shed. It'll take you straight up to the top of the treehouse.	\\c7大象:\\c0\\n嘿 小家伙, 进这间小屋。 它会带你直上树屋顶。	scripts\strings.qb
+\\c7Gorilla:\\c0\\nNow dear, if you skate into this cave, it will take you right up to one of the upper platforms. Saves a bit of work, don't you know.	\\c7大猩猩:\\c0\\n亲爱的, 滑进这个山洞, 就能直接到上面的平台。 省力多了。	scripts\strings.qb
+Treehouse Shack	树屋小屋	scripts\strings.qb
+Tree Roots Cave	树根山洞	scripts\strings.qb
+Tree Roots Shed	树根小屋	scripts\strings.qb
+Treehouse Deck	树屋平台	scripts\strings.qb
+Open the cargo doors by grinding off all the rusty crusty seaweed blobules sticking them shut!	把粘住货舱门的海草团 全部滑掉, 打开货舱门!	scripts\strings.qb
+Remove seaweed to open cargo doors!	清掉海草 打开货舱门!	scripts\strings.qb
+Seaweed Blobules	海草团	scripts\strings.qb
+Beat Clayton's High Score!	打破克莱顿的高分!	scripts\strings.qb
+Beat Claytons's Extreme Score!	打破克莱顿的超高分!	scripts\strings.qb
+Push 10 Henchmen into the ocean	把 10 个手下推进海里	scripts\strings.qb
+Henchmen	手下	scripts\strings.qb
+Dunked	已落水	scripts\strings.qb
+Trap Clayton in the big Cage!	把克莱顿关进大笼子!	scripts\strings.qb
+Trap Clayton	关住克莱顿	scripts\strings.qb
+You are going to look very nice in a cage!	你关在笼子里 一定很好看!	scripts\strings.qb
+Your head will make a fine trophy for my mantle.	你的脑袋 挂在我家墙上正好。	scripts\strings.qb
+I am Clayton and you are not welcome on my vessel!	我是克莱顿, 我的船不欢迎你!	scripts\strings.qb
+Awwww fancy skater fall down go boom!	哎呀呀 花样滑手摔了个大跟头!	scripts\strings.qb
+Primitive creatures need to look where they are going!	野孩子走路要看路!	scripts\strings.qb
+Collect all 7 keys to free the 7 Gorillas!	收集 7 把钥匙 救出 7 只大猩猩!	scripts\strings.qb
+Collect keys to free Gorillas!	收集钥匙 救出大猩猩!	scripts\strings.qb
+Giant Squids toss you back onboard	大章鱼会把你扔回船上	scripts\strings.qb
+To the Crow's nest!	去瞭望台!	scripts\strings.qb
+To the Engine Room!	去机房!	scripts\strings.qb
+Beat Scar's High Score of 15,000 points!	打破刀疤的高分 15,000 分!	scripts\strings.qb
+Beat Scar's High Score!	打破刀疤的高分!	scripts\strings.qb
+Beat Scar's Extreme Score of 30,000 points!	打破刀疤的超高分 30,000 分!	scripts\strings.qb
+Beat Scar's Extreme Score!	打破刀疤的超高分!	scripts\strings.qb
+Follow the golden mist and grind on the plugged spring!	跟着金色的雾 在堵住的泉眼上滑行!	scripts\strings.qb
+Unplug the spring!	打通泉眼!	scripts\strings.qb
+Grind on the log holding the boulder in place	在顶住大石头的木头上滑行	scripts\strings.qb
+Grind the boulder log!	滑过顶石头的木头!	scripts\strings.qb
+Find Zazu's lost feather pen	找到扎祖丢的羽毛笔	scripts\strings.qb
+Find Zazu's lost feather pen!	找到扎祖丢的羽毛笔!	scripts\strings.qb
+Now return the feather to Zazu without bailing!	现在把羽毛带给扎祖 不要摔倒!	scripts\strings.qb
+Find the feather pen!	找到羽毛笔!	scripts\strings.qb
+Herd the lost Wildebeest back to the juicy green grass	把迷路的角马 赶回青草地	scripts\strings.qb
+Herd the lost Wildebeest	赶回迷路的角马	scripts\strings.qb
+Win the Race against Scar!	赢过刀疤!	scripts\strings.qb
+Race against Scar!	和刀疤比赛!	scripts\strings.qb
+Race Markers	比赛标记	scripts\strings.qb
+He's heading through the canyon	他往峡谷去了	scripts\strings.qb
+He's headed for the desert	他往沙漠去了	scripts\strings.qb
+Beat him to the top of the bowl	比他先到碗池顶上	scripts\strings.qb
+First one to Courage peak wins!	先到勇气峰的赢!	scripts\strings.qb
+Scare the Hyenas!	吓跑鬣狗!	scripts\strings.qb
+Bring the Wildebeest to water	带角马去喝水	scripts\strings.qb
+Wildebeest	角马	scripts\strings.qb
+Stop those pesky birds!	赶走那些烦人的鸟!	scripts\strings.qb
+Birds	鸟	scripts\strings.qb
+%c of %n %t gotten	已得到 %c/%n %t	scripts\strings.qb
+Three grinds: Strength, Skill, Courage	三道滑行: 力量、技巧、勇气	scripts\strings.qb
+Strength Grind Complete!	力量滑行完成!	scripts\strings.qb
+Skill Grind Complete	技巧滑行完成	scripts\strings.qb
+Courage Grind Complete	勇气滑行完成	scripts\strings.qb
+Grind some water	滑出一些水	scripts\strings.qb
+Grind the water hole	在水坑滑行	scripts\strings.qb
+Waterhole filled!	水坑满了!	scripts\strings.qb
+Old Tree Felled	老树倒了	scripts\strings.qb
+Item Locked	物品未解锁	scripts\strings.qb
+Press START	按 START 键	scripts\strings.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = 选择	scripts\strings.qb
+\\m0 = Accept	\\m0 = 确定	scripts\strings.qb
+MOVIES	影片	scripts\strings.qb
+\\m1 = Back	\\m1 = 返回	scripts\strings.qb
+Change Deck	换板面	scripts\strings.qb
+Griptape	砂纸	scripts\strings.qb
+Credits	制作人员	scripts\strings.qb
+Intro	开场	scripts\strings.qb
+ENTER CHEAT	输入秘技	scripts\strings.qb
+Andy's Room	安迪的房间	scripts\strings.qb
+Warning!	注意!	scripts\strings.qb
+If you play the demo now your unsaved progress will be lost. Exit to demo?	现在玩试玩版 没保存的进度会丢失。 进入试玩吗?	scripts\strings.qb
+PLAYER NAME	玩家名字	scripts\strings.qb
+How high you jump on flat ground	在平地上能跳多高	scripts\strings.qb
+Speed	速度	scripts\strings.qb
+Your top speed on the ground	地面上的最高速度	scripts\strings.qb
+Spin	转体	scripts\strings.qb
+How fast you spin in the air	在空中转得多快	scripts\strings.qb
+Trick	动作	scripts\strings.qb
+How fast you can do tricks	做动作有多快	scripts\strings.qb
+Balance	平衡	scripts\strings.qb
+How well you balance	平衡有多好	scripts\strings.qb
+Create-A-Skater %i	自创滑手 %i	scripts\strings.qb
+STATS	能力	scripts\strings.qb
+AGE: %i	年龄: %i	scripts\strings.qb
+\\b5/\\b6 = Change Stat	\\b5/\\b6 = 改能力	scripts\strings.qb
+Points Available: %i	可用点数: %i	scripts\strings.qb
+\\b6/\\b5=Select	\\b6/\\b5=选择	scripts\strings.qb
+\\m0=Accept	\\m0=确定	scripts\strings.qb
+\\m1=Back	\\m1=返回	scripts\strings.qb
+\\be/\\bf=Rotate	\\be/\\bf=旋转	scripts\strings.qb
+EDIT %i	修改 %i	scripts\strings.qb
+Cash: $%i	钱: $%i	scripts\strings.qb
+View Records	查看记录	scripts\strings.qb
+VIEW RECORDS	查看记录	scripts\strings.qb
+'Get that High Score. GET IT!!!'	'拿到高分。 一定要拿到!!!'	scripts\GOAL_DESCRIPTIONS.qb
+'You gotta be EXTREMELY talented if you want to break the Extreme Score!'	'想打破超高分, 你得有超级本领!'	scripts\GOAL_DESCRIPTIONS.qb
+'Collect the letters, S-K-A-T-E, in any order you like. Just make sure they're all there - okay friend?'	'收集 S-K-A-T-E 字母, 顺序随你。 一个都不能少, 好吗朋友?'	scripts\GOAL_DESCRIPTIONS.qb
+'Arr! The brilliant light of this here lighthouse used to guide weary travelers into port. These days she shines no more, but see how many times you can grind around the top of her and ye just might inspire the old girl to work again.'	'这座灯塔的亮光 以前给过路人指路回港。 现在它不亮了。 你在塔顶多滑几圈, 也许它会重新亮起来。'	scripts\GOAL_DESCRIPTIONS.qb
+Bummer! So many people throw cans and bottles into the trash. Don't they know that they can be recycled?! Be a friend to the Earth won't ya and skate around and collect any recyclable goods you see. Once you've collected them, turn them in to the recycling center.'	太可惜了! 好多人把罐子和瓶子 扔进垃圾桶。 他们不知道可以回收吗?! 做地球的朋友吧, 滑一滑, 把可回收的东西收起来, 送到回收站。'	scripts\GOAL_DESCRIPTIONS.qb
+'Our store is having a contest, that's right!  See if you can grind and crash $1000 bucks worth of groceries before time runs out.  If you do, you will win a fabulous prize!'	'我们店在办比赛! 看你能不能在时间内 滑行撞倒 1000 元的商品。 做到了就有大奖!'	scripts\GOAL_DESCRIPTIONS.qb
+'Aigh!  This thick sea air and constant fish-eating has left me with a terrible thirst.  Would you be a real first mate and bring me 5 bottles of the finest Clam Cola ye can find from inside this here grocery store?'	'啊! 海风太大, 天天吃鱼, 渴死我了。 帮个忙, 从这家商店里 给我拿 5 瓶最好的汽水好吗?'	scripts\GOAL_DESCRIPTIONS.qb
+'Folks around these parts say the three hardest grinds in town are Movie, Ledge and Deck grinds, that's right.  All the birds perch on these grinds because they know no skater can do them.  Let's see you do all three and show 'em what you're made of! '	'这里的人说, 镇上最难的三道滑行 是影院、边缘和平台。 鸟都停在上面, 因为没有滑手做得到。 三个都做给大家看吧! '	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see whose the fastest skater in town!  First one to hit all 6 checkpoints wins the race!'	'看看谁是镇上最快的滑手! 先通过全部 6 个检查点的人赢!'	scripts\GOAL_DESCRIPTIONS.qb
+'H-hey there kid.  I just need someone to find me 4 ringtones for my new Nokia 5100 mobile phone and bring 'em back to me.  Whaddya' say?  Can ya' help your ole' pal Jimmy out?	'嘿, 小朋友。 我想找人帮我的诺基亚 5100 手机 找 4 个铃声 带回来。 怎么样? 帮帮老朋友吉米吧?	scripts\GOAL_DESCRIPTIONS.qb
+'Hi! Thanks for coming to McDonald's!  Wanna do me a big favor?  Some of our favorite customers are too busy today to get lunch.  Make timely deliveries and you will be greatly rewarded.  The first delivery is a double-cheeseburger for Hamish.  Take it to him and then come right back!'	'你好! 欢迎来麦当劳! 帮我个大忙好吗? 有些老顾客今天太忙, 没空来吃午饭。 准时送到会有好礼。 第一份是给哈米什的双层汉堡。 送完马上回来!'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, let's teach those humans a lesson and break all their stuff.  And while you're at it, see if you can break the High Score, too.'	'嘿, 咱们给人类一点颜色看看, 把他们的东西全撞坏。 顺便试试打破高分。'	scripts\GOAL_DESCRIPTIONS.qb
+'Why don't you try breaking the Extreme Score?'	'你怎么不试试打破超高分?'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you little ruffian.  Why don't you go make yourself useful by collecting the S-K-A-T-E letters?'	'嘿, 小淘气。 去收集 S-K-A-T-E 字母, 做点有用的事吧?'	scripts\GOAL_DESCRIPTIONS.qb
+'Normally I could accomplish this task myself, you know.  It'd be easy to wake Clayton up with a loud trumpet, but I've got a bit of a head cold.  Would you mind grinding the line holding the pots and pans?  That should wake him right up.'	'本来这事我自己能做。 吹一声大喇叭就能叫醒克莱顿, 可我有点感冒。 帮我在挂锅碗的绳子上滑行好吗? 他马上就会醒。'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, kid, I'm famished, and there's some delicious fruit up there on those tree branches.  Would you do a pal a favor and get them down?  Just grind the branches.  I'll soon be enjoying one tasty lunch!'	'喂, 小家伙, 我饿坏了, 树枝上有好吃的水果。 帮朋友一个忙, 弄下来好吗? 在树枝上滑行就行。 我很快就能美美吃一顿了!'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, kid, now that you've collected the fruit, would you mind getting three fires started so we can cook it up?  Nothin' better than cooked fruit, right?  Just grind around the fire pits to get 'em goin'.	'嘿, 水果收好了, 帮忙点三堆火 把它烤一烤好吗? 烤水果最好吃了, 对吧? 绕着火堆滑行就能点着。	scripts\GOAL_DESCRIPTIONS.qb
+'All the cooking is done, but that elephant has forgotten about the burning campfires.  It's very important that you grind around all the firepits very quickly before the entire jungle is set on fire.'	'饭做好了, 可那头大象忘了灭火。 快绕着所有火堆滑行, 不然整个丛林都要烧起来了。'	scripts\GOAL_DESCRIPTIONS.qb
+'Ah-ah-ah!  Only Jane can do this goal.'	'啊啊! 这个目标只有珍妮能做。'	scripts\GOAL_DESCRIPTIONS.qb
+'Alright.  Knock down Clayton's tent.  Find the weak spots - and thrash them.'	'好。 把克莱顿的帐篷弄倒。 找到弱点, 狠狠撞它。'	scripts\GOAL_DESCRIPTIONS.qb
+'Now, I never like to encourage making a mess, but these humans don't belong here.  So, just this once, would you see how many human objects you can break before time runs out?'	'我从来不喜欢捣乱, 可这些人类不该在这里。 就这一次, 看看时间内你能撞坏多少人类的东西, 好吗?'	scripts\GOAL_DESCRIPTIONS.qb
+'Now only Tantor can accomplish this goal.'	'这个目标只有丹丹能完成。'	scripts\GOAL_DESCRIPTIONS.qb
+'The lions need your help. Scar has blocked the spring on Pride Rock! Please follow the path of the golden mist to the top of Pride Rock then hit the blockage to open the spring.'	'狮子们需要你帮忙。 刀疤堵住了荣耀石上的泉眼! 请跟着金色的雾爬到荣耀石顶, 撞开堵住的地方。'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear, we really need your help. Please chase Scar away from Pride Rock.  I'm sure you can do it by grinding on the log that holds the huge boulder in place.'	'天哪, 我们真的需要你帮忙。 请把刀疤赶出荣耀石。 在顶住大石头的木头上滑行, 一定行。'	scripts\GOAL_DESCRIPTIONS.qb
+'Betcha' can't collect the S-K-A-T-E. Betcha' betcha' betcha'.'	'你肯定收集不到 S-K-A-T-E。 肯定肯定肯定。'	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's High Score has never been beat, there's no way you're gonna do it.'	'刀疤的高分从没被打破过, 你不可能做到。'	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's Extreme Score can't be beat, but go ahead and try. I could use a good laugh.'	'刀疤的超高分打不破, 不过你试试吧。 让我笑一笑。'	scripts\GOAL_DESCRIPTIONS.qb
+'That lazy worthless Scar has hidden my feather pen in the jungle. Please retrieve it for me. Just grind on this tree limb to reach the feather, then return it to me without falling.'	'那个又懒又没用的刀疤 把我的羽毛笔藏在丛林里。 请帮我拿回来。 在这根树枝上滑行拿到羽毛, 然后别摔倒, 带给我。'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh goodness.  This Wildebeest has lost its way and there is no edible grass here for him to eat. Would you please herd him back to the green grass?'	'哎呀。 这只角马迷路了, 这里没有它能吃的草。 请把它赶回青草地好吗?'	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, If you want to be skate champion you must prove that you are worthy!  To do so, complete the grinds of Skill, Courage and Strength.'	'亲爱的, 想当滑板冠军, 就要证明你有本事! 请完成技巧、勇气和力量三道滑行。'	scripts\GOAL_DESCRIPTIONS.qb
+'Yeah, you think you're so great? Let's see you beat Scar's High Score.'	'你觉得自己很厉害? 那就打破刀疤的高分看看。'	scripts\GOAL_DESCRIPTIONS.qb
+'You think you're gonna beat Scar's Extreme Score? No way! It's untouchable!'	'你想打破刀疤的超高分? 不可能! 没人碰得到!'	scripts\GOAL_DESCRIPTIONS.qb
+'Aw, man. That bird-brain Zazu and his flunkeys won't leave me alone!  It sure would be great if you could chase 'em away.'	'哎, 那只笨鸟扎祖和他的跟班 老是缠着我! 你能把他们赶走就太好了。'	scripts\GOAL_DESCRIPTIONS.qb
+'Well, here we are. Now, the Wildebeests have gone out looking for water.  And it is up to you to find them and lead them back here.'	'好, 我们到了。 角马们出去找水了。 你要找到它们, 带回这里。'	scripts\GOAL_DESCRIPTIONS.qb
+'Now this goal is only for young Nala.'	'这个目标只给小娜娜。'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh, it seems that all the water here has dried up.  Would you please grind some more water for us?'	'哦, 这里的水好像全干了。 请再给我们滑出一些水好吗?'	scripts\GOAL_DESCRIPTIONS.qb
+'Now then, before you can confront Scar, you will first have to scare off his guards! Guards! Hmph. They look like mangy poachers to me.'	'对付刀疤之前, 你得先吓跑他的守卫! 守卫? 哼。 我看是一群脏兮兮的偷猎人。'	scripts\GOAL_DESCRIPTIONS.qb
+'You think you can be Skate Champion?  How very amusing. Let's have a little race, shall we - to the four corners of our lands. Then we'll see who is the one true Skate Champion!'	'你以为你能当滑板冠军? 真好笑。 我们比一场吧, 跑遍国土四角。 看看谁才是真正的冠军!'	scripts\GOAL_DESCRIPTIONS.qb
+'Only my dear, sweet nephew Simba can achieve this goal.'	'只有我亲爱的侄子辛巴 能完成这个目标。'	scripts\GOAL_DESCRIPTIONS.qb
+'I've been told you're quite the skater.  Let's see if you can collect the letters in SKATE before the time runs out!'	'听说你滑得很好。 看看你能不能在时间内 收集 SKATE 字母!'	scripts\GOAL_DESCRIPTIONS.qb
+'Listen up, Soldier.  Your first exercise is to break the High Score in Andy's bedroom.  Now get going!'	'听好了, 士兵。 第一项训练是在安迪的卧室里 打破高分。 快去!'	scripts\GOAL_DESCRIPTIONS.qb
+'You've shown you have the skills to beat the High Score.  Now show me what you can do about the Extreme Score.'	'你能打破高分。 现在让我看看你能不能打破超高分。'	scripts\GOAL_DESCRIPTIONS.qb
+'Now I've got a real test for you.  My men are trapped in that chest and need to be rescued.  It takes just one trick to pick that lock...'	'现在来个真正的考验。 我的兵被困在箱子里, 要有人去救。 一个动作就能开锁...'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, now that I'm outta there, how about showin' me your stuff.  Let's see if you can land a trick on all the blocks that spell out Andy's name in one minute.'	'我出来了, 让我看看你的本事。 在一分钟内, 在拼出安迪名字的 每块积木上做动作。'	scripts\GOAL_DESCRIPTIONS.qb
+'I lost my squeaker.  Could you help me find it?'	'我的哨子丢了。 能帮我找找吗?'	scripts\GOAL_DESCRIPTIONS.qb
+'Help!  Something terrible has happened.  Hamm is caught on top of the toilet, and he doesn't want to jump down.  He's afraid he'll lose all his change.  I think flushing the toilet might be the only way to get him off of it.'	'救命! 出大事了。 火腿卡在马桶上面, 不敢跳下来。 他怕零钱全掉出来。 我想只有冲水 才能让他下来。'	scripts\GOAL_DESCRIPTIONS.qb
+'Your next exercise is to collect the letters to spell S-K-A-T-E.'	'下一项训练是收集字母 拼出 S-K-A-T-E。'	scripts\GOAL_DESCRIPTIONS.qb
+'My men have constructed a domino racecourse.  To complete your skate training, make it through the domino gates in the allotted time.'	'我的兵搭了一条骨牌赛道。 要完成滑板训练, 请在时间内通过所有骨牌门。'	scripts\GOAL_DESCRIPTIONS.qb
+'You're never gonna break our High Score in the Elephant Graveyard.'	'大象墓地的高分 你永远打不破。'	scripts\GOAL_DESCRIPTIONS.qb
+'Well, if you think you're so great, let's see you break our Extreme Score.'	'要是你这么厉害, 就打破我们的超高分看看。'	scripts\GOAL_DESCRIPTIONS.qb
+'Here in the Elephant Graveyard, the Spirits must be entertained.  You are to perform a lip trick on each of the four large elephant skulls.  You will know you did the trick properly if the skull eyes light up.'	'在大象墓地, 要让灵魂开心。 请在四个大象头骨上 各做一个边缘动作。 做对了, 头骨的眼睛会亮。'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the wise elder Rafiki can achieve this goal.'	'只有聪明的老拉飞奇 能完成这个目标。'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear!  Zazu has been captured by those nasty Hyenas.  Please free him.  I'm sure you can do it by launching off the ramp and hitting his cage'	'天哪! 扎祖被坏鬣狗抓走了。 请救救他。 从坡道飞出去 撞他的笼子就行'	scripts\GOAL_DESCRIPTIONS.qb
+'I have a little challenge for you.  Just try to collect S-K-A-T-E.  I'll be watching.'	'给你一个小挑战。 试试收集 S-K-A-T-E。 我会看着你。'	scripts\GOAL_DESCRIPTIONS.qb
+'Many elephant spirits are lost in this dark tunnel.  You must collect them quickly.'	'好多大象之灵 在这条黑隧道里迷路了。 你要快点收集它们。'	scripts\GOAL_DESCRIPTIONS.qb
+'Please avenge my unlawful imprisonment by knocking those slobbering hyenas into the bubbling pits.'	'请帮我报被关起来的仇, 把那些流口水的鬣狗 撞进冒泡的坑里。'	scripts\GOAL_DESCRIPTIONS.qb
+'Yes, this one is quite fitting for Timon and Pumbaa.  Only they can achieve this goal.'	'这个很适合丁满和彭彭。 只有他们能完成。'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, why don't you see if you can break the High Score here at the Treehouse?'	'喂, 试试打破树屋这里的高分怎么样?'	scripts\GOAL_DESCRIPTIONS.qb
+'So, you've got enough talent to get the High Score, but what about the Extreme Score, hmm?  Well, this time it'll be a bit harder, and you're going to have to get...even more points.'	'你有本事拿高分, 那超高分呢? 这次难一点, 你要拿到... 更多的分。'	scripts\GOAL_DESCRIPTIONS.qb
+'Your tricks all look impressive to me, but that gorilla seems to think you can't do a Lip Trick on his branch.  If you're going to try and prove him wrong, just make sure no one gets hurt.'	'你的动作很厉害, 可那只大猩猩觉得 你不能在他的树枝上做边缘动作。 要证明他错了, 可别伤到人。'	scripts\GOAL_DESCRIPTIONS.qb
+'Grind the Log to Topple the huge Tree!'	'沿木头滑行 弄倒大树!'	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, that large, dead tree could topple over on someone at any time. Would you please grind the log that's holding it to make the tree fall?'	'亲爱的, 那棵大枯树 随时会倒下来砸到人。 请在顶住它的木头上滑行, 让树倒下好吗?'	scripts\GOAL_DESCRIPTIONS.qb
+'Right. So you think you can skate, eh? Well, how's about a little challenge? Let's see if you can grind off the end of this here pole.'	'好。 你说你会滑板? 来个小挑战吧。 看看你能不能从这根长杆头上滑出去。'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see . . . I need a healthy sampling of jungle fruits to make my fruit salad.  Would you be so kind as to find three different fruits for me?  Oh, and one more thing:  the fruit must be fresh, so don't fall while you're carrying them.'	'我想想... 做水果沙拉要丛林水果。 帮我找三种不同的水果好吗? 对了, 水果要新鲜, 拿着的时候别摔倒。'	scripts\GOAL_DESCRIPTIONS.qb
+'Serve up a Grindo, Numero Uno on the Bowsprit of this crusty, land locked vessel!'	'在这艘搁浅的老船船头上 给我来个第一名的滑行!'	scripts\GOAL_DESCRIPTIONS.qb
+'You little jungle dweller, I bet you can't collect S-K-A-T-E before time runs out.'	'小野人, 你肯定不能在时间内 收集到 S-K-A-T-E。'	scripts\GOAL_DESCRIPTIONS.qb
+'Intruder Alert. Intruder alert. Intruder on planetary surface.  Only a High Score will deactivate alert.'	'发现入侵者。 发现入侵者。 入侵者在星球地面。 只有高分能关掉警报。'	scripts\GOAL_DESCRIPTIONS.qb
+'Perimeter Alert! Intruder within Zurg's Complex.  Defense System can only be deactivated with an Extreme Score.'	'外围警报! 入侵者在扎克基地内。 只有超高分 能关掉防御系统。'	scripts\GOAL_DESCRIPTIONS.qb
+'You have been chosen to initiate Spine Transfer sequence.  Perform a trick on this crater edge and then spine transfer to the next.'	'你被选中启动跨坡程序。 在这个坑边做一个动作, 然后跨到下一个。'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the Emperor Zurg can achieve this goal.'	'只有扎克皇帝能完成这个目标。'	scripts\GOAL_DESCRIPTIONS.qb
+'The Claw challenges you to achieve top distance and height. To begin the test you must launch yourself off this ramp. For sufficient speed, skitch behind our spacecraft as it departs the launching area.'	'神爪挑战你飞出最远和最高。 先从这个坡道飞出去。 飞船起飞时抓住它, 才有足够的速度。'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the worthy can access the Tower of Zurg. To open the subterranean passage, grind around the entire circular portal.'	'只有合格的人能进扎克之塔。 要打开地下通道, 请绕着圆形入口滑一整圈。'	scripts\GOAL_DESCRIPTIONS.qb
+'I finally know how to defeat Zurg!! The only way to beat him is to remove the energy cells that power his force field!'	'我终于知道怎么打败扎克了!! 只要拿掉给力场供电的电池!'	scripts\GOAL_DESCRIPTIONS.qb
+'Only Buzz Lightyear can perform this goal.'	'只有巴斯光年能完成这个目标。'	scripts\GOAL_DESCRIPTIONS.qb
+'The letters spelling SKATE are scattered within this chamber. We challenge you to collect them all within 30 seconds.'	'SKATE 字母散在这个房间里。 挑战你在 30 秒内全部收集。'	scripts\GOAL_DESCRIPTIONS.qb
+'Ya know Clayton's High Score is unbreakable, and you're one primitive creature with ZERO chance to beat the likes of him. No no nooo!'	'克莱顿的高分打不破, 你这个野孩子 一点机会也没有。 不不不!'	scripts\GOAL_DESCRIPTIONS.qb
+'I'm afraid you are totally incapable of equaling or surpassing Master Clayton's Extreme Score, please go back to the jungle and stop bothering me.'	'恐怕你完全不可能超过 克莱顿主人的超高分。 请回丛林去, 别来烦我。'	scripts\GOAL_DESCRIPTIONS.qb
+'Those awful men are trying to put all the gorillas into cages.  I think you'll have to push them into the ocean to stop them.'	'那些坏人想把大猩猩 全关进笼子。 你要把他们推进海里 才能阻止他们。'	scripts\GOAL_DESCRIPTIONS.qb
+'This goal is only for Terk, dear.'	'亲爱的, 这个目标只给托托。'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you there.  You gotta get us outta these cages.'	'喂, 那边的。 快放我们出笼子。'	scripts\GOAL_DESCRIPTIONS.qb
+'That horrible man is going to leave and take our family with him! Please stop him. I know you can do it if you just drop the large cage when he stands underneath it.'	'那个可恶的人要走了, 还要带走我们的家人! 请阻止他。 等他站到大笼子下面, 放下笼子就行。'	scripts\GOAL_DESCRIPTIONS.qb
+'This is a goal designed only for young Tarzan'	'这个目标是给小泰山的'	scripts\GOAL_DESCRIPTIONS.qb
+'Alright you little whippersnapper, open those cargo doors by grinding off all the rusty crusty seaweed blobs that's got 'em all jammed up.'	'好了小鬼, 把粘住货舱门的海草团 全部滑掉, 打开门。'	scripts\GOAL_DESCRIPTIONS.qb
+'If it isn't too much to ask, would you mind grabbing the SKATE letters for me?  Your time is limited, but remember... DON'T PANIC!!!!!'	'要是不太麻烦, 帮我拿 SKATE 字母好吗? 时间不多, 但记住... 不要慌!!!!!'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see what kind of skills you have acquired, Recruit!  Perform the tricks in the proper order.'	'新兵, 让我看看你学到了什么! 按正确顺序做动作。'	scripts\GOAL_DESCRIPTIONS.qb
+'You must activate all chair spaceships!'	'你必须启动所有椅子飞船!'	scripts\GOAL_DESCRIPTIONS.qb
+'You must offer a tribute to The Claw!  Grind past the rocket's joystick.  Only then can we reach Nirvana.'	'你要向神爪献礼! 滑过火箭的操纵杆。 这样我们才能升天。'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the one called 'Woody' can achieve this goal.'	'只有叫胡迪的人 能完成这个目标。'	scripts\GOAL_DESCRIPTIONS.qb
+'It's too dark and quiet in here.  It aggravates my condition!  Would you turn on all the Electronic Devices? You just touch their flashing icons. Gosh, I'd sure appreciate it!'	'这里太黑太安静了。 我病又重了! 帮我打开所有电器好吗? 碰一下闪光的图标就行。 太感谢了!'	scripts\GOAL_DESCRIPTIONS.qb
+'Three of our brothers cannot find their Cryo-Sleep chambers.  You must bring them back here.  Please hurry!'	'我们三个兄弟 找不到睡眠舱。 你要把他们带回来。 请快点!'	scripts\GOAL_DESCRIPTIONS.qb
+'This goal can only be achieved by the one named 'Jessie'.	'这个目标只有叫翠丝的人 能完成。	scripts\GOAL_DESCRIPTIONS.qb
+'Hey! Why don't you see if you can break the High Score for Pizza Planet.'	'嘿! 试试打破披萨星球的高分吧。'	scripts\GOAL_DESCRIPTIONS.qb
+'I have a bet with Rex that you can beat the Extreme Score too.  Prove me right, kiddo!'	'我和抱抱龙打赌 你也能打破超高分。 证明我是对的, 小家伙!'	scripts\GOAL_DESCRIPTIONS.qb
+You left the goal area!	你离开了目标区!	scripts\GOAL_UTILITIES.qb
+Out of time!	时间到!	scripts\GOAL_UTILITIES.qb
+You set a new record!	你创了新记录!	scripts\GOAL_UTILITIES.qb
+%s\\nPress \\m0 to continue.	%s\\n按 \\m0 继续。	scripts\GOAL_UTILITIES.qb
+\\n\\m7 to quick start.	\\n\\m7 快速开始。	scripts\GOAL_UTILITIES.qb
+%f: Press \\m5 to talk.%q	%f: 按 \\m5 对话。%q	scripts\GOAL_UTILITIES.qb
+%f: \\m5 to talk.%q	%f: \\m5 对话。%q	scripts\GOAL_UTILITIES.qb
+%s %l: Press \\m5 to talk.%q	%s %l: 按 \\m5 对话。%q	scripts\GOAL_UTILITIES.qb
+%s %l: \\m5 to talk.%q	%s %l: \\m5 对话。%q	scripts\GOAL_UTILITIES.qb
+%s: Press \\m5 to talk.%q	%s: 按 \\m5 对话。%q	scripts\GOAL_UTILITIES.qb
+%s: \\m5 to talk.%q	%s: \\m5 对话。%q	scripts\GOAL_UTILITIES.qb
+Press \\m5 to talk.%q	按 \\m5 对话。%q	scripts\GOAL_UTILITIES.qb
+\\m5 to talk.%q	\\m5 对话。%q	scripts\GOAL_UTILITIES.qb
+You do not have all the tricks you will need to complete this goal. You will need to assign:	你还没有完成这个目标要用的动作。 请设置:	scripts\GOAL_UTILITIES.qb
+Edit Tricks	设置动作	scripts\GOAL_UTILITIES.qb
+Skip this challenge	跳过挑战	scripts\GOAL_UTILITIES.qb
+You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	解锁了动作:\\n%i 特技 %j\\n\\c6%k\\c0\\n按键: %l	scripts\GOAL_UTILITIES.qb
+New Trick	新动作	scripts\GOAL_UTILITIES.qb
+You unlocked movie: \\c5%i!	解锁影片: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked level: \\c5%i!	解锁关卡: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked skater: \\c5%i!	解锁滑手: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked board: \\c5%i!	解锁滑板: \\c5%i!	scripts\GOAL_UTILITIES.qb
+Incredible! You beat all %g goals in the game!	太棒了! 游戏里 %g 个目标全部完成!	scripts\GOAL_UTILITIES.qb
+All Goals	全部目标	scripts\GOAL_UTILITIES.qb
+You just turned pro\\n	你成为职业滑手了\\n	scripts\GOAL_UTILITIES.qb
+New Item: \\c5%i	新物品: \\c5%i	scripts\GOAL_UTILITIES.qb
+You have enough goal points to go to a new level.	目标点数够了, 可以去新关卡。	scripts\GOAL_UTILITIES.qb
+Change Level	换关卡	scripts\GOAL_UTILITIES.qb
+Keep Playing	继续玩	scripts\GOAL_UTILITIES.qb
+Do you want to save now?	现在保存吗?	scripts\GOAL_UTILITIES.qb
+You don't know enough tricks!  Come back when you've learned something.	你会的动作还不够! 学会了再来吧。	scripts\GOAL_UTILITIES.qb
+Toy Story Special	玩具总动员特技	scripts\GOAL_UTILITIES.qb
+Tarzan Special	泰山特技	scripts\GOAL_UTILITIES.qb
+Lion King Special	狮子王特技	scripts\GOAL_UTILITIES.qb
+Kid Special	小滑手特技	scripts\GOAL_UTILITIES.qb
+Use both air and grind combos to get really high scores!	空中和滑行连招一起用 分数超高!	scripts\GOAL_TIPS.qb
+Holding grab tricks longer increases your score!	抓板按得越久 分数越高!	scripts\GOAL_TIPS.qb
+Use manuals to stay in a combo between grinds 	滑行之间用平衡动作 保持连招 	scripts\GOAL_TIPS.qb
+Doing one trick will clear out any occurence of it in the list	做一个动作 清单里相同的全部划掉	scripts\GOAL_TIPS.qb
+Get special by doing tricks!	做动作就能攒特技!	scripts\GOAL_TIPS.qb
+Use grinds and manuals to stay in a combo	用滑行和平衡动作保持连招	scripts\GOAL_TIPS.qb
+Use spine transfers (\\bg or \\bh) to get over the barriers	用跨坡 (\\bg 或 \\bh) 越过障碍	scripts\GOAL_TIPS.qb
+Stay in a combo to get to the last elephants!	保持连招 滑到最后几头大象!	scripts\GOAL_TIPS.qb
+The next letter is usually in line with the one you just picked up!	下一个字母 常常在刚拿到那个的前方!	scripts\GOAL_TIPS.qb
+Pay attention to the balance meter!	注意平衡条!	scripts\GOAL_TIPS.qb
+Stay in a combo by going into a manual after leaving a grind	离开滑杆后做平衡动作 保持连招	scripts\GOAL_TIPS.qb
+Stay in a combo by doing a revert then manualing after doing a vert trick	做完坡道动作后 先回转再做平衡动作 保持连招	scripts\GOAL_TIPS.qb
+You can hold down the spine buttons (\\bg or \\bh) while doing tricks	做动作时可以按住跨坡键 (\\bg 或 \\bh)	scripts\GOAL_TIPS.qb
+Doing tricks using the \\b7 and \\b4 buttons will keep you lined up straight	用 \\b7 和 \\b4 键做动作 能保持直线	scripts\GOAL_TIPS.qb
+Hold down \\b3 to go faster	按住 \\b3 滑得更快	scripts\GOAL_TIPS.qb
+Use grinds to keep your speed up	用滑行保持速度	scripts\GOAL_TIPS.qb
+Use the balance meter while grinding to grind between banners	看着平衡条 在旗子之间滑行	scripts\GOAL_TIPS.qb
+Use spins while doing tricks to score more points	做动作时转体 分数更高	scripts\GOAL_TIPS.qb
+Do tricks between grinds to score higher combos	滑行之间做动作 连招分更高	scripts\GOAL_TIPS.qb
+Use the force!	使用原力!	scripts\GOAL_TIPS.qb
+Anticipate tight turns and try to move outside first to get them wider	急弯前 先往外侧靠 转得大一点	scripts\GOAL_TIPS.qb
+High Score: Complete!	高分: 完成!	scripts\GOAL_SCORE_SCRIPTS.qb
+Extreme Score: Complete!	超高分: 完成!	scripts\GOAL_SCORE_SCRIPTS.qb
+Sick Score: Complete!	神级分数: 完成!	scripts\GOAL_SCORE_SCRIPTS.qb
+3 Runs\\nYou lose points for bailing\\nBest two runs wins	滑 3 次\\n摔倒会扣分\\n取最好的两次	scripts\GOAL_COMPETITION.qb
+Medal the Competition	在比赛中拿奖牌	scripts\GOAL_COMPETITION.qb
+You're out of the competition area!	你离开了比赛区!	scripts\GOAL_COMPETITION.qb
+Press \\m0 to continue	按 \\m0 继续	scripts\GOAL_COMPETITION.qb
+You got gold!	拿到金牌!	scripts\GOAL_COMPETITION.qb
+You got silver!	拿到银牌!	scripts\GOAL_COMPETITION.qb
+You got bronze!	拿到铜牌!	scripts\GOAL_COMPETITION.qb
+You didn't get a medal	没拿到奖牌	scripts\GOAL_COMPETITION.qb
+Collect C-O-M-B-O	收集 C-O-M-B-O	scripts\GOAL_COMBO_SCRIPTS.qb
+You lost your combo!	连招断了!	scripts\GOAL_COMBO_SCRIPTS.qb
+Nice one!	漂亮!	scripts\SK4_SCRIPTS.qb
+Good one!	不错!	scripts\SK4_SCRIPTS.qb
+Out of bounds!	出界了!	scripts\SK4_SCRIPTS.qb
+All wet	全湿了	scripts\SK4_SCRIPTS.qb
+You big drip!	落汤鸡!	scripts\SK4_SCRIPTS.qb
+No swimming	禁止游泳	scripts\SK4_SCRIPTS.qb
+You're hosed!	淋透了!	scripts\SK4_SCRIPTS.qb
+Checking ...	检查中 ...	scripts\MEMCARDMESSAGES.qb
+Checking memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1. Do not remove memory card (8MB) (for PlayStation®2), controller, or reset/switch off the console	正在检查 MEMORY CARD 插槽 1 中的 记忆卡 (8MB) (PlayStation®2 专用)。 请不要拔出记忆卡或手柄, 也不要重启或关闭主机	scripts\MEMCARDMESSAGES.qb
+Saving ...	保存中 ...	scripts\MEMCARDMESSAGES.qb
+Saving data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	正在保存数据。 请不要拔出 MEMORY CARD 插槽 1 中的 记忆卡 (8MB) (PlayStation®2 专用) 或手柄, 也不要重启或关闭主机。	scripts\MEMCARDMESSAGES.qb
+Loading ...	读取中 ...	scripts\MEMCARDMESSAGES.qb
+Loading data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	正在读取数据。 请不要拔出 MEMORY CARD 插槽 1 中的 记忆卡 (8MB) (PlayStation®2 专用) 或手柄, 也不要重启或关闭主机。	scripts\MEMCARDMESSAGES.qb
+Deleting ...	删除中 ...	scripts\MEMCARDMESSAGES.qb
+Deleting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	正在删除数据。 请不要拔出 MEMORY CARD 插槽 1 中的 记忆卡 (8MB) (PlayStation®2 专用) 或手柄, 也不要重启或关闭主机。	scripts\MEMCARDMESSAGES.qb
+Overwriting ...	覆盖中 ...	scripts\MEMCARDMESSAGES.qb
+Overwriting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	正在覆盖数据。 请不要拔出 MEMORY CARD 插槽 1 中的 记忆卡 (8MB) (PlayStation®2 专用) 或手柄, 也不要重启或关闭主机。	scripts\MEMCARDMESSAGES.qb
+Successful	成功	scripts\MEMCARDMESSAGES.qb
+Save successful.	保存成功。	scripts\MEMCARDMESSAGES.qb
+Load successful	读取成功	scripts\MEMCARDMESSAGES.qb
+Format successful.	格式化成功。	scripts\MEMCARDMESSAGES.qb
+Format failed!\\n	格式化失败!\\n	scripts\MEMCARDMESSAGES.qb
+Save failed!\\n	保存失败!\\n	scripts\MEMCARDMESSAGES.qb
+Load failed!\\n	读取失败!\\n	scripts\MEMCARDMESSAGES.qb
+The file data is damaged.\\n	文件数据已损坏。\\n	scripts\MEMCARDMESSAGES.qb
+No DESA %n data present on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1.	MEMORY CARD 插槽 1 中的 记忆卡 (8MB) (PlayStation®2 专用) 没有 DESA %n 数据。	scripts\MEMCARDMESSAGES.qb
+Memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 is unformatted.  Format memory card (8MB) (for PlayStation®2)?	MEMORY CARD 插槽 1 中的 记忆卡 (8MB) (PlayStation®2 专用) 还没格式化。 要格式化记忆卡 (8MB) (PlayStation®2 专用) 吗?	scripts\MEMCARDMESSAGES.qb
+All previously saved data on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 will be lost. Would you like to continue formatting?	MEMORY CARD 插槽 1 中的 记忆卡 (8MB) (PlayStation®2 专用) 里 保存过的数据会全部丢失。 要继续格式化吗?	scripts\MEMCARDMESSAGES.qb
+Cancel Format?	取消格式化?	scripts\MEMCARDMESSAGES.qb
+Delete failed!	删除失败!	scripts\MEMCARDMESSAGES.qb
+Delete successful.	删除成功。	scripts\MEMCARDMESSAGES.qb
+Files Deleted	文件已删除	scripts\MEMCARDMESSAGES.qb
+Warning ...	注意 ...	scripts\MEMCARDMESSAGES.qb
+  SAVE GAME	  保存游戏	scripts\MEMCARD.qb
+  LOAD GAME	  读取游戏	scripts\MEMCARD.qb
+              Create new	              新建	scripts\MEMCARD.qb
+SAVE NAME	存档名	scripts\MEMCARD.qb
+Save Deleted	存档已删除	scripts\MEMCARD.qb
+File Deleted	文件已删除	scripts\MEMCARD.qb
+Delete successful	删除成功	scripts\MEMCARD.qb
+Delete successful.	删除成功。	scripts\MEMCARD.qb
+Delete the SAVED %t\\n'%s'?	删除保存的 %t\\n'%s'?	scripts\MEMCARD.qb
+Delete the %t file\\n'%s'?	删除 %t 文件\\n'%s'?	scripts\MEMCARD.qb
+Delete the D.E.S.A. file\\n'%s'?	删除 D.E.S.A. 文件\\n'%s'?	scripts\MEMCARD.qb
+OK to overwrite the existing D.E.S.A. Save Game\\n'%s'?	覆盖现有的 D.E.S.A. 存档\\n'%s'?	scripts\MEMCARD.qb
+Cancel Save?	取消保存?	scripts\MEMCARD.qb
+Are you sure you want to cancel the save?	确定要取消保存吗?	scripts\MEMCARD.qb
+Confirm Save	确认保存	scripts\MEMCARD.qb
+Overwrite	覆盖	scripts\MEMCARD.qb
+Delete	删除	scripts\MEMCARD.qb
+Delete	删除	scripts\MEMCARDMESSAGES.qb
+Continue	继续	scripts\MEMCARD.qb
+Continue	继续	scripts\MEMCARDMESSAGES.qb
+Retry	重试	scripts\MEMCARDMESSAGES.qb
+Quit	退出	scripts\MEMCARDMESSAGES.qb
+Continue without saving	不保存 继续	scripts\MEMCARD.qb
+Continue without saving	不保存 继续	scripts\MEMCARDMESSAGES.qb
+Continue Without Saving	不保存 继续	scripts\MEMCARDMESSAGES.qb
+Continue without saving files	不保存文件 继续	scripts\MEMCARDMESSAGES.qb
+\\m0 = Accept	\\m0 = 确定	scripts\MEMCARD.qb
+\\m1 = Back	\\m1 = 返回	scripts\MEMCARD.qb
+\\md = Delete	\\md = 删除	scripts\MEMCARD.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = 选择	scripts\MEMCARD.qb
+DAMAGED FILE!	文件损坏!	scripts\MEMCARD.qb
+CORRUPT FILE!	文件损坏!	scripts\MEMCARD.qb
+BAD VERSION NUMBER!	版本号不对!	scripts\MEMCARD.qb
+DAMAGED %s	%s 已损坏	scripts\MEMCARD.qb
+%d blocks	%d 块	scripts\MEMCARD.qb
+Needed: %n blocks	需要: %n 块	scripts\MEMCARD.qb
+Needed: %n KB	需要: %n KB	scripts\MEMCARD.qb
+Free: %f blocks	剩余: %f 块	scripts\MEMCARD.qb
+Free: %f KB	剩余: %f KB	scripts\MEMCARD.qb
+Free: 50000+	剩余: 50000+	scripts\MEMCARD.qb
+Saves: %t/%m	存档: %t/%m	scripts\MEMCARD.qb
+Files: %t	文件: %t	scripts\MEMCARD.qb
+Files: %t/%m	文件: %t/%m	scripts\MEMCARD.qb
+\\c3Adventure Mode:  %g/%t goals complete,  %p\\%	\\c3冒险模式:  完成目标 %g/%t,  %p\\%	scripts\MEMCARD.qb
+Accessing ...	访问中 ...	scripts\MEMCARDMESSAGES.qb
+Unable to delete.	不能删除。	scripts\MEMCARDMESSAGES.qb
+Failed trying to save.	保存失败。	scripts\MEMCARDMESSAGES.qb
+Delete File	删除文件	scripts\MEMCARDMESSAGES.qb
+Delete/Overwrite D.E.S.A. files	删除/覆盖 D.E.S.A. 文件	scripts\MEMCARDMESSAGES.qb
+Format	格式化	scripts\MEMCARDMESSAGES.qb
+Format Memory Card	格式化记忆卡	scripts\MEMCARDMESSAGES.qb
+Quit Game	退出游戏	Levels\SkateShop\SkateShop_scripts.qb
+Quit the game?	要退出游戏吗?	Levels\SkateShop\SkateShop_scripts.qb
+QUIT?	退出?	Levels\SkateShop\SkateShop_scripts.qb
+Cancel	取消	Levels\SkateShop\SkateShop_scripts.qb
+Quit	退出	Levels\SkateShop\SkateShop_scripts.qb

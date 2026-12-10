@@ -3308,3 +3308,103 @@ merge do PR 22. A release `0.8.1` foi publicada no commit `483451f` com o instal
 `SHA256SUMS.txt`; os digests no GitHub conferem com os arquivos locais.
 
 **Não verificado:** FPS não medido.
+
+## Espanhol, árabe, japonês e chinês (10/12/2026)
+
+Pedido: o máximo de idiomas, criando os caracteres que faltam e traduzindo com IA, começando por
+espanhol, árabe, japonês e chinês. **Nada foi jogado.**
+
+### Textos
+
+`idiomas/textos/{es,ar,ja,zh-CN}.tsv`, 780 linhas cada, traduzidos por IA a partir do inglês, com as
+mesmas chaves do `pt-BR.tsv`. Japonês só em kana, com espaços entre as palavras (público infantil e
+menos caracteres); árabe sem sinais vocálicos. Nenhuma foi revisada por falante nativo.
+
+### Espanhol
+
+Só faltavam `ñ` e `Ñ`: entraram em `TARGETS` de `idiomas/ferramentas/idiomas.py` e as receitas foram
+regeneradas. A fonte `helper` do Rei Leão não tem letra doadora para o til, então nela o `ñ` aparece
+como `n` (o mesmo já valia para `ã`/`õ`).
+
+### Árabe, japonês e chinês
+
+O motor desenha um byte por letra, com no máximo 255 glifos por fonte (detalhe em
+[mod-traducao.md](mod-traducao.md)).
+
+- `src/host/mod_idiomas_escrita.inl`: codificação, formas ligadas do árabe, ordem visual e
+  reconstrução das fontes (mantém o ASCII e os botões, tira o Latin-1).
+- `src/host/idiomas_glifos.cpp`: desenha as letras pela GDI com as fontes do Windows, pintadas com
+  as cores da própria fonte do jogo.
+- `src/host/idiomas_texto.cpp`: ganchos em `FUN_0014ee40` e `FUN_0014f288`, que reescrevem a string
+  antes e restauram depois (o `$ra` é trocado porque a função recompilada pode ceder no meio).
+- Árabe: cada forma ligada é um byte de `0x80` a `0xFF`; o texto fica em ordem lógica e é invertido
+  só ao desenhar. O contorno é omitido nos lados em que a letra se liga, senão sobra uma fresta.
+- Japonês e chinês: dois bytes por caractere. A fonte tem 96 glifos vagos, preenchidos a cada texto.
+
+### VRAM
+
+Um atlas com todos os 816 caracteres do chinês teria perto de 1024 linhas por fonte (256 KB cada,
+com quatro fontes de texto carregadas juntas), e a área das texturas permanentes é de 648 KB. Por
+isso japonês e chinês usam um cache: o atlas tem células para 128 caracteres, e cada um é copiado
+para o pacote DMA da fonte quando aparece. Como `FUN_00166638` reenvia esse pacote a cada quadro, a
+VRAM recebe a letra no mesmo quadro, sem acesso direto ao GS.
+
+Estimativa offline da soma das fontes carregadas juntas (empacotamento refeito em Python com PIL e
+as fontes do Windows; o runtime usa a GDI, então os valores exatos podem diferir):
+
+| Pacote | Original | Árabe | Japonês | Chinês |
+| --- | --- | --- | --- | --- |
+| `hubpanel` | 336 KB | 344 KB | 384 KB | 368 KB |
+| `lionking`, `tarzan` | 304 KB | 328 KB | 360 KB | 344 KB |
+| `toystory` | 304 KB | 320 KB | 352 KB | 336 KB |
+
+### Verificado (offline)
+
+- `idiomas.py conferir` e `simular` nos seis idiomas: 1043 strings trocadas em 25 arquivos, 0 problemas.
+- Árabe: 123 de 128 códigos usados; a tabela de formas confere com a decomposição do Unicode.
+- Japonês: 155 caracteres, no máximo 55 diferentes num texto. Chinês: 816 e 51 (limite 96).
+- Maior string: 178 bytes (árabe), 219 (japonês), 134 (chinês); o francês já chegava a 288.
+
+### Build e teste (10/12/2026)
+
+- `ps2EntryRunner`, alvos de teste e CTest 5/5 com código 0, com `DISNEY_PGO=off`
+  (`analysis/build-languages-20261210.log`). Executável anterior em `build/backup-pre-languages-20261210/`.
+- `mod_idiomas_offline_test` em pt-BR, fr, inglês, es, ar, ja e zh-CN: código 0, nenhuma linha com
+  problema e nenhum caractere sem desenho nas fontes do Windows
+  (`analysis/idiomas-offline-languages-20261210.log`). Os atlas ficaram entre 192 e 352 linhas.
+- `idiomas.py comparar`: textos do C++ idênticos à simulação em Python; fontes latinas também.
+- Um programa descartável montou o `SFont` numa RAM falsa, chamou `prepareText` com frases dos
+  arquivos de textos e desenhou o resultado em imagem: cache de caracteres, ordem do árabe e
+  restauração da string funcionaram. A imagem mostrou dois defeitos, corrigidos: a aspa `"` não
+  existe nas fontes do jogo (trocada por `'` em `ar` e `zh-CN`) e as letras árabes não se emendavam.
+- Launcher recompilado, testes do launcher, `--atualizar-manifesto` e `--verificar` (7.569 arquivos)
+  com código 0 (`analysis/build-languages-launcher-20261210.log`). A lista de idiomas na tela não foi
+  conferida.
+
+### O que **não** foi medido
+
+- Os ganchos de `idiomas_texto.cpp` nunca rodaram dentro do jogo.
+- Nada foi visto no jogo: tamanho e leitura das letras, quebra de linha, alinhamento do árabe (o
+  jogo continua alinhando como no inglês), texto que ultrapasse a moldura.
+- O cache supõe menos de 128 caracteres diferentes por fonte num mesmo quadro; acima disso, letras
+  trocadas.
+- Quanto sobra da área de 648 KB depois das outras texturas permanentes. Se faltar, o sintoma
+  esperado é imagem de menu ou HUD sumindo nesses idiomas.
+- `idiomas.py comparar` não confere as fontes desses três idiomas, só os textos.
+
+## Versão 0.9.0 do launcher (10/12/2026)
+
+Pedido: levar os idiomas novos para a 0.9.0 e registrá-los na tela Atualizações. A release será criada
+depois, em outra tarefa, porque a versão ainda vai receber ajustes.
+
+- Número da versão nos mesmos arquivos da 0.8.1: `src/launcher/version.h`, `launcher.rc`,
+  `launcher.manifest`, `installer/DisneySkateLauncher.iss`, `docs/BUILDING.md`, `docs/DISTRIBUTION.md`,
+  `docs/launcher.md` e `installer/LEIA-ME.md`.
+- `IDR_RELEASE_NOTES` passa a embutir `docs/releases/0.9.0.md`. O verbete `### 0.9.0` está sem data até a
+  publicação.
+
+**Build (10/12/2026), sobre a `main` com a 0.8.1 (`483451f`):** `ps2EntryRunner`, alvos de teste, CTest 5/5, launcher
+0.9.0.0, testes do launcher, `--atualizar-manifesto` e `--verificar`, todos com código 0
+(`analysis/build-languages-20261210.log` e `analysis/build-languages-launcher-20261210.log`).
+
+Nenhum pacote ou instalador 0.9.0 foi gerado, e a tela Atualizações não foi conferida visualmente.

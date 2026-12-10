@@ -9,6 +9,10 @@ const std::vector<LanguageOption>& availableLanguages() {
     static const std::vector<LanguageOption> languages = {
         {L"pt-BR", L"Português (Brasil)"},
         {L"fr", L"Français"},
+        {L"es", L"Español"},
+        {L"ar", L"العربية"},
+        {L"ja", L"日本語"},
+        {L"zh-CN", L"简体中文"},
     };
     return languages;
 }

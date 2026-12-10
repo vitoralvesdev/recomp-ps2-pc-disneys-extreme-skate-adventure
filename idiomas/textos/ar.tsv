@@ -1,0 +1,783 @@
+# original<TAB>traducao[<TAB>arquivo QB, ex. scripts\strings.qb]
+# العربية. Gerado com ajuda de IA em 10/12/2026; revisar no jogo. O que nao esta aqui fica em ingles.
+# Textos de textos/nao-traduzir.txt (preferencias/comparacoes) sao ignorados pelo runtime.
+Done	تم
+OK	موافق
+Back	رجوع
+BACK	رجوع
+DONE	تم
+Free Skate	تزلج حر
+GAME PROGRESS	تقدم اللعبة
+TOTAL GOALS:	مجموع الأهداف:
+TOTAL GAPS:	مجموع الفجوات:
+TOTAL TRICKS:	مجموع الحركات:
+GOALS	الأهداف
+GAPS	الفجوات
+SPECIAL TRICKS	حركات خاصة
+Kid Skaters	الأطفال
+VIEW GOALS	عرض الأهداف
+ENTER INITIALS	اكتب اسمك
+RECORD SCORES	الأرقام القياسية
+Best Session Score:	أفضل نتيجة:
+Best Combo Score:	أفضل سلسلة:
+Longest grind:	أطول انزلاق:
+Longest manual:	أطول توازن:
+Longest lip:	أطول حافة:
+Longest combo:	أطول سلسلة:
+%i tricks	%i حركات
+Abort Save	إلغاء الحفظ
+Formatting...	جار التهيئة...
+Team mode off	بدون فرق
+2 Teams	فريقان
+3 Teams	3 فرق
+4 Teams	4 فرق
+Gorilla Mode	وضع الغوريلا
+Kid Mode	وضع الأطفال
+Big Head Mode	وضع الرأس الكبير
+Paused	توقف مؤقت
+CONTINUE	متابعة
+Host Options	خيارات المضيف
+Server Options	خيارات الخادم
+START GAME	ابدأ اللعب
+CHANGE LEVEL	تغيير المرحلة
+END CURRENT GAME	إنهاء اللعبة
+OPTIONS	الخيارات
+RETURN TO OLLIEWOOD	العودة إلى أوليوود
+SAVE GAME	حفظ اللعبة
+GOTO RESTART	إلى نقطة البداية
+EXIT TO STAGE	إلى الساحة
+EXIT DEMO	إنهاء التجربة
+QUIT?	خروج؟
+Exit Demo?	إنهاء التجربة؟
+Exit Demo	إنهاء التجربة
+RESTART	إعادة
+Trick Name	اسم الحركة
+GAP CHECKLIST	قائمة الفجوات
+All Gaps!	كل الفجوات!
+Incredible! You got every single gap in the game!	مذهل! حصلت على كل الفجوات في اللعبة!
+RETURN?	رجوع؟
+Return to Olliewood?	العودة إلى أوليوود؟
+End?	إنهاء؟
+End Current Game?	إنهاء اللعبة؟
+EXIT?	خروج؟
+Return to Skate Stage?	العودة إلى ساحة التزلج؟
+PRO SKATERS	المحترفون
+APPEARANCE	المظهر
+CREATE-A-SKATER	اصنع متزلجا
+LEVEL SELECT	اختر المرحلة
+Unlock in Adventure Mode.	تفتح في وضع المغامرة
+CONTROLS	التحكم
+ADJUST GAMMA	ضبط السطوع
+SCREEN MODE	وضع الشاشة
+SOUND OPTIONS	خيارات الصوت
+CHEATS	الأسرار
+SCORE DISPLAY MODE	عرض النقاط
+GAMMA	السطوع
+RED:    	أحمر:    
+GREEN:    	أخضر:    
+BLUE:    	أزرق:    
+HORIZONTAL	أفقي
+VERTICAL	عمودي
+STANDARD 4:3	عادي 4:3
+WIDESCREEN 16:9	عريض 16:9
+HUD: off	المؤشرات: لا
+HUD: on	المؤشرات: نعم
+LEVELS UNLOCKED: 	المراحل المفتوحة: 
+SOUND	الصوت
+SONGS:   RANDOM 	الأغاني:   عشوائي 
+SONGS:  IN ORDER	الأغاني:  بالترتيب
+SKIP TRACK	الأغنية التالية
+SOUNDTRACK	الموسيقى
+PLAYLIST	قائمة الأغاني
+MUSIC LEVEL:    	صوت الموسيقى:    
+SOUND LEVEL:    	صوت المؤثرات:    
+SONG ORDER	ترتيب الأغاني
+SOUND MODE	وضع الصوت
+SOUNDTRACKS	الموسيقى
+Music Mode: Goals Only	الموسيقى: في الأهداف
+Music Mode: Always On	الموسيقى: دائما
+PLAYER TWO	اللاعب 2
+PLAYER ONE	اللاعب 1
+RUMBLE    	الاهتزاز    
+VIBRATION    	الاهتزاز    
+END CURRENT RUN	إنهاء الجولة
+RETRY LAST GOAL	أعد آخر هدف
+END CURRENT GOAL	إنهاء الهدف
+VIEW GAPS	عرض الفجوات
+VIEW TRICKS	عرض الحركات
+Complete Pro Challenge to unlock	أكمل تحدي المحترف لتفتحه
+Locked	مقفل
+Career Mode	وضع المسيرة
+Quickstart 2P	بدء سريع للاعبين
+TWO PLAYERS	لاعبان
+SPLIT MODE	شاشة مقسومة
+Skate Shop	متجر التزلج
+CREATE A SKATER	اصنع متزلجا
+Play Game	العب	scripts\strings.qb
+Load Game	تحميل	scripts\strings.qb
+Save Game	حفظ	scripts\strings.qb
+Free Skate	تزلج حر	scripts\strings.qb
+2 Player	لاعبان	scripts\strings.qb
+Network Play	اللعب عبر الشبكة	scripts\strings.qb
+Options	الخيارات	scripts\strings.qb
+OPTIONS	الخيارات	scripts\strings.qb
+New Game	لعبة جديدة	scripts\strings.qb
+Control Setup	إعداد التحكم	scripts\strings.qb
+Game Progress	تقدم اللعبة	scripts\strings.qb
+Sound Options	خيارات الصوت	scripts\strings.qb
+Cheat Codes	رموز الأسرار	scripts\strings.qb
+Movies	الأفلام	scripts\strings.qb
+CAREER OPTIONS	خيارات المسيرة	scripts\strings.qb
+Continue Career	متابعة المسيرة	scripts\strings.qb
+New Career	مسيرة جديدة	scripts\strings.qb
+Load Career	تحميل المسيرة	scripts\strings.qb
+Overwrite	استبدال	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current adventure will be lost.\\nContinue?	تنبيه!\\nستفقد كل ما لم تحفظه من مغامرتك.\\nهل تتابع؟	scripts\strings.qb
+PLAYER TWO	اللاعب 2	scripts\strings.qb
+PLAYER ONE	اللاعب 1	scripts\strings.qb
+FREE SKATE	تزلج حر	scripts\strings.qb
+KID SKATERS	الأطفال	scripts\strings.qb
+Ready	جاهز	scripts\strings.qb
+Edit Skater	تعديل المتزلج	scripts\strings.qb
+Create-A-Skaters	متزلجون من صنعك	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current create-a-skater will be lost.\\nContinue?	تنبيه!\\nستفقد كل تعديل لم تحفظه لمتزلجك.\\nهل تتابع؟	scripts\strings.qb
+Choose Gender	اختر الجنس	scripts\strings.qb
+Choose the gender of your skater.	اختر جنس المتزلج.	scripts\strings.qb
+Male	ولد	scripts\strings.qb
+Female	بنت	scripts\strings.qb
+CAREER	المسيرة	scripts\strings.qb
+Play Level	العب المرحلة	scripts\strings.qb
+Clothes and Gear	الملابس والعدة	scripts\strings.qb
+Player Name	اسم اللاعب	scripts\strings.qb
+PAUSED	توقف مؤقت	scripts\strings.qb
+View Models	عرض النماذج	scripts\strings.qb
+Quit Practice	إنهاء التدريب	scripts\strings.qb
+Head Options	الرأس	scripts\strings.qb
+Torso Options	الجذع	scripts\strings.qb
+Leg Options	الساقان	scripts\strings.qb
+Scale Options	الحجم	scripts\strings.qb
+Board Options	اللوح	scripts\strings.qb
+Create New	جديد	scripts\strings.qb
+Reset all	إعادة الكل	scripts\strings.qb
+Wheel Color	لون العجلات	scripts\strings.qb
+Hair Color	لون الشعر	scripts\strings.qb
+Hat Color	لون القبعة	scripts\strings.qb
+Hat Logo	شعار القبعة	scripts\strings.qb
+Glasses Color	لون النظارة	scripts\strings.qb
+Shirt Color	لون القميص	scripts\strings.qb
+Shirt Logo	شعار القميص	scripts\strings.qb
+Elbowpads Color	لون واقي المرفق	scripts\strings.qb
+Pack Color	لون الحقيبة	scripts\strings.qb
+Accessories Color	لون الإضافات	scripts\strings.qb
+Pants Color	لون البنطال	scripts\strings.qb
+Socks Color	لون الجوارب	scripts\strings.qb
+Shoe Color	لون الحذاء	scripts\strings.qb
+Kneepads Color	لون واقي الركبة	scripts\strings.qb
+Glasses	النظارة	scripts\strings.qb
+Face Paint	رسم الوجه	scripts\strings.qb
+Hats	القبعات	scripts\strings.qb
+Hat	القبعة	scripts\strings.qb
+Accessories	الإضافات	scripts\strings.qb
+Shoes	الحذاء	scripts\strings.qb
+Face	الوجه	scripts\strings.qb
+Hair	الشعر	scripts\strings.qb
+Shirt	القميص	scripts\strings.qb
+Pants	البنطال	scripts\strings.qb
+Kneepads	واقي الركبة	scripts\strings.qb
+Elbowpads	واقي المرفق	scripts\strings.qb
+Socks	الجوارب	scripts\strings.qb
+Backpack	حقيبة الظهر	scripts\strings.qb
+Points Available:	النقاط المتاحة:	scripts\strings.qb
+Please Wait...	انتظر من فضلك...	scripts\strings.qb
+Unavailable in career mode	غير متاح في وضع المسيرة	scripts\strings.qb
+%d more medals needed	تحتاج %d ميداليات أخرى	scripts\strings.qb
+1 medal needed	تحتاج ميدالية واحدة	scripts\strings.qb
+1 more medal needed	تحتاج ميدالية أخرى	scripts\strings.qb
+%d more goals needed	تحتاج %d أهداف أخرى	scripts\strings.qb
+1 more goal needed	تحتاج هدفا آخر	scripts\strings.qb
+Level is locked !!!	المرحلة مقفلة!!!	scripts\strings.qb
+Unlock in career mode	تفتح في وضع المسيرة	scripts\strings.qb
+%d goals for next level	%d أهداف للمرحلة التالية	scripts\strings.qb
+%d medals for next level	%d ميداليات للمرحلة التالية	scripts\strings.qb
+Free space: %d KB	المساحة الفارغة: %d KB	scripts\strings.qb
+Free space: Unknown	المساحة الفارغة: غير معروفة	scripts\strings.qb
+%i of 25 %k Collected	جمعت %i من 25 %k	scripts\disneygoals.qb
+You got speed stat points	حصلت على نقاط سرعة	scripts\disneygoals.qb
+You got trick stat points	حصلت على نقاط حركات	scripts\disneygoals.qb
+You got spin stat points	حصلت على نقاط دوران	scripts\disneygoals.qb
+You got balance stat points	حصلت على نقاط توازن	scripts\disneygoals.qb
+You got ollie stat points	حصلت على نقاط قفز	scripts\disneygoals.qb
+1st place	المركز الأول	scripts\strings.qb
+Little Green Man	الرجل الأخضر الصغير	scripts\strings.qb
+Little Green Men	الرجال الخضر الصغار	scripts\strings.qb
+Army Man	الجندي اللعبة	scripts\strings.qb
+Automatic Defense System	نظام الدفاع الآلي	scripts\strings.qb
+Tough Kid	الولد القوي	scripts\strings.qb
+Store Owner	صاحب المتجر	scripts\strings.qb
+Gorilla	غوريلا	scripts\strings.qb
+Henchman	تابع	scripts\strings.qb
+Elephant	فيل	scripts\strings.qb
+Elephant Spirit	روح الفيل	scripts\strings.qb
+Lioness	لبؤة	scripts\strings.qb
+Hyena	ضبع	scripts\strings.qb
+Birdy	عصفور	scripts\strings.qb
+Okay	حسنا	scripts\strings.qb
+Get the High Score	حقق النتيجة العالية	scripts\strings.qb
+Get an Extreme Score!	حقق نتيجة خارقة!	scripts\strings.qb
+Collect S-K-A-T-E	اجمع S-K-A-T-E	scripts\strings.qb
+Collect the S-K-A-T-E letters	اجمع حروف S-K-A-T-E	scripts\strings.qb
+Collect 8 Recyclable Items	اجمع 8 أشياء للتدوير	scripts\strings.qb
+Collect and Return Recyclables	اجمع المواد وسلمها	scripts\strings.qb
+Take your recyclables to the Recycling Center!	خذ المواد إلى مركز التدوير!	scripts\strings.qb
+Get 1000 Dollars in Groceries!	أسقط بضائع بقيمة 1000 دولار!	scripts\strings.qb
+Cash	المال	scripts\strings.qb
+Collect 5 Bottles of Soda!	اجمع 5 زجاجات صودا!	scripts\strings.qb
+Collect 5 Bottles of Soda	اجمع 5 زجاجات صودا	scripts\strings.qb
+Soda	صودا	scripts\strings.qb
+Collect 4 new ringtones	اجمع 4 نغمات جديدة	scripts\strings.qb
+Gather 4 new ringtones	اجمع 4 نغمات جديدة	scripts\strings.qb
+RingTones	النغمات	scripts\strings.qb
+Grind the top of the Lighthouse!	انزلق على قمة المنارة!	scripts\strings.qb
+Grind the top of the Lighthouse	انزلق على قمة المنارة	scripts\strings.qb
+New Record!	رقم قياسي جديد!	scripts\strings.qb
+Lighthouse	المنارة	scripts\strings.qb
+Win the Race against other Skaters!	اسبق المتزلجين الآخرين!	scripts\strings.qb
+Race against other Skaters!	سابق المتزلجين الآخرين!	scripts\strings.qb
+Checkpoints	نقاط العبور	scripts\strings.qb
+Race Starts in	يبدأ السباق بعد	scripts\strings.qb
+Go!	انطلق!	scripts\strings.qb
+Head to the first checkpoint! 	اذهب إلى النقطة الأولى! 	scripts\strings.qb
+Head to checkpoint two! 	اذهب إلى النقطة الثانية! 	scripts\strings.qb
+Now get to checkpoint three!	الآن إلى النقطة الثالثة!	scripts\strings.qb
+Head to checkpoint four! 	اذهب إلى النقطة الرابعة! 	scripts\strings.qb
+Get to Checkpoint five!	إلى النقطة الخامسة!	scripts\strings.qb
+Head to the finish!	إلى خط النهاية!	scripts\strings.qb
+Bird perch grinds	انزلاق مجثم الطيور	scripts\strings.qb
+Bird perch grinds 	انزلاق مجثم الطيور 	scripts\strings.qb
+Movie Grind	انزلاق السينما	scripts\strings.qb
+Deliver Double-Cheeseburger to Hamish!	أوصل شطيرة الجبن إلى هاميش!	scripts\strings.qb
+Deliver 4 food items	أوصل 4 وجبات	scripts\strings.qb
+Food	الطعام	scripts\strings.qb
+Deliver fries to Shopkeeper McDougal	أوصل البطاطا إلى البائع ماكدوغال	scripts\strings.qb
+Deliver milk to Leslie	أوصل الحليب إلى ليزلي	scripts\strings.qb
+Deliver apple pie to Cap'n Salty	أوصل فطيرة التفاح إلى القبطان	scripts\strings.qb
+%c of %n %t Completed	أكملت %c من %n %t	scripts\strings.qb
+Head back to McDonalds!	ارجع إلى ماكدونالدز!	scripts\strings.qb
+If you want to play %i, you need to %j	لكي تلعب %i عليك أن %j	scripts\strings.qb
+%i (You've already completed %k goal.)	%i (أكملت %k هدفا.)	scripts\strings.qb
+%i (You've already completed %k goals.)	%i (أكملت %k أهداف.)	scripts\strings.qb
+Level Locked!	المرحلة مقفلة!	scripts\strings.qb
+Press \\m5 to warp to %i	اضغط \\m5 للانتقال إلى %i	scripts\strings.qb
+Warp to %i?	الانتقال إلى %i؟	scripts\strings.qb
+You're not a fish!	لست سمكة!	scripts\strings.qb
+Entering Lighthouse	دخول المنارة	scripts\strings.qb
+Exiting Movie	الخروج من السينما	scripts\strings.qb
+Entering Grocery	دخول البقالة	scripts\strings.qb
+Exiting Grocery	الخروج من البقالة	scripts\strings.qb
+Entering Movie	دخول السينما	scripts\strings.qb
+Salad Bar Bonus!	جائزة ركن السلطة!	scripts\strings.qb
+Ledge Grind	انزلاق الحافة	scripts\strings.qb
+Dock Grind	انزلاق الرصيف	scripts\strings.qb
+Head back over to the Nokia Store!	ارجع إلى متجر نوكيا!	scripts\strings.qb
+Bring the Sleepy Little Green Men Home	أعد الرجال الخضر النعسانين إلى بيتهم	scripts\strings.qb
+Bring the Sleepy LGMs Home	أعد الخضر إلى بيتهم	scripts\strings.qb
+LGMs	الرجال الخضر	scripts\strings.qb
+Turn on all 16 Arcade Machines!	شغل كل أجهزة اللعب الـ16!	scripts\strings.qb
+Games	الأجهزة	scripts\strings.qb
+%c of %n %t Activated	شغلت %c من %n %t	scripts\strings.qb
+Get the High Score!	حقق النتيجة العالية!	scripts\strings.qb
+Grind past the rocket's joystick to release The Claw!	انزلق على مقبض الصاروخ لتطلق المخلب!	scripts\strings.qb
+Grind past the rocket's joystick!	انزلق على مقبض الصاروخ!	scripts\strings.qb
+Complete all the requested AIR tricks!	نفذ كل الحركات الهوائية المطلوبة!	scripts\strings.qb
+Perform requested AIR tricks!	نفذ الحركات الهوائية!	scripts\strings.qb
+Jump on the chairs!	اقفز على الكراسي!	scripts\strings.qb
+Jump on all 7 chairs!	اقفز على الكراسي السبعة!	scripts\strings.qb
+Chairs	الكراسي	scripts\strings.qb
+Pizza Delivery!	توصيل البيتزا!	scripts\strings.qb
+Kitchen Shortcut!	طريق مختصر في المطبخ!	scripts\strings.qb
+Hot! Hot! Hot!	حار! حار! حار!	scripts\strings.qb
+Cooked to a Crispy Crunch	مشوي ومقرمش	scripts\strings.qb
+How did I get here?	كيف وصلت إلى هنا؟	scripts\strings.qb
+Beat the High Score	اكسر النتيجة العالية	scripts\strings.qb
+Top the Extreme Score	تجاوز النتيجة الخارقة	scripts\strings.qb
+Wake Clayton up by grinding the 'Xylophone of Doom!'	أيقظ كلايتون بالانزلاق على 'آلة الضجيج'!	scripts\strings.qb
+Wake Clayton	أيقظ كلايتون	scripts\strings.qb
+Thrash all twelve weak spots to bring down Clayton's Tent!	حطم 12 نقطة ضعيفة لتسقط خيمة كلايتون!	scripts\strings.qb
+Bring down Clayton's Tent!	أسقط خيمة كلايتون!	scripts\strings.qb
+Weak Spots	النقاط الضعيفة	scripts\strings.qb
+Harvest the Shuggifruit!	اقطف فاكهة الغابة!	scripts\strings.qb
+Shuggifruit	الفاكهة	scripts\strings.qb
+Extinguish the campfires by grinding around the firepits!	أطفئ النيران بالانزلاق حولها!	scripts\strings.qb
+Put out the campfires	أطفئ النيران	scripts\strings.qb
+Fires Extinguished	نيران مطفأة	scripts\strings.qb
+Light the campfires by grinding around the firepits!	أشعل النيران بالانزلاق حولها!	scripts\strings.qb
+Light the campfires	أشعل النيران	scripts\strings.qb
+Fires Started	نيران مشتعلة	scripts\strings.qb
+Destroy everything!	حطم كل شيء!	scripts\strings.qb
+Hurry to Collect Those Letters!	أسرع واجمع الحروف!	scripts\strings.qb
+King of the Jungle?	ملك الغابة؟	scripts\strings.qb
+All Wet	مبلل تماما	scripts\strings.qb
+Back to the Camp!	ارجع إلى المخيم!	scripts\strings.qb
+Back to Base Camp!	ارجع إلى المخيم الرئيسي!	scripts\strings.qb
+Please Collect S-K-A-T-E	اجمع S-K-A-T-E من فضلك	scripts\strings.qb
+Jungle Shortcut!	طريق مختصر في الغابة!	scripts\strings.qb
+Jungle Passage	ممر الغابة	scripts\strings.qb
+Pretty Waterfalls!	شلالات جميلة!	scripts\strings.qb
+Stop, Drop, and Roll	قف وانبطح وتدحرج	scripts\strings.qb
+Ouch!	آخ!	scripts\strings.qb
+That Really Burns	هذا يحرق حقا	scripts\strings.qb
+Hollow Tree Shortcut!	طريق مختصر في الشجرة!	scripts\strings.qb
+Secret Slide!!!	زلاقة سرية!!!	scripts\strings.qb
+Into the Bathroom!	إلى الحمام!	scripts\strings.qb
+Back to the Bedroom	ارجع إلى غرفة النوم	scripts\strings.qb
+Time for Bed	حان وقت النوم	scripts\strings.qb
+To the Saloon	إلى المقهى	scripts\strings.qb
+Get a High Score!	حقق نتيجة عالية!	scripts\strings.qb
+Race through the domino course!	اعبر مضمار الدومينو!	scripts\strings.qb
+Find the next gate!	ابحث عن البوابة التالية!	scripts\strings.qb
+Go that way!	من هناك!	scripts\strings.qb
+Go find the next gate!	ابحث عن البوابة التالية!	scripts\strings.qb
+Keep Going!	واصل!	scripts\strings.qb
+Now hit the fifth gate!	الآن البوابة الخامسة!	scripts\strings.qb
+Go find number six!	ابحث عن السادسة!	scripts\strings.qb
+Almost there!	اقتربت!	scripts\strings.qb
+Now head to the finish!	الآن إلى خط النهاية!	scripts\strings.qb
+Find Wheezy's Squeaker!	ابحث عن صفارة ويزي!	scripts\strings.qb
+Squeaker	الصفارة	scripts\strings.qb
+Globe Dislodged!	سقطت الكرة الأرضية!	scripts\strings.qb
+Squeaker Revealed!	ظهرت الصفارة!	scripts\strings.qb
+Shortcut Revealed!	ظهر طريق مختصر!	scripts\strings.qb
+Flushed the Toilet!	شغلت ماء المرحاض!	scripts\strings.qb
+Cold Water Off	أغلق الماء البارد	scripts\strings.qb
+Cold Water On	فتح الماء البارد	scripts\strings.qb
+Hot Water Off	أغلق الماء الساخن	scripts\strings.qb
+Hot Water On	فتح الماء الساخن	scripts\strings.qb
+Do a \\t1 on the Chest Lock!	نفذ \\t1 على قفل الصندوق!	scripts\strings.qb
+Do a trick on the Chest Lock!	نفذ حركة على قفل الصندوق!	scripts\strings.qb
+Rescue Hamm!	أنقذ هام!	scripts\strings.qb
+Flusher	مقبض الماء	scripts\strings.qb
+Bust a trick on each of the A-N-D-Y blocks!	نفذ حركة على كل مكعب من A-N-D-Y!	scripts\strings.qb
+Trick on A-N-D-Y blocks!	حركة على مكعبات A-N-D-Y!	scripts\strings.qb
+Dunk 7 Hyenas	أسقط 7 ضباع	scripts\strings.qb
+Collect twenty elephant spirits	اجمع 20 من أرواح الفيلة	scripts\strings.qb
+\\t1 on Four Giant Skulls	\\t1 على 4 جماجم ضخمة	scripts\strings.qb
+Entertain the Elephant Spirits!	أسعد أرواح الفيلة!	scripts\strings.qb
+Skulls Pleased	جماجم سعيدة	scripts\strings.qb
+Hit Zazu's cage 3 times!	اضرب قفص زازو 3 مرات!	scripts\strings.qb
+Free Zazu	حرر زازو	scripts\strings.qb
+Jumps\\n%i hits	القفزات\\n%i إصابات	scripts\strings.qb
+You smashed into the cage!	ضربت القفص!	scripts\strings.qb
+You missed.	لم تصبه.	scripts\strings.qb
+Lava is Hot!	الحمم ساخنة!	scripts\strings.qb
+Spicy Sauce	صلصة حارة	scripts\strings.qb
+Hot in the Hot Tub	حمام ساخن جدا	scripts\strings.qb
+Hot'n'Bubbly	ساخن ويغلي	scripts\strings.qb
+To the Chasm	إلى الوادي	scripts\strings.qb
+Spicy Skater Soup	حساء المتزلج الحار	scripts\strings.qb
+To the Lava Pits	إلى حفر الحمم	scripts\strings.qb
+Back to the SnakeRun	ارجع إلى ممر الأفعى	scripts\strings.qb
+Into the Cave	إلى الكهف	scripts\strings.qb
+Chasm Crossing	عبور الوادي	scripts\strings.qb
+Going Down	نزول	scripts\strings.qb
+Ascension	صعود	scripts\strings.qb
+To the Green Vista	إلى التل الأخضر	scripts\strings.qb
+Low Gravity Zone	منطقة الجاذبية الخفيفة	scripts\strings.qb
+Returning to Standard Gravity Area	العودة إلى الجاذبية العادية	scripts\strings.qb
+Press (\\b3) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	اضغط (\\b3) وأنت في الهواء\\nلتعبر فوق حافة الحفرة\\nبحركة العبور	scripts\strings.qb
+Press (\\bg or \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	اضغط (\\bg أو \\bh) وأنت في الهواء\\nلتعبر فوق حافة الحفرة\\nبحركة العبور	scripts\strings.qb
+Press (\\b9) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	اضغط (\\b9) وأنت في الهواء\\nلتعبر فوق حافة الحفرة\\nبحركة العبور	scripts\strings.qb
+Press (\\bg and \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	اضغط (\\bg و \\bh) وأنت في الهواء\\nلتعبر فوق حافة الحفرة\\nبحركة العبور	scripts\strings.qb
+Spine Transfer the Crater	اعبر فوق الحفرة	scripts\strings.qb
+Now \\n\\t1 (\\k1) while Spine Transfering the crater	الآن نفذ\\n\\t1 (\\k1) وأنت تعبر الحفرة	scripts\strings.qb
+Now \\n\\t2 (\\k2) while Spine Transfering the wall	الآن نفذ\\n\\t2 (\\k2) وأنت تعبر الجدار	scripts\strings.qb
+Skitch behind the UFO	تعلق خلف الطبق الطائر	scripts\strings.qb
+Grab hold of the UFO to launch for Height and Distance! Hold up (\\b7) to grab onto the UFO. Release the button to let go.	تعلق بالطبق الطائر لتنطلق عاليا وبعيدا! اضغط أعلى (\\b7) لتتعلق به. اترك الزر لتفلت.	scripts\strings.qb
+You reached 350 feet!!\\n\\nNow skitch the other\\nside of the UFO\\nand go for height! Try to get 150 high!	وصلت إلى 350 قدما!!\\n\\nالآن تعلق بالجهة\\nالأخرى من الطبق\\nوحاول أن ترتفع 150!	scripts\strings.qb
+You reached 350'!!	وصلت إلى 350'!!	scripts\strings.qb
+You reached 150 feet high!!\\n\\nNow skitch the other side\\nof the UFO to go\\nfor distance (350').	ارتفعت 150 قدما!!\\n\\nالآن تعلق بالجهة الأخرى\\nمن الطبق\\nلتقفز بعيدا (350').	scripts\strings.qb
+You reached 150'!!	وصلت إلى 150'!!	scripts\strings.qb
+Need more height!!	تحتاج ارتفاعا أكبر!!	scripts\strings.qb
+Out of Bounds!	خارج الحدود!	scripts\strings.qb
+New Distance Record: %f'%i''\\n	رقم قياسي للمسافة: %f'%i''\\n	scripts\strings.qb
+Grind Open the Fortress Entryway!	انزلق لتفتح مدخل القلعة!	scripts\strings.qb
+Deactivate Zurg's Force Field Batteries	أوقف بطاريات درع زورغ	scripts\strings.qb
+Force Field Batteries	بطاريات الدرع	scripts\strings.qb
+%c of %n %t	%c من %n %t	scripts\strings.qb
+Race through the LGM race course!	اعبر مضمار الرجال الخضر!	scripts\strings.qb
+Follow the Arrow to the next Race Marker!	اتبع السهم إلى العلامة التالية!	scripts\strings.qb
+Go find the next Race marker!	ابحث عن العلامة التالية!	scripts\strings.qb
+Now hit the fourth gate!	الآن البوابة الرابعة!	scripts\strings.qb
+Go find number five!	ابحث عن الخامسة!	scripts\strings.qb
+Not far to go!	لم يبق الكثير!	scripts\strings.qb
+Hmm...	همم...	scripts\strings.qb
+Spacecraft Sector	قسم المركبات	scripts\strings.qb
+Control Room	غرفة التحكم	scripts\strings.qb
+First Floor	الطابق الأول	scripts\strings.qb
+Entering Zurg's Complex	دخول قاعدة زورغ	scripts\strings.qb
+Returning to the Planetary Surface	العودة إلى سطح الكوكب	scripts\strings.qb
+Bottomless Pit!	حفرة بلا قاع!	scripts\strings.qb
+Down for the count.	سقطت.	scripts\strings.qb
+Aaaaaahhhhh!	آآآآآه!	scripts\strings.qb
+It's a long way down...	إنها عميقة جدا...	scripts\strings.qb
+You fell down a pit	سقطت في حفرة	scripts\strings.qb
+Bottomless Abyss!	هاوية بلا قاع!	scripts\strings.qb
+Very long fall	سقطة طويلة جدا	scripts\strings.qb
+That's going to leave a bruise.	هذه ستترك كدمة.	scripts\strings.qb
+Don't go down there	لا تنزل إلى هناك	scripts\strings.qb
+To Infinity and Beyond!	إلى ما لا نهاية وما بعدها!	scripts\strings.qb
+You wish to enter the Tower of Zurg. Speak to our Brother, he alone holds the knowledge.	تريد دخول برج زورغ. كلم أخانا، فهو وحده يعرف السر.	scripts\strings.qb
+Do a Lip Trick on the Ape's Branch!	نفذ حركة حافة على غصن القرد!	scripts\strings.qb
+Lip trick on the Ape's Branch!	حركة حافة على غصن القرد!	scripts\strings.qb
+Grind the Log to topple the Dead Tree!	انزلق على الجذع لتسقط الشجرة اليابسة!	scripts\strings.qb
+Grind the Bowsprit Pole!	انزلق على عمود السفينة!	scripts\strings.qb
+Find and return 3 fruits to your buddy	ابحث عن 3 فواكه وخذها لصديقك	scripts\strings.qb
+Find the fruit	ابحث عن الفاكهة	scripts\strings.qb
+\\c7Elephant:\\c0\\nHey kid, head on into this shed. It'll take you straight up to the top of the treehouse.	\\c7الفيل:\\c0\\nيا صغيري، ادخل هذا الكوخ. سيأخذك مباشرة إلى أعلى بيت الشجرة.	scripts\strings.qb
+\\c7Gorilla:\\c0\\nNow dear, if you skate into this cave, it will take you right up to one of the upper platforms. Saves a bit of work, don't you know.	\\c7الغوريلا:\\c0\\nيا عزيزي، إذا تزلجت داخل هذا الكهف فستصل إلى منصة عالية. طريق سهل كما ترى.	scripts\strings.qb
+Treehouse Shack	كوخ بيت الشجرة	scripts\strings.qb
+Tree Roots Cave	كهف الجذور	scripts\strings.qb
+Tree Roots Shed	كوخ الجذور	scripts\strings.qb
+Treehouse Deck	سطح بيت الشجرة	scripts\strings.qb
+Open the cargo doors by grinding off all the rusty crusty seaweed blobules sticking them shut!	افتح أبواب الشحن بالانزلاق على كل كتل الأعشاب التي تغلقها!	scripts\strings.qb
+Remove seaweed to open cargo doors!	أزل الأعشاب لتفتح الأبواب!	scripts\strings.qb
+Seaweed Blobules	كتل الأعشاب	scripts\strings.qb
+Beat Clayton's High Score!	اكسر نتيجة كلايتون العالية!	scripts\strings.qb
+Beat Claytons's Extreme Score!	اكسر نتيجة كلايتون الخارقة!	scripts\strings.qb
+Push 10 Henchmen into the ocean	ادفع 10 من الأتباع إلى البحر	scripts\strings.qb
+Henchmen	الأتباع	scripts\strings.qb
+Dunked	وقعوا	scripts\strings.qb
+Trap Clayton in the big Cage!	احبس كلايتون في القفص الكبير!	scripts\strings.qb
+Trap Clayton	احبس كلايتون	scripts\strings.qb
+You are going to look very nice in a cage!	ستبدو جميلا جدا داخل قفص!	scripts\strings.qb
+Your head will make a fine trophy for my mantle.	رأسك سيكون تذكارا رائعا على جداري.	scripts\strings.qb
+I am Clayton and you are not welcome on my vessel!	أنا كلايتون، ولا أريدك على سفينتي!	scripts\strings.qb
+Awwww fancy skater fall down go boom!	أوه، المتزلج الماهر وقع على الأرض!	scripts\strings.qb
+Primitive creatures need to look where they are going!	على المتوحشين أن ينظروا أمامهم!	scripts\strings.qb
+Collect all 7 keys to free the 7 Gorillas!	اجمع 7 مفاتيح لتحرر الغوريلات السبع!	scripts\strings.qb
+Collect keys to free Gorillas!	اجمع المفاتيح وحرر الغوريلات!	scripts\strings.qb
+Giant Squids toss you back onboard	الحبار العملاق يعيدك إلى السفينة	scripts\strings.qb
+To the Crow's nest!	إلى برج المراقبة!	scripts\strings.qb
+To the Engine Room!	إلى غرفة المحرك!	scripts\strings.qb
+Beat Scar's High Score of 15,000 points!	اكسر نتيجة سكار: 15,000 نقطة!	scripts\strings.qb
+Beat Scar's High Score!	اكسر نتيجة سكار العالية!	scripts\strings.qb
+Beat Scar's Extreme Score of 30,000 points!	اكسر نتيجة سكار الخارقة: 30,000 نقطة!	scripts\strings.qb
+Beat Scar's Extreme Score!	اكسر نتيجة سكار الخارقة!	scripts\strings.qb
+Follow the golden mist and grind on the plugged spring!	اتبع الضباب الذهبي وانزلق على النبع المسدود!	scripts\strings.qb
+Unplug the spring!	افتح النبع!	scripts\strings.qb
+Grind on the log holding the boulder in place	انزلق على الجذع الذي يمسك الصخرة	scripts\strings.qb
+Grind the boulder log!	انزلق على جذع الصخرة!	scripts\strings.qb
+Find Zazu's lost feather pen	ابحث عن ريشة زازو الضائعة	scripts\strings.qb
+Find Zazu's lost feather pen!	ابحث عن ريشة زازو الضائعة!	scripts\strings.qb
+Now return the feather to Zazu without bailing!	الآن أعد الريشة إلى زازو دون أن تقع!	scripts\strings.qb
+Find the feather pen!	ابحث عن الريشة!	scripts\strings.qb
+Herd the lost Wildebeest back to the juicy green grass	أعد حيوان النو الضائع إلى العشب الأخضر	scripts\strings.qb
+Herd the lost Wildebeest	أعد حيوان النو الضائع	scripts\strings.qb
+Win the Race against Scar!	اسبق سكار!	scripts\strings.qb
+Race against Scar!	سابق سكار!	scripts\strings.qb
+Race Markers	علامات السباق	scripts\strings.qb
+He's heading through the canyon	إنه يتجه عبر الوادي	scripts\strings.qb
+He's headed for the desert	إنه يتجه إلى الصحراء	scripts\strings.qb
+Beat him to the top of the bowl	اسبقه إلى أعلى الحوض	scripts\strings.qb
+First one to Courage peak wins!	أول من يصل قمة الشجاعة يفوز!	scripts\strings.qb
+Scare the Hyenas!	أخف الضباع!	scripts\strings.qb
+Bring the Wildebeest to water	خذ حيوان النو إلى الماء	scripts\strings.qb
+Wildebeest	حيوانات النو	scripts\strings.qb
+Stop those pesky birds!	أوقف الطيور المزعجة!	scripts\strings.qb
+Birds	الطيور	scripts\strings.qb
+%c of %n %t gotten	حصلت على %c من %n %t	scripts\strings.qb
+Three grinds: Strength, Skill, Courage	3 انزلاقات: القوة والمهارة والشجاعة	scripts\strings.qb
+Strength Grind Complete!	أكملت انزلاق القوة!	scripts\strings.qb
+Skill Grind Complete	أكملت انزلاق المهارة	scripts\strings.qb
+Courage Grind Complete	أكملت انزلاق الشجاعة	scripts\strings.qb
+Grind some water	أخرج الماء بالانزلاق	scripts\strings.qb
+Grind the water hole	انزلق على حفرة الماء	scripts\strings.qb
+Waterhole filled!	امتلأت حفرة الماء!	scripts\strings.qb
+Old Tree Felled	سقطت الشجرة القديمة	scripts\strings.qb
+Item Locked	مقفل	scripts\strings.qb
+Press START	اضغط START	scripts\strings.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = اختيار	scripts\strings.qb
+\\m0 = Accept	\\m0 = قبول	scripts\strings.qb
+MOVIES	الأفلام	scripts\strings.qb
+\\m1 = Back	\\m1 = رجوع	scripts\strings.qb
+Change Deck	تغيير اللوح	scripts\strings.qb
+Griptape	لاصق اللوح	scripts\strings.qb
+Credits	صناع اللعبة	scripts\strings.qb
+Intro	المقدمة	scripts\strings.qb
+ENTER CHEAT	أدخل الرمز	scripts\strings.qb
+Andy's Room	غرفة آندي	scripts\strings.qb
+Warning!	تنبيه!	scripts\strings.qb
+If you play the demo now your unsaved progress will be lost. Exit to demo?	إذا لعبت التجربة الآن فستفقد ما لم تحفظه. هل تنتقل إلى التجربة؟	scripts\strings.qb
+PLAYER NAME	اسم اللاعب	scripts\strings.qb
+How high you jump on flat ground	ارتفاع قفزك على الأرض المستوية	scripts\strings.qb
+Speed	السرعة	scripts\strings.qb
+Your top speed on the ground	أقصى سرعة لك على الأرض	scripts\strings.qb
+Spin	الدوران	scripts\strings.qb
+How fast you spin in the air	سرعة دورانك في الهواء	scripts\strings.qb
+Trick	الحركات	scripts\strings.qb
+How fast you can do tricks	سرعة تنفيذك للحركات	scripts\strings.qb
+Balance	التوازن	scripts\strings.qb
+How well you balance	مدى حفاظك على توازنك	scripts\strings.qb
+Create-A-Skater %i	متزلج %i	scripts\strings.qb
+STATS	القدرات	scripts\strings.qb
+AGE: %i	العمر: %i	scripts\strings.qb
+\\b5/\\b6 = Change Stat	\\b5/\\b6 = تغيير القدرة	scripts\strings.qb
+Points Available: %i	النقاط المتاحة: %i	scripts\strings.qb
+\\b6/\\b5=Select	\\b6/\\b5=اختيار	scripts\strings.qb
+\\m0=Accept	\\m0=قبول	scripts\strings.qb
+\\m1=Back	\\m1=رجوع	scripts\strings.qb
+\\be/\\bf=Rotate	\\be/\\bf=تدوير	scripts\strings.qb
+EDIT %i	تعديل %i	scripts\strings.qb
+Cash: $%i	المال: $%i	scripts\strings.qb
+View Records	عرض الأرقام	scripts\strings.qb
+VIEW RECORDS	عرض الأرقام	scripts\strings.qb
+'Get that High Score. GET IT!!!'	'حقق النتيجة العالية. حققها!!!'	scripts\GOAL_DESCRIPTIONS.qb
+'You gotta be EXTREMELY talented if you want to break the Extreme Score!'	'تحتاج موهبة خارقة حتى تكسر النتيجة الخارقة!'	scripts\GOAL_DESCRIPTIONS.qb
+'Collect the letters, S-K-A-T-E, in any order you like. Just make sure they're all there - okay friend?'	'اجمع الحروف S-K-A-T-E بأي ترتيب تحب. المهم أن تجمعها كلها، اتفقنا يا صديقي؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Arr! The brilliant light of this here lighthouse used to guide weary travelers into port. These days she shines no more, but see how many times you can grind around the top of her and ye just might inspire the old girl to work again.'	'كان ضوء هذه المنارة يهدي المسافرين إلى الميناء. هي لا تضيء الآن، لكن إذا انزلقت حول قمتها عدة مرات فقد تعمل من جديد.'	scripts\GOAL_DESCRIPTIONS.qb
+Bummer! So many people throw cans and bottles into the trash. Don't they know that they can be recycled?! Be a friend to the Earth won't ya and skate around and collect any recyclable goods you see. Once you've collected them, turn them in to the recycling center.'	يا للأسف! كثير من الناس يرمون العلب والزجاجات في القمامة. ألا يعرفون أنه يمكن تدويرها؟! كن صديقا للأرض، وتزلج واجمعها ثم سلمها إلى مركز التدوير.'	scripts\GOAL_DESCRIPTIONS.qb
+'Our store is having a contest, that's right!  See if you can grind and crash $1000 bucks worth of groceries before time runs out.  If you do, you will win a fabulous prize!'	'متجرنا يقيم مسابقة! هل تستطيع أن تسقط بضائع بقيمة 1000 دولار قبل انتهاء الوقت؟ إذا فعلت فلك جائزة رائعة!'	scripts\GOAL_DESCRIPTIONS.qb
+'Aigh!  This thick sea air and constant fish-eating has left me with a terrible thirst.  Would you be a real first mate and bring me 5 bottles of the finest Clam Cola ye can find from inside this here grocery store?'	'آه! هواء البحر وأكل السمك كل يوم جعلاني عطشانا جدا. هل تحضر لي 5 زجاجات من أفضل صودا في هذا المتجر؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Folks around these parts say the three hardest grinds in town are Movie, Ledge and Deck grinds, that's right.  All the birds perch on these grinds because they know no skater can do them.  Let's see you do all three and show 'em what you're made of! '	'يقول الناس هنا إن أصعب 3 انزلاقات في البلدة هي السينما والحافة والسطح. الطيور تقف عليها لأن لا متزلج يقدر عليها. أرنا أنك تقدر على الثلاثة! '	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see whose the fastest skater in town!  First one to hit all 6 checkpoints wins the race!'	'لنر من أسرع متزلج في البلدة! أول من يمر بالنقاط الست يفوز بالسباق!'	scripts\GOAL_DESCRIPTIONS.qb
+'H-hey there kid.  I just need someone to find me 4 ringtones for my new Nokia 5100 mobile phone and bring 'em back to me.  Whaddya' say?  Can ya' help your ole' pal Jimmy out?	'مرحبا يا صغيري. أريد من يجد لي 4 نغمات لهاتفي الجديد نوكيا 5100 ويحضرها لي. ما رأيك؟ هل تساعد صديقك جيمي؟	scripts\GOAL_DESCRIPTIONS.qb
+'Hi! Thanks for coming to McDonald's!  Wanna do me a big favor?  Some of our favorite customers are too busy today to get lunch.  Make timely deliveries and you will be greatly rewarded.  The first delivery is a double-cheeseburger for Hamish.  Take it to him and then come right back!'	'أهلا! شكرا لزيارتك ماكدونالدز! هل تسدي لي خدمة؟ بعض زبائننا مشغولون اليوم عن الغداء. أوصل الطلبات في وقتها وستنال مكافأة كبيرة. أول طلب شطيرة جبن لهاميش. خذها إليه ثم ارجع فورا!'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, let's teach those humans a lesson and break all their stuff.  And while you're at it, see if you can break the High Score, too.'	'هيا نلقن البشر درسا ونحطم أغراضهم. وبالمرة حاول أن تكسر النتيجة العالية.'	scripts\GOAL_DESCRIPTIONS.qb
+'Why don't you try breaking the Extreme Score?'	'لماذا لا تحاول كسر النتيجة الخارقة؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you little ruffian.  Why don't you go make yourself useful by collecting the S-K-A-T-E letters?'	'أنت أيها المشاغب الصغير. لماذا لا تفعل شيئا مفيدا وتجمع حروف S-K-A-T-E؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Normally I could accomplish this task myself, you know.  It'd be easy to wake Clayton up with a loud trumpet, but I've got a bit of a head cold.  Would you mind grinding the line holding the pots and pans?  That should wake him right up.'	'عادة أقدر على هذا بنفسي. من السهل إيقاظ كلايتون ببوق عال، لكني مزكوم قليلا. هل تنزلق على الحبل الذي يحمل القدور؟ سيستيقظ حالا.'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, kid, I'm famished, and there's some delicious fruit up there on those tree branches.  Would you do a pal a favor and get them down?  Just grind the branches.  I'll soon be enjoying one tasty lunch!'	'يا صغيري، أنا جائع جدا، وهناك فاكهة لذيذة على تلك الأغصان. هل تنزلها لصديقك؟ فقط انزلق على الأغصان. وسأتناول غداء شهيا!'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, kid, now that you've collected the fruit, would you mind getting three fires started so we can cook it up?  Nothin' better than cooked fruit, right?  Just grind around the fire pits to get 'em goin'.	'جمعت الفاكهة، فهل تشعل 3 نيران لنطبخها؟ لا شيء ألذ من الفاكهة المشوية، صحيح؟ انزلق حول الحفر لتشعلها.	scripts\GOAL_DESCRIPTIONS.qb
+'All the cooking is done, but that elephant has forgotten about the burning campfires.  It's very important that you grind around all the firepits very quickly before the entire jungle is set on fire.'	'انتهى الطبخ، لكن ذلك الفيل نسي النيران مشتعلة. انزلق حول كل الحفر بسرعة قبل أن تحترق الغابة كلها.'	scripts\GOAL_DESCRIPTIONS.qb
+'Ah-ah-ah!  Only Jane can do this goal.'	'لا لا! هذا الهدف لجين وحدها.'	scripts\GOAL_DESCRIPTIONS.qb
+'Alright.  Knock down Clayton's tent.  Find the weak spots - and thrash them.'	'حسنا. أسقط خيمة كلايتون. ابحث عن النقاط الضعيفة وحطمها.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now, I never like to encourage making a mess, but these humans don't belong here.  So, just this once, would you see how many human objects you can break before time runs out?'	'أنا لا أشجع على الفوضى أبدا، لكن هؤلاء البشر لا مكان لهم هنا. هذه المرة فقط، كم غرضا من أغراضهم تحطم قبل انتهاء الوقت؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Now only Tantor can accomplish this goal.'	'هذا الهدف لتانتور وحده.'	scripts\GOAL_DESCRIPTIONS.qb
+'The lions need your help. Scar has blocked the spring on Pride Rock! Please follow the path of the golden mist to the top of Pride Rock then hit the blockage to open the spring.'	'الأسود تحتاج مساعدتك. سكار سد النبع على صخرة العز! اتبع الضباب الذهبي إلى قمة الصخرة ثم اضرب السد ليتدفق النبع.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear, we really need your help. Please chase Scar away from Pride Rock.  I'm sure you can do it by grinding on the log that holds the huge boulder in place.'	'أرجوك ساعدنا. أبعد سكار عن صخرة العز. ستنجح بالانزلاق على الجذع الذي يمسك الصخرة الضخمة.'	scripts\GOAL_DESCRIPTIONS.qb
+'Betcha' can't collect the S-K-A-T-E. Betcha' betcha' betcha'.'	'أراهن أنك لن تجمع S-K-A-T-E. أراهن أراهن أراهن.'	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's High Score has never been beat, there's no way you're gonna do it.'	'لم يكسر أحد نتيجة سكار العالية، ولن تكسرها أنت.'	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's Extreme Score can't be beat, but go ahead and try. I could use a good laugh.'	'نتيجة سكار الخارقة لا تكسر، لكن جرب. أريد أن أضحك.'	scripts\GOAL_DESCRIPTIONS.qb
+'That lazy worthless Scar has hidden my feather pen in the jungle. Please retrieve it for me. Just grind on this tree limb to reach the feather, then return it to me without falling.'	'سكار الكسول أخفى ريشتي في الغابة. أرجوك أحضرها لي. انزلق على هذا الغصن لتصل إليها، ثم أعدها دون أن تقع.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh goodness.  This Wildebeest has lost its way and there is no edible grass here for him to eat. Would you please herd him back to the green grass?'	'يا إلهي. هذا الحيوان أضاع طريقه ولا عشب هنا يأكله. هل تعيده إلى العشب الأخضر من فضلك؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, If you want to be skate champion you must prove that you are worthy!  To do so, complete the grinds of Skill, Courage and Strength.'	'يا عزيزي، إذا أردت أن تكون بطل التزلج فأثبت أنك تستحق! أكمل انزلاقات المهارة والشجاعة والقوة.'	scripts\GOAL_DESCRIPTIONS.qb
+'Yeah, you think you're so great? Let's see you beat Scar's High Score.'	'تظن أنك عظيم؟ أرنا كيف تكسر نتيجة سكار العالية.'	scripts\GOAL_DESCRIPTIONS.qb
+'You think you're gonna beat Scar's Extreme Score? No way! It's untouchable!'	'تظن أنك ستكسر نتيجة سكار الخارقة؟ مستحيل!'	scripts\GOAL_DESCRIPTIONS.qb
+'Aw, man. That bird-brain Zazu and his flunkeys won't leave me alone!  It sure would be great if you could chase 'em away.'	'أف، ذلك الطائر زازو وأتباعه لا يتركونني! سيكون رائعا لو طردتهم.'	scripts\GOAL_DESCRIPTIONS.qb
+'Well, here we are. Now, the Wildebeests have gone out looking for water.  And it is up to you to find them and lead them back here.'	'ها قد وصلنا. ذهبت حيوانات النو تبحث عن الماء. عليك أن تجدها وتعيدها إلى هنا.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now this goal is only for young Nala.'	'هذا الهدف لنالا الصغيرة وحدها.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh, it seems that all the water here has dried up.  Would you please grind some more water for us?'	'يبدو أن كل الماء هنا قد جف. هل تخرج لنا ماء بالانزلاق من فضلك؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Now then, before you can confront Scar, you will first have to scare off his guards! Guards! Hmph. They look like mangy poachers to me.'	'قبل أن تواجه سكار عليك أن تخيف حراسه! حراس! همم. يبدون لي مثل صيادين متسخين.'	scripts\GOAL_DESCRIPTIONS.qb
+'You think you can be Skate Champion?  How very amusing. Let's have a little race, shall we - to the four corners of our lands. Then we'll see who is the one true Skate Champion!'	'تظن أنك ستكون بطل التزلج؟ يا للضحك. لنتسابق إلى أركان البلاد الأربعة. وسنرى من هو البطل الحقيقي!'	scripts\GOAL_DESCRIPTIONS.qb
+'Only my dear, sweet nephew Simba can achieve this goal.'	'لا يقدر على هذا الهدف إلا ابن أخي العزيز سيمبا.'	scripts\GOAL_DESCRIPTIONS.qb
+'I've been told you're quite the skater.  Let's see if you can collect the letters in SKATE before the time runs out!'	'سمعت أنك متزلج ماهر. لنر إن كنت تجمع حروف SKATE قبل انتهاء الوقت!'	scripts\GOAL_DESCRIPTIONS.qb
+'Listen up, Soldier.  Your first exercise is to break the High Score in Andy's bedroom.  Now get going!'	'اسمع أيها الجندي. تدريبك الأول أن تكسر النتيجة العالية في غرفة آندي. هيا انطلق!'	scripts\GOAL_DESCRIPTIONS.qb
+'You've shown you have the skills to beat the High Score.  Now show me what you can do about the Extreme Score.'	'أثبت أنك تقدر على النتيجة العالية. أرني الآن ماذا تفعل في النتيجة الخارقة.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now I've got a real test for you.  My men are trapped in that chest and need to be rescued.  It takes just one trick to pick that lock...'	'عندي لك اختبار حقيقي. رجالي محبوسون في ذلك الصندوق. حركة واحدة تفتح القفل...'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, now that I'm outta there, how about showin' me your stuff.  Let's see if you can land a trick on all the blocks that spell out Andy's name in one minute.'	'الآن وقد خرجت، أرني مهارتك. نفذ في دقيقة واحدة حركة على كل المكعبات التي تكتب اسم آندي.'	scripts\GOAL_DESCRIPTIONS.qb
+'I lost my squeaker.  Could you help me find it?'	'أضعت صفارتي. هل تساعدني في البحث عنها؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Help!  Something terrible has happened.  Hamm is caught on top of the toilet, and he doesn't want to jump down.  He's afraid he'll lose all his change.  I think flushing the toilet might be the only way to get him off of it.'	'النجدة! حدث أمر فظيع. هام عالق فوق المرحاض ولا يريد أن يقفز. يخاف أن تسقط نقوده. أظن أن تشغيل الماء هو الحل الوحيد لينزل.'	scripts\GOAL_DESCRIPTIONS.qb
+'Your next exercise is to collect the letters to spell S-K-A-T-E.'	'تدريبك التالي أن تجمع حروف S-K-A-T-E.'	scripts\GOAL_DESCRIPTIONS.qb
+'My men have constructed a domino racecourse.  To complete your skate training, make it through the domino gates in the allotted time.'	'بنى رجالي مضمار سباق من الدومينو. لتكمل تدريبك، اعبر كل البوابات في الوقت المحدد.'	scripts\GOAL_DESCRIPTIONS.qb
+'You're never gonna break our High Score in the Elephant Graveyard.'	'لن تكسر أبدا نتيجتنا العالية في مقبرة الفيلة.'	scripts\GOAL_DESCRIPTIONS.qb
+'Well, if you think you're so great, let's see you break our Extreme Score.'	'إذا كنت عظيما حقا فاكسر نتيجتنا الخارقة.'	scripts\GOAL_DESCRIPTIONS.qb
+'Here in the Elephant Graveyard, the Spirits must be entertained.  You are to perform a lip trick on each of the four large elephant skulls.  You will know you did the trick properly if the skull eyes light up.'	'هنا في مقبرة الفيلة يجب إسعاد الأرواح. نفذ حركة حافة على كل من الجماجم الأربع الكبيرة. إذا أضاءت عيون الجمجمة فقد نجحت.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the wise elder Rafiki can achieve this goal.'	'لا يقدر على هذا الهدف إلا الحكيم رفيقي.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear!  Zazu has been captured by those nasty Hyenas.  Please free him.  I'm sure you can do it by launching off the ramp and hitting his cage'	'يا إلهي! الضباع الشريرة أمسكت زازو. أرجوك حرره. اقفز من المنحدر واضرب قفصه'	scripts\GOAL_DESCRIPTIONS.qb
+'I have a little challenge for you.  Just try to collect S-K-A-T-E.  I'll be watching.'	'عندي لك تحد صغير. حاول أن تجمع S-K-A-T-E. سأراقبك.'	scripts\GOAL_DESCRIPTIONS.qb
+'Many elephant spirits are lost in this dark tunnel.  You must collect them quickly.'	'أرواح فيلة كثيرة تائهة في هذا النفق المظلم. اجمعها بسرعة.'	scripts\GOAL_DESCRIPTIONS.qb
+'Please avenge my unlawful imprisonment by knocking those slobbering hyenas into the bubbling pits.'	'انتقم لسجني بأن توقع تلك الضباع في الحفر التي تغلي.'	scripts\GOAL_DESCRIPTIONS.qb
+'Yes, this one is quite fitting for Timon and Pumbaa.  Only they can achieve this goal.'	'هذا يناسب تيمون وبومبا تماما. لا يقدر عليه غيرهما.'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, why don't you see if you can break the High Score here at the Treehouse?'	'ما رأيك أن تحاول كسر النتيجة العالية هنا في بيت الشجرة؟'	scripts\GOAL_DESCRIPTIONS.qb
+'So, you've got enough talent to get the High Score, but what about the Extreme Score, hmm?  Well, this time it'll be a bit harder, and you're going to have to get...even more points.'	'عندك موهبة للنتيجة العالية، فماذا عن النتيجة الخارقة؟ هذه المرة أصعب، وعليك أن تجمع... نقاطا أكثر.'	scripts\GOAL_DESCRIPTIONS.qb
+'Your tricks all look impressive to me, but that gorilla seems to think you can't do a Lip Trick on his branch.  If you're going to try and prove him wrong, just make sure no one gets hurt.'	'حركاتك رائعة، لكن ذلك الغوريلا يظن أنك لا تقدر على حركة حافة على غصنه. إذا أردت أن تثبت له، فانتبه ألا يتأذى أحد.'	scripts\GOAL_DESCRIPTIONS.qb
+'Grind the Log to Topple the huge Tree!'	'انزلق على الجذع لتسقط الشجرة الضخمة!'	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, that large, dead tree could topple over on someone at any time. Would you please grind the log that's holding it to make the tree fall?'	'يا عزيزي، تلك الشجرة اليابسة قد تقع على أحد في أي وقت. هل تنزلق على الجذع الذي يسندها لتسقط؟'	scripts\GOAL_DESCRIPTIONS.qb
+'Right. So you think you can skate, eh? Well, how's about a little challenge? Let's see if you can grind off the end of this here pole.'	'إذن تقول إنك تتزلج؟ ما رأيك بتحد صغير؟ لنر إن كنت تنزلق حتى آخر هذا العمود.'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see . . . I need a healthy sampling of jungle fruits to make my fruit salad.  Would you be so kind as to find three different fruits for me?  Oh, and one more thing:  the fruit must be fresh, so don't fall while you're carrying them.'	'أحتاج فواكه من الغابة لأصنع السلطة. هل تجد لي 3 فواكه مختلفة؟ ويجب أن تكون طازجة، فلا تقع وأنت تحملها.'	scripts\GOAL_DESCRIPTIONS.qb
+'Serve up a Grindo, Numero Uno on the Bowsprit of this crusty, land locked vessel!'	'أرني أفضل انزلاق على مقدمة هذه السفينة القديمة!'	scripts\GOAL_DESCRIPTIONS.qb
+'You little jungle dweller, I bet you can't collect S-K-A-T-E before time runs out.'	'يا ابن الغابة الصغير، أراهن أنك لن تجمع S-K-A-T-E قبل انتهاء الوقت.'	scripts\GOAL_DESCRIPTIONS.qb
+'Intruder Alert. Intruder alert. Intruder on planetary surface.  Only a High Score will deactivate alert.'	'تنبيه: دخيل. تنبيه: دخيل على سطح الكوكب. النتيجة العالية وحدها توقف الإنذار.'	scripts\GOAL_DESCRIPTIONS.qb
+'Perimeter Alert! Intruder within Zurg's Complex.  Defense System can only be deactivated with an Extreme Score.'	'إنذار! دخيل داخل قاعدة زورغ. لا يتوقف نظام الدفاع إلا بنتيجة خارقة.'	scripts\GOAL_DESCRIPTIONS.qb
+'You have been chosen to initiate Spine Transfer sequence.  Perform a trick on this crater edge and then spine transfer to the next.'	'وقع عليك الاختيار لتبدأ العبور. نفذ حركة على حافة هذه الحفرة ثم اعبر إلى التالية.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the Emperor Zurg can achieve this goal.'	'لا يقدر على هذا الهدف إلا الإمبراطور زورغ.'	scripts\GOAL_DESCRIPTIONS.qb
+'The Claw challenges you to achieve top distance and height. To begin the test you must launch yourself off this ramp. For sufficient speed, skitch behind our spacecraft as it departs the launching area.'	'المخلب يتحداك أن تبلغ أبعد مسافة وأعلى ارتفاع. انطلق من هذا المنحدر. ولتكسب سرعة كافية، تعلق خلف مركبتنا وهي تغادر.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the worthy can access the Tower of Zurg. To open the subterranean passage, grind around the entire circular portal.'	'لا يدخل برج زورغ إلا من يستحق. لتفتح الممر تحت الأرض، انزلق حول البوابة الدائرية كلها.'	scripts\GOAL_DESCRIPTIONS.qb
+'I finally know how to defeat Zurg!! The only way to beat him is to remove the energy cells that power his force field!'	'عرفت أخيرا كيف أهزم زورغ!! علينا أن ننزع البطاريات التي تشغل درعه!'	scripts\GOAL_DESCRIPTIONS.qb
+'Only Buzz Lightyear can perform this goal.'	'لا يقدر على هذا الهدف إلا باز يطير.'	scripts\GOAL_DESCRIPTIONS.qb
+'The letters spelling SKATE are scattered within this chamber. We challenge you to collect them all within 30 seconds.'	'حروف SKATE متفرقة في هذه الغرفة. نتحداك أن تجمعها كلها في 30 ثانية.'	scripts\GOAL_DESCRIPTIONS.qb
+'Ya know Clayton's High Score is unbreakable, and you're one primitive creature with ZERO chance to beat the likes of him. No no nooo!'	'نتيجة كلايتون العالية لا تكسر، وأنت ليس عندك أي فرصة أمامه. لا لا لا!'	scripts\GOAL_DESCRIPTIONS.qb
+'I'm afraid you are totally incapable of equaling or surpassing Master Clayton's Extreme Score, please go back to the jungle and stop bothering me.'	'أخشى أنك لا تقدر أبدا على نتيجة السيد كلايتون الخارقة. ارجع إلى الغابة ولا تزعجني.'	scripts\GOAL_DESCRIPTIONS.qb
+'Those awful men are trying to put all the gorillas into cages.  I think you'll have to push them into the ocean to stop them.'	'أولئك الرجال الأشرار يحبسون الغوريلات في الأقفاص. عليك أن تدفعهم إلى البحر لتوقفهم.'	scripts\GOAL_DESCRIPTIONS.qb
+'This goal is only for Terk, dear.'	'هذا الهدف لتيرك فقط يا عزيزي.'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you there.  You gotta get us outta these cages.'	'أنت، يا هذا. أخرجنا من هذه الأقفاص.'	scripts\GOAL_DESCRIPTIONS.qb
+'That horrible man is going to leave and take our family with him! Please stop him. I know you can do it if you just drop the large cage when he stands underneath it.'	'ذلك الرجل الفظيع سيرحل ويأخذ عائلتنا! أرجوك أوقفه. أسقط القفص الكبير حين يقف تحته.'	scripts\GOAL_DESCRIPTIONS.qb
+'This is a goal designed only for young Tarzan'	'هذا الهدف لطرزان الصغير فقط'	scripts\GOAL_DESCRIPTIONS.qb
+'Alright you little whippersnapper, open those cargo doors by grinding off all the rusty crusty seaweed blobs that's got 'em all jammed up.'	'هيا أيها الصغير، افتح أبواب الشحن بالانزلاق على كل الأعشاب التي تسدها.'	scripts\GOAL_DESCRIPTIONS.qb
+'If it isn't too much to ask, would you mind grabbing the SKATE letters for me?  Your time is limited, but remember... DON'T PANIC!!!!!'	'إذا لم يكن في هذا تعب، هل تحضر لي حروف SKATE؟ وقتك قليل، لكن تذكر... لا تفزع!!!!!'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see what kind of skills you have acquired, Recruit!  Perform the tricks in the proper order.'	'لنر ماذا تعلمت أيها المجند! نفذ الحركات بالترتيب الصحيح.'	scripts\GOAL_DESCRIPTIONS.qb
+'You must activate all chair spaceships!'	'يجب أن تشغل كل الكراسي الفضائية!'	scripts\GOAL_DESCRIPTIONS.qb
+'You must offer a tribute to The Claw!  Grind past the rocket's joystick.  Only then can we reach Nirvana.'	'قدم هدية إلى المخلب! انزلق على مقبض الصاروخ. عندها فقط نبلغ السعادة.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the one called 'Woody' can achieve this goal.'	'لا يقدر على هذا الهدف إلا المدعو وودي.'	scripts\GOAL_DESCRIPTIONS.qb
+'It's too dark and quiet in here.  It aggravates my condition!  Would you turn on all the Electronic Devices? You just touch their flashing icons. Gosh, I'd sure appreciate it!'	'المكان هنا مظلم وهادئ جدا. هذا يزيد حالتي سوءا! هل تشغل كل الأجهزة؟ فقط المس رموزها التي تومض. سأكون شاكرا لك!'	scripts\GOAL_DESCRIPTIONS.qb
+'Three of our brothers cannot find their Cryo-Sleep chambers.  You must bring them back here.  Please hurry!'	'3 من إخوتنا لا يجدون غرف نومهم. أحضرهم إلى هنا. أسرع من فضلك!'	scripts\GOAL_DESCRIPTIONS.qb
+'This goal can only be achieved by the one named 'Jessie'.	'لا يقدر على هذا الهدف إلا المدعوة جيسي.	scripts\GOAL_DESCRIPTIONS.qb
+'Hey! Why don't you see if you can break the High Score for Pizza Planet.'	'أنت! لماذا لا تحاول كسر النتيجة العالية في كوكب البيتزا؟'	scripts\GOAL_DESCRIPTIONS.qb
+'I have a bet with Rex that you can beat the Extreme Score too.  Prove me right, kiddo!'	'راهنت ريكس أنك ستكسر النتيجة الخارقة أيضا. أثبت أني على حق يا صغيري!'	scripts\GOAL_DESCRIPTIONS.qb
+You left the goal area!	خرجت من منطقة الهدف!	scripts\GOAL_UTILITIES.qb
+Out of time!	انتهى الوقت!	scripts\GOAL_UTILITIES.qb
+You set a new record!	حققت رقما قياسيا جديدا!	scripts\GOAL_UTILITIES.qb
+%s\\nPress \\m0 to continue.	%s\\nاضغط \\m0 للمتابعة.	scripts\GOAL_UTILITIES.qb
+\\n\\m7 to quick start.	\\n\\m7 للبدء السريع.	scripts\GOAL_UTILITIES.qb
+%f: Press \\m5 to talk.%q	%f: اضغط \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
+%f: \\m5 to talk.%q	%f: \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
+%s %l: Press \\m5 to talk.%q	%s %l: اضغط \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
+%s %l: \\m5 to talk.%q	%s %l: \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
+%s: Press \\m5 to talk.%q	%s: اضغط \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
+%s: \\m5 to talk.%q	%s: \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
+Press \\m5 to talk.%q	اضغط \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
+\\m5 to talk.%q	\\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
+You do not have all the tricks you will need to complete this goal. You will need to assign:	ليست عندك كل الحركات التي يحتاجها هذا الهدف. عليك أن تعين:	scripts\GOAL_UTILITIES.qb
+Edit Tricks	تعديل الحركات	scripts\GOAL_UTILITIES.qb
+Skip this challenge	تخط هذا التحدي	scripts\GOAL_UTILITIES.qb
+You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	فتحت حركة:\\n%i الخاصة %j\\n\\c6%k\\c0\\nالأزرار: %l	scripts\GOAL_UTILITIES.qb
+New Trick	حركة جديدة	scripts\GOAL_UTILITIES.qb
+You unlocked movie: \\c5%i!	فتحت فيلما: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked level: \\c5%i!	فتحت مرحلة: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked skater: \\c5%i!	فتحت متزلجا: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked board: \\c5%i!	فتحت لوحا: \\c5%i!	scripts\GOAL_UTILITIES.qb
+Incredible! You beat all %g goals in the game!	مذهل! أكملت كل الأهداف الـ%g في اللعبة!	scripts\GOAL_UTILITIES.qb
+All Goals	كل الأهداف	scripts\GOAL_UTILITIES.qb
+You just turned pro\\n	أصبحت محترفا\\n	scripts\GOAL_UTILITIES.qb
+New Item: \\c5%i	غرض جديد: \\c5%i	scripts\GOAL_UTILITIES.qb
+You have enough goal points to go to a new level.	عندك نقاط تكفي للذهاب إلى مرحلة جديدة.	scripts\GOAL_UTILITIES.qb
+Change Level	تغيير المرحلة	scripts\GOAL_UTILITIES.qb
+Keep Playing	واصل اللعب	scripts\GOAL_UTILITIES.qb
+Do you want to save now?	هل تريد الحفظ الآن؟	scripts\GOAL_UTILITIES.qb
+You don't know enough tricks!  Come back when you've learned something.	لا تعرف حركات كافية! ارجع حين تتعلم.	scripts\GOAL_UTILITIES.qb
+Toy Story Special	حركة حكاية لعبة	scripts\GOAL_UTILITIES.qb
+Tarzan Special	حركة طرزان	scripts\GOAL_UTILITIES.qb
+Lion King Special	حركة الأسد الملك	scripts\GOAL_UTILITIES.qb
+Kid Special	حركة الأطفال	scripts\GOAL_UTILITIES.qb
+Use both air and grind combos to get really high scores!	اجمع الحركات الهوائية والانزلاق لتنال نقاطا عالية!	scripts\GOAL_TIPS.qb
+Holding grab tricks longer increases your score!	كلما أطلت مسك اللوح زادت نقاطك!	scripts\GOAL_TIPS.qb
+Use manuals to stay in a combo between grinds 	استعمل التوازن لتحافظ على السلسلة بين الانزلاقات 	scripts\GOAL_TIPS.qb
+Doing one trick will clear out any occurence of it in the list	تنفيذ حركة واحدة يشطب كل تكرار لها في القائمة	scripts\GOAL_TIPS.qb
+Get special by doing tricks!	نفذ الحركات لتملأ عداد الحركة الخاصة!	scripts\GOAL_TIPS.qb
+Use grinds and manuals to stay in a combo	استعمل الانزلاق والتوازن لتحافظ على السلسلة	scripts\GOAL_TIPS.qb
+Use spine transfers (\\bg or \\bh) to get over the barriers	استعمل العبور (\\bg أو \\bh) لتتجاوز الحواجز	scripts\GOAL_TIPS.qb
+Stay in a combo to get to the last elephants!	حافظ على السلسلة لتصل إلى آخر الفيلة!	scripts\GOAL_TIPS.qb
+The next letter is usually in line with the one you just picked up!	الحرف التالي يكون غالبا أمام الحرف الذي أخذته!	scripts\GOAL_TIPS.qb
+Pay attention to the balance meter!	انتبه لمؤشر التوازن!	scripts\GOAL_TIPS.qb
+Stay in a combo by going into a manual after leaving a grind	بعد الانزلاق انتقل إلى التوازن لتستمر السلسلة	scripts\GOAL_TIPS.qb
+Stay in a combo by doing a revert then manualing after doing a vert trick	بعد حركة المنحدر استدر ثم توازن لتستمر السلسلة	scripts\GOAL_TIPS.qb
+You can hold down the spine buttons (\\bg or \\bh) while doing tricks	يمكنك أن تضغط زري العبور (\\bg أو \\bh) أثناء الحركات	scripts\GOAL_TIPS.qb
+Doing tricks using the \\b7 and \\b4 buttons will keep you lined up straight	الحركات بالزرين \\b7 و \\b4 تبقيك في خط مستقيم	scripts\GOAL_TIPS.qb
+Hold down \\b3 to go faster	اضغط \\b3 لتسرع	scripts\GOAL_TIPS.qb
+Use grinds to keep your speed up	استعمل الانزلاق لتحافظ على سرعتك	scripts\GOAL_TIPS.qb
+Use the balance meter while grinding to grind between banners	راقب مؤشر التوازن وانزلق بين الرايات	scripts\GOAL_TIPS.qb
+Use spins while doing tricks to score more points	در أثناء الحركات لتنال نقاطا أكثر	scripts\GOAL_TIPS.qb
+Do tricks between grinds to score higher combos	نفذ حركات بين الانزلاقات لتزيد السلسلة	scripts\GOAL_TIPS.qb
+Use the force!	استعمل القوة!	scripts\GOAL_TIPS.qb
+Anticipate tight turns and try to move outside first to get them wider	قبل المنعطف الحاد ابدأ من الخارج لتدور أوسع	scripts\GOAL_TIPS.qb
+High Score: Complete!	النتيجة العالية: تمت!	scripts\GOAL_SCORE_SCRIPTS.qb
+Extreme Score: Complete!	النتيجة الخارقة: تمت!	scripts\GOAL_SCORE_SCRIPTS.qb
+Sick Score: Complete!	النتيجة المذهلة: تمت!	scripts\GOAL_SCORE_SCRIPTS.qb
+3 Runs\\nYou lose points for bailing\\nBest two runs wins	3 جولات\\nتخسر نقاطا إذا وقعت\\nتحسب أفضل جولتين	scripts\GOAL_COMPETITION.qb
+Medal the Competition	احصل على ميدالية	scripts\GOAL_COMPETITION.qb
+You're out of the competition area!	خرجت من منطقة المسابقة!	scripts\GOAL_COMPETITION.qb
+Press \\m0 to continue	اضغط \\m0 للمتابعة	scripts\GOAL_COMPETITION.qb
+You got gold!	فزت بالذهبية!	scripts\GOAL_COMPETITION.qb
+You got silver!	فزت بالفضية!	scripts\GOAL_COMPETITION.qb
+You got bronze!	فزت بالبرونزية!	scripts\GOAL_COMPETITION.qb
+You didn't get a medal	لم تفز بميدالية	scripts\GOAL_COMPETITION.qb
+Collect C-O-M-B-O	اجمع C-O-M-B-O	scripts\GOAL_COMBO_SCRIPTS.qb
+You lost your combo!	انقطعت السلسلة!	scripts\GOAL_COMBO_SCRIPTS.qb
+Nice one!	رائع!	scripts\SK4_SCRIPTS.qb
+Good one!	أحسنت!	scripts\SK4_SCRIPTS.qb
+Out of bounds!	خارج الحدود!	scripts\SK4_SCRIPTS.qb
+All wet	مبلل تماما	scripts\SK4_SCRIPTS.qb
+You big drip!	غرقت في الماء!	scripts\SK4_SCRIPTS.qb
+No swimming	السباحة ممنوعة	scripts\SK4_SCRIPTS.qb
+You're hosed!	ابتللت كلك!	scripts\SK4_SCRIPTS.qb
+Checking ...	جار الفحص ...	scripts\MEMCARDMESSAGES.qb
+Checking memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1. Do not remove memory card (8MB) (for PlayStation®2), controller, or reset/switch off the console	جار فحص بطاقة الذاكرة (8MB) (لجهاز PlayStation®2) في فتحة MEMORY CARD 1. لا تنزع البطاقة أو يد التحكم، ولا تطفئ الجهاز	scripts\MEMCARDMESSAGES.qb
+Saving ...	جار الحفظ ...	scripts\MEMCARDMESSAGES.qb
+Saving data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	جار حفظ البيانات. لا تنزع بطاقة الذاكرة (8MB) (لجهاز PlayStation®2) من فتحة MEMORY CARD 1 أو يد التحكم، ولا تطفئ الجهاز.	scripts\MEMCARDMESSAGES.qb
+Loading ...	جار التحميل ...	scripts\MEMCARDMESSAGES.qb
+Loading data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	جار تحميل البيانات. لا تنزع بطاقة الذاكرة (8MB) (لجهاز PlayStation®2) من فتحة MEMORY CARD 1 أو يد التحكم، ولا تطفئ الجهاز.	scripts\MEMCARDMESSAGES.qb
+Deleting ...	جار الحذف ...	scripts\MEMCARDMESSAGES.qb
+Deleting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	جار حذف البيانات. لا تنزع بطاقة الذاكرة (8MB) (لجهاز PlayStation®2) من فتحة MEMORY CARD 1 أو يد التحكم، ولا تطفئ الجهاز.	scripts\MEMCARDMESSAGES.qb
+Overwriting ...	جار الاستبدال ...	scripts\MEMCARDMESSAGES.qb
+Overwriting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	جار استبدال البيانات. لا تنزع بطاقة الذاكرة (8MB) (لجهاز PlayStation®2) من فتحة MEMORY CARD 1 أو يد التحكم، ولا تطفئ الجهاز.	scripts\MEMCARDMESSAGES.qb
+Successful	تم بنجاح	scripts\MEMCARDMESSAGES.qb
+Save successful.	تم الحفظ بنجاح.	scripts\MEMCARDMESSAGES.qb
+Load successful	تم التحميل بنجاح	scripts\MEMCARDMESSAGES.qb
+Format successful.	تمت التهيئة بنجاح.	scripts\MEMCARDMESSAGES.qb
+Format failed!\\n	فشلت التهيئة!\\n	scripts\MEMCARDMESSAGES.qb
+Save failed!\\n	فشل الحفظ!\\n	scripts\MEMCARDMESSAGES.qb
+Load failed!\\n	فشل التحميل!\\n	scripts\MEMCARDMESSAGES.qb
+The file data is damaged.\\n	بيانات الملف تالفة.\\n	scripts\MEMCARDMESSAGES.qb
+No DESA %n data present on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1.	لا توجد بيانات DESA %n على بطاقة الذاكرة (8MB) (لجهاز PlayStation®2) في فتحة MEMORY CARD 1.	scripts\MEMCARDMESSAGES.qb
+Memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 is unformatted.  Format memory card (8MB) (for PlayStation®2)?	بطاقة الذاكرة (8MB) (لجهاز PlayStation®2) في فتحة MEMORY CARD 1 غير مهيأة. هل تهيئ بطاقة الذاكرة (8MB) (لجهاز PlayStation®2)؟	scripts\MEMCARDMESSAGES.qb
+All previously saved data on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 will be lost. Would you like to continue formatting?	ستفقد كل البيانات المحفوظة على بطاقة الذاكرة (8MB) (لجهاز PlayStation®2) في فتحة MEMORY CARD 1. هل تتابع التهيئة؟	scripts\MEMCARDMESSAGES.qb
+Cancel Format?	إلغاء التهيئة؟	scripts\MEMCARDMESSAGES.qb
+Delete failed!	فشل الحذف!	scripts\MEMCARDMESSAGES.qb
+Delete successful.	تم الحذف بنجاح.	scripts\MEMCARDMESSAGES.qb
+Files Deleted	حذفت الملفات	scripts\MEMCARDMESSAGES.qb
+Warning ...	تنبيه ...	scripts\MEMCARDMESSAGES.qb
+  SAVE GAME	  حفظ اللعبة	scripts\MEMCARD.qb
+  LOAD GAME	  تحميل اللعبة	scripts\MEMCARD.qb
+              Create new	              ملف جديد	scripts\MEMCARD.qb
+SAVE NAME	اسم الحفظ	scripts\MEMCARD.qb
+Save Deleted	حذف الحفظ	scripts\MEMCARD.qb
+File Deleted	حذف الملف	scripts\MEMCARD.qb
+Delete successful	تم الحذف بنجاح	scripts\MEMCARD.qb
+Delete successful.	تم الحذف بنجاح.	scripts\MEMCARD.qb
+Delete the SAVED %t\\n'%s'?	هل تحذف %t المحفوظ\\n'%s'؟	scripts\MEMCARD.qb
+Delete the %t file\\n'%s'?	هل تحذف ملف %t\\n'%s'؟	scripts\MEMCARD.qb
+Delete the D.E.S.A. file\\n'%s'?	هل تحذف ملف D.E.S.A.\\n'%s'؟	scripts\MEMCARD.qb
+OK to overwrite the existing D.E.S.A. Save Game\\n'%s'?	هل تستبدل حفظ D.E.S.A. الموجود\\n'%s'؟	scripts\MEMCARD.qb
+Cancel Save?	إلغاء الحفظ؟	scripts\MEMCARD.qb
+Are you sure you want to cancel the save?	هل أنت متأكد أنك تريد إلغاء الحفظ؟	scripts\MEMCARD.qb
+Confirm Save	تأكيد الحفظ	scripts\MEMCARD.qb
+Overwrite	استبدال	scripts\MEMCARD.qb
+Delete	حذف	scripts\MEMCARD.qb
+Delete	حذف	scripts\MEMCARDMESSAGES.qb
+Continue	متابعة	scripts\MEMCARD.qb
+Continue	متابعة	scripts\MEMCARDMESSAGES.qb
+Retry	أعد المحاولة	scripts\MEMCARDMESSAGES.qb
+Quit	خروج	scripts\MEMCARDMESSAGES.qb
+Continue without saving	متابعة بدون حفظ	scripts\MEMCARD.qb
+Continue without saving	متابعة بدون حفظ	scripts\MEMCARDMESSAGES.qb
+Continue Without Saving	متابعة بدون حفظ	scripts\MEMCARDMESSAGES.qb
+Continue without saving files	متابعة بدون حفظ الملفات	scripts\MEMCARDMESSAGES.qb
+\\m0 = Accept	\\m0 = قبول	scripts\MEMCARD.qb
+\\m1 = Back	\\m1 = رجوع	scripts\MEMCARD.qb
+\\md = Delete	\\md = حذف	scripts\MEMCARD.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = اختيار	scripts\MEMCARD.qb
+DAMAGED FILE!	ملف تالف!	scripts\MEMCARD.qb
+CORRUPT FILE!	ملف تالف!	scripts\MEMCARD.qb
+BAD VERSION NUMBER!	رقم الإصدار خاطئ!	scripts\MEMCARD.qb
+DAMAGED %s	%s تالف	scripts\MEMCARD.qb
+%d blocks	%d أقسام	scripts\MEMCARD.qb
+Needed: %n blocks	المطلوب: %n أقسام	scripts\MEMCARD.qb
+Needed: %n KB	المطلوب: %n KB	scripts\MEMCARD.qb
+Free: %f blocks	الفارغ: %f أقسام	scripts\MEMCARD.qb
+Free: %f KB	الفارغ: %f KB	scripts\MEMCARD.qb
+Free: 50000+	الفارغ: 50000+	scripts\MEMCARD.qb
+Saves: %t/%m	المحفوظات: %t/%m	scripts\MEMCARD.qb
+Files: %t	الملفات: %t	scripts\MEMCARD.qb
+Files: %t/%m	الملفات: %t/%m	scripts\MEMCARD.qb
+\\c3Adventure Mode:  %g/%t goals complete,  %p\\%	\\c3وضع المغامرة:  %g/%t من الأهداف،  %p\\%	scripts\MEMCARD.qb
+Accessing ...	جار الوصول ...	scripts\MEMCARDMESSAGES.qb
+Unable to delete.	تعذر الحذف.	scripts\MEMCARDMESSAGES.qb
+Failed trying to save.	تعذر الحفظ.	scripts\MEMCARDMESSAGES.qb
+Delete File	حذف ملف	scripts\MEMCARDMESSAGES.qb
+Delete/Overwrite D.E.S.A. files	حذف أو استبدال ملفات D.E.S.A.	scripts\MEMCARDMESSAGES.qb
+Format	تهيئة	scripts\MEMCARDMESSAGES.qb
+Format Memory Card	تهيئة بطاقة الذاكرة	scripts\MEMCARDMESSAGES.qb
+Quit Game	الخروج من اللعبة	Levels\SkateShop\SkateShop_scripts.qb
+Quit the game?	هل تخرج من اللعبة؟	Levels\SkateShop\SkateShop_scripts.qb
+QUIT?	خروج؟	Levels\SkateShop\SkateShop_scripts.qb
+Cancel	إلغاء	Levels\SkateShop\SkateShop_scripts.qb
+Quit	خروج	Levels\SkateShop\SkateShop_scripts.qb

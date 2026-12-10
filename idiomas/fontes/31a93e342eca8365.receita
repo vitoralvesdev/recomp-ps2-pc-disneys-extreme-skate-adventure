@@ -56,6 +56,8 @@ glifo fa base=19 w=14 h=20 x=158 y=150  # diferenca E9-65
   copia 75 0 0 14 15 0 5
   copia e9 3 0 7 5 4 0 mascara 38.3c.7e.7e.fc
 apelido c3 41
+apelido d1 4e
 apelido d5 4f
 apelido e3 61
+apelido f1 6e
 apelido f5 6f

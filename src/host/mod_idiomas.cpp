@@ -1,9 +1,11 @@
 // Idiomas do jogo - veja src/host/mod_idiomas.h e docs/mod-traducao.md.
 #include "mod_idiomas.h"
+#include "idiomas_glifos.h"
 
 #include "ps2_runtime.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstdarg>
 #include <cstdio>
@@ -482,6 +484,9 @@ bool applyRecipe(std::vector<uint8_t>& font, const Recipe& r, int& added)
     return true;
 }
 
+// ------------------------------------------------------------------ arabe, japones e chines
+#include "mod_idiomas_escrita.inl"
+
 // ------------------------------------------------------------------ estado
 struct Overlay {
     std::string hedName;  // em minusculas, como "\pre\qb.pre"
@@ -495,6 +500,10 @@ struct State {
     bool artFixes = false;  // correcoes de arte do port: ligadas sempre, em qualquer idioma
     bool widescreen = false;  // DISNEY_WIDESCREEN=1: camera 16:9, em qualquer idioma
     fs::path textsPath, recipesDir;
+    Script script = Script::Latin;
+    Charset charset;                                    // letras usadas pelos textos (escritas nao latinas)
+    std::vector<GlyphCache> scriptFonts;                // ja/zh: letras e celulas de cada fonte
+    std::atomic<Script> textScript{Script::Latin};       // publicado quando as fontes estao prontas
     std::vector<Overlay> overlays;
     uint32_t wadLsn = 0;
     bool haveWad = false;
@@ -543,6 +552,7 @@ void configure(State& s)
     }
     s.textsPath = texts;
     s.recipesDir = dir / "fontes";
+    s.script = scriptFor(code);
     s.enabled = true;
     logf("idioma %s, textos %s", code.c_str(), utf8(s.textsPath).c_str());
 }
@@ -584,7 +594,7 @@ std::unordered_map<std::string, bool> loadBlocklist(const fs::path& path)
     return out;
 }
 
-bool loadTranslations(const fs::path& path, Translations& tr)
+bool loadTranslations(const fs::path& path, Translations& tr, Script script, Charset& charset)
 {
     const auto blocked = loadBlocklist(path.parent_path() / "nao-traduzir.txt");
     int skipped = 0;
@@ -605,8 +615,10 @@ bool loadTranslations(const fs::path& path, Translations& tr)
         const std::string file = t2 == std::string::npos ? std::string() : line.substr(t2 + 1);
         if (dst.empty()) continue;
         std::string a, b;
-        if (!detail::utf8ToCp1252(src, a) || !detail::utf8ToCp1252(dst, b)) { ++bad; logf("linha %d: caractere sem codigo cp1252", ln); }
+        const bool sourceOk = detail::utf8ToCp1252(src, a);
         if (blocked.count(a)) { ++skipped; continue; }  // vale tambem para entradas por arquivo
+        const bool targetOk = script == Script::Latin ? detail::utf8ToCp1252(dst, b) : encodeScript(script, dst, charset, b);
+        if (!sourceOk || !targetOk) { ++bad; logf("linha %d: caractere sem codigo no jogo", ln); }
         if (file.empty()) tr.global[a] = b;
         else tr.perFile[lower(file) + '\0' + a] = b;
     }
@@ -663,7 +675,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
     // 1) scripts: opcao "Quit Game" no menu principal (sempre), textos traduzidos (qb.pre e os .pre das fases
     // que tem QB proprios) e widescreen (so qb.pre).
     Translations tr;
-    const bool translate = s.enabled && loadTranslations(s.textsPath, tr);
+    const bool translate = s.enabled && loadTranslations(s.textsPath, tr, s.script, s.charset);
     {
         int totalReplaced = 0, totalPres = 0;
         for (const auto& e : hed) {
@@ -731,7 +743,8 @@ void build(State& s, const std::vector<HedEntry>& hed)
     // 2) fontes com glifos novos (idiomas) e correcoes de arte dos paineis (sempre)
     std::map<uint64_t, Recipe> recipes;
     std::error_code ec;
-    if (s.enabled) {
+    const bool newScript = translate && s.script != Script::Latin;
+    if (s.enabled && !newScript) {
         for (const auto& f : fs::directory_iterator(s.recipesDir, ec)) {
             if (f.path().extension() != ".receita") continue;
             Recipe r;
@@ -754,8 +767,25 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 }
                 continue;
             }
-            if (recipes.empty() || low.size() < 8 || low.compare(low.size() - 8, 8, ".fnt.ps2") != 0) continue;
-            if (!loadData(pe)) continue;
+            if (low.size() < 8 || low.compare(low.size() - 8, 8, ".fnt.ps2") != 0) continue;
+            if (newScript) {
+                // so as fontes de texto; botoes e cronometro ficam como estao
+                if (low.find("\\buttons\\") != std::string::npos || low.find("\\timer\\") != std::string::npos) continue;
+                if (!loadData(pe)) continue;
+                std::vector<uint8_t> font = pe.data;
+                GlyphCache cache;
+                if (!buildScriptFont(font, s.script, s.charset, static_cast<int>(s.scriptFonts.size()), cache)) {
+                    logf("fonte nao reconstruida: %s", pe.name.c_str());
+                    continue;
+                }
+                s.scriptFonts.push_back(std::move(cache));
+                pe.data.swap(font);
+                pe.modified = true;
+                added += static_cast<int>(s.charset.codepoints.size());
+                ++fonts;
+                continue;
+            }
+            if (recipes.empty() || !loadData(pe)) continue;
             auto it = recipes.find(fnv64(pe.data));
             if (it == recipes.end() || it->second.size != pe.data.size()) continue;
             std::vector<uint8_t> font = pe.data;
@@ -769,6 +799,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
             if (art) logf("%s: moldura do painel de menu alinhada (%d textura)", name, art);
         }
     }
+    if (newScript) s.textScript.store(s.script, std::memory_order_release);
 }
 
 uint32_t sectorsOf(size_t bytes) { return static_cast<uint32_t>((bytes + kSector - 1) / kSector); }
@@ -1092,6 +1123,77 @@ void onRead(uint8_t* ram, int32_t fd, uint32_t buffer, int32_t bytesRead)
                 ++patched;
             }
     if (patched) logf("SKATE4.HED: %d entrada(s) redirecionada(s) para a area virtual do WAD", patched);
+}
+
+bool prepareText(uint8_t* ram, uint32_t fontAddr, uint32_t textAddr, bool drawing, TextPatch& patch)
+{
+    State& s = state();
+    const Script script = s.textScript.load(std::memory_order_acquire);
+    if (script == Script::Latin || (script == Script::Arabic && !drawing)) return false;  // a largura nao muda com a ordem
+    const uint32_t addr = textAddr & kRamMask;
+    uint32_t length = 0;
+    bool high = false;
+    while (addr + length < PS2_RAM_SIZE && length < 2048 && ram[addr + length])
+        high |= ram[addr + length++] >= 0x80;
+    if (!high || addr + length >= PS2_RAM_SIZE || ram[addr + length]) return false;
+    const std::string text(reinterpret_cast<const char*>(ram + addr), length);
+
+    std::string converted;
+    if (script == Script::Arabic) {
+        // "\n" (dois bytes) separa linhas: cada uma e reordenada sozinha
+        for (size_t from = 0;;) {
+            const size_t at = text.find("\\n", from);
+            converted += visualLine(text.substr(from, at == std::string::npos ? std::string::npos : at - from));
+            if (at == std::string::npos) break;
+            converted += "\\n";
+            from = at + 2;
+        }
+    } else {
+        const uint32_t font = fontAddr & kRamMask;
+        if (font + 0x1A0 > PS2_RAM_SIZE) return false;
+        const uint32_t table = rd32(ram + font + 8) & kRamMask;
+        const uint8_t* map = ram + font + 0xC;
+        auto entry = [&](uint8_t code) -> uint8_t* {
+            const uint64_t at = table + sizeof(GlyphMetrics) * static_cast<uint64_t>(map[code]);
+            return at + sizeof(GlyphMetrics) <= PS2_RAM_SIZE ? ram + at : nullptr;
+        };
+        const uint8_t* marker = entry(kMarkerCode);
+        if (!marker || rd16(marker + 2) != static_cast<uint16_t>(kMarkerY * 16 + 8)) return false;
+        const uint32_t id = (rd16(marker) - 8u) / 16u;
+        if (id >= s.scriptFonts.size()) return false;
+        GlyphCache& cache = s.scriptFonts[id];
+        int used[kCjkTrails];
+        int count = 0;
+        for (size_t i = 0; i < text.size(); ++i) {
+            const uint8_t c = static_cast<uint8_t>(text[i]);
+            if (c < 0x80) { converted += static_cast<char>(c); continue; }
+            const uint8_t t = i + 1 < text.size() ? static_cast<uint8_t>(text[i + 1]) : 0;
+            if (c >= 0x80 + kCjkLeads || t < 0xA0) { converted += '?'; continue; }
+            ++i;
+            const int glyph = (c - 0x80) * kCjkTrails + (t - 0xA0);
+            if (glyph >= static_cast<int>(cache.glyphs.size())) { converted += '?'; continue; }
+            int k = static_cast<int>(std::find(used, used + count, glyph) - used);
+            if (k == count) {
+                if (count == kCjkTrails) { converted += ' '; continue; }
+                uint8_t* slot = entry(static_cast<uint8_t>(0xA0 + k));
+                GlyphMetrics metrics;
+                if (!slot || !placeGlyph(ram, font, cache, glyph, metrics)) { converted += '?'; continue; }
+                std::memcpy(slot, &metrics, sizeof(GlyphMetrics));
+                used[count++] = glyph;
+            }
+            converted += static_cast<char>(0xA0 + k);
+        }
+    }
+    if (converted.size() > text.size() || converted == text) return false;
+    patch.address = addr;
+    patch.original.assign(ram + addr, ram + addr + length + 1);
+    std::memcpy(ram + addr, converted.c_str(), converted.size() + 1);
+    return true;
+}
+
+void restoreText(uint8_t* ram, const TextPatch& patch)
+{
+    std::memcpy(ram + patch.address, patch.original.data(), patch.original.size());
 }
 
 void onClose(int32_t fd)

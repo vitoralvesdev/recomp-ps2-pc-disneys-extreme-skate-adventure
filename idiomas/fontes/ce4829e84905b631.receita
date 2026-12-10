@@ -1,6 +1,6 @@
 # receita de glifos do mod idiomas (gerada por ferramentas/idiomas.py glifos)
 fonte fonts\lionking\small\small.fnt.ps2 ce4829e84905b631 68276
-altura 256
+altura 512
 glifo c1 base=24 w=19 h=25 x=230 y=190  # diferenca F3-6F
   copia 41 0 0 19 22 0 3
   copia f3 6 0 6 3 6 0 mascara 78.7c.f8
@@ -22,27 +22,33 @@ glifo ce base=24 w=9 h=25 x=245 y=1  # preenchimento CA
 glifo cf base=23 w=9 h=24 x=241 y=116  # diferenca C4-41
   copia 49 0 0 9 22 0 2
   copia c4 5 0 8 2 0 0 mascara fe.ff
-glifo d4 base=24 w=19 h=25 x=22 y=215  # preenchimento CA
+glifo d1 base=25 w=18 h=26 x=22 y=215  # til sintetizado
+  copia 4e 0 0 18 22 0 4
+  pixels 4 0 9 4 878787878700000000.4c4c4c4c8787000000.878787874c87878787.00000087874c4c4c4c
+glifo d4 base=24 w=19 h=25 x=83 y=215  # preenchimento CA
   copia 4f 0 0 19 22 0 3
   copia ca 3 0 9 3 5 0 mascara 3e0.ff8.7f0
-glifo d5 base=25 w=19 h=26 x=83 y=215  # til sintetizado
+glifo d5 base=25 w=19 h=26 x=137 y=215  # til sintetizado
   copia 4f 0 0 19 22 0 4
   pixels 5 0 9 4 878787878700000000.4c4c4c4c8787000000.878787874c87878787.00000087874c4c4c4c
-glifo d9 base=24 w=18 h=25 x=137 y=215  # diferenca F9-75
+glifo d9 base=24 w=18 h=25 x=42 y=215  # diferenca F9-75
   copia 55 0 0 18 22 0 3
   copia f9 2 0 6 3 4 0 mascara 78.f8.7c
 glifo db base=24 w=18 h=25 x=175 y=215  # preenchimento CA
   copia 55 0 0 18 22 0 3
   copia ca 3 0 9 3 4 0 mascara 3e0.ff8.7f0
-glifo e1 base=23 w=16 h=21 x=43 y=215  # diferenca F3-6F
+glifo e1 base=23 w=16 h=21 x=195 y=215  # diferenca F3-6F
   copia 61 0 0 16 18 0 3
   copia f3 6 0 6 3 5 0 mascara 78.7c.f8
-glifo e3 base=24 w=16 h=22 x=195 y=215  # til sintetizado
+glifo e3 base=24 w=16 h=22 x=213 y=217  # til sintetizado
   copia 61 0 0 16 18 0 4
   pixels 4 0 8 4 9f9f9f9f9f000000.606060609f000000.9f9f9f9f9f9f9f9f.0000009f60606060
-glifo f5 base=24 w=16 h=22 x=213 y=217  # til sintetizado
+glifo f1 base=24 w=15 h=22 x=104 y=215  # til sintetizado
+  copia 6e 0 0 15 18 0 4
+  pixels 3 0 8 4 9f9f9f9f9f000000.606060609f000000.9f9f9f9f9f9f9f9f.0000009f60606060
+glifo f5 base=24 w=16 h=22 x=231 y=217  # til sintetizado
   copia 6f 0 0 16 18 0 4
   pixels 4 0 8 4 9f9f9f9f9f000000.606060609f000000.9f9f9f9f9f9f9f9f.0000009f60606060
-glifo fa base=23 w=15 h=21 x=104 y=215  # diferenca F3-6F
+glifo fa base=23 w=15 h=21 x=195 y=238  # diferenca F3-6F
   copia 75 0 0 15 18 0 3
   copia f3 6 0 6 3 4 0 mascara 78.7c.f8

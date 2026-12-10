@@ -34,36 +34,42 @@ glifo ce base=21 w=11 h=22 x=89 y=146  # diferenca E2-61
 glifo cf base=19 w=11 h=20 x=102 y=146  # diferenca C4-41
   copia 49 0 0 10 15 1 5
   copia c4 2 0 10 5 0 0 mascara 738.ffc.ffc.7fc.3f8
-glifo d3 base=19 w=16 h=20 x=1 y=149  # diferenca C1-41
+glifo d1 base=19 w=14 h=19 x=1 y=149  # til sintetizado
+  copia 4e 0 0 14 13 0 6
+  pixels 1 0 9 6 3a3a3a3a3a00000000.3a0b0b0b3a3a000000.0b0b0b0b0b3a003a3a.0b3a3a3a0b3a3a3a0b.3a3a003a3a0b0b0b0b.000000003a0b0b0b3a
+glifo d3 base=19 w=16 h=20 x=17 y=149  # diferenca C1-41
   copia 4f 0 0 16 15 0 5
   copia c1 5 0 7 5 5 0 mascara 38.3c.7e.7e.fc
-glifo d4 base=21 w=16 h=22 x=19 y=149  # diferenca E2-61
+glifo d4 base=21 w=16 h=22 x=140 y=150  # diferenca E2-61
   copia 4f 0 0 16 15 0 7
   copia e2 2 0 9 7 2 0 mascara 0c0.1e0.3f0.7f0.ff8.ff8.c00
-glifo d5 base=20 w=16 h=21 x=140 y=150  # til sintetizado
+glifo d5 base=20 w=16 h=21 x=158 y=150  # til sintetizado
   copia 4f 0 0 16 15 0 6
   pixels 2 0 9 6 3a3a3a3a3a00000000.3a0b0b0b3a3a000000.0b0b0b0b0b3a003a3a.0b3a3a3a0b3a3a3a0b.3a3a003a3a0b0b0b0b.000000003a0b0b0b3a
-glifo d9 base=20 w=14 h=21 x=159 y=149  # diferenca E0-61
+glifo d9 base=20 w=14 h=21 x=35 y=149  # diferenca E0-61
   copia 55 0 0 14 15 0 6
   copia e0 2 0 7 6 1 0 mascara 38.78.fc.fc.7e.3e
-glifo da base=19 w=14 h=20 x=175 y=151  # diferenca C1-41
+glifo da base=19 w=14 h=20 x=176 y=151  # diferenca C1-41
   copia 55 0 0 14 15 0 5
   copia c1 5 0 7 5 4 0 mascara 38.3c.7e.7e.fc
-glifo db base=21 w=14 h=22 x=191 y=151  # diferenca E2-61
+glifo db base=21 w=14 h=22 x=192 y=151  # diferenca E2-61
   copia 55 0 0 14 15 0 7
   copia e2 2 0 9 7 1 0 mascara 0c0.1e0.3f0.7f0.ff8.ff8.c00
-glifo e1 base=18 w=16 h=19 x=207 y=163  # diferenca E9-65
+glifo e1 base=18 w=16 h=19 x=208 y=163  # diferenca E9-65
   copia 61 0 0 16 14 0 5
   copia e9 3 0 7 5 6 0 mascara 38.3c.7e.7e.fc
 glifo e3 base=19 w=16 h=20 x=115 y=166  # til sintetizado
   copia 61 0 0 16 14 0 6
   pixels 2 0 9 6 3a3a3a3a3a00000000.3a0b0b0b3a3a000000.0b0b0b0b0b3a003a3a.0b3a3a3a0b3a3a3a0b.3a3a003a3a0b0b0b0b.000000003a0b0b0b3a
-glifo ed base=19 w=10 h=20 x=37 y=149  # diferenca E9-65
+glifo ed base=19 w=10 h=20 x=226 y=166  # diferenca E9-65
   copia 69 0 0 10 15 0 5
   copia e9 3 0 7 5 2 0 mascara 38.3c.7e.7e.fc
-glifo f5 base=20 w=16 h=21 x=225 y=166  # til sintetizado
+glifo f1 base=19 w=14 h=19 x=238 y=166  # til sintetizado
+  copia 6e 0 0 14 13 0 6
+  pixels 1 0 9 6 3a3a3a3a3a00000000.3a0b0b0b3a3a000000.0b0b0b0b0b3a003a3a.0b3a3a3a0b3a3a3a0b.3a3a003a3a0b0b0b0b.000000003a0b0b0b3a
+glifo f5 base=20 w=16 h=21 x=64 y=168  # til sintetizado
   copia 6f 0 0 16 15 0 6
   pixels 2 0 9 6 3a3a3a3a3a00000000.3a0b0b0b3a3a000000.0b0b0b0b0b3a003a3a.0b3a3a3a0b3a3a3a0b.3a3a003a3a0b0b0b0b.000000003a0b0b0b3a
-glifo fa base=19 w=14 h=20 x=64 y=168  # diferenca E9-65
+glifo fa base=19 w=14 h=20 x=1 y=170  # diferenca E9-65
   copia 75 0 0 14 15 0 5
   copia e9 3 0 7 5 4 0 mascara 38.3c.7e.7e.fc
