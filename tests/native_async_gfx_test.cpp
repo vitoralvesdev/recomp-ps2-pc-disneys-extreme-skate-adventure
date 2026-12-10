@@ -4,9 +4,11 @@
 #include "../native/original/graphics/async_gfx.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <thread>
 
 namespace
 {
@@ -59,6 +61,49 @@ namespace
         const auto causes = memory.consumeCompletedDmacCauses();
         check(causes.size() == 1u && causes[0] == 1u, "expected one VIF1 DMAC cause", round);
     }
+
+    // A long GIF job must not hold the EE when it only needs the VIF1 channel or the GS registers its
+    // interrupt handler touches. The job gives up after five seconds, so a regression fails instead of hanging.
+    void runOverlapChecks(PS2Memory &memory)
+    {
+        constexpr uint32_t kGsCsr = 0x12001000u;
+        constexpr uint32_t kGsSiglblid = 0x12001080u;
+        std::atomic<bool> release{false}, done{false};
+        disney::async_gfx::submit(1u, [] {}, [] {});
+        disney::async_gfx::submit(
+            2u,
+            [&]
+            {
+                const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+                while (!release.load() && std::chrono::steady_clock::now() < deadline)
+                    std::this_thread::yield();
+                done = true;
+            },
+            [] {});
+
+        disney::async_gfx::waitChannel(1u);
+        check(!disney::async_gfx::pending(1u), "VIF1 job still pending after waitChannel", 0u);
+        check(!done.load(), "waiting for VIF1 also waited for the GIF job", 0u);
+        memory.write64(kGsCsr, memory.read64(kGsCsr) & ~0x300ull);
+        memory.write64(kGsSiglblid, memory.read64(kGsSiglblid));
+        check(!done.load(), "GS CSR/SIGLBLID access waited for the worker", 0u);
+
+        release = true;
+        disney::async_gfx::waitChannel(2u);
+        check(done.load(), "waitChannel returned before its job ran", 0u);
+
+        std::atomic<bool> slowDone{false};
+        disney::async_gfx::submit(
+            2u,
+            [&]
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                slowDone = true;
+            },
+            [] {});
+        memory.write64(kGsCsr, 0x200ull); // GS reset
+        check(slowDone.load(), "GS reset did not wait for the worker", 0u);
+    }
 }
 
 int main()
@@ -80,8 +125,9 @@ int main()
     disney::async_gfx::start(std::move(hooks));
     for (uint32_t round = 21u; round <= 2020u; ++round)
         runRound(memory, round);
+    runOverlapChecks(memory);
     disney::async_gfx::shutdown();
-    check(finished.load() == 2000u, "worker did not run every kick", 0u);
+    check(finished.load() == 2003u, "worker did not run every job", 0u); // 2000 kicks + 3 overlap jobs
 
     if (failures != 0)
     {

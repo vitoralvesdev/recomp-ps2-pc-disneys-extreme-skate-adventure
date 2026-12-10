@@ -71,6 +71,8 @@ void FUN_00303f90_0x303f90(uint8_t*,R5900Context*,PS2Runtime*);
 void FUN_002d2b90_0x2d2b90(uint8_t*,R5900Context*,PS2Runtime*);
 void FUN_002d3848_0x2d3848(uint8_t*,R5900Context*,PS2Runtime*);
 void FUN_002d3888_0x2d3888(uint8_t*,R5900Context*,PS2Runtime*);
+void FUN_001624c0_0x1624c0(uint8_t*,R5900Context*,PS2Runtime*);
+void disneyNativeOccluderTest(uint8_t*,R5900Context*,PS2Runtime*);
 static void checkVu0Constant(const R5900Context& context,const char* label) {
  const __m128i actual=_mm_castps_si128(context.vu0_vf[0]);
  check(_mm_movemask_epi8(_mm_cmpeq_epi32(actual,_mm_set_epi32(0x3f800000,0,0,0)))==0xffff,label);
@@ -234,6 +236,63 @@ static void testVu0CollisionKernel(PS2Runtime& runtime,std::vector<uint8_t>& ram
   if(test.hit) check(std::fabs(result.t-test.t)<0.00001f,test.label);
  }
  std::puts("PASS: EE collision wrapper and VU0 runtime handle ramps, misses, limits, degeneracy, edges and winding");
+}
+
+// The native FUN_001624c0 must answer exactly like the original VU0 path: same verdict, same occluder credited.
+static void testNativeOccluderMatchesVu0(PS2Runtime& runtime,std::vector<uint8_t>& ram) {
+ constexpr uint32_t kCount=0x2FD408u,kUseVu0=0x2FD40Cu,kRecords=0x365CC0u,kStride=0x70u,kCenter=0x3000u;
+ constexpr uint32_t kMaxRecords=7u,kIncrement=3u;
+ check(runtime.memory().initialize(ram.size()),"occluder test initialized");
+ std::memset(runtime.memory().getVU0Code(),0,PS2_VU0_CODE_SIZE);
+ std::array<uint8_t,VU1InterpreterAccess::kFastCodeSize> paddedCode{};
+ uint64_t imageHash=0xCBF29CE484222325ull;
+ for(uint8_t byte:paddedCode) { imageHash^=byte; imageHash*=1099511628211ull; }
+ registerVu1CompiledProgram(imageHash,&VU1InterpreterAccess::runImage<0xA71F9755E12AF1B2ull>);
+ runtime.setVu0SliceCycles(PS2Runtime::kVu0SliceCycles);
+ const auto put=[&](uint32_t address,const auto& value) { std::memcpy(ram.data()+address,&value,sizeof(value)); };
+ const auto word=[&](uint32_t address) { uint32_t value; std::memcpy(&value,ram.data()+address,4); return value; };
+ uint32_t hits=0u,misses=0u;
+ for(uint32_t count:{0u,1u,3u,4u,kMaxRecords}) {
+  std::memset(ram.data()+kRecords,0,kMaxRecords*kStride);
+  // Occluder i hides a box around x=10*i; the last one repeats box 2, so the first match must win.
+  for(uint32_t i=0;i<count;++i) {
+   const float cx=10.0f*static_cast<float>(i==6u?2u:i);
+   const float planes[5][4]={{1.0f,0.0f,0.0f,-(cx+3.0f)},{-1.0f,0.0f,0.0f,cx-3.0f},
+                             {0.0f,1.0f,0.0f,-3.0f},{0.0f,-1.0f,0.0f,-3.0f},{0.0f,0.0f,1.0f,-3.0f}};
+   put(kRecords+i*kStride+0x10u,planes);
+   std::memcpy(runtime.memory().getVU0Data()+i*80u,planes,sizeof(planes));
+  }
+  put(kCount,count);
+  put(kUseVu0,1u);
+  R5900Context prepared;
+  prepared.vi[1]=static_cast<uint16_t>(count);
+  runtime.executeVU0Microprogram(ram.data(),&prepared,0x30u);
+  for(int step=0;step<130;++step) {
+   const float sphere[3]={-10.0f+0.7f*static_cast<float>(step),(step%3)==0?2.8f:0.25f,(step%5)==0?5.0f:0.0f};
+   const float radius=(step%4)==0?4.0f:(step%2)==0?1.0f:0.1f;
+   put(kCenter,sphere);
+   const auto query=[&](void (*function)(uint8_t*,R5900Context*,PS2Runtime*)) {
+    for(uint32_t i=0;i<kMaxRecords;++i) put(kRecords+i*kStride+0x60u,100u);
+    R5900Context ctx=prepared;
+    ctx.pc=0x1624c0u;
+    ctx.r[4]=_mm_cvtsi32_si128(kCenter); ctx.r[5]=_mm_cvtsi32_si128(kIncrement);
+    ctx.r[29]=_mm_cvtsi32_si128(0x4000); ctx.r[31]=_mm_cvtsi32_si128(0x2000);
+    ctx.f[12]=radius;
+    function(ram.data(),&ctx,&runtime);
+    check(ctx.pc==0x2000u,"occluder test returns to its caller");
+    std::array<uint32_t,kMaxRecords+1u> result{getRegU32(&ctx,2)};
+    for(uint32_t i=0;i<kMaxRecords;++i) result[i+1u]=word(kRecords+i*kStride+0x60u);
+    return result;
+   };
+   const auto original=query(&FUN_001624c0_0x1624c0);
+   const auto native=query(&disneyNativeOccluderTest);
+   check(original==native,"native occluder test matches the VU0 microprogram");
+   if(original[0]) ++hits; else ++misses;
+  }
+ }
+ put(kUseVu0,0u);
+ check(hits>0u && misses>0u,"occluder test exercised both verdicts");
+ std::puts("PASS: native occluder test matches the VU0 path");
 }
 
 // Budget behaviour of one VCALLMS entry: where the cut lands, and whether the guest still sees a finished
@@ -1982,6 +2041,7 @@ int main() {
  testVu0Normalization(runtime,ram);
  testVu0CollisionKernel(runtime,ram);
  testVu0BudgetSlices(runtime,ram);
+ testNativeOccluderMatchesVu0(runtime,ram);
  testVu0CollisionCandidateLoop(runtime,ram);
  testBedroomCollisionPipeline(runtime,ram);
  testCollisionTraceRecording();

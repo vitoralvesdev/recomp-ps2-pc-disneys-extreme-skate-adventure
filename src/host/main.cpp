@@ -22,6 +22,9 @@ std::unique_ptr<GSRasterBackend> makeDisneyNativeGpuBackend();
 #include <exception>
 #include <algorithm>
 #include <cstdlib>
+#ifdef DISNEY_PGO_INSTRUMENT
+#include <pgobootrun.h>
+#endif
 
 #if defined(__ANDROID__)
 #include <android/log.h>
@@ -550,6 +553,11 @@ int main(int argc, char *argv[])
 #endif
         std::cout.flush();
         std::cerr.flush();
+#ifdef DISNEY_PGO_INSTRUMENT
+        // _Exit skips the CRT shutdown that would write the profile, so it is saved here:
+        // DisneySkateRuntime-session!N.pgc beside the executable.
+        PogoAutoSweepA("session");
+#endif
         std::_Exit(runtime.hadFatalError() ? 1 : 0);
     }
     catch (const std::exception &e)

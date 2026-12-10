@@ -283,9 +283,8 @@ namespace
         return registry.current;
     }
 
-    // VU0 micro mode, ahead-of-time compiled like VU1. The runtime backs the 4 KB VU0 code/data memories with 16 KB
-    // (zero above 4 KB) and runs VU0 microprograms with the 16 KB sizes, so a VU0 image is captured, recompiled
-    // (vu1_recomp, unchanged) and registered exactly like a VU1 image; it is found by its hash.
+    // VU0 micro mode, ahead-of-time compiled like VU1. A VU0 image is the 4 KB code memory zero-padded to 16 KB, so it
+    // is captured, recompiled (vu1_recomp, unchanged) and registered exactly like a VU1 image; it is found by its hash.
     // PS2X_VU0_CAPTURE=<dir> writes the images (vu1_<hash>.bin), PS2X_VU0_RECOMP=0 disables the compiled code and
     // PS2X_VU0_VERIFY=1 runs every call twice (compiled and interpreted) and reports differences.
     bool vu0VerifyEnabled()
@@ -298,6 +297,15 @@ namespace
         return enabled;
     }
 
+    // The 16 KB image a VU0 program is hashed as. Built only when the hash is actually needed.
+    std::vector<uint8_t> padVu0Image(const uint8_t *vuCode, uint32_t codeSize)
+    {
+        std::vector<uint8_t> image(VU1InterpreterAccess::kFastCodeSize, 0u);
+        std::memcpy(image.data(), vuCode, std::min<size_t>(codeSize, image.size()));
+        return image;
+    }
+
+    // vuCode must be a stable pointer (the VU0 code memory itself, not a per-call copy): it is part of the cache key.
     VU1InterpreterAccess::CompiledProgram lookupCompiledVu0Program(const uint8_t *vuCode, uint32_t codeSize, const PS2Memory *memory)
     {
         static const bool enabled = []
@@ -314,7 +322,7 @@ namespace
         };
         static thread_local Cache cache;
         const auto &programs = vu1CompiledRegistry().programs;
-        if (!enabled || programs.empty() || !memory || codeSize != VU1InterpreterAccess::kFastCodeSize)
+        if (!enabled || programs.empty() || !memory || codeSize > VU1InterpreterAccess::kFastCodeSize)
             return nullptr;
         const uint64_t generation = memory->getVU0CodeGeneration();
         if (cache.memory != memory || cache.code != vuCode || cache.generation != generation)
@@ -330,7 +338,8 @@ namespace
                 return value && std::strcmp(value, "0") == 0;
             }();
             constexpr uint64_t kVu0ExactTag = 0x5655304558414354ull; // same constant in ps2xTest/tools/vu1_recomp.cpp
-            const uint64_t hash = fnv1a64(vuCode, codeSize);
+            const std::vector<uint8_t> image = padVu0Image(vuCode, codeSize);
+            const uint64_t hash = fnv1a64(image.data(), static_cast<uint32_t>(image.size()));
             auto it = exact ? programs.find(hash ^ kVu0ExactTag) : programs.end();
             if (it == programs.end())
                 it = programs.find(hash);
@@ -1106,21 +1115,21 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
                          GS &gs, PS2Memory *memory, uint32_t maxCycles)
 {
     const bool vu0 = m_unit == Unit::VU0;
-    // Only VU0 runs on the zero-padded 16 KB copy; VU1 already gets full 16 KB buffers. Touching 32 KB of
-    // stack per job showed up in gameplay profiles at tens of thousands of jobs per second.
-    std::array<uint8_t, 16384> paddedCode;
-    std::array<uint8_t, 16384> paddedData;
-    if (!vuCode || !vuData || codeSize > paddedCode.size() || dataSize > paddedData.size())
+    constexpr uint32_t kImageSize = VU1InterpreterAccess::kFastCodeSize;
+    constexpr uint32_t kWindowSize = VU1InterpreterAccess::kFastMemSize;
+    if (!vuCode || !vuData || codeSize > kImageSize || dataSize > kWindowSize)
         throw std::runtime_error("Invalid native VU code/data range");
     const uint32_t originalDataSize = dataSize;
     uint8_t *const originalData=vuData;
     if (vu0) {
-        paddedCode.fill(0);
-        paddedData.fill(0);
-        std::memcpy(paddedCode.data(), vuCode, codeSize);
-        std::memcpy(paddedData.data(), vuData, dataSize);
-        vuCode=paddedCode.data(); codeSize=16384;
-        vuData=paddedData.data(); dataSize=16384;
+        // Compiled code expects a 16 KB data window; VU0 has 4 KB and its programs mask every address to it
+        // (qaddrV0), so the rest stays zero and only the real memory is copied in and out. The code memory is not
+        // copied at all: compiled programs never read it. VU0 runs tens of thousands of times per second.
+        static thread_local std::array<uint8_t, kWindowSize> vu0Window{};
+        std::memcpy(vu0Window.data(), vuData, dataSize);
+        if (dataSize < PS2_VU0_DATA_SIZE)
+            std::memset(vu0Window.data() + dataSize, 0, PS2_VU0_DATA_SIZE - dataSize);
+        vuData=vu0Window.data(); dataSize=kWindowSize;
     }
     extern void registerGeneratedDisneyVuPrograms();
     static const bool registered=(registerGeneratedDisneyVuPrograms(),true);
@@ -1128,24 +1137,29 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
     // Disney: resolve AOT only when microcode changes. CPU/VIF writes update
     // generation counters; the retained-image LRU compares bytes on a change.
     // No decoded instructions or interpreter fallback are involved.
+    const auto imageBytes=[&] {
+        return vu0 ? padVu0Image(vuCode,codeSize) : std::vector<uint8_t>(vuCode,vuCode+codeSize);
+    };
     const auto compiled=memory ? (vu0 ? lookupCompiledVu0Program(vuCode,codeSize,memory)
                                       : lookupCompiledVu1Program(vuCode,codeSize,memory))
-                               : findCompiledVu1ProgramByHash(fnv1a64(vuCode,codeSize));
+                               : [&] { const auto image=imageBytes();
+                                       return findCompiledVu1ProgramByHash(fnv1a64(image.data(),image.size())); }();
     if (!compiled) {
-        const uint64_t hash=fnv1a64(vuCode,codeSize);
+        const std::vector<uint8_t> image=imageBytes();
+        const uint64_t hash=fnv1a64(image.data(),image.size());
         const char *directory=std::getenv("DISNEY_AOT_CAPTURE_DIR");
         if (directory && *directory) {
             std::filesystem::path output=std::filesystem::u8path(directory);
             std::filesystem::create_directories(output);
             char name[80];std::snprintf(name,sizeof(name),"vu1_%016llx.bin",static_cast<unsigned long long>(hash));
             std::ofstream file(output/name,std::ios::binary);
-            file.write(reinterpret_cast<const char*>(vuCode),codeSize);
+            file.write(reinterpret_cast<const char*>(image.data()),image.size());
         }
         char message[160];std::snprintf(message,sizeof(message),"Native VU%u program is not compiled: hash=%016llx entry=%04x",vu0?0u:1u,static_cast<unsigned long long>(hash),m_state.pc);
         throw std::runtime_error(message);
     }
-    VU1InterpreterAccess::runLoopWith(*this,vuCode,codeSize,vuData,dataSize,gs,memory,maxCycles,compiled);
-    if (vu0) { std::memcpy(originalData,paddedData.data(),originalDataSize); m_activeVuData=originalData; m_activeVuDataSize=originalDataSize; }
+    VU1InterpreterAccess::runLoopWith(*this,vuCode,vu0 ? kImageSize : codeSize,vuData,dataSize,gs,memory,maxCycles,compiled);
+    if (vu0) { std::memcpy(originalData,vuData,originalDataSize); m_activeVuData=originalData; m_activeVuDataSize=originalDataSize; }
 }
 
 bool VU1InterpreterAccess::runLoop(VU1Interpreter &vu, uint8_t *vuCode, uint32_t codeSize, uint8_t *vuData, uint32_t dataSize,

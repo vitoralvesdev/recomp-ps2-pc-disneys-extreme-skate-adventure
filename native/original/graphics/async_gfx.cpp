@@ -40,6 +40,7 @@ namespace disney::async_gfx
             Hooks hooks;
             bool busy = false;
             bool stopping = false;
+            uint32_t unfinished[kChannels] = {}; // submitted and not run yet, per channel (under mutex)
             // Owner thread only.
             uint32_t outstanding = 0u;
             uint32_t perChannel[kChannels] = {};
@@ -98,6 +99,7 @@ namespace disney::async_gfx
 
                 {
                     std::lock_guard lock(state.mutex);
+                    --state.unfinished[job.channel];
                     state.done.push_back(std::move(job));
                     state.busy = false;
                 }
@@ -156,6 +158,8 @@ namespace disney::async_gfx
         state.outstanding = 0u;
         for (uint32_t &count : state.perChannel)
             count = 0u;
+        for (uint32_t &count : state.unfinished)
+            count = 0u;
         state.jobs = state.barrierWaitNs = state.workerBusyNs = 0u;
     }
 
@@ -178,6 +182,7 @@ namespace disney::async_gfx
         ++state.jobs;
         {
             std::lock_guard lock(state.mutex);
+            ++state.unfinished[job.channel];
             state.queue.push_back(std::move(job));
         }
         state.ready.notify_one();
@@ -193,6 +198,23 @@ namespace disney::async_gfx
             {
                 const auto started = std::chrono::steady_clock::now();
                 state.finished.wait(lock, [] { return !state.busy && state.queue.empty(); });
+                state.barrierWaitNs += elapsedNs(started);
+            }
+        }
+        applyDone();
+    }
+
+    void waitChannel(uint32_t dmaChannel)
+    {
+        if (!isOwner || state.outstanding == 0u)
+            return;
+        const uint32_t channel = dmaChannel % kChannels;
+        {
+            std::unique_lock lock(state.mutex);
+            if (state.unfinished[channel] != 0u)
+            {
+                const auto started = std::chrono::steady_clock::now();
+                state.finished.wait(lock, [channel] { return state.unfinished[channel] == 0u; });
                 state.barrierWaitNs += elapsedNs(started);
             }
         }

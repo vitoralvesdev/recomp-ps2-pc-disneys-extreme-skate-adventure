@@ -27,6 +27,9 @@ namespace disney::async_gfx
     void submit(uint32_t dmaChannel, std::function<void()> work, std::function<void()> complete);
     // Owner thread: wait for every job and apply the completions. No-op elsewhere.
     void barrier();
+    // Owner thread: wait only until every job of this DMA channel has run (jobs submitted before them run first,
+    // later ones of other channels keep going) and apply the completions. No-op elsewhere.
+    void waitChannel(uint32_t dmaChannel);
     // Owner thread: apply the completions of the jobs that already finished.
     void poll();
     // Owner thread: true while a job of this DMA channel has no applied completion.

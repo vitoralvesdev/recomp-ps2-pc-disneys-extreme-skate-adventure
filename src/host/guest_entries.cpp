@@ -44,6 +44,7 @@ void disneyQuitGame(uint8_t*,R5900Context* context,PS2Runtime* runtime) {
 }
 void registerDisneyNativeSaves(PS2Runtime&);
 void registerDisneyNativeAudio(PS2Runtime&);
+void disneyNativeOccluderTest(uint8_t*,R5900Context*,PS2Runtime*); // native_visibility.cpp
 void registerDisneyGuestEntries(PS2Runtime& runtime) {
     const auto registerRelocated = [&runtime](uint32_t sourceBase, uint32_t destinationBase,
                                                uint32_t sourceBegin, uint32_t sourceEnd,
@@ -80,6 +81,7 @@ void registerDisneyGuestEntries(PS2Runtime& runtime) {
  registerDisneyNativeAudio(runtime);
  runtime.registerFunction(0x112770u,&disneyOriginalInputEntry);
  runtime.registerFunction(0x23a188u,&disneyQuitGame);
+ runtime.registerFunction(0x1624c0u,&disneyNativeOccluderTest);
  if (!runtime.hasFunction(0x1337c0u)) runtime.registerFunction(0x1337c0u, &entry_00133770_0x133770);
  if (!runtime.hasFunction(0x133844u)) runtime.registerFunction(0x133844u, &entry_00133820_0x133820);
  if (!runtime.hasFunction(0x1338ecu)) runtime.registerFunction(0x1338ecu, &entry_001338c8_0x1338c8);
