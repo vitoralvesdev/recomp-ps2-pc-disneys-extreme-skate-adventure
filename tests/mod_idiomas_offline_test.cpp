@@ -1,11 +1,11 @@
-// Teste offline do mod "idiomas" (src/host/mod_idiomas.cpp), sem o runtime do jogo.
+// Teste offline dos idiomas (src/host/mod_idiomas.cpp), sem o runtime do jogo.
 //
 // Simula as pontes sobre uma RAM falsa: sceOpen/sceRead do SKATE4.HED, sceCdSearchFile do
 // SKATE4.WAD e sceCdRead da area virtual, e grava em <saida> o que o runtime serviria
 // (qb.pre e .pre de fonte). A comparacao com a simulacao em Python e feita por
-// mods/idiomas/ferramentas/idiomas.py comparar.
+// idiomas/ferramentas/idiomas.py comparar.
 //
-// Uso: mod_idiomas_offline_test <pasta-extraida> <pasta-mods> <idioma> <saida>
+// Uso: mod_idiomas_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>
 // Compila sozinho (nao entra no CMake): inclui o .cpp e fornece PS2Runtime::getIoPaths.
 #include "../src/host/mod_idiomas.cpp"
 
@@ -22,13 +22,13 @@ const PS2Runtime::IoPaths& PS2Runtime::getIoPaths() { return g_paths; }
 int main(int argc, char** argv)
 {
     if (argc != 5) {
-        std::cerr << "uso: mod_idiomas_offline_test <pasta-extraida> <pasta-mods> <idioma> <saida>\n";
+        std::cerr << "uso: mod_idiomas_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>\n";
         return 2;
     }
     using namespace DisneyMods;
     namespace fs = std::filesystem;
     g_paths.cdRoot = fs::path(argv[1]);
-    _putenv_s("DISNEY_MODS_DIR", argv[2]);
+    _putenv_s("DISNEY_IDIOMAS_DIR", argv[2]);
     _putenv_s("DISNEY_IDIOMA", argv[3]);
     const fs::path out = fs::path(argv[4]);
     fs::create_directories(out);
@@ -76,10 +76,8 @@ int main(int argc, char** argv)
         std::cout << patched[i].name << " -> 0x" << std::hex << off << std::dec << " " << size << " bytes\n";
         ++served;
     }
-    // Leitura fora da area virtual nao pode ser atendida pelo mod.
-    if (serveCdRead(ram.data(), wadLsn + 10, 1, 0x400000)) { std::cerr << "mod atendeu leitura do WAD original\n"; ++failures; }
-    uint32_t engine = 0;
-    std::memcpy(&engine, &ram[0x00300BE0], 4);
-    std::cout << "entradas servidas: " << served << ", idioma do motor em 0x300be0: " << engine << "\n";
+    // Leitura fora da area virtual nao pode ser atendida.
+    if (serveCdRead(ram.data(), wadLsn + 10, 1, 0x400000)) { std::cerr << "leitura do WAD original foi atendida\n"; ++failures; }
+    std::cout << "entradas servidas: " << served << "\n";
     return failures || !served ? 1 : 0;
 }

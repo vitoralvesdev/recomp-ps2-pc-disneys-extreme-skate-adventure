@@ -16,7 +16,7 @@ struct Settings {
     bool hangDiagnostics = false;
     bool checkUpdatesOnStart = true;
     bool closeLauncherOnPlay = false; // fecha o launcher depois que o jogo abre
-    std::wstring language; // código do mod idiomas (DISNEY_IDIOMA); vazio = inglês nativo
+    std::wstring language; // código do idioma (DISNEY_IDIOMA); vazio = inglês original
     std::wstring sourceRoot; // optional source checkout used for preparation/build steps
 };
 

@@ -8,6 +8,43 @@ Ao registrar uma correção nova, escreva o resumo de uma linha no README e o de
 As datas estão em dd/mm/aaaa. O texto não foi revisado ao ser movido — correções posteriores
 valem sobre o que está escrito aqui.
 
+## Idiomas nativos, fim do mod (10/12/2026)
+
+Pedido: tirar a aba **Mods** do launcher, pôr o idioma nas Configurações, tornar os idiomas parte do
+port e deixar `mods/` vazia para conteúdo externo no futuro.
+
+- `mods/idiomas/` virou `idiomas/` (textos, receitas de fonte, ferramenta Python). `mods/` fica só
+  com um `.gitkeep` e não entra mais no pacote nem no instalador.
+- `mod.json` removido. A lista de idiomas está em `src/launcher/languages.cpp`; o runtime
+  (`src/host/mod_idiomas.cpp`) abre direto `idiomas/textos/<código>.tsv` e `idiomas/fontes/`. O
+  leitor de JSON do runtime saiu junto.
+- A variável `DISNEY_MODS_DIR` virou `DISNEY_IDIOMAS_DIR`. A chave `language` do `config.ini` não
+  mudou, então a escolha do jogador é mantida.
+- A escrita do idioma do motor em `0x300be0` foi removida: só rodava com `motor` maior que 0 no
+  `mod.json`, e os dois idiomas usavam 0.
+- Launcher: `mods.{h,cpp}` viraram `languages.{h,cpp}`; a aba **Mods** (com o botão "Pasta de mods")
+  deu lugar à aba **Idioma**, e o atalho Idioma do rodapé abre nela.
+- Pacote: `Empacotar-Instalador.ps1` copia `idiomas/textos` e `idiomas/fontes`;
+  `Testar-Pacote-Distribuicao.ps1` e o `.iss` foram ajustados. A ferramenta Python e o README da
+  pasta deixaram de ir no pacote.
+- O arquivo e o namespace do runtime mantêm os nomes `mod_idiomas` / `DisneyMods`.
+
+**Validação (10/12/2026):** launcher e runtime compilados, testes do launcher e CTest 5/5, manifesto
+atualizado e verificado (`analysis/build-native-languages-20261210.log`). Teste offline
+(`tests/mod_idiomas_offline_test.cpp`) sobre o disco extraído: em `pt-BR` e `fr`, 1.048 strings
+trocadas em 2 pacotes, glifos nas fontes dos 4 pacotes e 6 entradas servidas; em inglês, só as 2
+entradas do port (menu com "Quit Game" e moldura do painel).
+
+**O que não foi verificado:** nenhuma sessão de jogo, a aba Idioma não foi aberta na tela e o
+empacotamento não foi rodado. Um runtime ou launcher compilado antes desta mudança ainda procura
+`mods/idiomas`; os dois precisam ser recompilados juntos. Os executáveis anteriores (da branch de
+desempenho) ficaram em `build/backup-pre-native-languages-20261210/`.
+
+Linhas anteriores do `README.md`, na redação integral:
+
+| **Mod de idiomas**       | `mods/idiomas` traduz para PT-BR e FR menus, falas dos personagens, metas e memory card (725 textos), sem tocar no que o jogo grava no save, e completa as fontes com os acentos que faltavam. | Build, CTest 4/4 e sessão automática (menu e load em PT-BR); gravar save com o mod não testado |
+| **Layout do launcher**   | Barra lateral com Jogar, Atualizações, Instalação, Configurações e Logs; a página Jogar traz a capa ao fundo, o cartão de novidades e um rodapé com o botão JOGAR. Configurações em abas (Vídeo, Launcher, Mods, Pastas e dados), idioma num seletor da aba Mods e opção de fechar o launcher ao abrir o jogo. | Nada: não compilado nem aberto ([detalhe](docs/historico-tecnico.md)) |
+
 ## Progresso da recompilação — tabela e notas na redação integral
 
 _(texto integral das linhas 20–29 do `README.md` anterior a 06/12/2026)_

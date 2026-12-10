@@ -183,7 +183,7 @@ namespace
 #endif
     }
 
-    // The runtime reads its data (assets/native/audio/catalog.tsv, mods/) relative to the working directory, and the
+    // The runtime reads its data (assets/native/audio/catalog.tsv, idiomas/) relative to the working directory, and the
     // launcher starts it with the working directory at the package root and a few variables set. Started any other way
     // (double click on runtime\DisneySkateRuntime.exe, a terminal in another folder) it found no audio catalog and ran
     // silent. Apply the same defaults here: move to the package root found above the executable when the current
@@ -304,8 +304,8 @@ namespace
         setDefault(L"PS2X_GS_DIRECT_PRESENT", L"1");
         setDefault(L"DISNEY_WIDESCREEN", widescreen ? L"1" : L"0");
         setDefault(L"DISNEY_TEXTURES", textures == "original" ? L"0" : L"1");
-        // The launcher's mods folder is next to launcher.exe: the folder above runtime\.
-        setDefault(L"DISNEY_MODS_DIR", ((launcherDir.empty() ? root : launcherDir) / L"mods").wstring());
+        // The idiomas folder is next to launcher.exe: the folder above runtime\.
+        setDefault(L"DISNEY_IDIOMAS_DIR", ((launcherDir.empty() ? root : launcherDir) / L"idiomas").wstring());
         if (!language.empty() && asciiOnly(std::wstring(language.begin(), language.end())))
             setDefault(L"DISNEY_IDIOMA", std::wstring(language.begin(), language.end()));
         // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI): like the launcher, only an ASCII path is passed;

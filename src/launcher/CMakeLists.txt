@@ -17,7 +17,7 @@ set(DISNEY_LAUNCHER_CORE_SOURCES
     json.cpp
     layout.cpp
     log.cpp
-    mods.cpp
+    languages.cpp
     package.cpp
     process.cpp
     retroachievements.cpp
