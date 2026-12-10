@@ -754,10 +754,11 @@ void build(State& s, const std::vector<HedEntry>& hed)
         s.overlays.push_back(std::move(o));
     };
 
-    // 1) scripts: textos traduzidos (qb.pre e os .pre das fases que tem QB proprios) e widescreen (so qb.pre).
+    // 1) scripts: opcao "Quit Game" no menu principal (sempre), textos traduzidos (qb.pre e os .pre das fases
+    // que tem QB proprios) e widescreen (so qb.pre).
     Translations tr;
     const bool translate = s.enabled && loadTranslations(s.textsPath, tr);
-    if (translate || s.widescreen) {
+    {
         int totalReplaced = 0, totalPres = 0;
         for (const auto& e : hed) {
             const std::string& n = e.name;
@@ -766,20 +767,28 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 n == "\\pre\\toystory.pre")
                 continue;  // pacotes de fonte: tratados em 2)
             const bool globalScripts = n == "\\pre\\qb.pre";
-            if (!translate && !globalScripts) continue;
+            const bool mainMenu = n == "\\pre\\skateshop.pre";
+            if (!translate && !mainMenu && !(s.widescreen && globalScripts)) continue;
             if (!preHasQb(wad, e.offset, e.size)) continue;
             std::vector<uint8_t> raw;
             Pre pre;
             if (!readRange(wad, e.offset, e.size, raw) || !parsePre(raw, pre)) continue;
             int replaced = 0, files = 0, wide = 0;
+            bool quit = false;
             bool ok = true;
             for (auto& pe : pre.entries) {
                 const std::string low = lower(pe.name);
                 if (low.size() < 3 || low.compare(low.size() - 3, 3, ".qb") != 0) continue;
                 const bool camera = s.widescreen && globalScripts && low == "scripts\\camera.qb";
                 const bool gameflow = s.widescreen && globalScripts && low == "scripts\\gameflow.qb";
-                if (!translate && !camera && !gameflow) continue;
+                const bool menu = mainMenu && low == "levels\\skateshop\\skateshop_scripts.qb";
+                if (!translate && !camera && !gameflow && !menu) continue;
                 if (!loadData(pe)) { ok = false; break; }
+                // antes da traducao, para os textos novos tambem serem traduzidos
+                if (menu && detail::addQuitGameOption(pe.data)) {
+                    pe.modified = true;
+                    quit = true;
+                }
                 if (translate) {
                     const int before = replaced;
                     if (!translateQb(pe.name, pe.data, tr, replaced)) { ok = false; break; }
@@ -797,7 +806,11 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 if (wide == 2) std::fputs("[widescreen] 16:9 aplicado aos scripts de camera\n", stderr);
                 else std::fprintf(stderr, "[widescreen] so %d de 2 scripts reconhecidos; a camera pode ficar em 4:3\n", wide);
             }
-            if (!files && !wide) continue;
+            if (mainMenu) {
+                if (quit) std::fputs("[sair-do-jogo] opcao adicionada ao menu principal\n", stderr);
+                else std::fputs("[sair-do-jogo] menu principal nao reconhecido; fica sem a opcao\n", stderr);
+            }
+            if (!files && !wide && !quit) continue;
             add(e, buildPre(pre), globalScripts);
             if (files) {
                 logf("%s: %d strings trocadas em %d arquivos (%zu bytes, original %u)", n.c_str(), replaced, files,
@@ -919,6 +932,87 @@ bool applyWidescreenOnLevelStart(std::vector<uint8_t>& qb)
     std::vector<uint8_t> line(std::begin(kSetScreenWide), std::end(kSetScreenWide));
     line.push_back(0x01);
     qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(at), line.begin(), line.end());
+    return true;
+}
+
+namespace {
+// Escreve tokens QB. Os nomes sao o CRC-32 do nome em minusculas, sem a inversao final.
+struct QbWriter {
+    std::vector<uint8_t> bytes;
+    static uint32_t checksum(const char* name)
+    {
+        uint32_t crc = 0xFFFFFFFFu;
+        for (; *name; ++name) {
+            crc ^= static_cast<uint8_t>(std::tolower(static_cast<unsigned char>(*name)));
+            for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+        }
+        return crc;
+    }
+    QbWriter& op(uint8_t token) { bytes.push_back(token); return *this; }
+    QbWriter& name(const char* n) { op(0x16); wr32(bytes, checksum(n)); return *this; }
+    QbWriter& assign(const char* n) { return name(n).op(0x07); }
+    QbWriter& integer(int32_t v) { op(0x17); wr32(bytes, static_cast<uint32_t>(v)); return *this; }
+    QbWriter& pair(float x, float y)
+    {
+        op(0x1F);
+        uint32_t raw;
+        std::memcpy(&raw, &x, 4); wr32(bytes, raw);
+        std::memcpy(&raw, &y, 4); wr32(bytes, raw);
+        return *this;
+    }
+    QbWriter& text(const char* s)
+    {
+        const size_t n = std::strlen(s) + 1;
+        op(0x1B); wr32(bytes, static_cast<uint32_t>(n));
+        bytes.insert(bytes.end(), s, s + n);
+        return *this;
+    }
+    QbWriter& eol() { return op(0x01); }
+};
+} // namespace
+
+bool addQuitGameOption(std::vector<uint8_t>& qb)
+{
+    auto find = [&qb](const std::vector<uint8_t>& what, size_t from) {
+        const auto it = std::search(qb.begin() + static_cast<std::ptrdiff_t>(from), qb.end(), what.begin(), what.end());
+        return it == qb.end() ? std::string::npos : static_cast<size_t>(it - qb.begin());
+    };
+    const size_t script = find(QbWriter().op(0x23).name("create_main_menu").bytes, 0);
+    if (script == std::string::npos) return false;
+    // "create_menu_bg ... num_items = <num_items>": a moldura passa a ter 7 linhas. A troca ocupa os mesmos 6 bytes.
+    const auto variable = QbWriter().op(0x2D).name("num_items").bytes;
+    const auto call = QbWriter().assign("num_items").op(0x2D).name("num_items").bytes;
+    const size_t items = find(call, script);
+    // O item novo entra depois de "Options", antes do "if isTrue Bootstrap_Build" que fecha a lista.
+    const size_t insert = find(QbWriter().op(0x25).name("isTrue").name("Bootstrap_Build").bytes,
+                               items == std::string::npos ? script : items);
+    const size_t after = find(QbWriter().name("main_menu_add_bootstrap_quit").bytes, script);
+    if (items == std::string::npos || insert == std::string::npos || after == std::string::npos || insert > after ||
+        after - insert > 32)
+        return false;
+
+    QbWriter q;
+    auto button = [&q](const char* label, const char* action) {
+        q.op(0x03).assign("font").name("small").assign("text").text(label).assign("pad_choose_script").name(action).op(0x04).eol();
+    };
+    q.name("main_menu_add_item").op(0x03).assign("text").text("Quit Game").eol();
+    q.assign("pad_choose_script").name("main_menu_exit").eol();
+    // main_menu_exit chama new_menu_script repassando os parametros: aqui, a caixa de confirmacao do proprio jogo.
+    q.assign("pad_choose_params").op(0x03).assign("new_menu_script").name("create_error_box").eol();
+    q.assign("title").text("QUIT?").assign("text").text("Quit the game?").eol();
+    q.assign("pos").pair(310.0f, 183.0f).assign("just").op(0x05).name("center").name("center").op(0x06).eol();
+    q.assign("text_rgba").op(0x05).integer(88).integer(105).integer(112).integer(128).op(0x06).eol();
+    q.assign("pad_back_script").name("create_main_menu").eol();
+    q.assign("buttons").op(0x05).eol();
+    button("Cancel", "create_main_menu");
+    // go_to_xbox_dashboard (NET.qb) chama GotoXboxDashboard, que o port liga ao fechamento do jogo.
+    button("Quit", "go_to_xbox_dashboard");
+    q.op(0x06).eol().op(0x04).eol();
+    q.name("mark_first_input").eol().op(0x04).eol();
+
+    const std::vector<uint8_t> seven = QbWriter().integer(7).eol().bytes;
+    std::copy(seven.begin(), seven.end(), qb.begin() + static_cast<std::ptrdiff_t>(items + call.size() - variable.size()));
+    qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(insert), q.bytes.begin(), q.bytes.end());
     return true;
 }
 

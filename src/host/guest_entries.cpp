@@ -1,6 +1,8 @@
 #include "ps2_runtime.h"
 #include "ps2_recompiled_functions.h"
 #include "hang_diagnostics.h"
+#include "ps2_runtime_macros.h"
+#include <cstdio>
 void disneySampleOriginalPad(uint8_t*,R5900Context*,PS2Runtime*);
 void entry_303910_0x303948(uint8_t*,R5900Context*,PS2Runtime*);
 void FUN_00303948_0x303948(uint8_t*,R5900Context*,PS2Runtime*);
@@ -28,6 +30,16 @@ void disneyOriginalInputEntry(uint8_t* ram,R5900Context* context,PS2Runtime* run
 void disneyRelocatedExceptionReturn(uint8_t* ram,R5900Context* context,PS2Runtime* runtime) {
     context->pc=0x303fc0u;
     FUN_00303f90_0x303f90(ram,context,runtime);
+}
+}
+namespace {
+// Funcao de script GotoXboxDashboard: na versao de PS2 e um "return 1" vazio, referenciado so pela tabela
+// de funcoes de script (0x2ffff4). O item "Quit Game" do menu principal (mod_idiomas.cpp) a chama.
+void disneyQuitGame(uint8_t*,R5900Context* context,PS2Runtime* runtime) {
+    context->pc=getRegU32(context,31);
+    SET_GPR_S32(context,2,1);
+    std::fputs("[sair-do-jogo] saida pedida pelo menu principal\n",stderr);
+    runtime->requestStop();
 }
 }
 void registerDisneyNativeSaves(PS2Runtime&);
@@ -67,6 +79,7 @@ void registerDisneyGuestEntries(PS2Runtime& runtime) {
  registerDisneyNativeSaves(runtime);
  registerDisneyNativeAudio(runtime);
  runtime.registerFunction(0x112770u,&disneyOriginalInputEntry);
+ runtime.registerFunction(0x23a188u,&disneyQuitGame);
  if (!runtime.hasFunction(0x1337c0u)) runtime.registerFunction(0x1337c0u, &entry_00133770_0x133770);
  if (!runtime.hasFunction(0x133844u)) runtime.registerFunction(0x133844u, &entry_00133820_0x133820);
  if (!runtime.hasFunction(0x1338ecu)) runtime.registerFunction(0x1338ecu, &entry_001338c8_0x1338c8);

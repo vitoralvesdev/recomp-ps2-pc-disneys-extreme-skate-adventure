@@ -778,3 +778,9 @@ Delete File	Apagar arquivo	scripts\MEMCARDMESSAGES.qb
 Delete/Overwrite D.E.S.A. files	Apagar/sobrescrever arquivos D.E.S.A.	scripts\MEMCARDMESSAGES.qb
 Format	Formatar	scripts\MEMCARDMESSAGES.qb
 Format Memory Card	Formatar memory card	scripts\MEMCARDMESSAGES.qb
+# --- opcao "Quit Game" que o port acrescenta ao menu principal
+Quit Game	Sair do Jogo	Levels\SkateShop\SkateShop_scripts.qb
+Quit the game?	Sair do jogo?	Levels\SkateShop\SkateShop_scripts.qb
+QUIT?	SAIR?	Levels\SkateShop\SkateShop_scripts.qb
+Cancel	Cancelar	Levels\SkateShop\SkateShop_scripts.qb
+Quit	Sair	Levels\SkateShop\SkateShop_scripts.qb
