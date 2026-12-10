@@ -74,6 +74,12 @@ set_property(TARGET ps2_runtime PROPERTY SOURCES "${host_sources}")
 file(GLOB_RECURSE vu_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu/generated/*.cpp")
 list(FILTER vu_sources EXCLUDE REGEX "/vu1_programs[.]cpp$")
 target_sources(ps2_runtime PRIVATE native/original/vu/ps2_vu1_core.cpp ${vu_sources})
+if(MSVC)
+ # The recompiled VU programs are long chains of small helpers; let the compiler inline
+ # them more aggressively than /O2 does. Semantics are unchanged.
+ set_source_files_properties(${vu_sources} TARGET_DIRECTORY ps2_runtime
+  PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:/Ob3>")
+endif()
 target_include_directories(ps2_runtime BEFORE PUBLIC
  "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu/include")
 target_include_directories(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu")
@@ -154,3 +160,8 @@ add_executable(DisneyNativeAudioTest tests/native_audio_test.cpp)
 target_link_libraries(DisneyNativeAudioTest PRIVATE ps2_runtime)
 target_include_directories(DisneyNativeAudioTest PRIVATE "${CMAKE_SOURCE_DIR}/native/original/audio")
 set_target_properties(DisneyNativeAudioTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/native-tools")
+
+add_executable(DisneyNativeAsyncGfxTest tests/native_async_gfx_test.cpp)
+target_link_libraries(DisneyNativeAsyncGfxTest PRIVATE ps2_runtime)
+set_target_properties(DisneyNativeAsyncGfxTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/native-tools")
+add_test(NAME native_async_gfx COMMAND DisneyNativeAsyncGfxTest)

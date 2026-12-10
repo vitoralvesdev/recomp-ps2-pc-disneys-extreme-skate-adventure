@@ -2941,3 +2941,143 @@ A imagem **não foi conferida**.
   lado do nome do jogo.
 - Compilado em 09/12/2026 (CTest 4/4); os bytes do ícone estão nos dois executáveis. O visual na barra de tarefas
   **não foi conferido**.
+
+## Prioridade de desempenho (09/12/2026)
+
+Pedido: dizer qual item do plano de desempenho rende mais. Só leitura do repositório; nada foi compilado nem
+medido em jogo. O EE, o VIF1, o VU1 e o GIF dividem uma thread só.
+
+Ordem:
+
+1. **Medir o Mundo do Zurg** (item 4 do `README.md`). Não rende FPS, mas decide o resto: se a thread de vídeo
+   (`worker_busy_pct`) saturar antes da thread do EE, o item 9 (OpenGL por lote) passa à frente.
+2. **VIF1/VU1 em outro núcleo** (item 6). Maior aposta enquanto a thread do EE for o gargalo. No quarto do Toy Story
+   `vif1_pct` é 14–15 e `vu1_pct` 12–13; quanto essas parcelas se sobrepõem não foi conferido, e a fração no Zurg é
+   desconhecida.
+3. **VU1 com contabilidade por bloco** (item 5).
+4. **Chamadas diretas e `ctx->pc`** (itens 7 e 8).
+
+Sobre o kick assíncrono de 08/12/2026
+([registro](#kick-assíncrono-de-vif1gif-08122026-branch-perfvif1-kick-travadas-compilado-ctest-44-smoke-sem-ganho-mensurável)):
+ele já levava a cadeia VIF1 → VU1 → GIF para uma thread de trabalho, e o smoke usado para compará-lo ficou no teto
+de 60 FPS nas três variantes. O resultado é inconclusivo, não uma prova de que a divisão não rende. Uma nova
+tentativa precisa de uma cena abaixo de 60 FPS e de um contador do tempo de espera nas barreiras.
+
+Texto anterior do item 6 no `README.md`: "**Kick de VIF1/GIF síncrono:** 15% da thread do EE no quarto do Toy Story;
+o caminho assíncrono foi retirado sem ganho e o caminho rápido de `UNPACK` com salto continua sem compilar."
+
+## VIF1/VU1 em thread própria e chamadas diretas (09/12/2026)
+
+Pedido: seguir a ordem da seção "Prioridade de desempenho" sem medir o Zurg nem abrir o jogo, e compilar no fim.
+
+### Thread de gráficos (`native/original/graphics/async_gfx.{h,cpp}`)
+
+Reescrita a partir do registro do kick assíncrono de 08/12/2026 (o código daquela tentativa não foi commitado). Diferenças:
+
+- Ligada por padrão: `PS2Runtime::run` chama `async_gfx::start` e `shutdown`. Sem `start` (testes, replay) tudo é
+  síncrono. Não há variável de ambiente.
+- Um kick em um canal que ainda tem job pendente espera esse job antes de tocar nos registradores, para a conclusão
+  antiga não sobrescrever `QWC`/`CHCR` do envio novo. Fila, portanto, limitada a um job por canal.
+- A thread recebe o `MXCSR` da thread do EE em cada job.
+- O estado fica alocado sem destrutor, para um `std::exit` sem `shutdown` não terminar em `std::terminate`.
+
+Barreiras em `native_memory.cpp`: leitura de `0x10003000–0x1000A0FF`, `0x1000E000–0x1000E0FF`, `0x1000F520` e
+`0x1000F590`; escrita nos registradores e FIFOs de GIF/VIF, no canal do VIF0, em `D_CTRL` e `D_ENABLEW`; memória do
+VU1; registradores privilegiados do GS (exceto escrita em `IMR`); `processPendingTransfers`, `submitGifPacket` e os
+dois caminhos nativos de GIF. Os callbacks `MSCAL`/`MSCNT` (`pc_runtime.cpp`) recebem o `FBRST` junto com o job e
+devolvem os bits D/T na conclusão. O evento `EeEventType::Dmac` (`pc_scheduler.cpp`) aplica a conclusão e chama os
+handlers de DMAC.
+
+Ao fechar o jogo o `stderr` recebe `[async-gfx] jobs=N worker_ms=N ee_wait_ms=N`. `worker_ms` bem maior que
+`ee_wait_ms` indica sobreposição real; valores próximos indicam que o jogo espera o 3D logo depois de cada envio.
+
+### VU1 e chamadas de função
+
+- `CMakeLists.original-aot.txt`: os fontes gerados do VU compilam com `/Ob3` em Release (o aviso `D9025` sobre
+  `/Ob2` é esperado). Precisa de `TARGET_DIRECTORY ps2_runtime`; sem ele o CMake ignora a propriedade. A
+  contabilidade por bloco não foi feita.
+- `PS2Runtime::dispatchGuestBranch`: quando o alvo está na tabela recompilada e o diagnóstico de travamentos está
+  desligado, uma única leitura substitui `canRunGuestCode` + `lookupFunction`.
+
+### Vazamento de memória (só leitura)
+
+Conferidos em `gs_hw_backend.cpp`: texturas (poda acima de 6.000), versões de textura (limite com descarte em FIFO),
+paletas e cache de CLUT (com limite), alvos de desenho (um por `FBP`, destruído antes de recriar), buffers de leitura e
+fences, listas de upload (cortadas) e uploads órfãos (4). Filas do agendador, causas de DMAC e a fila do worker de
+vídeo são esvaziadas ou limitadas. Nenhum vazamento encontrado. O consumo de memória em uma partida não foi medido.
+
+### Validação
+
+`build/run-build-vuthread-20261209.ps1`: `configure=0 test-targets-build=0 ctest=0 entry-runner-build=0`, CTest 5 de 5.
+Teste novo `tests/native_async_gfx_test.cpp`: 20 envios DMA do VIF1 sem a thread e 2.000 com ela, comparando memória
+do VU1, `D_STAT`, `CHCR` e a causa de DMAC, com o buffer de origem sobrescrito logo após o envio. O runtime anterior
+está em `build/baseline-pre-async/`.
+
+### Relato de jogo (10/12/2026)
+
+Com o runtime recompilado: "melhorou um pouco". Sem contadores, sem FPS e sem lista de fases testadas.
+
+### O que **não** foi medido
+
+Na implementação o jogo não foi aberto. FPS, imagem, áudio, travamentos e o ganho em qualquer fase são desconhecidos. O teste não
+cobre `MSCAL`, XGKICK, o GS nem cadeias com tag de IRQ.
+
+Texto anterior dos itens 5–7 do `README.md`:
+
+5. **VU1 recompilado com contabilidade por instrução:** cada instrução confere o orçamento e grava a prontidão de cada componente na memória (~12,5 ns por ciclo do VU, 13% da thread do EE). Próximo passo: calcular as esperas do pipeline na recompilação e conferir o orçamento por bloco.
+6. **Kick de VIF1/GIF síncrono (maior aposta de ganho):** 15% da thread do EE no quarto; levar VIF1/VU1 a outro núcleo, após o item 4. O teste assíncrono ficou no teto de 60 FPS, sem conclusão ([detalhe](docs/historico-tecnico.md#prioridade-de-desempenho-09122026)). `UNPACK` com salto segue sem compilar.
+7. **Toda chamada de função passa pelo despachante:** cada `jal` faz checkpoint, duas consultas à tabela, anel de diagnóstico e guarda de profundidade; chamadas diretas a funções conhecidas podem ir direto ao alvo.
+
+## Versão 0.8.0 do launcher (10/12/2026)
+
+- Versão em `src/launcher/version.h`, `launcher.rc`, `launcher.manifest` e `installer/DisneySkateLauncher.iss`; nomes
+  de pacote atualizados em `installer/LEIA-ME.md`, `docs/BUILDING.md`, `docs/DISTRIBUTION.md` e `docs/launcher.md`.
+- `IDR_RELEASE_NOTES` passa a embutir `docs/releases/0.8.0.md`; a subseção `### 0.8.0` saiu de
+  `docs/releases/0.7.0.md`. Os cinco tópicos anteriores viraram quatro (a tela mostra no máximo quatro por versão), com
+  o desempenho em primeiro.
+- Não compilado, não empacotado e sem Release publicada: os passos de download do `README.md` continuam na 0.7.0.
+
+## Vídeos da Disney e da Toys for Bob piscando (10/12/2026)
+
+Relato: `DI_LOGO.PSS` e `TFBLOGO.PSS` piscam; `ATVI.PSS` não.
+
+**Reprodução:** `DISNEY_PRESENT_DEBUG=1 DISNEY_PRESENT_DUMP=3` (grava em `run26/`). Do present ~1090 ao ~2530, um
+quadro sim e outro não sai preto, igual no runtime anterior à thread de gráficos.
+
+**Observado** (`GOW_GS_HW_DUMP=1500 GOW_GS_HW_DUMPALL=1`): a cada vblank o jogo limpa um dos buffers (`fbp` 0 ou 80,
+scissor 640×240) e desenha o sprite do vídeo com textura em `TBP 0x1400`, enviada por transferências de 16×16.
+
+**Causa (por leitura do código):** `0x1400` fica na linha 256 de `fbp 80`. Se esse render target já desenhou mais de
+256 linhas, `findReinterpretSource` considera que a textura está dentro dele; `uploadedSinceDraw` deixa de barrar assim
+que o alvo recebe outro desenho (de só 240 linhas), e o sprite amostra a sobra preta. A altura do alvo não foi lida em
+execução.
+
+**Correção** (`native/original/graphics/gpu/gs_hw_backend.cpp`): `noteUploadInsideTargets` guarda em cada render target o
+intervalo de blocos que uma transferência escreveu depois do primeiro bloco dele; `findReinterpretSource` ignora o alvo
+nesse intervalo até um desenho alcançar essas linhas de novo.
+
+**Validação (10/12/2026):** `ps2EntryRunner` Release sem erros (`analysis/build-intro-flicker-20261210.log`); nova
+captura de 70 s com os mesmos parâmetros sem a alternância (restam os intervalos pretos entre vídeos e dois quadros
+isolados perto do present 1773); relato do jogador: "resolvido".
+
+**Não validado:** filmes de fase e as passagens que leem render targets como textura (sombras, neblina). A tela
+Atualizações da 0.8.0 passou a ter o tópico das aberturas como segundo; widescreen, Texturas HD, tela cheia e ícone
+foram fundidos no quarto.
+
+Launcher 0.8.0 compilado em 10/12/2026 com os testes do launcher sem falhas (`analysis/build-launcher-080-20261210.log`);
+um teste de link foi ignorado por falta de privilégio. Sem pacote nem Release publicada.
+
+## Mod de idiomas: telas do memory card em inglês (10/12/2026)
+
+Relato: ao salvar, carregar e gerenciar saves, as mensagens de sucesso apareciam em inglês.
+
+Causa: as traduções são restritas por arquivo QB, e `Delete successful.` e outras mensagens também existem em
+`scripts\MEMCARD.qb`, para o qual só havia entradas em `MEMCARDMESSAGES.qb`. Os títulos `SAVE GAME`, `LOAD GAME` e
+`Create new` não tinham entrada.
+
+Correção: 51 entradas novas em `mods/idiomas/textos/pt-BR.tsv` e em `fr.tsv` (títulos, confirmações, resultados,
+botões e espaço livre). `Yes` e `No` continuam em inglês por estarem em `nao-traduzir.txt` (o jogo os compara).
+
+Validação: `idiomas.py conferir` ok e `simular` com 1.043 strings trocadas em 25 arquivos, 0 problemas, nos dois
+idiomas. O runtime lê os `.tsv` ao abrir; nada foi compilado. Não conferido em jogo (inclusive se os textos mais
+longos cabem nas caixas). O tópico no histórico da 0.8.0 só aparece no launcher depois de recompilá-lo.

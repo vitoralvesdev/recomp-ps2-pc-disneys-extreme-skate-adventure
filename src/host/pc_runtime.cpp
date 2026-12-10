@@ -1,3 +1,4 @@
+#include "../../native/original/graphics/async_gfx.h"
 #include "../../native/original/diagnostic_flags.h"
 #include <raylib.h>
 #include <rlgl.h>
@@ -905,15 +906,19 @@ bool PS2Runtime::syncCoreSubsystems()
     m_memory.setGifArbiter(&m_gifArbiter);
     m_memory.setVu1MscalCallback([this](uint32_t startPC, uint32_t top, uint32_t itop)
                                  {
-                                     R5900Context *cpuContext = m_eeScheduler ? m_eeScheduler->currentContext() : nullptr;
-                                     if (!cpuContext)
+                                     // On the graphics worker the EE context belongs to the EE thread:
+                                     // FBRST comes with the job and the stop bits go back with it.
+                                     const bool onWorker = disney::async_gfx::onWorker();
+                                     R5900Context *cpuContext = nullptr;
+                                     if (!onWorker)
                                      {
-                                         cpuContext = &m_cpuContext;
+                                         cpuContext = m_eeScheduler ? m_eeScheduler->currentContext() : nullptr;
+                                         if (!cpuContext)
+                                             cpuContext = &m_cpuContext;
                                      }
-                                     m_vu1.state().dBitEnabled =
-                                         (cpuContext->vu0_fbrst & (1u << 10)) != 0u;
-                                     m_vu1.state().tBitEnabled =
-                                         (cpuContext->vu0_fbrst & (1u << 11)) != 0u;
+                                     const uint32_t fbrst = onWorker ? disney::async_gfx::jobVuFbrst() : cpuContext->vu0_fbrst;
+                                     m_vu1.state().dBitEnabled = (fbrst & (1u << 10)) != 0u;
+                                     m_vu1.state().tBitEnabled = (fbrst & (1u << 11)) != 0u;
                                      if (disney::diagnostic_flags::traceVu()) {
                                          static unsigned traceJob=0;
                                          if (true) {
@@ -966,21 +971,28 @@ bool PS2Runtime::syncCoreSubsystems()
                                      if(disney::diagnostic_flags::traceVu())
                                          std::fprintf(stderr,"[native-vu-return] input=%04x pc=%04x vi2=%04x cycles=%llu stopped=%d/%d\n",startPC,m_vu1.state().pc,m_vu1.state().vi[2]&65535,(unsigned long long)(m_vu1.state().cycles-nativeBeforeCycles),m_vu1.state().stoppedByD,m_vu1.state().stoppedByT);
 
-                                     cpuContext->vu0_vpu_stat =
-                                         (cpuContext->vu0_vpu_stat & ~0x0600u) |
+                                     const uint32_t stopBits =
                                          (m_vu1.state().stoppedByD ? 0x0200u : 0u) |
-                                         (m_vu1.state().stoppedByT ? 0x0400u : 0u); });
+                                         (m_vu1.state().stoppedByT ? 0x0400u : 0u);
+                                     if (onWorker)
+                                         disney::async_gfx::publishVuStopBits(stopBits);
+                                     else
+                                         cpuContext->vu0_vpu_stat = (cpuContext->vu0_vpu_stat & ~0x0600u) | stopBits; });
     m_memory.setVu1MscntCallback([this](uint32_t top, uint32_t itop)
                                  {
-                                     R5900Context *cpuContext = m_eeScheduler ? m_eeScheduler->currentContext() : nullptr;
-                                     if (!cpuContext)
+                                     // On the graphics worker the EE context belongs to the EE thread:
+                                     // FBRST comes with the job and the stop bits go back with it.
+                                     const bool onWorker = disney::async_gfx::onWorker();
+                                     R5900Context *cpuContext = nullptr;
+                                     if (!onWorker)
                                      {
-                                         cpuContext = &m_cpuContext;
+                                         cpuContext = m_eeScheduler ? m_eeScheduler->currentContext() : nullptr;
+                                         if (!cpuContext)
+                                             cpuContext = &m_cpuContext;
                                      }
-                                     m_vu1.state().dBitEnabled =
-                                         (cpuContext->vu0_fbrst & (1u << 10)) != 0u;
-                                     m_vu1.state().tBitEnabled =
-                                         (cpuContext->vu0_fbrst & (1u << 11)) != 0u;
+                                     const uint32_t fbrst = onWorker ? disney::async_gfx::jobVuFbrst() : cpuContext->vu0_fbrst;
+                                     m_vu1.state().dBitEnabled = (fbrst & (1u << 10)) != 0u;
+                                     m_vu1.state().tBitEnabled = (fbrst & (1u << 11)) != 0u;
                                      captureVuBefore(*this,m_vu1.state().pc,top,itop);
                                      const auto nativeBeforeCycles=m_vu1.state().cycles;
                                      {
@@ -1014,10 +1026,13 @@ bool PS2Runtime::syncCoreSubsystems()
                                      vu1JobSize(jobsCycles);
                                      noteVu1Job(jobsCycles);
                                      captureVuAfter(*this);
-                                     cpuContext->vu0_vpu_stat =
-                                         (cpuContext->vu0_vpu_stat & ~0x0600u) |
+                                     const uint32_t stopBits =
                                          (m_vu1.state().stoppedByD ? 0x0200u : 0u) |
-                                         (m_vu1.state().stoppedByT ? 0x0400u : 0u); });
+                                         (m_vu1.state().stoppedByT ? 0x0400u : 0u);
+                                     if (onWorker)
+                                         disney::async_gfx::publishVuStopBits(stopBits);
+                                     else
+                                         cpuContext->vu0_vpu_stat = (cpuContext->vu0_vpu_stat & ~0x0600u) | stopBits; });
     resetIop();
     m_vu0.reset();
     m_vu1.reset();
@@ -1839,7 +1854,16 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
         return unwindToScheduler();
     }
 
-    if (!canRunGuestCode(targetPc))
+    // Almost every call lands on a recompiled function: one table read both proves the
+    // target can run and finds it. Diagnostic sessions keep the full lookup for its timers.
+    RecompiledFunction targetFn = nullptr;
+    uint32_t slot = 0u;
+    if (!DisneyHang::enabled() && generatedFunctionTableSlot(targetPc, slot))
+    {
+        targetFn = g_ps2RecompiledFunctionTable[slot];
+    }
+
+    if (targetFn == nullptr && !canRunGuestCode(targetPc))
     {
         reportMissingFunction(rdram, ctx, targetPc, sourcePc, kind, debugName);
 
@@ -1861,7 +1885,15 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
         return unwindToScheduler();
     }
 
-    RecompiledFunction targetFn = lookupFunction(targetPc);
+    if (targetFn != nullptr)
+    {
+        DisneyHang::dispatch(targetPc); // frame flip counter
+        pushDispatchPc(targetPc);
+    }
+    else
+    {
+        targetFn = lookupFunction(targetPc);
+    }
     const uint32_t entryPc = ctx->pc;
 
     // Experiment 1: snapshot the two macro-mode helpers that own the only VSQRT/VDIV
@@ -3371,6 +3403,29 @@ void PS2Runtime::run()
 
     std::atomic<bool> gameThreadFinished{false};
 
+    // VIF1, VU1 and the GIF parser run on their own thread (native/original/graphics/async_gfx.h).
+    {
+        disney::async_gfx::Hooks hooks;
+        hooks.jobFinished = [this]()
+        {
+            EeEvent event;
+            event.type = EeEventType::Dmac;
+            m_eeScheduler->postEvent(event);
+        };
+        auto eeContext = [this]() -> R5900Context *
+        {
+            R5900Context *context = m_eeScheduler->currentContext();
+            return context ? context : &m_cpuContext;
+        };
+        hooks.readVuFbrst = [eeContext]() { return static_cast<uint32_t>(eeContext()->vu0_fbrst); };
+        hooks.applyVuStopBits = [eeContext](uint32_t bits)
+        {
+            R5900Context *context = eeContext();
+            context->vu0_vpu_stat = (context->vu0_vpu_stat & ~0x0600u) | bits;
+        };
+        disney::async_gfx::start(std::move(hooks));
+    }
+
     std::thread gameThread([&]()
                            {
         ThreadNaming::SetCurrentThreadName("GameThread");
@@ -3619,6 +3674,7 @@ void PS2Runtime::run()
     {
         gameThread.join();
     }
+    disney::async_gfx::shutdown();
     DisneyCheevos::shutdown();
 
     if (m_debugUiInitialized && m_debugUiShutdownCallback)

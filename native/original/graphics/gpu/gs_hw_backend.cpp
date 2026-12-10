@@ -517,6 +517,8 @@ void main()
         uint32_t usedW = 0, usedH = 0; // PS2 pixels touched by draws (scissor extents)
         uint32_t frameHi = 0; // lowest untouched source row since this target was last displayed (clears excluded)
         uint32_t shownHi = 0; // frameHi the last time this target was displayed: still the content while the game repeats it
+        // Blocks past the first one that an image transfer wrote inside this target's range, until a draw reaches them again.
+        uint32_t uploadLo = 0, uploadHi = 0;
         // Interlaced field rendering: the game draws the field of the lower lines half a line up (its bottom edge ends at
         // 239.5 instead of 240). frameMaxY is the lowest drawn edge since the last present; lowerField is the parity read
         // from it, kept while the game repeats the buffer.
@@ -1517,7 +1519,7 @@ struct GSHwBackend::Impl
             if (t.usedW == 0u || (highByte && t.psm == GS_PSM_CT24) || overwrittenByDepth(t))
                 continue;
             const uint32_t tlo = t.fbp * 32u, thi = tlo + spanBlocks(t.psm, t.fbw, t.usedH);
-            if (tbp < tlo || tbp >= thi)
+            if (tbp < tlo || tbp >= thi || (tbp >= t.uploadLo && tbp < t.uploadHi))
                 continue;
             if (!uploadedSinceDraw(t, tbp))
                 return &t;
@@ -1538,6 +1540,21 @@ struct GSHwBackend::Impl
             if (&o != &t && o.depth && o.zbp == t.fbp && o.lastDepthSeq > t.lastDrawSeq)
                 return true;
         return false;
+    }
+
+    // A target that once drew a tall picture still spans memory that its later, shorter draws never touch. The Disney and
+    // Toys for Bob movies upload their frames there (block 0x1400, row 256 of fbp 80) and draw only 240 rows: a newer draw
+    // into the target must not make it the source again, or every other frame samples its black leftover.
+    void noteUploadInsideTargets(uint32_t lo, uint32_t hi)
+    {
+        for (RenderTarget &t : targets)
+        {
+            const uint32_t tlo = t.fbp * 32u;
+            if (t.usedW == 0u || lo <= tlo || lo >= tlo + spanBlocks(t.psm, t.fbw, t.usedH))
+                continue;
+            t.uploadLo = t.uploadHi != 0u ? std::min(t.uploadLo, lo) : lo;
+            t.uploadHi = std::max(t.uploadHi, hi);
+        }
     }
 
     bool uploadedSinceDraw(const RenderTarget &t, uint32_t tbp) const
@@ -2338,6 +2355,9 @@ struct GSHwBackend::Impl
             rt.usedW = std::max<uint32_t>(rt.usedW, std::min<uint32_t>(bx, rt.pxW));
             rt.usedH = std::max<uint32_t>(rt.usedH, std::min<uint32_t>(by, rt.pxH));
             rt.frameHi = std::max<uint32_t>(rt.frameHi, std::min<uint32_t>(by, rt.pxH));
+            if (rt.uploadHi != 0u && rt.fbw != 0u &&
+                by > (rt.uploadLo - rt.fbp * 32u) / 32u / rt.fbw * (family16(rt.psm) ? 64u : 32u))
+                rt.uploadLo = rt.uploadHi = 0u; // drawn over: the target holds that memory again
             rt.frameMaxY = std::max(rt.frameMaxY, std::min(std::max(maxY, 0.0f), static_cast<float>(c.scissor.y1 + 1u)));
         }
         g.BindFramebuffer(kFramebuffer, rt.fbo);
@@ -3030,6 +3050,7 @@ void GSHwBackend::BeginTransfer(const GSTransferCommand &command)
         if (d.uploadLog.size() > 4096u)
             d.uploadLog.erase(d.uploadLog.begin(), d.uploadLog.begin() + 2048);
         d.uploadLog.push_back({lo, hi, ++d.writeSeq});
+        d.noteUploadInsideTargets(lo, hi);
     }
     d.openFbUpload(command, d.writeSeq);
 }

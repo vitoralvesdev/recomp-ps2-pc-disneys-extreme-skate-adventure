@@ -6,12 +6,12 @@ IDI_APP ICON "app.ico"
 IDI_LOGO ICON "logo.ico"
 IDR_COVER_IMAGE RCDATA "../../docs/capa-jogo.png"
 // Historico de versoes da tela Atualizacoes: troque junto com FILEVERSION a cada versao.
-IDR_RELEASE_NOTES RCDATA "../../docs/releases/0.7.0.md"
+IDR_RELEASE_NOTES RCDATA "../../docs/releases/0.8.0.md"
 1 RT_MANIFEST "launcher.manifest"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,7,0,0
- PRODUCTVERSION 0,7,0,0
+ FILEVERSION 0,8,0,0
+ PRODUCTVERSION 0,8,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -28,12 +28,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "HighSky REC"
             VALUE "FileDescription", "Disney's Extreme Skate Adventure - Launcher nativo"
-            VALUE "FileVersion", "0.7.0.0"
+            VALUE "FileVersion", "0.8.0.0"
             VALUE "InternalName", "DisneySkateLauncher"
             VALUE "LegalCopyright", "Projeto nao oficial. Personagens e marcas pertencem aos titulares."
             VALUE "OriginalFilename", "Disney's Extreme Skate Adventure.exe"
             VALUE "ProductName", "Disney's Extreme Skate Adventure"
-            VALUE "ProductVersion", "0.7.0.0"
+            VALUE "ProductVersion", "0.8.0.0"
         END
     END
     BLOCK "VarFileInfo"

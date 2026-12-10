@@ -70,6 +70,8 @@ get_target_property(scheduler_sources ps2_runtime SOURCES)
 list(FILTER scheduler_sources EXCLUDE REGEX "(^|/)EeScheduler[.]cpp$")
 set_property(TARGET ps2_runtime PROPERTY SOURCES "${scheduler_sources}")
 target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/pc_scheduler.cpp")
+# VIF1/VU1/GIF worker thread used by the runtime and by native_memory.cpp.
+target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/native/original/graphics/async_gfx.cpp")
 
 # RetroAchievements (rcheevos rc_client, MIT). O repositorio do rcheevos nao traz CMake;
 # os fontes C sao compilados aqui. DISNEY_RCHEEVOS_DIR aponta para uma copia local

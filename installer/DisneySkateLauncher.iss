@@ -1,8 +1,8 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "0.7.0"
+  #define MyAppVersion "0.8.0"
 #endif
 #ifndef VersionInfoVersion
-  #define VersionInfoVersion "0.7.0.0"
+  #define VersionInfoVersion "0.8.0.0"
 #endif
 #ifndef InstallerSuffix
   #define InstallerSuffix ""
