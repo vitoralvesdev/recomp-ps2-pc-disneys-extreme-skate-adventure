@@ -3027,3 +3027,12 @@ Texto anterior dos itens 5–7 do `README.md`:
 5. **VU1 recompilado com contabilidade por instrução:** cada instrução confere o orçamento e grava a prontidão de cada componente na memória (~12,5 ns por ciclo do VU, 13% da thread do EE). Próximo passo: calcular as esperas do pipeline na recompilação e conferir o orçamento por bloco.
 6. **Kick de VIF1/GIF síncrono (maior aposta de ganho):** 15% da thread do EE no quarto; levar VIF1/VU1 a outro núcleo, após o item 4. O teste assíncrono ficou no teto de 60 FPS, sem conclusão ([detalhe](docs/historico-tecnico.md#prioridade-de-desempenho-09122026)). `UNPACK` com salto segue sem compilar.
 7. **Toda chamada de função passa pelo despachante:** cada `jal` faz checkpoint, duas consultas à tabela, anel de diagnóstico e guarda de profundidade; chamadas diretas a funções conhecidas podem ir direto ao alvo.
+
+## Versão 0.8.0 do launcher (10/12/2026)
+
+- Versão em `src/launcher/version.h`, `launcher.rc`, `launcher.manifest` e `installer/DisneySkateLauncher.iss`; nomes
+  de pacote atualizados em `installer/LEIA-ME.md`, `docs/BUILDING.md`, `docs/DISTRIBUTION.md` e `docs/launcher.md`.
+- `IDR_RELEASE_NOTES` passa a embutir `docs/releases/0.8.0.md`; a subseção `### 0.8.0` saiu de
+  `docs/releases/0.7.0.md`. Os cinco tópicos anteriores viraram quatro (a tela mostra no máximo quatro por versão), com
+  o desempenho em primeiro.
+- Não compilado, não empacotado e sem Release publicada: os passos de download do `README.md` continuam na 0.7.0.

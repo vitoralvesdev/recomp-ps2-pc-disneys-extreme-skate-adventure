@@ -5,7 +5,7 @@ O launcher é o executável `Disney's Extreme Skate Adventure.exe` produzido a p
 a validação, a extração e a interface não dependem de Electron, 7-Zip ou navegador; a preparação
 de assets em um checkout de desenvolvimento usa os scripts PowerShell descritos abaixo.
 
-Versão atual: **0.7.0**.
+Versão atual: **0.8.0**.
 
 ## O que ele faz
 
@@ -251,7 +251,7 @@ integral sincronizada sem repetir a instalação.
 A tela **Atualizações** mostra o **histórico de versões que vem dentro do próprio launcher**: o
 arquivo `docs\releases\<versão>.md` é embutido no executável como recurso `IDR_RELEASE_NOTES`
 (`src\launcher\launcher.rc`) e só a seção **`## Histórico de versões`** é lida (`localHistory` em
-`src\launcher\update.cpp`). Cada subseção `### 0.7.0 (07/12/2026)` vira uma linha, da versão mais
+`src\launcher\update.cpp`). Cada subseção `### 0.8.0 (10/12/2026)` vira uma linha, da versão mais
 nova para a mais antiga, com a data do cabeçalho (opcional), o marcador **instalada** / **anterior**
 e até quatro tópicos tirados dos bullets. Marcadores `**`, crases e bullets vazios não viram
 tópico, e cada linha é cortada com reticências para manter a altura estável. Cada linha abre a
@@ -306,8 +306,8 @@ O script compila o launcher e seus testes, publica o COL8 autocontido, compila o
 música, baixa Python e Neversoft Multitool com hashes fixados, monta um staging limpo e valida
 allowlist, PE x64, hashes e versão. Gera:
 
-- `dist\DisneySkateSetup-0.7.0.exe`;
-- `dist\DisneySkate-0.7.0-portable.zip`;
+- `dist\DisneySkateSetup-0.8.0.exe`;
+- `dist\DisneySkate-0.8.0-portable.zip`;
 - `dist\SHA256SUMS.txt`.
 
 O setup instala launcher, runtime, ferramentas, documentação, avisos e atalhos. **Não** inclui ISO,
