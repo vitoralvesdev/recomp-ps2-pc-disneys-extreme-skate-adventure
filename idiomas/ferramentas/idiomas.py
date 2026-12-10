@@ -244,6 +244,75 @@ def read_translation(path):
     return rows
 
 
+# --------------------------------------------------------------------------- escritas nao latinas
+# Espelho de src/host/mod_idiomas_escrita.inl: o codigo do idioma (nome do .tsv) decide a codificacao.
+# (letra, forma isolada, quantidade de formas: 1, 2 = +final, 4 = +inicial e medial)
+ARABIC = {c: (f, n) for c, f, n in (
+    (0x621, 0xFE80, 1), (0x622, 0xFE81, 2), (0x623, 0xFE83, 2), (0x624, 0xFE85, 2), (0x625, 0xFE87, 2),
+    (0x626, 0xFE89, 4), (0x627, 0xFE8D, 2), (0x628, 0xFE8F, 4), (0x629, 0xFE93, 2), (0x62A, 0xFE95, 4),
+    (0x62B, 0xFE99, 4), (0x62C, 0xFE9D, 4), (0x62D, 0xFEA1, 4), (0x62E, 0xFEA5, 4), (0x62F, 0xFEA9, 2),
+    (0x630, 0xFEAB, 2), (0x631, 0xFEAD, 2), (0x632, 0xFEAF, 2), (0x633, 0xFEB1, 4), (0x634, 0xFEB5, 4),
+    (0x635, 0xFEB9, 4), (0x636, 0xFEBD, 4), (0x637, 0xFEC1, 4), (0x638, 0xFEC5, 4), (0x639, 0xFEC9, 4),
+    (0x63A, 0xFECD, 4), (0x641, 0xFED1, 4), (0x642, 0xFED5, 4), (0x643, 0xFED9, 4), (0x644, 0xFEDD, 4),
+    (0x645, 0xFEE1, 4), (0x646, 0xFEE5, 4), (0x647, 0xFEE9, 4), (0x648, 0xFEED, 2), (0x649, 0xFEEF, 2),
+    (0x64A, 0xFEF1, 4))}
+LAM_ALEF = {0x622: 0xFEF5, 0x623: 0xFEF7, 0x625: 0xFEF9, 0x627: 0xFEFB}
+
+
+def shape_arabic(text):
+    cps = [ord(c) for c in text if not 0x64B <= ord(c) <= 0x65F]
+    out, joins_next, i = [], False, 0
+    while i < len(cps):
+        letter = ARABIC.get(cps[i])
+        if not letter:
+            out.append(cps[i])
+            joins_next = False
+            i += 1
+            continue
+        isolated, forms = letter
+        join_prev = joins_next and forms >= 2
+        if cps[i] == 0x644 and i + 1 < len(cps) and cps[i + 1] in LAM_ALEF:
+            out.append(LAM_ALEF[cps[i + 1]] + (1 if join_prev else 0))
+            joins_next = False
+            i += 2
+            continue
+        following = ARABIC.get(cps[i + 1]) if i + 1 < len(cps) else None
+        join_next = forms == 4 and following is not None and following[1] >= 2
+        out.append(isolated + (3 if join_prev and join_next else 2 if join_next else 1 if join_prev else 0))
+        joins_next = join_next
+        i += 1
+    return out
+
+
+class Encoder:
+    """Texto do .tsv -> bytes do QB, conforme o idioma (cp1252, arabe, japones ou chines)."""
+
+    def __init__(self, path):
+        code = os.path.splitext(os.path.basename(path))[0].lower()
+        self.script = code if code in ('ar', 'ja', 'zh-cn') else 'latin'
+        self.limit = 128 if self.script == 'ar' else 32 * 96
+        self.ids = {}
+
+    def encode(self, text):
+        if self.script == 'latin':
+            return text.encode('cp1252')
+        out = bytearray()
+        for cp in shape_arabic(text) if self.script == 'ar' else map(ord, text):
+            if cp < 0x7F:
+                out.append(cp)
+                continue
+            if cp > 0xFFFF:
+                raise ValueError('caractere fora do plano basico: %r' % chr(cp))
+            n = self.ids.setdefault(cp, len(self.ids))
+            if n >= self.limit:
+                raise ValueError('mais de %d caracteres diferentes (%r)' % (self.limit, chr(cp)))
+            if self.script == 'ar':
+                out.append(0x80 + n)
+            else:
+                out += bytes((0x80 + n // 96, 0xA0 + n % 96))
+        return bytes(out)
+
+
 QUIT_GAME_FILE = 'levels\\skateshop\\skateshop_scripts.qb'
 QUIT_GAME_STRINGS = ('Quit Game', 'QUIT?', 'Quit the game?', 'Cancel', 'Quit')
 
@@ -305,6 +374,7 @@ def cmd_conferir(args):
         per_file[name.lower()].add(raw.decode('cp1252', errors='replace'))
     per_file[QUIT_GAME_FILE].update(QUIT_GAME_STRINGS)
     originals.update(QUIT_GAME_STRINGS)
+    encoder = Encoder(args.traducao)
     for ln, src, dst, ctx in read_translation(args.traducao):
         if ctx and src not in per_file.get(ctx.lower(), ()):
             print('linha %d: original nao existe em %s: %r' % (ln, ctx, src))
@@ -316,14 +386,19 @@ def cmd_conferir(args):
             print('linha %d: texto gravado nas preferencias ou comparado em script; sera ignorado: %r' % (ln, src))
             bad += 1
         try:
-            dst.encode('cp1252')
+            encoder.encode(dst)
         except UnicodeEncodeError as e:
             print('linha %d: caractere sem codigo no jogo (cp1252): %r' % (ln, dst[e.start:e.end]))
+            bad += 1
+        except ValueError as e:
+            print('linha %d: %s' % (ln, e))
             bad += 1
         for fmt in ('%s', '%d', '%i', '%c', '%x', '%f', '%n', '%b', '%t', '%g', '%j', '%p'):
             if src.count(fmt) != dst.count(fmt):
                 print('linha %d: quantidade de %s diferente do original' % (ln, fmt))
                 bad += 1
+    if encoder.script != 'latin':
+        print('%d caracteres diferentes (limite %d)' % (len(encoder.ids), encoder.limit))
     print('ok' if not bad else '%d problema(s)' % bad)
     return 1 if bad else 0
 
@@ -392,6 +467,7 @@ DOTLESS_I = 0x131  # pseudo-codigo: 'i' sem o pingo
 
 TARGETS = {
     0xE3: (0x61, 'til'), 0xF5: (0x6F, 'til'), 0xC3: (0x41, 'til'), 0xD5: (0x4F, 'til'),
+    0xF1: (0x6E, 'til'), 0xD1: (0x4E, 'til'),
     0xE1: (0x61, 'agudo'), 0xE9: (0x65, 'agudo'), 0xED: (DOTLESS_I, 'agudo'), 0xF3: (0x6F, 'agudo'), 0xFA: (0x75, 'agudo'),
     0xC1: (0x41, 'agudo'), 0xC9: (0x45, 'agudo'), 0xCD: (0x49, 'agudo'), 0xD3: (0x4F, 'agudo'), 0xDA: (0x55, 'agudo'),
     0xE2: (0x61, 'circ'), 0xEA: (0x65, 'circ'), 0xF4: (0x6F, 'circ'), 0xEE: (DOTLESS_I, 'circ'), 0xFB: (0x75, 'circ'),
@@ -953,12 +1029,13 @@ def translation_tables(path):
     textos/nao-traduzir.txt; entrada com arquivo (3a coluna) vale so naquele QB."""
     block = read_blocklist(os.path.join(os.path.dirname(os.path.abspath(path)), 'nao-traduzir.txt'))
     glob_, per = {}, {}
+    encoder = Encoder(path)
     for _ln, src, dst, ctx in read_translation(path):
         if not dst:
             continue
-        a, b = src.encode('cp1252'), dst.encode('cp1252')
         if src in block:
             continue
+        a, b = src.encode('cp1252'), encoder.encode(dst)
         if ctx:
             per.setdefault(ctx.lower(), {})[a] = b
         else:
@@ -1055,7 +1132,10 @@ def cmd_comparar(args):
                 problems += 1
         print('%s: %d arquivos conferidos' % (pre, len(got)))
     recipes = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fontes')
-    for pre in FONT_PRES:
+    latin = Encoder(args.traducao).script == 'latin'
+    if not latin:
+        print('fontes: desenhadas com as fontes do Windows em tempo de execucao; nao ha o que comparar aqui')
+    for pre in FONT_PRES if latin else ():
         leaf = pre.split('\\')[-1]
         path = os.path.join(args.saida, leaf)
         if not os.path.exists(path):

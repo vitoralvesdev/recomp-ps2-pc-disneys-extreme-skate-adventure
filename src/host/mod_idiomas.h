@@ -20,6 +20,16 @@ void onOpen(uint8_t* ram, uint32_t pathAddr, int32_t fd);
 void onRead(uint8_t* ram, int32_t fd, uint32_t buffer, int32_t bytesRead);
 void onClose(int32_t fd);
 
+// Arabe, japones e chines (chamadas por src/host/idiomas_texto.cpp em volta das funcoes de texto do jogo).
+// prepareText reescreve a string do jogo no lugar, para um byte por letra na ordem de desenho, e devolve em
+// `patch` o conteudo original, que restoreText poe de volta. Falso = nada a fazer.
+struct TextPatch {
+    uint32_t address = 0;
+    std::vector<uint8_t> original;
+};
+bool prepareText(uint8_t* ram, uint32_t fontAddr, uint32_t textAddr, bool drawing, TextPatch& patch);
+void restoreText(uint8_t* ram, const TextPatch& patch);
+
 // Partes puras, expostas para teste offline.
 namespace detail {
 std::vector<uint8_t> lzssDecode(const uint8_t* src, size_t srcSize, size_t outSize);

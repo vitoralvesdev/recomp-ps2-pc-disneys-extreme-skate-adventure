@@ -47,6 +47,10 @@ target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/kernel_
 target_sources(ps2EntryRunner PRIVATE src/host/platform_bridges.cpp)
 # Idiomas (pasta idiomas/): textos traduzidos e glifos novos servidos pelas pontes de CD/arquivo.
 target_sources(ps2EntryRunner PRIVATE src/host/mod_idiomas.cpp)
+# Arabe, japones e chines: ganchos nas funcoes de texto e letras desenhadas pela GDI.
+target_sources(ps2EntryRunner PRIVATE src/host/idiomas_texto.cpp src/host/idiomas_glifos.cpp)
+# Includes <windows.h>; must not see the runtime PCH (raylib/Win32 name clashes).
+set_source_files_properties(src/host/idiomas_glifos.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 target_sources(ps2EntryRunner PRIVATE src/host/guest_entries.cpp)
 target_sources(ps2EntryRunner PRIVATE src/host/native_visibility.cpp)
 # Own translation unit: its fenv_access pragma must not reach the other files of a unity batch.

@@ -107,7 +107,24 @@ Consequência: o francês em minúsculas é coberto; o português precisa de gli
 `ã/õ` (e maiúsculas acentuadas), ou de substituição por letra sem acento até lá.
 As fontes de `lionking`/`tarzan`/`toystory` ainda não foram conferidas uma a uma.
 
-## 4. O que **não** foi medido
+## 4. Desenho do texto (árabe, japonês e chinês)
+
+Lido no Ghidra em 10/12/2026 (SLUS_206.07):
+
+| Função | O que faz |
+| --- | --- |
+| `FUN_0014e678` | Carrega `fonts/%s.fnt.ps2` num `SFont` de `0x1A0` bytes. Textura sempre PSMT8; a VRAM sai de `DAT_0035e514`, a partir do bloco `0x2BC0`, sem checar limite. |
+| `FUN_0014ee40` | Mede uma string (`a0` fonte, `a1` texto). |
+| `FUN_0014f288` | Desenha um elemento de texto (`a0`; `+0x1C` fonte, `+0x20` texto). |
+| `FUN_00166638` | A cada quadro, anexa à lista DMA um REF para o pacote de upload de cada fonte. |
+| `FUN_00169540` | Aloca as demais texturas e recusa as permanentes além de `0x2BC0 + DAT_0030d300` (`0xA20` blocos). |
+
+Campos do `SFont`: `+0x00` altura e `+0x04` linha de base (12.4), `+0x08` tabela de glifos (10 bytes:
+`u0, v0, u1, v1, base`), `+0x0C` mapa de 256 códigos, `+0x10C` mapa de 32 botões, `+0x12C` pacote
+DMA do atlas, `+0x130` tamanho dele (atlas + `0x4C0`; os pixels começam no byte 96).
+Códigos no texto: `\bX`, `\mX`, `\sX` (um botão, 3 bytes) e `\cN` (cor).
+
+## 5. O que **não** foi medido
 
 - Nenhuma alteração foi executada no jogo; tudo acima é análise estática e decodificação offline.
 - Não se sabe se `FUN_0023c850` roda mais de uma vez por sessão (só há um chamador estático).

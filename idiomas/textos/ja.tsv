@@ -1,0 +1,783 @@
+# original<TAB>traducao[<TAB>arquivo QB, ex. scripts\strings.qb]
+# 日本語 (kana). Gerado com ajuda de IA em 10/12/2026; revisar no jogo. O que nao esta aqui fica em ingles.
+# Textos de textos/nao-traduzir.txt (preferencias/comparacoes) sao ignorados pelo runtime.
+Done	おわり
+OK	OK
+Back	もどる
+BACK	もどる
+DONE	おわり
+Free Skate	フリー スケート
+GAME PROGRESS	しんこう じょうきょう
+TOTAL GOALS:	ゴール ごうけい:
+TOTAL GAPS:	ギャップ ごうけい:
+TOTAL TRICKS:	トリック ごうけい:
+GOALS	ゴール
+GAPS	ギャップ
+SPECIAL TRICKS	スペシャル トリック
+Kid Skaters	キッズ スケーター
+VIEW GOALS	ゴールを みる
+ENTER INITIALS	イニシャルを いれてね
+RECORD SCORES	きろく
+Best Session Score:	ベスト スコア:
+Best Combo Score:	ベスト コンボ:
+Longest grind:	さいちょう グラインド:
+Longest manual:	さいちょう マニュアル:
+Longest lip:	さいちょう リップ:
+Longest combo:	さいちょう コンボ:
+%i tricks	%i トリック
+Abort Save	セーブ ちゅうし
+Formatting...	フォーマット ちゅう...
+Team mode off	チーム なし
+2 Teams	2チーム
+3 Teams	3チーム
+4 Teams	4チーム
+Gorilla Mode	ゴリラ モード
+Kid Mode	キッズ モード
+Big Head Mode	でかあたま モード
+Paused	ポーズ
+CONTINUE	つづける
+Host Options	ホスト せってい
+Server Options	サーバー せってい
+START GAME	スタート
+CHANGE LEVEL	ステージ へんこう
+END CURRENT GAME	ゲーム しゅうりょう
+OPTIONS	オプション
+RETURN TO OLLIEWOOD	オリーウッドに もどる
+SAVE GAME	セーブする
+GOTO RESTART	さいしょの ばしょへ
+EXIT TO STAGE	ステージに でる
+EXIT DEMO	デモを おわる
+QUIT?	おわる?
+Exit Demo?	デモを おわる?
+Exit Demo	デモを おわる
+RESTART	やりなおし
+Trick Name	トリックの なまえ
+GAP CHECKLIST	ギャップ リスト
+All Gaps!	ぜんぶの ギャップ!
+Incredible! You got every single gap in the game!	すごい! ゲームの ギャップを ぜんぶ とったよ!
+RETURN?	もどる?
+Return to Olliewood?	オリーウッドに もどる?
+End?	おわる?
+End Current Game?	ゲームを おわる?
+EXIT?	でる?
+Return to Skate Stage?	スケート ステージに もどる?
+PRO SKATERS	プロ スケーター
+APPEARANCE	みため
+CREATE-A-SKATER	スケーターを つくる
+LEVEL SELECT	ステージ えらび
+Unlock in Adventure Mode.	アドベンチャー モードで かいほう
+CONTROLS	そうさ ほうほう
+ADJUST GAMMA	あかるさ ちょうせい
+SCREEN MODE	がめん
+SOUND OPTIONS	サウンド
+CHEATS	うらわざ
+SCORE DISPLAY MODE	スコア ひょうじ
+GAMMA	ガンマ
+RED:    	あか:    
+GREEN:    	みどり:    
+BLUE:    	あお:    
+HORIZONTAL	よこ
+VERTICAL	たて
+STANDARD 4:3	ノーマル 4:3
+WIDESCREEN 16:9	ワイド 16:9
+HUD: off	HUD: オフ
+HUD: on	HUD: オン
+LEVELS UNLOCKED: 	かいほう ステージ: 
+SOUND	サウンド
+SONGS:   RANDOM 	きょく: ランダム 
+SONGS:  IN ORDER	きょく: じゅんばん
+SKIP TRACK	つぎの きょく
+SOUNDTRACK	サントラ
+PLAYLIST	プレイリスト
+MUSIC LEVEL:    	おんがく:    
+SOUND LEVEL:    	こうかおん:    
+SONG ORDER	きょくの じゅん
+SOUND MODE	サウンド モード
+SOUNDTRACKS	サントラ
+Music Mode: Goals Only	おんがく: ゴールだけ
+Music Mode: Always On	おんがく: いつも
+PLAYER TWO	プレイヤー 2
+PLAYER ONE	プレイヤー 1
+RUMBLE    	しんどう    
+VIBRATION    	しんどう    
+END CURRENT RUN	この ランを おわる
+RETRY LAST GOAL	まえの ゴールに さいちょうせん
+END CURRENT GOAL	この ゴールを やめる
+VIEW GAPS	ギャップを みる
+VIEW TRICKS	トリックを みる
+Complete Pro Challenge to unlock	プロ チャレンジ クリアで かいほう
+Locked	ロック
+Career Mode	キャリア モード
+Quickstart 2P	2P すぐ スタート
+TWO PLAYERS	2にん プレイ
+SPLIT MODE	がめん ぶんかつ
+Skate Shop	スケート ショップ
+CREATE A SKATER	スケーターを つくる
+Play Game	あそぶ	scripts\strings.qb
+Load Game	ロード	scripts\strings.qb
+Save Game	セーブ	scripts\strings.qb
+Free Skate	フリー スケート	scripts\strings.qb
+2 Player	2にん プレイ	scripts\strings.qb
+Network Play	つうしん プレイ	scripts\strings.qb
+Options	オプション	scripts\strings.qb
+OPTIONS	オプション	scripts\strings.qb
+New Game	はじめから	scripts\strings.qb
+Control Setup	そうさ せってい	scripts\strings.qb
+Game Progress	しんこう じょうきょう	scripts\strings.qb
+Sound Options	サウンド	scripts\strings.qb
+Cheat Codes	うらわざ コード	scripts\strings.qb
+Movies	ムービー	scripts\strings.qb
+CAREER OPTIONS	キャリア メニュー	scripts\strings.qb
+Continue Career	キャリアを つづける	scripts\strings.qb
+New Career	あたらしい キャリア	scripts\strings.qb
+Load Career	キャリアを ロード	scripts\strings.qb
+Overwrite	うわがき	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current adventure will be lost.\\nContinue?	ちゅうい!\\nセーブしていない ぼうけんは きえます。\\nつづける?	scripts\strings.qb
+PLAYER TWO	プレイヤー 2	scripts\strings.qb
+PLAYER ONE	プレイヤー 1	scripts\strings.qb
+FREE SKATE	フリー スケート	scripts\strings.qb
+KID SKATERS	キッズ スケーター	scripts\strings.qb
+Ready	じゅんび OK	scripts\strings.qb
+Edit Skater	スケーター へんしゅう	scripts\strings.qb
+Create-A-Skaters	つくった スケーター	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current create-a-skater will be lost.\\nContinue?	ちゅうい!\\nセーブしていない へんこうは きえます。\\nつづける?	scripts\strings.qb
+Choose Gender	せいべつ えらび	scripts\strings.qb
+Choose the gender of your skater.	スケーターの せいべつを えらんでね。	scripts\strings.qb
+Male	おとこのこ	scripts\strings.qb
+Female	おんなのこ	scripts\strings.qb
+CAREER	キャリア	scripts\strings.qb
+Play Level	ステージで あそぶ	scripts\strings.qb
+Clothes and Gear	ふくと どうぐ	scripts\strings.qb
+Player Name	なまえ	scripts\strings.qb
+PAUSED	ポーズ	scripts\strings.qb
+View Models	モデルを みる	scripts\strings.qb
+Quit Practice	れんしゅうを やめる	scripts\strings.qb
+Head Options	あたま	scripts\strings.qb
+Torso Options	からだ	scripts\strings.qb
+Leg Options	あし	scripts\strings.qb
+Scale Options	おおきさ	scripts\strings.qb
+Board Options	ボード	scripts\strings.qb
+Create New	しんきさくせい	scripts\strings.qb
+Reset all	ぜんぶ リセット	scripts\strings.qb
+Wheel Color	ウィールの いろ	scripts\strings.qb
+Hair Color	かみの いろ	scripts\strings.qb
+Hat Color	ぼうしの いろ	scripts\strings.qb
+Hat Logo	ぼうしの ロゴ	scripts\strings.qb
+Glasses Color	メガネの いろ	scripts\strings.qb
+Shirt Color	シャツの いろ	scripts\strings.qb
+Shirt Logo	シャツの ロゴ	scripts\strings.qb
+Elbowpads Color	ひじあての いろ	scripts\strings.qb
+Pack Color	リュックの いろ	scripts\strings.qb
+Accessories Color	アクセサリーの いろ	scripts\strings.qb
+Pants Color	ズボンの いろ	scripts\strings.qb
+Socks Color	くつしたの いろ	scripts\strings.qb
+Shoe Color	くつの いろ	scripts\strings.qb
+Kneepads Color	ひざあての いろ	scripts\strings.qb
+Glasses	メガネ	scripts\strings.qb
+Face Paint	フェイス ペイント	scripts\strings.qb
+Hats	ぼうし	scripts\strings.qb
+Hat	ぼうし	scripts\strings.qb
+Accessories	アクセサリー	scripts\strings.qb
+Shoes	くつ	scripts\strings.qb
+Face	かお	scripts\strings.qb
+Hair	かみがた	scripts\strings.qb
+Shirt	シャツ	scripts\strings.qb
+Pants	ズボン	scripts\strings.qb
+Kneepads	ひざあて	scripts\strings.qb
+Elbowpads	ひじあて	scripts\strings.qb
+Socks	くつした	scripts\strings.qb
+Backpack	リュック	scripts\strings.qb
+Points Available:	のこり ポイント:	scripts\strings.qb
+Please Wait...	まってね...	scripts\strings.qb
+Unavailable in career mode	キャリア モードでは つかえません	scripts\strings.qb
+%d more medals needed	メダルが あと %d こ ひつよう	scripts\strings.qb
+1 medal needed	メダルが 1こ ひつよう	scripts\strings.qb
+1 more medal needed	メダルが あと 1こ ひつよう	scripts\strings.qb
+%d more goals needed	ゴールが あと %d こ ひつよう	scripts\strings.qb
+1 more goal needed	ゴールが あと 1こ ひつよう	scripts\strings.qb
+Level is locked !!!	ステージは ロックされてるよ!!!	scripts\strings.qb
+Unlock in career mode	キャリア モードで かいほう	scripts\strings.qb
+%d goals for next level	つぎの ステージまで ゴール %d こ	scripts\strings.qb
+%d medals for next level	つぎの ステージまで メダル %d こ	scripts\strings.qb
+Free space: %d KB	あき ようりょう: %d KB	scripts\strings.qb
+Free space: Unknown	あき ようりょう: ふめい	scripts\strings.qb
+%i of 25 %k Collected	%i/25 %k ゲット	scripts\disneygoals.qb
+You got speed stat points	スピード ポイント ゲット!	scripts\disneygoals.qb
+You got trick stat points	トリック ポイント ゲット!	scripts\disneygoals.qb
+You got spin stat points	スピン ポイント ゲット!	scripts\disneygoals.qb
+You got balance stat points	バランス ポイント ゲット!	scripts\disneygoals.qb
+You got ollie stat points	オーリー ポイント ゲット!	scripts\disneygoals.qb
+1st place	1い	scripts\strings.qb
+Little Green Man	リトル グリーン メン	scripts\strings.qb
+Little Green Men	リトル グリーン メン	scripts\strings.qb
+Army Man	グリーン アーミー	scripts\strings.qb
+Automatic Defense System	じどう ぼうえい システム	scripts\strings.qb
+Tough Kid	ガキだいしょう	scripts\strings.qb
+Store Owner	てんちょう	scripts\strings.qb
+Gorilla	ゴリラ	scripts\strings.qb
+Henchman	てした	scripts\strings.qb
+Elephant	ゾウ	scripts\strings.qb
+Elephant Spirit	ゾウの れい	scripts\strings.qb
+Lioness	メス ライオン	scripts\strings.qb
+Hyena	ハイエナ	scripts\strings.qb
+Birdy	とりさん	scripts\strings.qb
+Okay	OK	scripts\strings.qb
+Get the High Score	ハイスコアを とろう	scripts\strings.qb
+Get an Extreme Score!	エクストリーム スコアを とろう!	scripts\strings.qb
+Collect S-K-A-T-E	S-K-A-T-E を あつめよう	scripts\strings.qb
+Collect the S-K-A-T-E letters	S-K-A-T-E の もじを あつめよう	scripts\strings.qb
+Collect 8 Recyclable Items	リサイクル ひんを 8こ あつめよう	scripts\strings.qb
+Collect and Return Recyclables	リサイクル ひんを あつめて とどけよう	scripts\strings.qb
+Take your recyclables to the Recycling Center!	リサイクル センターに もっていこう!	scripts\strings.qb
+Get 1000 Dollars in Groceries!	1000ドル ぶんの かいもの!	scripts\strings.qb
+Cash	おかね	scripts\strings.qb
+Collect 5 Bottles of Soda!	ジュースを 5ほん あつめよう!	scripts\strings.qb
+Collect 5 Bottles of Soda	ジュースを 5ほん あつめよう	scripts\strings.qb
+Soda	ジュース	scripts\strings.qb
+Collect 4 new ringtones	ちゃくメロを 4こ あつめよう	scripts\strings.qb
+Gather 4 new ringtones	ちゃくメロを 4こ あつめよう	scripts\strings.qb
+RingTones	ちゃくメロ	scripts\strings.qb
+Grind the top of the Lighthouse!	とうだいの てっぺんを グラインド!	scripts\strings.qb
+Grind the top of the Lighthouse	とうだいの てっぺんを グラインド	scripts\strings.qb
+New Record!	しんきろく!	scripts\strings.qb
+Lighthouse	とうだい	scripts\strings.qb
+Win the Race against other Skaters!	レースで みんなに かとう!	scripts\strings.qb
+Race against other Skaters!	スケーターと レースだ!	scripts\strings.qb
+Checkpoints	チェックポイント	scripts\strings.qb
+Race Starts in	スタートまで	scripts\strings.qb
+Go!	ゴー!	scripts\strings.qb
+Head to the first checkpoint! 	さいしょの チェックポイントへ! 	scripts\strings.qb
+Head to checkpoint two! 	2ばんめの チェックポイントへ! 	scripts\strings.qb
+Now get to checkpoint three!	つぎは 3ばんめだ!	scripts\strings.qb
+Head to checkpoint four! 	4ばんめの チェックポイントへ! 	scripts\strings.qb
+Get to Checkpoint five!	5ばんめの チェックポイントへ!	scripts\strings.qb
+Head to the finish!	ゴールに むかえ!	scripts\strings.qb
+Bird perch grinds	とりの とまりぎ グラインド	scripts\strings.qb
+Bird perch grinds 	とりの とまりぎ グラインド 	scripts\strings.qb
+Movie Grind	えいがかん グラインド	scripts\strings.qb
+Deliver Double-Cheeseburger to Hamish!	ハミッシュに チーズバーガーを とどけよう!	scripts\strings.qb
+Deliver 4 food items	たべものを 4こ とどけよう	scripts\strings.qb
+Food	たべもの	scripts\strings.qb
+Deliver fries to Shopkeeper McDougal	マクドゥーガルさんに ポテトを とどけよう	scripts\strings.qb
+Deliver milk to Leslie	レスリーに ミルクを とどけよう	scripts\strings.qb
+Deliver apple pie to Cap'n Salty	ソルティ せんちょうに アップルパイを とどけよう	scripts\strings.qb
+%c of %n %t Completed	%c/%n %t クリア	scripts\strings.qb
+Head back to McDonalds!	マクドナルドに もどろう!	scripts\strings.qb
+If you want to play %i, you need to %j	%i で あそぶには %j しよう	scripts\strings.qb
+%i (You've already completed %k goal.)	%i (ゴールを %k こ クリア ずみ)	scripts\strings.qb
+%i (You've already completed %k goals.)	%i (ゴールを %k こ クリア ずみ)	scripts\strings.qb
+Level Locked!	ステージは ロックちゅう!	scripts\strings.qb
+Press \\m5 to warp to %i	\\m5 で %i へ ワープ	scripts\strings.qb
+Warp to %i?	%i へ ワープする?	scripts\strings.qb
+You're not a fish!	きみは さかなじゃ ないよ!	scripts\strings.qb
+Entering Lighthouse	とうだいに はいる	scripts\strings.qb
+Exiting Movie	えいがかんを でる	scripts\strings.qb
+Entering Grocery	おみせに はいる	scripts\strings.qb
+Exiting Grocery	おみせを でる	scripts\strings.qb
+Entering Movie	えいがかんに はいる	scripts\strings.qb
+Salad Bar Bonus!	サラダバー ボーナス!	scripts\strings.qb
+Ledge Grind	でっぱり グラインド	scripts\strings.qb
+Dock Grind	さんばし グラインド	scripts\strings.qb
+Head back over to the Nokia Store!	ノキアの おみせに もどろう!	scripts\strings.qb
+Bring the Sleepy Little Green Men Home	ねむそうな グリーンメンを おうちへ	scripts\strings.qb
+Bring the Sleepy LGMs Home	グリーンメンを おうちへ	scripts\strings.qb
+LGMs	グリーンメン	scripts\strings.qb
+Turn on all 16 Arcade Machines!	ゲームき 16だいを ぜんぶ オン!	scripts\strings.qb
+Games	ゲームき	scripts\strings.qb
+%c of %n %t Activated	%c/%n %t オン	scripts\strings.qb
+Get the High Score!	ハイスコアを とろう!	scripts\strings.qb
+Grind past the rocket's joystick to release The Claw!	ロケットの レバーを グラインドして クレーンを はなそう!	scripts\strings.qb
+Grind past the rocket's joystick!	ロケットの レバーを グラインド!	scripts\strings.qb
+Complete all the requested AIR tricks!	いわれた エア トリックを ぜんぶ きめよう!	scripts\strings.qb
+Perform requested AIR tricks!	エア トリックを きめよう!	scripts\strings.qb
+Jump on the chairs!	イスの うえに ジャンプ!	scripts\strings.qb
+Jump on all 7 chairs!	7つの イス ぜんぶに ジャンプ!	scripts\strings.qb
+Chairs	イス	scripts\strings.qb
+Pizza Delivery!	ピザの はいたつ!	scripts\strings.qb
+Kitchen Shortcut!	キッチンの ちかみち!	scripts\strings.qb
+Hot! Hot! Hot!	あちち! あちち!	scripts\strings.qb
+Cooked to a Crispy Crunch	こんがり カリカリ	scripts\strings.qb
+How did I get here?	どうして ここに?	scripts\strings.qb
+Beat the High Score	ハイスコアを こえよう	scripts\strings.qb
+Top the Extreme Score	エクストリーム スコアを こえよう	scripts\strings.qb
+Wake Clayton up by grinding the 'Xylophone of Doom!'	「きょうふの もっきん」を グラインドして クレイトンを おこそう!	scripts\strings.qb
+Wake Clayton	クレイトンを おこそう	scripts\strings.qb
+Thrash all twelve weak spots to bring down Clayton's Tent!	12この じゃくてんを こわして テントを たおそう!	scripts\strings.qb
+Bring down Clayton's Tent!	クレイトンの テントを たおそう!	scripts\strings.qb
+Weak Spots	じゃくてん	scripts\strings.qb
+Harvest the Shuggifruit!	フルーツを しゅうかくしよう!	scripts\strings.qb
+Shuggifruit	フルーツ	scripts\strings.qb
+Extinguish the campfires by grinding around the firepits!	たきびの まわりを グラインドして ひを けそう!	scripts\strings.qb
+Put out the campfires	たきびを けそう	scripts\strings.qb
+Fires Extinguished	けした たきび	scripts\strings.qb
+Light the campfires by grinding around the firepits!	たきびの まわりを グラインドして ひを つけよう!	scripts\strings.qb
+Light the campfires	たきびを つけよう	scripts\strings.qb
+Fires Started	つけた たきび	scripts\strings.qb
+Destroy everything!	ぜんぶ こわせ!	scripts\strings.qb
+Hurry to Collect Those Letters!	いそいで もじを あつめよう!	scripts\strings.qb
+King of the Jungle?	ジャングルの おうさま?	scripts\strings.qb
+All Wet	びしょぬれ	scripts\strings.qb
+Back to the Camp!	キャンプに もどろう!	scripts\strings.qb
+Back to Base Camp!	ベース キャンプに もどろう!	scripts\strings.qb
+Please Collect S-K-A-T-E	S-K-A-T-E を あつめてね	scripts\strings.qb
+Jungle Shortcut!	ジャングルの ちかみち!	scripts\strings.qb
+Jungle Passage	ジャングルの とおりみち	scripts\strings.qb
+Pretty Waterfalls!	きれいな たき!	scripts\strings.qb
+Stop, Drop, and Roll	とまって ころがれ	scripts\strings.qb
+Ouch!	いたっ!	scripts\strings.qb
+That Really Burns	あつすぎる!	scripts\strings.qb
+Hollow Tree Shortcut!	きの うろの ちかみち!	scripts\strings.qb
+Secret Slide!!!	ひみつの すべりだい!!!	scripts\strings.qb
+Into the Bathroom!	おふろばへ!	scripts\strings.qb
+Back to the Bedroom	へやに もどる	scripts\strings.qb
+Time for Bed	ねる じかんだ	scripts\strings.qb
+To the Saloon	さかばへ	scripts\strings.qb
+Get a High Score!	ハイスコアを とろう!	scripts\strings.qb
+Race through the domino course!	ドミノ コースで レースだ!	scripts\strings.qb
+Find the next gate!	つぎの ゲートを さがせ!	scripts\strings.qb
+Go that way!	あっちだ!	scripts\strings.qb
+Go find the next gate!	つぎの ゲートへ!	scripts\strings.qb
+Keep Going!	そのまま いけ!	scripts\strings.qb
+Now hit the fifth gate!	つぎは 5ばんめの ゲート!	scripts\strings.qb
+Go find number six!	6ばんめを さがせ!	scripts\strings.qb
+Almost there!	あと すこし!	scripts\strings.qb
+Now head to the finish!	ゴールに むかえ!	scripts\strings.qb
+Find Wheezy's Squeaker!	ウィージーの ふえを さがそう!	scripts\strings.qb
+Squeaker	ふえ	scripts\strings.qb
+Globe Dislodged!	ちきゅうぎが おちた!	scripts\strings.qb
+Squeaker Revealed!	ふえを はっけん!	scripts\strings.qb
+Shortcut Revealed!	ちかみちを はっけん!	scripts\strings.qb
+Flushed the Toilet!	トイレを ながした!	scripts\strings.qb
+Cold Water Off	みず ストップ	scripts\strings.qb
+Cold Water On	みず オン	scripts\strings.qb
+Hot Water Off	おゆ ストップ	scripts\strings.qb
+Hot Water On	おゆ オン	scripts\strings.qb
+Do a \\t1 on the Chest Lock!	はこの カギに \\t1 を きめよう!	scripts\strings.qb
+Do a trick on the Chest Lock!	はこの カギに トリックを きめよう!	scripts\strings.qb
+Rescue Hamm!	ハムを たすけろ!	scripts\strings.qb
+Flusher	レバー	scripts\strings.qb
+Bust a trick on each of the A-N-D-Y blocks!	A-N-D-Y の ブロックで トリック!	scripts\strings.qb
+Trick on A-N-D-Y blocks!	A-N-D-Y ブロックで トリック!	scripts\strings.qb
+Dunk 7 Hyenas	ハイエナ 7ひきを おとせ	scripts\strings.qb
+Collect twenty elephant spirits	ゾウの れいを 20こ あつめよう	scripts\strings.qb
+\\t1 on Four Giant Skulls	4つの おおきな ホネで \\t1	scripts\strings.qb
+Entertain the Elephant Spirits!	ゾウの れいを たのしませよう!	scripts\strings.qb
+Skulls Pleased	よろこんだ ホネ	scripts\strings.qb
+Hit Zazu's cage 3 times!	ザズーの カゴに 3かい ぶつかれ!	scripts\strings.qb
+Free Zazu	ザズーを たすけよう	scripts\strings.qb
+Jumps\\n%i hits	ジャンプ\\n%i ヒット	scripts\strings.qb
+You smashed into the cage!	カゴに ぶつかった!	scripts\strings.qb
+You missed.	はずれ。	scripts\strings.qb
+Lava is Hot!	ようがんは あついぞ!	scripts\strings.qb
+Spicy Sauce	からい ソース	scripts\strings.qb
+Hot in the Hot Tub	おふろで ぽかぽか	scripts\strings.qb
+Hot'n'Bubbly	ぐつぐつ あつあつ	scripts\strings.qb
+To the Chasm	たにまへ	scripts\strings.qb
+Spicy Skater Soup	スケーター スープ	scripts\strings.qb
+To the Lava Pits	ようがん いけへ	scripts\strings.qb
+Back to the SnakeRun	ヘビの みちに もどる	scripts\strings.qb
+Into the Cave	どうくつへ	scripts\strings.qb
+Chasm Crossing	たにを わたる	scripts\strings.qb
+Going Down	したへ	scripts\strings.qb
+Ascension	うえへ	scripts\strings.qb
+To the Green Vista	みどりの おかへ	scripts\strings.qb
+Low Gravity Zone	ていじゅうりょく ゾーン	scripts\strings.qb
+Returning to Standard Gravity Area	ふつうの じゅうりょくに もどる	scripts\strings.qb
+Press (\\b3) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	くうちゅうで (\\b3) をおすと\\nクレーターの ふちを こえる\\nスパイン トランスファー	scripts\strings.qb
+Press (\\bg or \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	くうちゅうで (\\bg か \\bh) をおすと\\nクレーターの ふちを こえる\\nスパイン トランスファー	scripts\strings.qb
+Press (\\b9) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	くうちゅうで (\\b9) をおすと\\nクレーターの ふちを こえる\\nスパイン トランスファー	scripts\strings.qb
+Press (\\bg and \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	くうちゅうで (\\bg と \\bh) をおすと\\nクレーターの ふちを こえる\\nスパイン トランスファー	scripts\strings.qb
+Spine Transfer the Crater	クレーターを とびこえよう	scripts\strings.qb
+Now \\n\\t1 (\\k1) while Spine Transfering the crater	クレーターを こえながら\\n\\t1 (\\k1) を きめよう	scripts\strings.qb
+Now \\n\\t2 (\\k2) while Spine Transfering the wall	かべを こえながら\\n\\t2 (\\k2) を きめよう	scripts\strings.qb
+Skitch behind the UFO	UFOに つかまれ	scripts\strings.qb
+Grab hold of the UFO to launch for Height and Distance! Hold up (\\b7) to grab onto the UFO. Release the button to let go.	UFOに つかまって たかく とおくへ とぼう! (\\b7) を おしつづけると つかまる。はなすと とぶよ。	scripts\strings.qb
+You reached 350 feet!!\\n\\nNow skitch the other\\nside of the UFO\\nand go for height! Try to get 150 high!	350フィート たっせい!!\\n\\nつぎは UFOの\\nはんたいがわに つかまって\\nたかさ 150を めざそう!	scripts\strings.qb
+You reached 350'!!	350' たっせい!!	scripts\strings.qb
+You reached 150 feet high!!\\n\\nNow skitch the other side\\nof the UFO to go\\nfor distance (350').	たかさ 150フィート!!\\n\\nつぎは UFOの はんたいがわで\\nとおくへ\\nとぼう (350')。	scripts\strings.qb
+You reached 150'!!	150' たっせい!!	scripts\strings.qb
+Need more height!!	もっと たかく!!	scripts\strings.qb
+Out of Bounds!	コース アウト!	scripts\strings.qb
+New Distance Record: %f'%i''\\n	きょりの しんきろく: %f'%i''\\n	scripts\strings.qb
+Grind Open the Fortress Entryway!	グラインドで とりでの いりぐちを あけろ!	scripts\strings.qb
+Deactivate Zurg's Force Field Batteries	ザーグの バリア でんちを とめろ	scripts\strings.qb
+Force Field Batteries	バリア でんち	scripts\strings.qb
+%c of %n %t	%c/%n %t	scripts\strings.qb
+Race through the LGM race course!	グリーンメンの レースに ちょうせん!	scripts\strings.qb
+Follow the Arrow to the next Race Marker!	やじるしの さきの マーカーへ!	scripts\strings.qb
+Go find the next Race marker!	つぎの マーカーを さがせ!	scripts\strings.qb
+Now hit the fourth gate!	つぎは 4ばんめの ゲート!	scripts\strings.qb
+Go find number five!	5ばんめを さがせ!	scripts\strings.qb
+Not far to go!	もう ちかいぞ!	scripts\strings.qb
+Hmm...	うーん...	scripts\strings.qb
+Spacecraft Sector	うちゅうせん エリア	scripts\strings.qb
+Control Room	コントロール ルーム	scripts\strings.qb
+First Floor	1かい	scripts\strings.qb
+Entering Zurg's Complex	ザーグの きちに はいる	scripts\strings.qb
+Returning to the Planetary Surface	ほしの ちじょうに もどる	scripts\strings.qb
+Bottomless Pit!	そこなし あな!	scripts\strings.qb
+Down for the count.	ダウン。	scripts\strings.qb
+Aaaaaahhhhh!	うわあああ!	scripts\strings.qb
+It's a long way down...	ながい らっか...	scripts\strings.qb
+You fell down a pit	あなに おちた	scripts\strings.qb
+Bottomless Abyss!	そこなし だ!	scripts\strings.qb
+Very long fall	ながーい らっか	scripts\strings.qb
+That's going to leave a bruise.	これは あざに なるぞ。	scripts\strings.qb
+Don't go down there	そこは いかないで	scripts\strings.qb
+To Infinity and Beyond!	むげんの かなたへ さあ いくぞ!	scripts\strings.qb
+You wish to enter the Tower of Zurg. Speak to our Brother, he alone holds the knowledge.	ザーグの とうに はいりたいのだな。きょうだいに はなしを きけ。かれだけが しっている。	scripts\strings.qb
+Do a Lip Trick on the Ape's Branch!	サルの えだで リップ トリック!	scripts\strings.qb
+Lip trick on the Ape's Branch!	サルの えだで リップ トリック!	scripts\strings.qb
+Grind the Log to topple the Dead Tree!	まるたを グラインドして かれきを たおせ!	scripts\strings.qb
+Grind the Bowsprit Pole!	ふねの ぼうを グラインド!	scripts\strings.qb
+Find and return 3 fruits to your buddy	くだものを 3こ ともだちに とどけよう	scripts\strings.qb
+Find the fruit	くだものを さがそう	scripts\strings.qb
+\\c7Elephant:\\c0\\nHey kid, head on into this shed. It'll take you straight up to the top of the treehouse.	\\c7ゾウ:\\c0\\nやあ、この こやに はいってごらん。きの おうちの てっぺんまで いけるよ。	scripts\strings.qb
+\\c7Gorilla:\\c0\\nNow dear, if you skate into this cave, it will take you right up to one of the upper platforms. Saves a bit of work, don't you know.	\\c7ゴリラ:\\c0\\nこの どうくつに すべりこめば、うえの だいに いけるのよ。らくちんでしょう。	scripts\strings.qb
+Treehouse Shack	ツリーハウスの こや	scripts\strings.qb
+Tree Roots Cave	ねっこの どうくつ	scripts\strings.qb
+Tree Roots Shed	ねっこの こや	scripts\strings.qb
+Treehouse Deck	ツリーハウスの デッキ	scripts\strings.qb
+Open the cargo doors by grinding off all the rusty crusty seaweed blobules sticking them shut!	ドアに ついた かいそうを グラインドで はがして にもつの ドアを あけろ!	scripts\strings.qb
+Remove seaweed to open cargo doors!	かいそうを とって ドアを あけろ!	scripts\strings.qb
+Seaweed Blobules	かいそう	scripts\strings.qb
+Beat Clayton's High Score!	クレイトンの ハイスコアを こえろ!	scripts\strings.qb
+Beat Claytons's Extreme Score!	クレイトンの エクストリーム スコアを こえろ!	scripts\strings.qb
+Push 10 Henchmen into the ocean	てした 10にんを うみに おとせ	scripts\strings.qb
+Henchmen	てした	scripts\strings.qb
+Dunked	おとした	scripts\strings.qb
+Trap Clayton in the big Cage!	クレイトンを おおきな オリに とじこめろ!	scripts\strings.qb
+Trap Clayton	クレイトンを つかまえろ	scripts\strings.qb
+You are going to look very nice in a cage!	おまえは オリが よく にあいそうだ!	scripts\strings.qb
+Your head will make a fine trophy for my mantle.	おまえの あたまは いい かざりに なりそうだ。	scripts\strings.qb
+I am Clayton and you are not welcome on my vessel!	わたしは クレイトン。この ふねに ようは ないはずだ!	scripts\strings.qb
+Awwww fancy skater fall down go boom!	あらら、じょうずな スケーターが ころんだ!	scripts\strings.qb
+Primitive creatures need to look where they are going!	まえを よく みて あるくんだな!	scripts\strings.qb
+Collect all 7 keys to free the 7 Gorillas!	カギを 7こ あつめて ゴリラ 7とうを たすけよう!	scripts\strings.qb
+Collect keys to free Gorillas!	カギを あつめて ゴリラを たすけよう!	scripts\strings.qb
+Giant Squids toss you back onboard	おおイカが ふねに なげかえしてくれる	scripts\strings.qb
+To the Crow's nest!	みはりだいへ!	scripts\strings.qb
+To the Engine Room!	きかんしつへ!	scripts\strings.qb
+Beat Scar's High Score of 15,000 points!	スカーの 15,000てんを こえろ!	scripts\strings.qb
+Beat Scar's High Score!	スカーの ハイスコアを こえろ!	scripts\strings.qb
+Beat Scar's Extreme Score of 30,000 points!	スカーの 30,000てんを こえろ!	scripts\strings.qb
+Beat Scar's Extreme Score!	スカーの エクストリーム スコアを こえろ!	scripts\strings.qb
+Follow the golden mist and grind on the plugged spring!	きんの きりを おって つまった いずみを グラインド!	scripts\strings.qb
+Unplug the spring!	いずみを あけよう!	scripts\strings.qb
+Grind on the log holding the boulder in place	いわを ささえる まるたを グラインド	scripts\strings.qb
+Grind the boulder log!	まるたを グラインド!	scripts\strings.qb
+Find Zazu's lost feather pen	ザズーの はねペンを さがそう	scripts\strings.qb
+Find Zazu's lost feather pen!	ザズーの はねペンを さがそう!	scripts\strings.qb
+Now return the feather to Zazu without bailing!	ころばずに はねを ザズーに とどけよう!	scripts\strings.qb
+Find the feather pen!	はねペンを さがせ!	scripts\strings.qb
+Herd the lost Wildebeest back to the juicy green grass	まいごの ヌーを くさはらに つれていこう	scripts\strings.qb
+Herd the lost Wildebeest	まいごの ヌーを つれていこう	scripts\strings.qb
+Win the Race against Scar!	スカーとの レースに かて!	scripts\strings.qb
+Race against Scar!	スカーと レースだ!	scripts\strings.qb
+Race Markers	マーカー	scripts\strings.qb
+He's heading through the canyon	スカーは たにを ぬけていくぞ	scripts\strings.qb
+He's headed for the desert	さばくに むかっているぞ	scripts\strings.qb
+Beat him to the top of the bowl	さきに ボウルの うえに いけ	scripts\strings.qb
+First one to Courage peak wins!	ゆうきの やまに さいしょに ついたら かち!	scripts\strings.qb
+Scare the Hyenas!	ハイエナを おどろかせ!	scripts\strings.qb
+Bring the Wildebeest to water	ヌーを みずばへ つれていこう	scripts\strings.qb
+Wildebeest	ヌー	scripts\strings.qb
+Stop those pesky birds!	うるさい とりを とめろ!	scripts\strings.qb
+Birds	とり	scripts\strings.qb
+%c of %n %t gotten	%c/%n %t ゲット	scripts\strings.qb
+Three grinds: Strength, Skill, Courage	3つの グラインド: ちから、わざ、ゆうき	scripts\strings.qb
+Strength Grind Complete!	ちからの グラインド クリア!	scripts\strings.qb
+Skill Grind Complete	わざの グラインド クリア	scripts\strings.qb
+Courage Grind Complete	ゆうきの グラインド クリア	scripts\strings.qb
+Grind some water	グラインドで みずを だそう	scripts\strings.qb
+Grind the water hole	みずばを グラインド	scripts\strings.qb
+Waterhole filled!	みずばが いっぱい!	scripts\strings.qb
+Old Tree Felled	ふるい きが たおれた	scripts\strings.qb
+Item Locked	まだ つかえません	scripts\strings.qb
+Press START	START をおしてね	scripts\strings.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = えらぶ	scripts\strings.qb
+\\m0 = Accept	\\m0 = けってい	scripts\strings.qb
+MOVIES	ムービー	scripts\strings.qb
+\\m1 = Back	\\m1 = もどる	scripts\strings.qb
+Change Deck	ボード こうかん	scripts\strings.qb
+Griptape	デッキ テープ	scripts\strings.qb
+Credits	スタッフ	scripts\strings.qb
+Intro	オープニング	scripts\strings.qb
+ENTER CHEAT	コードを いれてね	scripts\strings.qb
+Andy's Room	アンディの へや	scripts\strings.qb
+Warning!	ちゅうい!	scripts\strings.qb
+If you play the demo now your unsaved progress will be lost. Exit to demo?	デモを あそぶと セーブしていない データは きえます。デモに すすむ?	scripts\strings.qb
+PLAYER NAME	なまえ	scripts\strings.qb
+How high you jump on flat ground	たいらな ところでの ジャンプの たかさ	scripts\strings.qb
+Speed	スピード	scripts\strings.qb
+Your top speed on the ground	じめんでの さいこう そくど	scripts\strings.qb
+Spin	スピン	scripts\strings.qb
+How fast you spin in the air	くうちゅうで まわる はやさ	scripts\strings.qb
+Trick	トリック	scripts\strings.qb
+How fast you can do tricks	トリックを だす はやさ	scripts\strings.qb
+Balance	バランス	scripts\strings.qb
+How well you balance	バランスの じょうずさ	scripts\strings.qb
+Create-A-Skater %i	オリジナル %i	scripts\strings.qb
+STATS	のうりょく	scripts\strings.qb
+AGE: %i	とし: %i	scripts\strings.qb
+\\b5/\\b6 = Change Stat	\\b5/\\b6 = へんこう	scripts\strings.qb
+Points Available: %i	のこり ポイント: %i	scripts\strings.qb
+\\b6/\\b5=Select	\\b6/\\b5=えらぶ	scripts\strings.qb
+\\m0=Accept	\\m0=けってい	scripts\strings.qb
+\\m1=Back	\\m1=もどる	scripts\strings.qb
+\\be/\\bf=Rotate	\\be/\\bf=かいてん	scripts\strings.qb
+EDIT %i	へんしゅう %i	scripts\strings.qb
+Cash: $%i	おかね: $%i	scripts\strings.qb
+View Records	きろくを みる	scripts\strings.qb
+VIEW RECORDS	きろくを みる	scripts\strings.qb
+'Get that High Score. GET IT!!!'	「ハイスコアを とるんだ。ぜったいに とれ!!!」	scripts\GOAL_DESCRIPTIONS.qb
+'You gotta be EXTREMELY talented if you want to break the Extreme Score!'	「エクストリーム スコアを こえるには ものすごい さいのうが いるぞ!」	scripts\GOAL_DESCRIPTIONS.qb
+'Collect the letters, S-K-A-T-E, in any order you like. Just make sure they're all there - okay friend?'	「S-K-A-T-E の もじを すきな じゅんで あつめてね。ぜんぶ そろえるんだよ。いいかい?」	scripts\GOAL_DESCRIPTIONS.qb
+'Arr! The brilliant light of this here lighthouse used to guide weary travelers into port. These days she shines no more, but see how many times you can grind around the top of her and ye just might inspire the old girl to work again.'	「この とうだいの ひかりは むかし たびびとを みなとへ みちびいたんじゃ。いまは もう ひからん。てっぺんを なんかいも グラインドすれば また うごくかも しれんぞ。」	scripts\GOAL_DESCRIPTIONS.qb
+Bummer! So many people throw cans and bottles into the trash. Don't they know that they can be recycled?! Be a friend to the Earth won't ya and skate around and collect any recyclable goods you see. Once you've collected them, turn them in to the recycling center.'	ざんねん! カンや ビンを ゴミばこに すてる ひとが おおいんだ。リサイクル できるのに! ちきゅうの ために すべりながら あつめて、リサイクル センターに もっていってね。」	scripts\GOAL_DESCRIPTIONS.qb
+'Our store is having a contest, that's right!  See if you can grind and crash $1000 bucks worth of groceries before time runs out.  If you do, you will win a fabulous prize!'	「うちの おみせで たいかいを やるよ! じかんない に 1000ドル ぶんの しょうひんを グラインドで くずせるかな? できたら すてきな しょうひんを あげる!」	scripts\GOAL_DESCRIPTIONS.qb
+'Aigh!  This thick sea air and constant fish-eating has left me with a terrible thirst.  Would you be a real first mate and bring me 5 bottles of the finest Clam Cola ye can find from inside this here grocery store?'	「ひゃー! しおかぜと さかなばかりで のどが カラカラじゃ。この みせから とびきりの コーラを 5ほん もってきて くれんか?」	scripts\GOAL_DESCRIPTIONS.qb
+'Folks around these parts say the three hardest grinds in town are Movie, Ledge and Deck grinds, that's right.  All the birds perch on these grinds because they know no skater can do them.  Let's see you do all three and show 'em what you're made of! '	「この まちで いちばん むずかしい グラインドは えいがかん、でっぱり、デッキの 3つさ。できる スケーターが いないから とりが とまってるんだ。ぜんぶ きめて みせてよ! 」	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see whose the fastest skater in town!  First one to hit all 6 checkpoints wins the race!'	「まちで いちばん はやい スケーターは だれかな? 6つの チェックポイントを さいしょに とおった ほうが かちだ!」	scripts\GOAL_DESCRIPTIONS.qb
+'H-hey there kid.  I just need someone to find me 4 ringtones for my new Nokia 5100 mobile phone and bring 'em back to me.  Whaddya' say?  Can ya' help your ole' pal Jimmy out?	「や、やあ。あたらしい ノキア 5100の ちゃくメロを 4こ さがして もってきて ほしいんだ。ジミーを たすけて くれるかい?	scripts\GOAL_DESCRIPTIONS.qb
+'Hi! Thanks for coming to McDonald's!  Wanna do me a big favor?  Some of our favorite customers are too busy today to get lunch.  Make timely deliveries and you will be greatly rewarded.  The first delivery is a double-cheeseburger for Hamish.  Take it to him and then come right back!'	「こんにちは! マクドナルドへ ようこそ! おねがいが あるの。きょうは いそがしくて こられない おきゃくさんが いるの。はやく とどけたら ごほうびが あるわ。さいしょは ハミッシュに チーズバーガー。とどけたら もどってきてね!」	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, let's teach those humans a lesson and break all their stuff.  And while you're at it, see if you can break the High Score, too.'	「にんげんたちに おもいしらせて ぜんぶ こわしちゃおう。ついでに ハイスコアも こえてね。」	scripts\GOAL_DESCRIPTIONS.qb
+'Why don't you try breaking the Extreme Score?'	「エクストリーム スコアに ちょうせん してみたら?」	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you little ruffian.  Why don't you go make yourself useful by collecting the S-K-A-T-E letters?'	「おい、わんぱくくん。S-K-A-T-E の もじを あつめて やくに たったら どうだ?」	scripts\GOAL_DESCRIPTIONS.qb
+'Normally I could accomplish this task myself, you know.  It'd be easy to wake Clayton up with a loud trumpet, but I've got a bit of a head cold.  Would you mind grinding the line holding the pots and pans?  That should wake him right up.'	「いつもなら じぶんで できるんだ。ラッパで クレイトンを おこすのは かんたんさ。でも かぜを ひいてね。ナベを つるした ひもを グラインドして くれないか? すぐ おきるはずだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Say, kid, I'm famished, and there's some delicious fruit up there on those tree branches.  Would you do a pal a favor and get them down?  Just grind the branches.  I'll soon be enjoying one tasty lunch!'	「ねえ、おなかが ペコペコなんだ。あの えだに おいしそうな くだものが ある。えだを グラインドして おとして くれないか? おいしい おひるに なるぞ!」	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, kid, now that you've collected the fruit, would you mind getting three fires started so we can cook it up?  Nothin' better than cooked fruit, right?  Just grind around the fire pits to get 'em goin'.	「くだものが そろったね。たきびを 3つ つけて りょうり しないか? やいた くだものは さいこうだ。たきびの まわりを グラインドして ね。	scripts\GOAL_DESCRIPTIONS.qb
+'All the cooking is done, but that elephant has forgotten about the burning campfires.  It's very important that you grind around all the firepits very quickly before the entire jungle is set on fire.'	「りょうりは できたけど ゾウが たきびを けし わすれた。ジャングルが もえる まえに いそいで たきびの まわりを グラインドして!」	scripts\GOAL_DESCRIPTIONS.qb
+'Ah-ah-ah!  Only Jane can do this goal.'	「だめだめ! この ゴールは ジェーンだけだよ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Alright.  Knock down Clayton's tent.  Find the weak spots - and thrash them.'	「よし。クレイトンの テントを たおせ。じゃくてんを みつけて こわすんだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Now, I never like to encourage making a mess, but these humans don't belong here.  So, just this once, would you see how many human objects you can break before time runs out?'	「ちらかすのは よくないけど、この にんげんたちは ここに いては いけない。こんかい だけは じかんない に どれだけ こわせるか やってみて。」	scripts\GOAL_DESCRIPTIONS.qb
+'Now only Tantor can accomplish this goal.'	「この ゴールは タントーだけだよ。」	scripts\GOAL_DESCRIPTIONS.qb
+'The lions need your help. Scar has blocked the spring on Pride Rock! Please follow the path of the golden mist to the top of Pride Rock then hit the blockage to open the spring.'	「ライオンたちが こまってるの。スカーが プライド ロックの いずみを ふさいだの! きんの きりを おって てっぺんに いき、じゃまものを こわして いずみを あけて。」	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear, we really need your help. Please chase Scar away from Pride Rock.  I'm sure you can do it by grinding on the log that holds the huge boulder in place.'	「おねがい、スカーを プライド ロックから おいはらって。おおいわを ささえる まるたを グラインド すれば きっと できるわ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Betcha' can't collect the S-K-A-T-E. Betcha' betcha' betcha'.'	「S-K-A-T-E は あつめられないよーだ。むり むり むり。」	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's High Score has never been beat, there's no way you're gonna do it.'	「スカーの ハイスコアは だれも こえてない。おまえには むりさ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's Extreme Score can't be beat, but go ahead and try. I could use a good laugh.'	「スカーの エクストリーム スコアは むてきだ。まあ やってみな。わらってやるから。」	scripts\GOAL_DESCRIPTIONS.qb
+'That lazy worthless Scar has hidden my feather pen in the jungle. Please retrieve it for me. Just grind on this tree limb to reach the feather, then return it to me without falling.'	「なまけものの スカーが わたしの はねペンを ジャングルに かくしたんです。この えだを グラインドして とって、ころばずに もってきて ください。」	scripts\GOAL_DESCRIPTIONS.qb
+'Oh goodness.  This Wildebeest has lost its way and there is no edible grass here for him to eat. Would you please herd him back to the green grass?'	「たいへん。この ヌーは まいごで、ここには たべる くさが ないの。くさはらまで つれていって くれない?」	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, If you want to be skate champion you must prove that you are worthy!  To do so, complete the grinds of Skill, Courage and Strength.'	「スケート チャンピオンに なりたいなら じつりょくを みせて! わざ、ゆうき、ちからの グラインドを クリア するのよ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Yeah, you think you're so great? Let's see you beat Scar's High Score.'	「じぶんが すごいと おもってる? スカーの ハイスコアを こえてみな。」	scripts\GOAL_DESCRIPTIONS.qb
+'You think you're gonna beat Scar's Extreme Score? No way! It's untouchable!'	「スカーの エクストリーム スコアを こえる? むりだね! ぜったい むり!」	scripts\GOAL_DESCRIPTIONS.qb
+'Aw, man. That bird-brain Zazu and his flunkeys won't leave me alone!  It sure would be great if you could chase 'em away.'	「まったく、ザズーと その なかまが うるさくて たまらない! おいはらって くれたら うれしいな。」	scripts\GOAL_DESCRIPTIONS.qb
+'Well, here we are. Now, the Wildebeests have gone out looking for water.  And it is up to you to find them and lead them back here.'	「さあ ついた。ヌーたちは みずを さがしに いったんだ。みつけて ここに つれて かえってね。」	scripts\GOAL_DESCRIPTIONS.qb
+'Now this goal is only for young Nala.'	「この ゴールは ちいさな ナラだけよ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Oh, it seems that all the water here has dried up.  Would you please grind some more water for us?'	「ここの みずは ぜんぶ かれてしまったわ。グラインドして みずを だして くれない?」	scripts\GOAL_DESCRIPTIONS.qb
+'Now then, before you can confront Scar, you will first have to scare off his guards! Guards! Hmph. They look like mangy poachers to me.'	「スカーと たたかう まえに みはりを おいはらうんだ! みはりと いっても ボロボロの みつりょうしゃ みたいだがな。」	scripts\GOAL_DESCRIPTIONS.qb
+'You think you can be Skate Champion?  How very amusing. Let's have a little race, shall we - to the four corners of our lands. Then we'll see who is the one true Skate Champion!'	「チャンピオンに なれるとでも? おもしろい。くにの 4つの すみまで レースを しよう。ほんとうの チャンピオンを きめようじゃないか!」	scripts\GOAL_DESCRIPTIONS.qb
+'Only my dear, sweet nephew Simba can achieve this goal.'	「かわいい おい の シンバだけが この ゴールを できるのだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'I've been told you're quite the skater.  Let's see if you can collect the letters in SKATE before the time runs out!'	「きみは すごい スケーターだって? じかんない に SKATE の もじを あつめて みせて!」	scripts\GOAL_DESCRIPTIONS.qb
+'Listen up, Soldier.  Your first exercise is to break the High Score in Andy's bedroom.  Now get going!'	「よくきけ、へいし。さいしょの くんれんは アンディの へやで ハイスコアを こえることだ。いけ!」	scripts\GOAL_DESCRIPTIONS.qb
+'You've shown you have the skills to beat the High Score.  Now show me what you can do about the Extreme Score.'	「ハイスコアは こえられる ようだな。つぎは エクストリーム スコアを みせて みろ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Now I've got a real test for you.  My men are trapped in that chest and need to be rescued.  It takes just one trick to pick that lock...'	「ほんとうの テストだ。ぶかが あの はこに とじこめられている。トリック 1つで カギは あく...」	scripts\GOAL_DESCRIPTIONS.qb
+'Say, now that I'm outta there, how about showin' me your stuff.  Let's see if you can land a trick on all the blocks that spell out Andy's name in one minute.'	「そとに でられたぞ。うでまえを みせてくれ。1ぷんで アンディの なまえの ブロック ぜんぶに トリックを きめるんだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'I lost my squeaker.  Could you help me find it?'	「ふえを なくしちゃった。さがすのを てつだって くれる?」	scripts\GOAL_DESCRIPTIONS.qb
+'Help!  Something terrible has happened.  Hamm is caught on top of the toilet, and he doesn't want to jump down.  He's afraid he'll lose all his change.  I think flushing the toilet might be the only way to get him off of it.'	「たすけて! たいへんだ。ハムが トイレの うえで うごけないんだ。コインが こぼれるのが こわくて おりられない。トイレを ながすしか ないよ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Your next exercise is to collect the letters to spell S-K-A-T-E.'	「つぎの くんれんは S-K-A-T-E の もじを あつめることだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'My men have constructed a domino racecourse.  To complete your skate training, make it through the domino gates in the allotted time.'	「ぶかが ドミノの コースを つくった。じかんない に ゲートを とおって くんれんを おえるんだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'You're never gonna break our High Score in the Elephant Graveyard.'	「ゾウの はかばの ハイスコアは ぜったい こえられないぜ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Well, if you think you're so great, let's see you break our Extreme Score.'	「そんなに じしんが あるなら エクストリーム スコアを こえてみな。」	scripts\GOAL_DESCRIPTIONS.qb
+'Here in the Elephant Graveyard, the Spirits must be entertained.  You are to perform a lip trick on each of the four large elephant skulls.  You will know you did the trick properly if the skull eyes light up.'	「ゾウの はかばでは れいを たのしませねば ならぬ。4つの おおきな ゾウの ホネで リップ トリックを きめよ。うまくいけば めが ひかる。」	scripts\GOAL_DESCRIPTIONS.qb
+'Only the wise elder Rafiki can achieve this goal.'	「かしこい ラフィキだけが この ゴールを できる。」	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear!  Zazu has been captured by those nasty Hyenas.  Please free him.  I'm sure you can do it by launching off the ramp and hitting his cage'	「たいへん! ザズーが ハイエナに つかまったわ。ジャンプだいから とんで カゴに ぶつかれば たすけられるわ」	scripts\GOAL_DESCRIPTIONS.qb
+'I have a little challenge for you.  Just try to collect S-K-A-T-E.  I'll be watching.'	「ちょっとした ちょうせんだ。S-K-A-T-E を あつめてみろ。みているぞ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Many elephant spirits are lost in this dark tunnel.  You must collect them quickly.'	「くらい トンネルで ゾウの れいが まよっている。いそいで あつめるのだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Please avenge my unlawful imprisonment by knocking those slobbering hyenas into the bubbling pits.'	「わたしを とじこめた しかえしに、あの ハイエナを ぐつぐつの あなに おとして ください。」	scripts\GOAL_DESCRIPTIONS.qb
+'Yes, this one is quite fitting for Timon and Pumbaa.  Only they can achieve this goal.'	「これは ティモンと プンバァに ぴったりだ。ふたり だけの ゴールだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Say, why don't you see if you can break the High Score here at the Treehouse?'	「ツリーハウスの ハイスコアに ちょうせん してみない?」	scripts\GOAL_DESCRIPTIONS.qb
+'So, you've got enough talent to get the High Score, but what about the Extreme Score, hmm?  Well, this time it'll be a bit harder, and you're going to have to get...even more points.'	「ハイスコアは とれたね。じゃあ エクストリーム スコアは? こんどは もっと むずかしい。もっと もっと ポイントが いるよ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Your tricks all look impressive to me, but that gorilla seems to think you can't do a Lip Trick on his branch.  If you're going to try and prove him wrong, just make sure no one gets hurt.'	「トリックは すごいけど、あの ゴリラは えだで リップ トリックは むりだと いってる。みかえすなら、けがは させないでね。」	scripts\GOAL_DESCRIPTIONS.qb
+'Grind the Log to Topple the huge Tree!'	「まるたを グラインドして おおきな きを たおせ!」	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, that large, dead tree could topple over on someone at any time. Would you please grind the log that's holding it to make the tree fall?'	「あの かれた おおきな きは いつ たおれるか わからないわ。ささえて いる まるたを グラインドして たおして くれない?」	scripts\GOAL_DESCRIPTIONS.qb
+'Right. So you think you can skate, eh? Well, how's about a little challenge? Let's see if you can grind off the end of this here pole.'	「スケートに じしんが あるのかい? じゃあ この ぼうの さきまで グラインド してみな。」	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see . . . I need a healthy sampling of jungle fruits to make my fruit salad.  Would you be so kind as to find three different fruits for me?  Oh, and one more thing:  the fruit must be fresh, so don't fall while you're carrying them.'	「フルーツ サラダに ジャングルの くだものが いるの。ちがう くだものを 3つ さがして くれる? しんせん じゃないと だめだから、はこぶとき ころばないでね。」	scripts\GOAL_DESCRIPTIONS.qb
+'Serve up a Grindo, Numero Uno on the Bowsprit of this crusty, land locked vessel!'	「この ふるい ふねの へさきで いちばんの グラインドを みせてくれ!」	scripts\GOAL_DESCRIPTIONS.qb
+'You little jungle dweller, I bet you can't collect S-K-A-T-E before time runs out.'	「おい、ジャングルっこ。じかんない に S-K-A-T-E は あつめられないだろ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Intruder Alert. Intruder alert. Intruder on planetary surface.  Only a High Score will deactivate alert.'	「しんにゅうしゃ はっけん。しんにゅうしゃ はっけん。ハイスコアで けいほうは とまる。」	scripts\GOAL_DESCRIPTIONS.qb
+'Perimeter Alert! Intruder within Zurg's Complex.  Defense System can only be deactivated with an Extreme Score.'	「けいかい! ザーグの きちに しんにゅうしゃ。エクストリーム スコアで しか とめられない。」	scripts\GOAL_DESCRIPTIONS.qb
+'You have been chosen to initiate Spine Transfer sequence.  Perform a trick on this crater edge and then spine transfer to the next.'	「きみは えらばれた。この クレーターの ふちで トリックを して、つぎへ スパイン トランスファー せよ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Only the Emperor Zurg can achieve this goal.'	「ザーグ こうてい だけが この ゴールを できる。」	scripts\GOAL_DESCRIPTIONS.qb
+'The Claw challenges you to achieve top distance and height. To begin the test you must launch yourself off this ramp. For sufficient speed, skitch behind our spacecraft as it departs the launching area.'	「クレーンの ちょうせんだ。きょりと たかさを めざせ。この ジャンプだいから とべ。うちゅうせんが でるとき つかまって スピードを つけるのだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Only the worthy can access the Tower of Zurg. To open the subterranean passage, grind around the entire circular portal.'	「えらばれた もの だけが ザーグの とうに はいれる。まるい いりぐちの まわりを ぜんぶ グラインドして ちかの みちを ひらけ。」	scripts\GOAL_DESCRIPTIONS.qb
+'I finally know how to defeat Zurg!! The only way to beat him is to remove the energy cells that power his force field!'	「ザーグの たおしかたが わかった!! バリアの エネルギー でんちを はずすんだ!」	scripts\GOAL_DESCRIPTIONS.qb
+'Only Buzz Lightyear can perform this goal.'	「バズ ライトイヤー だけが この ゴールを できる。」	scripts\GOAL_DESCRIPTIONS.qb
+'The letters spelling SKATE are scattered within this chamber. We challenge you to collect them all within 30 seconds.'	「この へやに SKATE の もじが ちらばっている。30びょうで ぜんぶ あつめてみろ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Ya know Clayton's High Score is unbreakable, and you're one primitive creature with ZERO chance to beat the likes of him. No no nooo!'	「クレイトンさまの ハイスコアは やぶれない。おまえに かちめは ゼロだ。むりむりー!」	scripts\GOAL_DESCRIPTIONS.qb
+'I'm afraid you are totally incapable of equaling or surpassing Master Clayton's Extreme Score, please go back to the jungle and stop bothering me.'	「あなたには クレイトンさまの エクストリーム スコアは むりです。ジャングルに かえって ください。」	scripts\GOAL_DESCRIPTIONS.qb
+'Those awful men are trying to put all the gorillas into cages.  I think you'll have to push them into the ocean to stop them.'	「あの ひどい おとこたちが ゴリラを オリに いれようと してる。うみに おとして とめるしか ないわ。」	scripts\GOAL_DESCRIPTIONS.qb
+'This goal is only for Terk, dear.'	「この ゴールは ターク だけよ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you there.  You gotta get us outta these cages.'	「おーい、そこの きみ。オリから だしてくれ。」	scripts\GOAL_DESCRIPTIONS.qb
+'That horrible man is going to leave and take our family with him! Please stop him. I know you can do it if you just drop the large cage when he stands underneath it.'	「あの おとこが かぞくを つれていって しまう! とめて! したに きたとき おおきな オリを おとせば できるわ。」	scripts\GOAL_DESCRIPTIONS.qb
+'This is a goal designed only for young Tarzan'	「この ゴールは ちいさな ターザン だけだよ」	scripts\GOAL_DESCRIPTIONS.qb
+'Alright you little whippersnapper, open those cargo doors by grinding off all the rusty crusty seaweed blobs that's got 'em all jammed up.'	「よし ぼうず、かいそうを グラインドで はがして にもつの ドアを あけるんだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'If it isn't too much to ask, would you mind grabbing the SKATE letters for me?  Your time is limited, but remember... DON'T PANIC!!!!!'	「よければ SKATE の もじを とってきて くれない? じかんは すくないけど... あわてないで!!!!!」	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see what kind of skills you have acquired, Recruit!  Perform the tricks in the proper order.'	「しんぺい、うでまえを みせろ! じゅんばん どおりに トリックを きめるんだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'You must activate all chair spaceships!'	「イスの うちゅうせんを ぜんぶ うごかすのだ!」	scripts\GOAL_DESCRIPTIONS.qb
+'You must offer a tribute to The Claw!  Grind past the rocket's joystick.  Only then can we reach Nirvana.'	「クレーンさまに ささげものを! ロケットの レバーを グラインド するのだ。」	scripts\GOAL_DESCRIPTIONS.qb
+'Only the one called 'Woody' can achieve this goal.'	「ウッディと いう もの だけが この ゴールを できる。」	scripts\GOAL_DESCRIPTIONS.qb
+'It's too dark and quiet in here.  It aggravates my condition!  Would you turn on all the Electronic Devices? You just touch their flashing icons. Gosh, I'd sure appreciate it!'	「ここは くらくて しずかすぎる。ぐあいが わるくなるよ! でんしきき を ぜんぶ オンに してくれない? ひかる マークに さわるだけ。たのむよ!」	scripts\GOAL_DESCRIPTIONS.qb
+'Three of our brothers cannot find their Cryo-Sleep chambers.  You must bring them back here.  Please hurry!'	「きょうだい 3にんが ねむる カプセルを みつけられない。ここに つれてきて。いそいで!」	scripts\GOAL_DESCRIPTIONS.qb
+'This goal can only be achieved by the one named 'Jessie'.	「この ゴールは ジェシー だけが できる。	scripts\GOAL_DESCRIPTIONS.qb
+'Hey! Why don't you see if you can break the High Score for Pizza Planet.'	「ねえ! ピザ プラネットの ハイスコアに ちょうせん してみない?」	scripts\GOAL_DESCRIPTIONS.qb
+'I have a bet with Rex that you can beat the Extreme Score too.  Prove me right, kiddo!'	「レックスと かけたんだ。きみが エクストリーム スコアも こえるって。たのんだよ!」	scripts\GOAL_DESCRIPTIONS.qb
+You left the goal area!	ゴールの エリアを でたよ!	scripts\GOAL_UTILITIES.qb
+Out of time!	じかんぎれ!	scripts\GOAL_UTILITIES.qb
+You set a new record!	しんきろく たっせい!	scripts\GOAL_UTILITIES.qb
+%s\\nPress \\m0 to continue.	%s\\n\\m0 で つづける。	scripts\GOAL_UTILITIES.qb
+\\n\\m7 to quick start.	\\n\\m7 で すぐ スタート。	scripts\GOAL_UTILITIES.qb
+%f: Press \\m5 to talk.%q	%f: \\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
+%f: \\m5 to talk.%q	%f: \\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
+%s %l: Press \\m5 to talk.%q	%s %l: \\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
+%s %l: \\m5 to talk.%q	%s %l: \\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
+%s: Press \\m5 to talk.%q	%s: \\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
+%s: \\m5 to talk.%q	%s: \\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
+Press \\m5 to talk.%q	\\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
+\\m5 to talk.%q	\\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
+You do not have all the tricks you will need to complete this goal. You will need to assign:	この ゴールに ひつような トリックが たりません。セット してね:	scripts\GOAL_UTILITIES.qb
+Edit Tricks	トリック へんしゅう	scripts\GOAL_UTILITIES.qb
+Skip this challenge	この チャレンジを とばす	scripts\GOAL_UTILITIES.qb
+You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	トリックを ゲット:\\n%i スペシャル %j\\n\\c6%k\\c0\\nボタン: %l	scripts\GOAL_UTILITIES.qb
+New Trick	あたらしい トリック	scripts\GOAL_UTILITIES.qb
+You unlocked movie: \\c5%i!	ムービーを ゲット: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked level: \\c5%i!	ステージを ゲット: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked skater: \\c5%i!	スケーターを ゲット: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked board: \\c5%i!	ボードを ゲット: \\c5%i!	scripts\GOAL_UTILITIES.qb
+Incredible! You beat all %g goals in the game!	すごい! %g この ゴールを ぜんぶ クリア!	scripts\GOAL_UTILITIES.qb
+All Goals	ぜんぶの ゴール	scripts\GOAL_UTILITIES.qb
+You just turned pro\\n	プロに なったよ\\n	scripts\GOAL_UTILITIES.qb
+New Item: \\c5%i	あたらしい アイテム: \\c5%i	scripts\GOAL_UTILITIES.qb
+You have enough goal points to go to a new level.	あたらしい ステージに いける ポイントが たまったよ。	scripts\GOAL_UTILITIES.qb
+Change Level	ステージ へんこう	scripts\GOAL_UTILITIES.qb
+Keep Playing	このまま あそぶ	scripts\GOAL_UTILITIES.qb
+Do you want to save now?	いま セーブする?	scripts\GOAL_UTILITIES.qb
+You don't know enough tricks!  Come back when you've learned something.	トリックが たりないよ! おぼえてから また きてね。	scripts\GOAL_UTILITIES.qb
+Toy Story Special	トイ ストーリー スペシャル	scripts\GOAL_UTILITIES.qb
+Tarzan Special	ターザン スペシャル	scripts\GOAL_UTILITIES.qb
+Lion King Special	ライオン キング スペシャル	scripts\GOAL_UTILITIES.qb
+Kid Special	キッズ スペシャル	scripts\GOAL_UTILITIES.qb
+Use both air and grind combos to get really high scores!	エアと グラインドの コンボで こうとくてん!	scripts\GOAL_TIPS.qb
+Holding grab tricks longer increases your score!	グラブは ながく するほど こうとくてん!	scripts\GOAL_TIPS.qb
+Use manuals to stay in a combo between grinds 	マニュアルで グラインドの あいだも コンボを つなごう 	scripts\GOAL_TIPS.qb
+Doing one trick will clear out any occurence of it in the list	トリックを 1かい すると リストの おなじ ものは ぜんぶ きえる	scripts\GOAL_TIPS.qb
+Get special by doing tricks!	トリックで スペシャルを ためよう!	scripts\GOAL_TIPS.qb
+Use grinds and manuals to stay in a combo	グラインドと マニュアルで コンボを つなごう	scripts\GOAL_TIPS.qb
+Use spine transfers (\\bg or \\bh) to get over the barriers	スパイン (\\bg か \\bh) で かべを こえよう	scripts\GOAL_TIPS.qb
+Stay in a combo to get to the last elephants!	コンボを つないで さいごの ゾウまで いこう!	scripts\GOAL_TIPS.qb
+The next letter is usually in line with the one you just picked up!	つぎの もじは いま とった もじの さきに あることが おおいよ!	scripts\GOAL_TIPS.qb
+Pay attention to the balance meter!	バランス メーターに ちゅうい!	scripts\GOAL_TIPS.qb
+Stay in a combo by going into a manual after leaving a grind	グラインドの あとは マニュアルで コンボを つなごう	scripts\GOAL_TIPS.qb
+Stay in a combo by doing a revert then manualing after doing a vert trick	バート トリックの あとは リバートから マニュアルで つなごう	scripts\GOAL_TIPS.qb
+You can hold down the spine buttons (\\bg or \\bh) while doing tricks	トリックの あいだ スパイン ボタン (\\bg か \\bh) を おしつづけられるよ	scripts\GOAL_TIPS.qb
+Doing tricks using the \\b7 and \\b4 buttons will keep you lined up straight	\\b7 と \\b4 の トリックなら まっすぐの むきを たもてる	scripts\GOAL_TIPS.qb
+Hold down \\b3 to go faster	\\b3 を おしつづけると はやくなる	scripts\GOAL_TIPS.qb
+Use grinds to keep your speed up	グラインドで スピードを たもとう	scripts\GOAL_TIPS.qb
+Use the balance meter while grinding to grind between banners	バランス メーターを みながら はたの あいだを グラインド	scripts\GOAL_TIPS.qb
+Use spins while doing tricks to score more points	トリックちゅうに スピンすると こうとくてん	scripts\GOAL_TIPS.qb
+Do tricks between grinds to score higher combos	グラインドの あいだに トリックで コンボ アップ	scripts\GOAL_TIPS.qb
+Use the force!	フォースを つかえ!	scripts\GOAL_TIPS.qb
+Anticipate tight turns and try to move outside first to get them wider	きゅうな カーブは そとがわから おおきく まがろう	scripts\GOAL_TIPS.qb
+High Score: Complete!	ハイスコア: クリア!	scripts\GOAL_SCORE_SCRIPTS.qb
+Extreme Score: Complete!	エクストリーム スコア: クリア!	scripts\GOAL_SCORE_SCRIPTS.qb
+Sick Score: Complete!	スーパー スコア: クリア!	scripts\GOAL_SCORE_SCRIPTS.qb
+3 Runs\\nYou lose points for bailing\\nBest two runs wins	3かい すべる\\nころぶと げんてん\\nいい ほう 2かいで しょうぶ	scripts\GOAL_COMPETITION.qb
+Medal the Competition	メダルを とろう	scripts\GOAL_COMPETITION.qb
+You're out of the competition area!	たいかい エリアを でたよ!	scripts\GOAL_COMPETITION.qb
+Press \\m0 to continue	\\m0 で つづける	scripts\GOAL_COMPETITION.qb
+You got gold!	きんメダル!	scripts\GOAL_COMPETITION.qb
+You got silver!	ぎんメダル!	scripts\GOAL_COMPETITION.qb
+You got bronze!	どうメダル!	scripts\GOAL_COMPETITION.qb
+You didn't get a medal	メダルは とれなかった	scripts\GOAL_COMPETITION.qb
+Collect C-O-M-B-O	C-O-M-B-O を あつめよう	scripts\GOAL_COMBO_SCRIPTS.qb
+You lost your combo!	コンボが きれた!	scripts\GOAL_COMBO_SCRIPTS.qb
+Nice one!	ナイス!	scripts\SK4_SCRIPTS.qb
+Good one!	いいね!	scripts\SK4_SCRIPTS.qb
+Out of bounds!	コース アウト!	scripts\SK4_SCRIPTS.qb
+All wet	びしょぬれ	scripts\SK4_SCRIPTS.qb
+You big drip!	ずぶぬれだ!	scripts\SK4_SCRIPTS.qb
+No swimming	およぎ きんし	scripts\SK4_SCRIPTS.qb
+You're hosed!	びしょびしょ!	scripts\SK4_SCRIPTS.qb
+Checking ...	チェックちゅう ...	scripts\MEMCARDMESSAGES.qb
+Checking memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1. Do not remove memory card (8MB) (for PlayStation®2), controller, or reset/switch off the console	MEMORY CARD さしこみぐち 1の メモリーカード (8MB) (PlayStation®2 せんよう) を チェックちゅう。メモリーカードや コントローラを ぬいたり、でんげんを きったり しないで ください	scripts\MEMCARDMESSAGES.qb
+Saving ...	セーブちゅう ...	scripts\MEMCARDMESSAGES.qb
+Saving data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	セーブちゅうです。MEMORY CARD さしこみぐち 1の メモリーカード (8MB) (PlayStation®2 せんよう) や コントローラを ぬいたり、でんげんを きったり しないで ください。	scripts\MEMCARDMESSAGES.qb
+Loading ...	ロードちゅう ...	scripts\MEMCARDMESSAGES.qb
+Loading data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	ロードちゅうです。MEMORY CARD さしこみぐち 1の メモリーカード (8MB) (PlayStation®2 せんよう) や コントローラを ぬいたり、でんげんを きったり しないで ください。	scripts\MEMCARDMESSAGES.qb
+Deleting ...	さくじょちゅう ...	scripts\MEMCARDMESSAGES.qb
+Deleting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	さくじょちゅうです。MEMORY CARD さしこみぐち 1の メモリーカード (8MB) (PlayStation®2 せんよう) や コントローラを ぬいたり、でんげんを きったり しないで ください。	scripts\MEMCARDMESSAGES.qb
+Overwriting ...	うわがきちゅう ...	scripts\MEMCARDMESSAGES.qb
+Overwriting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	うわがきちゅうです。MEMORY CARD さしこみぐち 1の メモリーカード (8MB) (PlayStation®2 せんよう) や コントローラを ぬいたり、でんげんを きったり しないで ください。	scripts\MEMCARDMESSAGES.qb
+Successful	せいこう	scripts\MEMCARDMESSAGES.qb
+Save successful.	セーブ しました。	scripts\MEMCARDMESSAGES.qb
+Load successful	ロード しました	scripts\MEMCARDMESSAGES.qb
+Format successful.	フォーマット しました。	scripts\MEMCARDMESSAGES.qb
+Format failed!\\n	フォーマット しっぱい!\\n	scripts\MEMCARDMESSAGES.qb
+Save failed!\\n	セーブ しっぱい!\\n	scripts\MEMCARDMESSAGES.qb
+Load failed!\\n	ロード しっぱい!\\n	scripts\MEMCARDMESSAGES.qb
+The file data is damaged.\\n	データが こわれて います。\\n	scripts\MEMCARDMESSAGES.qb
+No DESA %n data present on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1.	MEMORY CARD さしこみぐち 1の メモリーカード (8MB) (PlayStation®2 せんよう) に DESA %n の データが ありません。	scripts\MEMCARDMESSAGES.qb
+Memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 is unformatted.  Format memory card (8MB) (for PlayStation®2)?	MEMORY CARD さしこみぐち 1の メモリーカード (8MB) (PlayStation®2 せんよう) は フォーマット されていません。メモリーカード (8MB) (PlayStation®2 せんよう) を フォーマットしますか?	scripts\MEMCARDMESSAGES.qb
+All previously saved data on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 will be lost. Would you like to continue formatting?	MEMORY CARD さしこみぐち 1の メモリーカード (8MB) (PlayStation®2 せんよう) の データは ぜんぶ きえます。フォーマットを つづけますか?	scripts\MEMCARDMESSAGES.qb
+Cancel Format?	フォーマットを やめる?	scripts\MEMCARDMESSAGES.qb
+Delete failed!	さくじょ しっぱい!	scripts\MEMCARDMESSAGES.qb
+Delete successful.	さくじょ しました。	scripts\MEMCARDMESSAGES.qb
+Files Deleted	さくじょ しました	scripts\MEMCARDMESSAGES.qb
+Warning ...	ちゅうい ...	scripts\MEMCARDMESSAGES.qb
+  SAVE GAME	  セーブ	scripts\MEMCARD.qb
+  LOAD GAME	  ロード	scripts\MEMCARD.qb
+              Create new	              しんきさくせい	scripts\MEMCARD.qb
+SAVE NAME	セーブ めい	scripts\MEMCARD.qb
+Save Deleted	セーブを さくじょ	scripts\MEMCARD.qb
+File Deleted	ファイルを さくじょ	scripts\MEMCARD.qb
+Delete successful	さくじょ しました	scripts\MEMCARD.qb
+Delete successful.	さくじょ しました。	scripts\MEMCARD.qb
+Delete the SAVED %t\\n'%s'?	セーブした %t\\n「%s」を けす?	scripts\MEMCARD.qb
+Delete the %t file\\n'%s'?	%t ファイル\\n「%s」を けす?	scripts\MEMCARD.qb
+Delete the D.E.S.A. file\\n'%s'?	D.E.S.A. ファイル\\n「%s」を けす?	scripts\MEMCARD.qb
+OK to overwrite the existing D.E.S.A. Save Game\\n'%s'?	D.E.S.A. の セーブ\\n「%s」に うわがきする?	scripts\MEMCARD.qb
+Cancel Save?	セーブを やめる?	scripts\MEMCARD.qb
+Are you sure you want to cancel the save?	ほんとうに セーブを やめますか?	scripts\MEMCARD.qb
+Confirm Save	セーブの かくにん	scripts\MEMCARD.qb
+Overwrite	うわがき	scripts\MEMCARD.qb
+Delete	さくじょ	scripts\MEMCARD.qb
+Delete	さくじょ	scripts\MEMCARDMESSAGES.qb
+Continue	つづける	scripts\MEMCARD.qb
+Continue	つづける	scripts\MEMCARDMESSAGES.qb
+Retry	もういちど	scripts\MEMCARDMESSAGES.qb
+Quit	やめる	scripts\MEMCARDMESSAGES.qb
+Continue without saving	セーブせずに つづける	scripts\MEMCARD.qb
+Continue without saving	セーブせずに つづける	scripts\MEMCARDMESSAGES.qb
+Continue Without Saving	セーブせずに つづける	scripts\MEMCARDMESSAGES.qb
+Continue without saving files	セーブせずに つづける	scripts\MEMCARDMESSAGES.qb
+\\m0 = Accept	\\m0 = けってい	scripts\MEMCARD.qb
+\\m1 = Back	\\m1 = もどる	scripts\MEMCARD.qb
+\\md = Delete	\\md = さくじょ	scripts\MEMCARD.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = えらぶ	scripts\MEMCARD.qb
+DAMAGED FILE!	こわれた ファイル!	scripts\MEMCARD.qb
+CORRUPT FILE!	こわれた ファイル!	scripts\MEMCARD.qb
+BAD VERSION NUMBER!	バージョンが ちがいます!	scripts\MEMCARD.qb
+DAMAGED %s	こわれた %s	scripts\MEMCARD.qb
+%d blocks	%d ブロック	scripts\MEMCARD.qb
+Needed: %n blocks	ひつよう: %n ブロック	scripts\MEMCARD.qb
+Needed: %n KB	ひつよう: %n KB	scripts\MEMCARD.qb
+Free: %f blocks	あき: %f ブロック	scripts\MEMCARD.qb
+Free: %f KB	あき: %f KB	scripts\MEMCARD.qb
+Free: 50000+	あき: 50000+	scripts\MEMCARD.qb
+Saves: %t/%m	セーブ: %t/%m	scripts\MEMCARD.qb
+Files: %t	ファイル: %t	scripts\MEMCARD.qb
+Files: %t/%m	ファイル: %t/%m	scripts\MEMCARD.qb
+\\c3Adventure Mode:  %g/%t goals complete,  %p\\%	\\c3アドベンチャー:  ゴール %g/%t クリア、 %p\\%	scripts\MEMCARD.qb
+Accessing ...	アクセスちゅう ...	scripts\MEMCARDMESSAGES.qb
+Unable to delete.	さくじょ できません。	scripts\MEMCARDMESSAGES.qb
+Failed trying to save.	セーブに しっぱい しました。	scripts\MEMCARDMESSAGES.qb
+Delete File	ファイル さくじょ	scripts\MEMCARDMESSAGES.qb
+Delete/Overwrite D.E.S.A. files	D.E.S.A. ファイルの さくじょ/うわがき	scripts\MEMCARDMESSAGES.qb
+Format	フォーマット	scripts\MEMCARDMESSAGES.qb
+Format Memory Card	メモリーカード フォーマット	scripts\MEMCARDMESSAGES.qb
+Quit Game	ゲーム しゅうりょう	Levels\SkateShop\SkateShop_scripts.qb
+Quit the game?	ゲームを おわる?	Levels\SkateShop\SkateShop_scripts.qb
+QUIT?	おわる?	Levels\SkateShop\SkateShop_scripts.qb
+Cancel	キャンセル	Levels\SkateShop\SkateShop_scripts.qb
+Quit	やめる	Levels\SkateShop\SkateShop_scripts.qb

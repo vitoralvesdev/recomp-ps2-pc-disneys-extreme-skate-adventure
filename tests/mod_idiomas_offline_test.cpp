@@ -8,6 +8,7 @@
 // Uso: mod_idiomas_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>
 // Compila sozinho (nao entra no CMake): inclui o .cpp e fornece PS2Runtime::getIoPaths.
 #include "../src/host/mod_idiomas.cpp"
+#include "../src/host/idiomas_glifos.cpp"
 
 #include <cstdio>
 #include <cstdlib>

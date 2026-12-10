@@ -31,30 +31,33 @@ glifo ce base=29 w=16 h=30 x=1 y=244  # preenchimento E2
 glifo cf base=30 w=18 h=31 x=62 y=248  # preenchimento D6
   copia 49 0 0 16 25 0 6
   copia d6 7 0 13 6 5 0 mascara 38c0.f9e0.fff0.fff8.fff0.83f8
+glifo d1 base=28 w=21 h=29 x=19 y=249  # diferenca F1-6E
+  copia 4e 0 0 21 25 0 4
+  copia f1 6 0 11 4 8 0 mascara 7f8.ffc.004.002
 glifo d4 base=29 w=19 h=30 x=180 y=248  # preenchimento E2
   copia 4f 0 0 19 25 0 5
   copia e2 7 1 9 5 7 0 mascara 3f0.7f8.ff8.7f8.008
-glifo d5 base=28 w=19 h=29 x=19 y=249  # diferenca F1-6E
+glifo d5 base=28 w=19 h=29 x=222 y=251  # diferenca F1-6E
   copia 4f 0 0 19 25 0 4
   copia f1 6 0 11 4 6 0 mascara 7f8.ffc.004.002
-glifo d9 base=30 w=20 h=31 x=40 y=249  # preenchimento F9
+glifo d9 base=30 w=20 h=31 x=82 y=252  # preenchimento F9
   copia 55 0 0 20 25 0 6
   copia f9 6 1 7 6 6 0 mascara 7c.fe.fe.fe.7e.1c
-glifo da base=32 w=20 h=33 x=222 y=251  # diferenca C1-41
+glifo da base=32 w=20 h=33 x=143 y=257  # diferenca C1-41
   copia 55 0 0 20 25 0 8
   copia c1 11 0 9 8 11 0 mascara 1c0.7e0.ff0.030.010.018.008.008
-glifo db base=29 w=20 h=30 x=82 y=252  # preenchimento E2
+glifo db base=29 w=20 h=30 x=104 y=278  # preenchimento E2
   copia 55 0 0 20 25 0 5
   copia e2 7 1 9 5 8 0 mascara 3f0.7f8.ff8.7f8.008
-glifo e3 base=23 w=19 h=24 x=143 y=257  # diferenca F1-6E
+glifo e3 base=23 w=19 h=24 x=1 y=280  # diferenca F1-6E
   copia 61 0 0 19 20 0 4
   copia f1 6 0 11 4 6 0 mascara 7f8.ffc.004.002
 glifo f3 base=22 w=17 h=23 x=237 y=1  # diferenca E1-61
   copia 6f 0 0 17 20 0 3
   copia e1 6 0 9 3 6 0 mascara 3e0.7f0.ff8
-glifo f5 base=23 w=17 h=24 x=104 y=278  # diferenca F1-6E
+glifo f5 base=23 w=17 h=24 x=42 y=249  # diferenca F1-6E
   copia 6f 0 0 17 20 0 4
   copia f1 6 0 11 4 6 0 mascara 7f8.ffc.004.002
-glifo fa base=21 w=18 h=23 x=123 y=278  # diferenca E1-61
+glifo fa base=21 w=18 h=23 x=42 y=275  # diferenca E1-61
   copia 75 0 0 18 20 0 3
   copia e1 6 0 9 3 6 0 mascara 3e0.7f0.ff8
