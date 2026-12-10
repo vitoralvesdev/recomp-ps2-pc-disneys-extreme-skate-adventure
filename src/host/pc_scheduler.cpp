@@ -1,3 +1,4 @@
+#include "../../native/original/graphics/async_gfx.h"
 #include "../../native/original/diagnostic_flags.h"
 #include "runtime/ee_scheduler.h"
 
@@ -2071,6 +2072,9 @@ void EeScheduler::processEvent(const EeEvent &event)
         dispatchIrq(false, 3u);
         break;
     case EeEventType::Dmac:
+        // A graphics worker job finished: apply it and run the game's DMAC handlers.
+        disney::async_gfx::poll();
+        m_runtime.drainCompletedDmacHandlers(m_runtime.memory().getRDRAM());
         break;
     case EeEventType::Alarm:
     {

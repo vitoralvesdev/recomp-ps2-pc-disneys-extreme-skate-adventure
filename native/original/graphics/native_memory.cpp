@@ -1,3 +1,4 @@
+#include "async_gfx.h"
 #include "native_gif_stream.h"
 #include "../../../src/host/hang_diagnostics.h"
 #include "runtime/ps2_memory.h"
@@ -8,6 +9,7 @@
 #include <atomic>
 #include <cstring>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <algorithm>
 #include <string>
@@ -251,6 +253,7 @@ PS2Memory::PS2Memory()
 
 PS2Memory::~PS2Memory()
 {
+    disney::async_gfx::shutdown();
     if (m_rdram)
     {
         delete[] m_rdram;
@@ -300,6 +303,7 @@ PS2Memory::~PS2Memory()
 
 bool PS2Memory::initialize(size_t ramSize)
 {
+    disney::async_gfx::barrier();
     disney::original::resetGifStreams(this);
     auto cleanup = [this]()
     {
@@ -564,6 +568,9 @@ const uint8_t *PS2Memory::mapVuMemory(uint32_t physAddr, uint32_t size, uint32_t
     {
         return ptr;
     }
+    // The graphics worker owns VU1 memory while it has work queued.
+    if (physAddr >= PS2_VU1_CODE_BASE && physAddr < PS2_VU1_DATA_BASE + PS2_VU1_DATA_SIZE)
+        disney::async_gfx::barrier();
     if (const uint8_t *ptr = mapRange(PS2_VU1_CODE_BASE, PS2_VU1_CODE_SIZE, m_vu1Code))
     {
         return ptr;
@@ -675,6 +682,51 @@ int32_t PS2Memory::tlbProbe(uint32_t vpn) const
     return -1;
 }
 
+// The GS parser runs on the graphics worker, so the EE waits before changing a GS
+// privileged register. IMR is the exception: the game masks it around every kick and
+// the parser does not read it, so waiting there would undo the overlap.
+static void syncBeforeGsPrivWrite(uint32_t address)
+{
+    constexpr uint32_t kGsImr = 0x12001010u;
+    if ((address & ~0x7u) != kGsImr)
+        disney::async_gfx::barrier();
+}
+
+// Registers whose value or effect depends on work the graphics worker may still own:
+// GIF/VIF/IPU registers and FIFOs, the VIF0/VIF1/GIF DMA channels and the DMAC block.
+static bool isGraphicsSyncedRegister(uint32_t address)
+{
+    return (address >= 0x10003000u && address < 0x1000A100u) ||
+           (address >= 0x1000E000u && address < 0x1000E100u) || address == 0x1000F520u || address == 0x1000F590u;
+}
+
+static void syncBeforeRegisterWrite(uint32_t address)
+{
+    if (address >= PS2_GS_PRIV_REG_BASE && address < PS2_GS_PRIV_REG_BASE + 0x2000u)
+    {
+        syncBeforeGsPrivWrite(address);
+        return;
+    }
+    // Setting up or kicking a VIF1/GIF channel only has to wait when that channel is still
+    // busy; the other channel's job keeps running and the new one queues behind it.
+    const bool vif1Channel = address >= 0x10009000u && address < 0x10009100u;
+    const bool gifChannel = address >= 0x1000A000u && address < 0x1000A100u;
+    if (vif1Channel || gifChannel)
+    {
+        if (disney::async_gfx::pending(vif1Channel ? 1u : 2u))
+            disney::async_gfx::barrier();
+        else
+            disney::async_gfx::poll();
+        return;
+    }
+    if (!isGraphicsSyncedRegister(address))
+        return;
+    if (address >= 0x1000E000u && address != 0x1000E000u && address < 0x1000E100u)
+        disney::async_gfx::poll();
+    else
+        disney::async_gfx::barrier();
+}
+
 uint8_t PS2Memory::read8(uint32_t address)
 {
     const bool scratch = isScratchpad(address);
@@ -750,6 +802,7 @@ uint32_t PS2Memory::read32(uint32_t address)
 
     if (isGsPrivReg(address))
     {
+        disney::async_gfx::barrier();
         uint32_t off = address & 7;
         const uint32_t regOff = (address - PS2_GS_PRIV_REG_BASE) & ~0x7u;
         if (regOff == kGsCsrRegOffset)
@@ -798,6 +851,7 @@ uint64_t PS2Memory::read64(uint32_t address)
 
     if (isGsPrivReg(address))
     {
+        disney::async_gfx::barrier();
         const uint32_t regOff = (address - PS2_GS_PRIV_REG_BASE) & ~0x7u;
         if (regOff == kGsCsrRegOffset)
         {
@@ -829,6 +883,8 @@ uint64_t PS2Memory::read64(uint32_t address)
     // to avoid any side-effects from read32 handlers.
     if (isIoRegister(address))
     {
+        if (isGraphicsSyncedRegister(address))
+            disney::async_gfx::barrier();
         uint32_t lo = m_ioRegisters.count(address) ? m_ioRegisters[address] : 0u;
         uint32_t hi = m_ioRegisters.count(address + 4) ? m_ioRegisters[address + 4] : 0u;
         return static_cast<uint64_t>(lo) | (static_cast<uint64_t>(hi) << 32);
@@ -905,6 +961,7 @@ void PS2Memory::write8(uint32_t address, uint8_t value)
         uint32_t regAddr = physAddr & ~0x3;
         uint32_t shift = (physAddr & 3) * 8;
         uint32_t mask = ~(0xFF << shift);
+        syncBeforeRegisterWrite(regAddr);
         uint32_t newValue = (m_ioRegisters[regAddr] & mask) | ((uint32_t)value << shift);
         writeIORegister(regAddr, newValue);
     }
@@ -947,6 +1004,7 @@ void PS2Memory::write16(uint32_t address, uint16_t value)
         uint32_t regAddr = physAddr & ~0x3;
         uint32_t shift = (physAddr & 2) * 8;
         uint32_t mask = ~(0xFFFF << shift);
+        syncBeforeRegisterWrite(regAddr);
         uint32_t newValue = (m_ioRegisters[regAddr] & mask) | ((uint32_t)value << shift);
         writeIORegister(regAddr, newValue);
     }
@@ -961,6 +1019,7 @@ void PS2Memory::write32(uint32_t address, uint32_t value)
 
     if (isGsPrivReg(address))
     {
+        syncBeforeGsPrivWrite(address);
         uint32_t off = address & 7;
         const uint32_t regOff = (address - PS2_GS_PRIV_REG_BASE) & ~0x7u;
         if (regOff == kGsCsrRegOffset)
@@ -1021,6 +1080,7 @@ void PS2Memory::write64(uint32_t address, uint64_t value)
 
     if (isGsPrivReg(address))
     {
+        syncBeforeGsPrivWrite(address);
         const uint32_t regOff = (address - PS2_GS_PRIV_REG_BASE) & ~0x7u;
         if (regOff == kGsCsrRegOffset)
         {
@@ -1078,6 +1138,9 @@ void PS2Memory::write128(uint32_t address, __m128i value)
 
     const bool scratch = isScratchpad(address);
     uint32_t physAddr = translateAddress(address);
+
+    if (!scratch && (physAddr == 0x10004000u || physAddr == 0x10005000u || physAddr == 0x10006000u))
+        disney::async_gfx::barrier();
 
     if (!scratch && physAddr == 0x10004000u) // VIF0_FIFO
     {
@@ -1165,6 +1228,8 @@ static uint32_t dmacChannelBit(uint32_t channelBase)
 
 bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
 {
+    syncBeforeRegisterWrite(address);
+
     size_t timerIndex = 0u;
     uint32_t timerOffset = 0u;
     if (decodeEeTimerRegister(address, timerIndex, timerOffset))
@@ -1699,18 +1764,127 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
 
                 const bool autoProcessTransfers =
                     (channelBase == 0x1000A000u) ? (m_gifPacketCallback || m_gifArbiter != nullptr) : true;
+
+                // VIF1 and GIF kicks go to the graphics worker. The data is copied here, so
+                // the EE can keep writing RAM and scratchpad while VU1 and the GS consume it.
+                auto submitToWorker = [&]() -> bool
+                {
+                    const bool vif1Kick = channelBase == 0x10009000u;
+                    const bool gifKick = channelBase == 0x1000A000u && m_gifArbiter != nullptr;
+                    if (!disney::async_gfx::active() || (!vif1Kick && !gifKick) || !m_pendingVif0Transfers.empty())
+                        return false;
+                    auto &queue = vif1Kick ? m_pendingVif1Transfers : m_pendingGifTransfers;
+                    auto &other = vif1Kick ? m_pendingGifTransfers : m_pendingVif1Transfers;
+                    if (queue.empty() || !other.empty())
+                        return false;
+
+                    // Normal-mode transfers still point at guest memory.
+                    for (auto &p : queue)
+                    {
+                        if (!p.chainData.empty() || p.qwc == 0u)
+                            continue;
+                        const uint8_t *base = p.fromScratchpad ? m_scratchpad : m_rdram;
+                        const uint32_t limit = p.fromScratchpad ? PS2_SCRATCHPAD_SIZE : PS2_RAM_SIZE;
+                        uint32_t src = 0u;
+                        try
+                        {
+                            src = translateAddress(p.srcAddr);
+                        }
+                        catch (const std::exception &)
+                        {
+                            return false;
+                        }
+                        const uint64_t bytes = static_cast<uint64_t>(p.qwc) * 16ull;
+                        if (src >= limit || bytes > PS2_RAM_SIZE)
+                            return false; // the synchronous path reports it
+                        p.chainData.reserve(static_cast<size_t>(bytes));
+                        uint32_t left = static_cast<uint32_t>(bytes);
+                        while (left != 0u)
+                        {
+                            if (src >= limit)
+                                src = 0u;
+                            const uint32_t chunk = std::min(left, limit - src);
+                            p.chainData.insert(p.chainData.end(), base + src, base + src + chunk);
+                            src += chunk;
+                            left -= chunk;
+                        }
+                    }
+
+                    if (gifKick)
+                    {
+                        uint64_t qwords = 0u;
+                        for (const auto &p : queue)
+                            qwords += p.chainData.size() / 16u;
+                        if (qwords != 0u)
+                        {
+                            uint32_t &gifStat = m_ioRegisters[0x10003020u];
+                            gifStat = (gifStat & ~0x1F000000u) |
+                                      (static_cast<uint32_t>(std::min<uint64_t>(16u, qwords)) << 24u);
+                        }
+                    }
+
+                    auto data = std::make_shared<std::vector<std::vector<uint8_t>>>();
+                    for (auto &p : queue)
+                    {
+                        if (!p.chainData.empty())
+                            data->push_back(std::move(p.chainData));
+                    }
+                    queue.clear();
+
+                    const bool parked = tagIrqLatched;
+                    disney::async_gfx::submit(
+                        channelIndex,
+                        [this, data, vif1Kick]()
+                        {
+                            for (const auto &bytes : *data)
+                            {
+                                const uint32_t size = static_cast<uint32_t>(bytes.size());
+                                if (vif1Kick)
+                                {
+                                    processVIF1Data(bytes.data(), size);
+                                }
+                                else
+                                {
+                                    m_seenGifCopy = true;
+                                    m_gifCopyCount.fetch_add(1, std::memory_order_relaxed);
+                                    submitGifPacket(GifPathId::Path3, bytes.data(), size, false);
+                                }
+                            }
+                            if (m_gifArbiter)
+                                m_gifArbiter->drain();
+                        },
+                        [this, channelBase, channelIndex, parked]()
+                        {
+                            m_ioRegisters[channelBase + 0x20u] = 0u;
+                            completeDmacChannel(channelBase, channelIndex);
+                            if (parked)
+                            {
+                                m_ioRegisters[channelBase] |= 0x100u;
+                                raiseDmacInterrupt(channelIndex);
+                            }
+                        });
+                    return true;
+                };
+
+                bool queuedOnWorker = false;
                 if (autoProcessTransfers && !chainTransferFailed)
                 {
-                    processPendingTransfers();
+                    queuedOnWorker = submitToWorker();
+                    if (!queuedOnWorker)
+                        processPendingTransfers();
                 }
                 // processPendingTransfers() clears CHCR.TAG when it reports the channel as finished.
                 // Re-assert the parked tag afterwards so the driver's CHCR read still sees TAG=1 and
                 // the resume path can pick the chain up from the stored tag pointer.
                 if (tagIrqLatched && !chainTransferFailed)
                 {
-                    m_ioRegisters[channelBase] |= 0x100u;
                     m_dmaChainParked |= (1u << channelIndex);
-                    raiseDmacInterrupt(channelIndex);
+                    // A queued kick latches the tag and raises the interrupt on completion.
+                    if (!queuedOnWorker)
+                    {
+                        m_ioRegisters[channelBase] |= 0x100u;
+                        raiseDmacInterrupt(channelIndex);
+                    }
                 }
                 else
                 {
@@ -1822,6 +1996,8 @@ void PS2Memory::completeDmacChannel(uint32_t channelBase, uint32_t cause)
 
 void PS2Memory::processPendingTransfers()
 {
+    disney::async_gfx::barrier();
+
     const bool hadGif = !m_pendingGifTransfers.empty();
     bool gifTransferFailed = false;
     uint32_t observedGifQwc = 0u;
@@ -2161,6 +2337,7 @@ void PS2Memory::flushMaskedPath3Packets(bool drainImmediately)
 
 void PS2Memory::submitGifPacket(GifPathId pathId, const uint8_t *data, uint32_t sizeBytes, bool drainImmediately, bool path2DirectHl)
 {
+    disney::async_gfx::barrier(); // no-op on the worker itself
     if (!data || sizeBytes == 0)
         return;
     // Packet assembly, arbiter copies and GS tag decoding run on the guest thread inside whoever submitted the
@@ -2219,6 +2396,7 @@ void PS2Memory::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
 
 bool PS2Memory::tryProcessNativeGifImageUploadChain(GS &gs, uint32_t tadr, uint32_t chcr)
 {
+    disney::async_gfx::barrier();
     static constexpr uint32_t GIF_CHANNEL = 0x1000A000u;
     static constexpr uint32_t D_STAT = 0x1000E010u;
     static constexpr uint32_t D_CTRL = 0x1000E000u;
@@ -2411,6 +2589,7 @@ bool PS2Memory::tryProcessNativeGifImageUploadChain(GS &gs, uint32_t tadr, uint3
 
 bool PS2Memory::tryProcessNativeGifPackedChain(GS &gs, uint32_t tadr, uint32_t chcr)
 {
+    disney::async_gfx::barrier();
     static constexpr uint32_t GIF_CHANNEL = 0x1000A000u;
     static constexpr uint32_t D_STAT = 0x1000E010u;
     static constexpr uint32_t D_CTRL = 0x1000E000u;
@@ -2496,6 +2675,9 @@ int PS2Memory::pollDmaRegisters()
 
 uint32_t PS2Memory::readIORegister(uint32_t address)
 {
+    if (isGraphicsSyncedRegister(address))
+        disney::async_gfx::barrier();
+
     size_t timerIndex = 0u;
     uint32_t timerOffset = 0u;
     if (decodeEeTimerRegister(address, timerIndex, timerOffset))

@@ -2965,3 +2965,65 @@ tentativa precisa de uma cena abaixo de 60 FPS e de um contador do tempo de espe
 
 Texto anterior do item 6 no `README.md`: "**Kick de VIF1/GIF síncrono:** 15% da thread do EE no quarto do Toy Story;
 o caminho assíncrono foi retirado sem ganho e o caminho rápido de `UNPACK` com salto continua sem compilar."
+
+## VIF1/VU1 em thread própria e chamadas diretas (09/12/2026)
+
+Pedido: seguir a ordem da seção "Prioridade de desempenho" sem medir o Zurg nem abrir o jogo, e compilar no fim.
+
+### Thread de gráficos (`native/original/graphics/async_gfx.{h,cpp}`)
+
+Reescrita a partir do registro do kick assíncrono de 08/12/2026 (o código daquela tentativa não foi commitado). Diferenças:
+
+- Ligada por padrão: `PS2Runtime::run` chama `async_gfx::start` e `shutdown`. Sem `start` (testes, replay) tudo é
+  síncrono. Não há variável de ambiente.
+- Um kick em um canal que ainda tem job pendente espera esse job antes de tocar nos registradores, para a conclusão
+  antiga não sobrescrever `QWC`/`CHCR` do envio novo. Fila, portanto, limitada a um job por canal.
+- A thread recebe o `MXCSR` da thread do EE em cada job.
+- O estado fica alocado sem destrutor, para um `std::exit` sem `shutdown` não terminar em `std::terminate`.
+
+Barreiras em `native_memory.cpp`: leitura de `0x10003000–0x1000A0FF`, `0x1000E000–0x1000E0FF`, `0x1000F520` e
+`0x1000F590`; escrita nos registradores e FIFOs de GIF/VIF, no canal do VIF0, em `D_CTRL` e `D_ENABLEW`; memória do
+VU1; registradores privilegiados do GS (exceto escrita em `IMR`); `processPendingTransfers`, `submitGifPacket` e os
+dois caminhos nativos de GIF. Os callbacks `MSCAL`/`MSCNT` (`pc_runtime.cpp`) recebem o `FBRST` junto com o job e
+devolvem os bits D/T na conclusão. O evento `EeEventType::Dmac` (`pc_scheduler.cpp`) aplica a conclusão e chama os
+handlers de DMAC.
+
+Ao fechar o jogo o `stderr` recebe `[async-gfx] jobs=N worker_ms=N ee_wait_ms=N`. `worker_ms` bem maior que
+`ee_wait_ms` indica sobreposição real; valores próximos indicam que o jogo espera o 3D logo depois de cada envio.
+
+### VU1 e chamadas de função
+
+- `CMakeLists.original-aot.txt`: os fontes gerados do VU compilam com `/Ob3` em Release (o aviso `D9025` sobre
+  `/Ob2` é esperado). Precisa de `TARGET_DIRECTORY ps2_runtime`; sem ele o CMake ignora a propriedade. A
+  contabilidade por bloco não foi feita.
+- `PS2Runtime::dispatchGuestBranch`: quando o alvo está na tabela recompilada e o diagnóstico de travamentos está
+  desligado, uma única leitura substitui `canRunGuestCode` + `lookupFunction`.
+
+### Vazamento de memória (só leitura)
+
+Conferidos em `gs_hw_backend.cpp`: texturas (poda acima de 6.000), versões de textura (limite com descarte em FIFO),
+paletas e cache de CLUT (com limite), alvos de desenho (um por `FBP`, destruído antes de recriar), buffers de leitura e
+fences, listas de upload (cortadas) e uploads órfãos (4). Filas do agendador, causas de DMAC e a fila do worker de
+vídeo são esvaziadas ou limitadas. Nenhum vazamento encontrado. O consumo de memória em uma partida não foi medido.
+
+### Validação
+
+`build/run-build-vuthread-20261209.ps1`: `configure=0 test-targets-build=0 ctest=0 entry-runner-build=0`, CTest 5 de 5.
+Teste novo `tests/native_async_gfx_test.cpp`: 20 envios DMA do VIF1 sem a thread e 2.000 com ela, comparando memória
+do VU1, `D_STAT`, `CHCR` e a causa de DMAC, com o buffer de origem sobrescrito logo após o envio. O runtime anterior
+está em `build/baseline-pre-async/`.
+
+### Relato de jogo (10/12/2026)
+
+Com o runtime recompilado: "melhorou um pouco". Sem contadores, sem FPS e sem lista de fases testadas.
+
+### O que **não** foi medido
+
+Na implementação o jogo não foi aberto. FPS, imagem, áudio, travamentos e o ganho em qualquer fase são desconhecidos. O teste não
+cobre `MSCAL`, XGKICK, o GS nem cadeias com tag de IRQ.
+
+Texto anterior dos itens 5–7 do `README.md`:
+
+5. **VU1 recompilado com contabilidade por instrução:** cada instrução confere o orçamento e grava a prontidão de cada componente na memória (~12,5 ns por ciclo do VU, 13% da thread do EE). Próximo passo: calcular as esperas do pipeline na recompilação e conferir o orçamento por bloco.
+6. **Kick de VIF1/GIF síncrono (maior aposta de ganho):** 15% da thread do EE no quarto; levar VIF1/VU1 a outro núcleo, após o item 4. O teste assíncrono ficou no teto de 60 FPS, sem conclusão ([detalhe](docs/historico-tecnico.md#prioridade-de-desempenho-09122026)). `UNPACK` com salto segue sem compilar.
+7. **Toda chamada de função passa pelo despachante:** cada `jal` faz checkpoint, duas consultas à tabela, anel de diagnóstico e guarda de profundidade; chamadas diretas a funções conhecidas podem ir direto ao alvo.
