@@ -3437,3 +3437,59 @@ depois, em outra tarefa, porque a versão ainda vai receber ajustes.
 (`analysis/build-languages-20261210.log` e `analysis/build-languages-launcher-20261210.log`).
 
 Nenhum pacote ou instalador 0.9.0 foi gerado, e a tela Atualizações não foi conferida visualmente.
+
+## Texto de controles removido do README (12/12/2026)
+
+A tabela de controles do README foi simplificada (Xbox 360 e GameSir Nova Lite validados em XInput; teclado como alternativa). O texto abaixo saiu do README e fica aqui integralmente.
+
+A regra que vale para qualquer controle de PC é o **XInput**: no Nova Lite é o modo de LED
+verde, escolhido por **View + Menu** (cicla XInput / Switch / DS4) ou pareando o dongle com
+**X + Home**; o cabo USB-C já entra em XInput. Controles que só expõem DirectInput — Switch Pro,
+DualSense e a maioria dos pads genéricos — funcionam somente com uma linha própria em
+`gamecontrollerdb.txt` na raiz do projeto (ou da instalação), lida em `src/host/main.cpp:326`.
+
+Não há software da GameSir para este modelo no Windows: o Nova Lite não aparece nas listas de
+dispositivos do **GameSir Connect** nem do **GameSir Nexus**, e a fabricante indica o
+**GameSir App** (celular) para firmware, remapeamento, curva e calibração
+([manual](https://gamesir.com/support/manuals/gamesir-nova-lite),
+[FAQ](https://gamesir.com/pages/faq-questions-about-nova-lite)). Em modo XInput o controle usa o
+driver `xusb22` do próprio Windows, sem instalar nada. A própria GameSir registra que o modo
+XInput não está disponível em Bluetooth por restrição da Microsoft.
+
+Para homologar um controle novo sem compilar nada, execute
+`powershell -ExecutionPolicy Bypass -File scripts\Homologar-Controles.ps1 -Observar 12`: ele lista
+os slots XInput ativos, cada coleção HID com VID/PID, página/uso reais e os GUIDs que o GLFW
+calcula, os modos que já passaram por esta máquina no registro do Windows (com o `.inf` atrelado),
+se existe rádio Bluetooth e quais botões e eixos responderam. O procedimento completo, com
+`joy.cpl` e as linhas de log do runtime, está em [`docs/controles.md`](docs/controles.md).
+
+Parágrafo de dois controles removido do README: porta 0 = primeiro gamepad, porta 1 = segundo, seguindo o índice de porta `device+0xe4` que o binário usa (`hostPadForPort` em `src/host/pc_pad.cpp:40`, `gamepadForPort` em `native/original/input/native_pad_services.cpp:87`). Uma porta sem controle devolve pacote neutro e o teclado pertence ao jogador 1. Testado com dois gamepads simulados; falta jogar com dois físicos para confirmar que o jogo abre o canal da porta 1.
+
+## Texto removido do README sobre o repositório-fonte (12/12/2026)
+
+Parágrafo removido do README, integral:
+
+> **O repositório-fonte não inclui o executável pronto, o programa principal que executa o jogo nem os dados do jogo.** O pacote Windows é gerado por `scripts\Empacotar-Instalador.ps1` e pode ser baixado na página [Releases](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases). As versões 0.5.0, 0.6.0 e 0.7.0 são distribuídas sem assinatura Authenticode; por isso, a atualização automática do launcher fica indisponível e a troca de versão deve ser manual.
+
+Situação das dependências externas verificada por leitura (nada foi executado):
+
+- `tools/` já é ignorada pelo git. O PS2Recomp é clonado por `scripts/Bootstrap-PS2Recomp.ps1` (commit `e5636981…` + `vendor/PS2Recomp-port.patch`).
+- `scripts/Analisar-ELF.ps1` e `scripts/Decompilar-IOPROM.ps1` apontavam para `C:\Users\...\REA\tools\ghidra-12.1.4` e `C:\Program Files\Java\jdk-23` da máquina do autor. Agora usam `scripts/Ghidra.Common.ps1`, que chama o novo `scripts/Bootstrap-Ghidra.ps1`: JDK Temurin 21.0.13.1+2 (SHA-256 `bbebea14…fbf2`) e Ghidra 12.1.4 de 21/09/2026 (SHA-256 `ddac49f9…d4db`), ambos de releases oficiais, em `tools/jdk-21` e `tools/ghidra-12.1.4`. Os hashes vieram da API do GitHub e da API da Adoptium.
+- O rcheevos é baixado pelo CMake (`FetchContent`, tag `v12.5.0`) para `build/_deps`, não para `tools/`.
+- **Não resolvido:** `src/generated-*/`, `native/original/vu/generated/` e `native/original/iop/generated/` são ignorados pelo git e vêm da ISO do jogador. `Instalar-DisneySkate.ps1` exige esse código já gerado; um clone limpo ainda não o reproduz sozinho (README, linha do EE: "tornar o build AOT reproduzível em clone limpo"). O empacotamento ainda exige `ISCC.exe`, `dotnet`, `7z.exe` e, para assinar, `signtool.exe` instalados.
+
+## README reorganizado para leigos (12/12/2026)
+
+O README ficou só com o que um jogador precisa (como jogar, controles, requisitos, desempenho, problemas, contribuir e aviso legal). As seções "Progresso da recompilação", "Evolução de FPS" (agora com 10/12 e 12/12), "Concluído", "Precisa concluir" e os detalhes técnicos de instalação, build e pacote foram movidos sem alteração para `docs/progresso-do-projeto.md` e `docs/CONTRIBUINDO.md`. O passo a passo de instalação no README não cita versão fixa; o texto antigo, com os pacotes 0.5.0–0.7.0, está em `docs/CONTRIBUINDO.md`. Não compilado nem executado: só documentação.
+
+## FPS por fase, sem diagnóstico (12/12/2026)
+
+Sessão jogada pelo responsável com o save de `Saves\profile-1` e as configurações do launcher; sem `DISNEY_HANG_DIAGNOSTICS` nem `GOW_GS_HW_STATS`, só `DISNEY_SESSION_FRAMES` e `DISNEY_CAPTURE_INTERVAL=600` (uma amostra e uma captura a cada 10 s), script `build/play-zurg-nodiag-20261212.ps1`, saída em `analysis/session-zurg-nodiag-20261212/` (`session-performance.csv` e 27 capturas). Branch `docs/simplify-controller-table`, runtime já compilado em 12/12/2026 10:25.
+
+- Sem diagnóstico, `logic_fps` e `draw_fps` saem zerados (dependem de `DisneyHang`), e `game_fps` é o relógio de vsync (sempre ~60). A medida usada é `flip_fps`: na sessão `session-zurg-20261212b` ela coincidiu com `logic_fps` e `draw_fps` (47,99 / 47,95 / 47,92 no mesmo ponto).
+- Fases identificadas por captura: Mundo do Zurg (frames 4200–8400, loading em 3600), menu (9000), selva do Rei Leão (9600–12000), menu de personagem (12600) e uma fase de cidade com a Mallie Ann (13200–15600). Os nomes das duas últimas fases são pelo que se vê na tela, não por log; o runtime não escreve o nome da fase.
+- Fora das médias: a primeira amostra depois de cada carregamento (4200, 9600, 13200), os menus e as aberturas.
+- `flip_fps` por amostra: Zurg 37,00 / 36,79 / 35,18 / 69,18 / 44,20 / 49,76 / 47,53; Rei Leão 28,13 / 37,58 / 50,03 / 56,45; cidade 32,91 / 32,95 / 34,20 / 43,06.
+- **Não medido:** uso de CPU e de VU1 (colunas zeradas sem diagnóstico), qualquer comparação com a versão anterior ao VU0/thread de vídeo, e as demais fases. Duas tentativas anteriores de abrir o jogo no mesmo dia fecharam logo e não geraram dados.
+
+Mosaico do topo do README (`docs/mosaico-fases.png`, 1950×1038, 4×4): 16 das 27 capturas de `analysis/session-zurg-nodiag-20261212/` (Zurg 6, selva do Rei Leão 5, cidade 5, intercaladas), reduzidas de 1920×1009 sem distorção. A capa antiga continua em `docs/capa-jogo.png` (usada também pelo launcher). `.gitignore` ganhou a exceção `!/docs/mosaico-fases.png`.
