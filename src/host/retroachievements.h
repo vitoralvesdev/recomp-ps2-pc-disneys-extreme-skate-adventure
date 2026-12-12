@@ -15,11 +15,20 @@
 
 namespace DisneyCheevos {
 
+// Som tocado quando o cartao aparece. Avisos de conta, placar e conexao sao silenciosos.
+enum class NotificationSound
+{
+    None,
+    AchievementUnlocked,
+    GameCompleted,
+};
+
 struct Notification
 {
     std::string title;   // linha em destaque (ex.: nome da conquista)
     std::string detail;  // linha secundaria (descricao, pontos, erro)
     float seconds = 5.0f;
+    NotificationSound sound = NotificationSound::None;
 };
 
 // Chamado por PS2Runtime::run() antes da thread do jogo. elfPath e o SLUS_206.07 carregado.
@@ -38,6 +47,8 @@ std::vector<Notification> drainNotifications();
 
 // Overlay em raylib (retroachievements_overlay.cpp), desenhado antes de EndDrawing().
 void drawOverlay(int screenWidth, int screenHeight);
+// Libera os sons do overlay; chamar antes de CloseAudioDevice().
+void releaseOverlaySounds();
 
 namespace detail {
 // Hash de PS2 do rcheevos: MD5 do nome do executavel de boot (como no BOOT2 do SYSTEM.CNF,

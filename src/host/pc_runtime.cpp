@@ -3676,6 +3676,7 @@ void PS2Runtime::run()
     }
     disney::async_gfx::shutdown();
     DisneyCheevos::shutdown();
+    DisneyCheevos::releaseOverlaySounds();
 
     if (m_debugUiInitialized && m_debugUiShutdownCallback)
     {
