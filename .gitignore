@@ -81,6 +81,7 @@ analysis/render-vu1-*.bin
 *.pgm
 *.ppm
 !/docs/capa-jogo.png
+!/docs/mosaico-fases.png
 *.log
 boot-*.png
 /*.ppm
