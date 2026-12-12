@@ -5,8 +5,8 @@ O runtime do port fala com a [RetroAchievements](https://retroachievements.org/g
 são as mesmas do jogo de PlayStation 2: o runtime entrega à biblioteca a memória do EE e a biblioteca avalia as
 condições do conjunto publicado no site.
 
-> **Estado:** launcher (com o login) e runtime compilados em 08/12/2026, CTest 4/4 com os testes novos do launcher.
-> **Login real e jogo ainda não testados.** O hash do jogo foi conferido no servidor (jogo 20532). Veja "Pendências".
+> **Estado:** login real funcionando e primeira conquista desbloqueada em jogo em 10/12/2026 (relato). O hash do jogo
+> foi conferido no servidor (jogo 20532). O som de conquista também foi confirmado em jogo (relato). Veja "Pendências".
 
 ## Como ligar
 
@@ -41,6 +41,9 @@ Cartões no canto superior direito, por alguns segundos: login, jogo identificad
 desbloqueados), conquista desbloqueada, placares iniciados/cancelados/enviados, jogo concluído/dominado, perda e volta
 da conexão. As mesmas linhas saem no log do runtime com o prefixo `[cheevos]`. Senha e token nunca vão para o log.
 
+A **conquista desbloqueada** toca um som curto junto com o cartão, e o **jogo concluído/dominado** toca uma fanfarra um
+pouco mais longa. Os outros avisos são silenciosos.
+
 ## Como funciona
 
 - **Identificação do jogo:** hash de PS2 do rcheevos — MD5 do nome do executável de boot como aparece no `BOOT2` do
@@ -63,7 +66,6 @@ Arquivos: `src/host/retroachievements.{h,cpp}` (cliente, HTTP, hash, leitura da 
 
 ## Pendências
 
-- Jogar uma sessão com conta real: login, identificação, um desbloqueio e o overlay.
 - Hardcore: a RetroAchievements pode tratar um cliente não registrado de forma diferente no hardcore; não verificado.
 - Testar a janela de login do launcher (login certo, senha errada, sem internet, sair da conta) e o layout do quadro.
 - Copiar a licença do rcheevos para `docs/third-party-runtime/` no empacotamento.

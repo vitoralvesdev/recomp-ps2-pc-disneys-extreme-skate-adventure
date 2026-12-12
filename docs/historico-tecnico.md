@@ -2908,6 +2908,35 @@ para 0.8.0 fica para uma branch própria. Efeitos esperados até lá, não confe
 Atualizações marcada "nova" (`compareVersions` com 0.7.0) com link para uma release que ainda não existe, e o cartão de
 novidades da página Jogar (`history_.front()`) passa a mostrar a 0.8.0.
 
+### Som de conquista (10/12/2026)
+
+Branch `feat/achievement-sound`. Relato do jogador: a primeira conquista foi desbloqueada em jogo, com o cartão na tela,
+mas sem nenhum som.
+
+- `Notification` ganhou o campo `sound` (`NotificationSound`: `None`, `AchievementUnlocked`, `GameCompleted`). Só
+  `RC_CLIENT_EVENT_ACHIEVEMENT_TRIGGERED` e `RC_CLIENT_EVENT_GAME_COMPLETED` pedem som; login, placares e conexão
+  continuam silenciosos.
+- `src/host/retroachievements_overlay.cpp` sintetiza os dois sons (PCM de 16 bits, mono, 44,1 kHz; notas com dois
+  harmônicos e decaimento exponencial) no primeiro uso e toca com `PlaySound` do raylib quando o cartão entra na tela,
+  mixado com o áudio do jogo, a 60% do volume. Nenhum arquivo de áudio é distribuído.
+- `releaseOverlaySounds()` é chamado em `PS2Runtime::run()` depois de `DisneyCheevos::shutdown()`, antes de
+  `CloseAudioDevice()`.
+- Prévia em WAV gerada por um script Python com as mesmas notas e fórmulas, fora do repositório.
+
+**Build (10/12/2026):** `build/run-build-achievement-sound.ps1`, log em
+`analysis/build-achievement-sound-20261210.log`: tudo `=0`, CTest 5/5, manifesto atualizado e verificado; runtime de
+98.873.856 bytes, com o anterior em `build\backup-pre-achievement-sound-20261210\`. A primeira tentativa parou no link
+(`LNK1104`) porque o jogo estava aberto.
+
+**Em jogo (10/12/2026):** o jogador relatou que o som funcionou.
+
+**Notas da versão:** o som entrou no verbete 0.9.0 de `docs/releases/0.9.0.md`, sem mudar o número da versão; o
+launcher embute esse arquivo. Launcher recompilado (`build/run-build-achievement-sound-launcher.ps1`): testes do
+launcher, manifesto atualizado e verificado, todos `=0`; o texto novo está dentro do executável (1.602.048 bytes).
+A aparência na tela Atualizações não foi conferida.
+
+**Não medido:** o volume em relação à música e aos efeitos (sem relato específico) e a fanfarra de jogo concluído.
+
 ## Widescreen 16:9 e texturas HD (09/12/2026)
 
 Branch `feat/widescreen-hd-textures`. Compilado em 09/12/2026 (runtime e launcher, CTest 4/4,

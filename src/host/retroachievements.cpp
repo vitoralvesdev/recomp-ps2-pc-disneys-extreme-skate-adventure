@@ -60,13 +60,14 @@ int64_t nowMs()
         .count();
 }
 
-void notify(std::string title, std::string detail = {}, float seconds = 5.0f)
+void notify(std::string title, std::string detail = {}, float seconds = 5.0f,
+            NotificationSound sound = NotificationSound::None)
 {
     std::fprintf(stderr, "[cheevos] %s%s%s\n", title.c_str(), detail.empty() ? "" : " - ", detail.c_str());
     std::lock_guard<std::mutex> lock(g_notifyMutex);
     if (g_notifications.size() >= 32u)
         g_notifications.pop_front();
-    g_notifications.push_back(Notification{std::move(title), std::move(detail), seconds});
+    g_notifications.push_back(Notification{std::move(title), std::move(detail), seconds, sound});
 }
 
 std::string toUtf8(const std::wstring& text)
@@ -341,13 +342,14 @@ void RC_CCONV handleEvent(const rc_client_event_t* event, rc_client_t* client)
     case RC_CLIENT_EVENT_ACHIEVEMENT_TRIGGERED:
         if (const rc_client_achievement_t* a = event->achievement)
             notify(std::string("Conquista desbloqueada: ") + (a->title ? a->title : ""),
-                   std::string(a->description ? a->description : "") + " (" + pointsText(a->points) + ")", 6.0f);
+                   std::string(a->description ? a->description : "") + " (" + pointsText(a->points) + ")", 6.0f,
+                   NotificationSound::AchievementUnlocked);
         break;
     case RC_CLIENT_EVENT_GAME_COMPLETED:
     {
         const rc_client_game_t* game = rc_client_get_game_info(client);
         notify(rc_client_get_hardcore_enabled(client) ? "Jogo dominado!" : "Jogo concluido!",
-               game && game->title ? game->title : "", 8.0f);
+               game && game->title ? game->title : "", 8.0f, NotificationSound::GameCompleted);
         break;
     }
     case RC_CLIENT_EVENT_LEADERBOARD_STARTED:
