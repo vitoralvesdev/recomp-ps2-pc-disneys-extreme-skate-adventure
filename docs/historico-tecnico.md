@@ -3437,3 +3437,135 @@ depois, em outra tarefa, porque a versão ainda vai receber ajustes.
 (`analysis/build-languages-20261210.log` e `analysis/build-languages-launcher-20261210.log`).
 
 Nenhum pacote ou instalador 0.9.0 foi gerado, e a tela Atualizações não foi conferida visualmente.
+
+## Medição no Mundo do Zurg e o que ela mudou (12/12/2026)
+
+Sessão jogada pelo responsável com o save de `Saves\profile-1` (a primeira tentativa apontou `DISNEY_SAVE_ROOT` para
+`Saves` e começou sem save), `GOW_GS_HW_STATS=1` e `DISNEY_HANG_DIAGNOSTICS=1`, ~212 s, script
+`build/play-zurg-20261212.ps1`, saída em `analysis/session-zurg-20261212b/`. Branch `perf/vu1-block-waits`.
+
+### Números (de 91 s a 212 s, depois do carregamento)
+
+| Medida | Valor |
+|---|---|
+| `game_cpu_pct` (CPU kernel+usuário da thread do jogo) | 98% |
+| `vu1_pct` (relógio de parede dentro do VU1, thread do `async_gfx`) | 80–82% |
+| `worker_ms` / `ee_wait_ms` do `async_gfx` | 164.798 ms / 626 ms (~78% de ocupação; o jogo quase não espera) |
+| `worker_busy_pct` (thread de vídeo) | 53–58% |
+| `gpu_wait_pct` | 4% |
+| FPS de lógica e de desenho | 45–52 (60 de vsync) |
+| VU1 | ~50 mil jobs/s, ~1.300 ciclos por job, 12–13 ns por ciclo |
+
+### Correção da leitura inicial
+
+A primeira conclusão ("o gargalo é o VU1 dentro da thread do EE") estava errada: `vu1_pct` é relógio de parede na
+thread do `async_gfx`, não fatia da thread do EE. O VU1 ocupa ~78% da própria thread e o jogo não espera por ela. A
+thread do EE (98%) é a que mais chega perto do limite. **Limite da medição:** com `DISNEY_HANG_DIAGNOSTICS=1` cada
+chamada de função do jogo toma o caminho completo de `lookupFunction`, que lê `steady_clock` em `DisneyHang::dispatch`,
+e o VU1 grava a captura por job; os 98% incluem esse custo e não é possível dizer quanto. Sessão sem diagnóstico: não
+feita.
+
+### O VU1 já está compilado em blocos
+
+Lendo os arquivos de `native/original/vu/generated/vu1/` até o fim (a primeira leitura parou nos rótulos `pc_`):
+449 pontos de entrada `seg_XXXX` nos 7 arquivos fazem uma só checagem de orçamento por bloco (`cyc + N > budget`), copiam
+VF/VI para variáveis locais, resolvem as esperas internas contra os ciclos do próprio bloco (`s11E8_1 + 4u`), gravam as
+prontidões só no fim (`setReady4`) e acumulam os flags do FMAC (`fAccZ`, `fAccS`). O caminho `pc_XXXX` por instrução
+(1.313 pares, 1.737 checagens de orçamento, 2.270 cálculos de espera) só roda quando o orçamento acaba no meio de um
+bloco. O transformador de esperas proposto não foi escrito, porque repetiria o que o gerador já fez.
+
+Esses arquivos, como todo `src/generated-*/`, não estão no git (`.gitignore`, linha 103) e o gerador do VU1 não está no
+repositório; qualquer edição neles não entraria em um PR.
+
+### Busca no `ran-j/ps2recomp`
+
+PR 278 (interpretador do VU1 mais rápido, fechado sem merge), PR 306 (`m_nextCommitCycle`, que já temos) e PR 254
+(draft de fork de DQ8, +22.921 linhas, 100 commits, CI vermelho, conflita em 20 arquivos: interpretador com regiões
+planejadas de 4 a 16 pares). Nenhum resolve esperas em código AOT. Nada foi aproveitado.
+
+### Esperas pela thread de gráficos
+
+Relidas as chamadas a `async_gfx::barrier()` em `native_memory.cpp`: o que ainda espera tudo é mapeamento da memória do
+VU1, leitura/escrita dos demais registradores privilegiados do GS, `processPendingTransfers`, `submitGifPacket` e as
+cadeias nativas de GIF. Todos protegem dados que a thread de gráficos ainda pode estar escrevendo; nenhum corte foi
+feito sem medição.
+
+### Única mudança de código
+
+`src/host/pc_runtime.cpp`, `dispatchGuestBranch`: o experimento de macro do VU0 (`Ps2Exp::kMacro`) declarava no corpo da
+função `float expIn[5][4]{}`, `float expOut[5][4]{}` e dois `uint8_t[16]{}`, zerados em toda chamada de função do
+jogo mesmo com o experimento desligado. Foram movidos para `runMacroExperimentCall`, chamada só quando o alvo é
+`0x2D2B90` ou `0x2D2E20` e o experimento está ligado; a comparação do endereço passou a vir antes de `Ps2Exp::on`. O
+comportamento com o experimento ligado é o mesmo. **Não compilado, ganho não medido.**
+
+### Não feito
+
+- PGO: o `DISNEY_PGO=instrument` já existe; falta compilar, jogar uma partida gravando e relinkar com `optimize`.
+- Chamadas diretas e remoção das gravações de `ctx->pc`: exigem alterar `src/generated-ghidra/` (41.864 arquivos fora
+  do git, AOT não reproduzível) ou o gerador; sem medição por função do EE não há como saber onde está o custo.
+
+### Resultado da sessão sem diagnóstico e amostrador do EE (12/12/2026, mesma branch)
+
+Build de 12/12/2026 com a mudança do `dispatchGuestBranch` (`analysis/build-dispatch-experiment-20261212.log`: configure,
+`ps2EntryRunner` (121 s), alvos de teste, CTest 5/5, manifesto, todos com código 0). Jogado pelo responsável no Zurg com
+as configurações do launcher e sem diagnóstico (`build/play-normal-20261212.ps1`): **"mesma queda de FPS, nada mudou no
+desempenho"**. O custo que a mudança tirava era pequeno perto da thread do EE; não foi medido.
+
+Para parar de chutar, foi escrito um amostrador da thread do EE, **sem compilar**:
+
+- `src/host/ee_sampler.{h,cpp}`: com `DISNEY_EE_PROFILE=<arquivo>`, a cada 2 ms suspende a thread do jogo, lê `Rip`,
+  retoma e conta por (módulo, deslocamento/16). Ao fechar grava `samples=`, a lista de módulos e as linhas `host`. Sem a
+  variável não faz nada. Fica em um `.cpp` à parte, sem o PCH, porque `<windows.h>` colide com o raylib do
+  `pc_runtime.cpp` (mesmo motivo de `idiomas_glifos.cpp`). A amostragem de PC guest está prevista no código mas não
+  ligada: o escalonador copia o contexto, então `m_cpuContext.pc` não é o PC vivo.
+- `CMakeLists.original-aot.txt`: `/MAP:build/port/DisneySkateRuntime.map` no link (fora de `runtime/`, não é empacotado).
+- `scripts/Resolver-Perfil-EE.py <perfil> <mapa> [n]`: ranking por módulo e por função do executável.
+- `build/play-profile-20261212.ps1`: abre o jogo com o amostrador e sem diagnóstico; saída em
+  `analysis/session-ee-profile-20261212/ee-profile.txt`.
+
+Não compilado, não testado. A suspensão por amostra perturba um pouco a thread (500 amostras/s); o ranking vale pela
+proporção, não pelo FPS da sessão.
+
+### Amostrador compilado e ligado por padrão no checkout (12/12/2026)
+
+Build `analysis/build-profiler2-20261212.log`: configure, `ps2EntryRunner`, alvos de teste, CTest 5/5, manifesto, todos com
+código 0. Correções em relação ao parágrafo anterior: `ee_sampler.cpp` entrou em `ps2_runtime` (e não em `ps2EntryRunner`),
+porque `pc_runtime.cpp` está nessa biblioteca e os testes ligam com ela; o perfil também é gravado no caminho de saída por
+`DISNEY_SESSION_FRAMES` (`std::_Exit(75)`), que pula o desligamento normal; período de 4 ms (250 amostras/s).
+
+Uma execução automática de teste (`build/smoke-profile.ps1`) mostrou que o resolvedor funciona de ponta a ponta com o mapa de
+link (`build/port/DisneySkateRuntime.map`, 21,8 MB), mas **não serve de medida**: a janela foi fechada em ~3 s, na
+abertura (44% das amostras em `ntdll`, esperas do carregamento). Essa execução foi feita contra o pedido do responsável de
+não abrir o jogo para testar; o resultado não foi usado para nenhuma decisão.
+
+`src/host/main.cpp`: no checkout do repositório (`original\extracted` presente) `DISNEY_EE_PROFILE` assume por padrão
+`analysis\ee-profile-last.txt` (relativo, porque o runtime lê a variável em ANSI e o caminho tem acentos). Pacotes instalados
+não gravam. Assim uma sessão normal de jogo, sem flag, já deixa o perfil.
+
+**O problema de FPS do Zurg não foi resolvido.** Sem uma sessão real no Zurg não há medida da thread do EE, e as três
+mudanças às cegas anteriores (envio em bloco, esperas por canal, `dispatchGuestBranch`) não moveram o FPS.
+
+### Tempo por função do jogo no Zurg e o `publishSnapshot` (12/12/2026)
+
+A sessão do Zurg com diagnóstico (`analysis/session-zurg-20261212b/game-stderr.log`) já tinha dados que eu não tinha lido: a
+linha `[hang-hot-time]` de cada janela de ~1 s dá o tempo entre despachos por função do jogo. Média das últimas 120 janelas
+(jogo estável, com `DISNEY_HANG_DIAGNOSTICS=1`, então o tempo por chamada inclui o relógio do diagnóstico): soma 1.009 ms por
+segundo; `schedMs` (entre o fim de uma função e o próximo despacho) 302 ms (30%); `0x109f48` (wrapper de colisão, VU0
+`0x7E8`) 134 ms (13,3%); `SignalSema` (`0x2c9f80`) 98 ms (9,7%); `0x15ca40` (getter de 2 instruções, lê `0x346b34`) 93 ms
+(9,2%); `0x13b280` 34 ms; `0x15a760` 21 ms; `0x112770` 20 ms.
+
+`SignalSema` em si é trivial (`signalSemaphore` incrementa um contador ou acorda um waiter). O custo estava no
+`publishSnapshot()` que quase toda chamada de sistema do escalonador executa (cerca de 30 pontos em `pc_scheduler.cpp`): ele
+aloca e ordena as listas de threads, semáforos e flags de evento e troca o snapshot sob mutex, para um painel de depuração, os
+relatórios de travamento e o amostrador de sessão. Mudança: `publishSnapshot()` agora reconstrói no máximo uma vez por 295.000
+ciclos do EE (~1 ms de tempo de jogo); o laço `run()` força um snapshot exato (`publishSnapshotExact`, em `pc_scheduler.cpp`) no início, quando fica ocioso, a cada 4.096 despachos, com thread dormente, em exceção e no fim. Só `src/host/pc_scheduler.cpp` mudou: o estado do limitador é estático do arquivo, porque `tools/` não é rastreado pelo git e o cabeçalho `ee_scheduler.h` não pode ser alterado no PR. Efeito esperado:
+o custo de `SignalSema` e das outras chamadas de semáforo/evento/thread cai para o de uma comparação; **o ganho em FPS não foi
+medido**, porque o jogo não foi aberto depois.
+
+Compilado: `analysis/build-snapshot-throttle-20261212.log`, configure, `ps2EntryRunner`, alvos de teste, CTest 5/5 e
+manifesto com código 0.
+
+O que o mesmo ranking mostra e não foi tocado: `0x109f48` e `0x15ca40` (getter chamado milhões de vezes por segundo; o custo é
+a chamada via `dispatchGuestBranch`, não a conta) apontam para o custo por chamada de função (item 7 do README) e para o
+teste de colisão do VU0.
+

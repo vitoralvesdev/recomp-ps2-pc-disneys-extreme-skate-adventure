@@ -40,6 +40,7 @@ void disneyAudioStatsFinal();
 
 #include "hang_diagnostics.h"
 #include "retroachievements.h"
+#include "ee_sampler.h"
 #include "ps2_ee_interpreter.h"
 #include "runtime/ps2_profile.h"
 #include "runtime/ps2_exp_trace.h"
@@ -1805,6 +1806,56 @@ void PS2Runtime::reportMissingFunction(uint8_t *rdram,
     }
 }
 
+// Experiment 1 around one guest call. Kept out of dispatchGuestBranch: with the experiment off the hot path
+// used to zero all of these buffers on every call.
+static void runMacroExperimentCall(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime,
+                                   PS2Runtime::RecompiledFunction targetFn, uint32_t targetPc)
+{
+    float expQIn = 0.0f;
+    float expIn[5][4]{};
+    float expOut[5][4]{};
+    uint32_t expInPtr = 0u, expOutPtr = 0u;
+    uint8_t expMemIn[16]{}, expMemOut[16]{};
+    bool expMemInValid = false, expMemOutValid = false;
+    uint32_t expRa = 0u;
+    {
+        expRa = GPR_U32(ctx, 31);
+        expQIn = ctx->vu0_q;
+        for (int reg = 0; reg < 5; ++reg)
+            _mm_storeu_ps(expIn[reg], ctx->vu0_vf[4 + reg]);
+        if (targetPc == 0x2D2B90u)
+        {
+            expInPtr = GPR_U32(ctx, 5) & 0x1FFFFFFFu;
+            if (expInPtr + 16u <= 0x2000000u)
+            {
+                std::memcpy(expMemIn, rdram + expInPtr, 16u);
+                expMemInValid = true;
+            }
+        }
+    }
+    targetFn(rdram, ctx, runtime);
+
+
+    {
+        for (int reg = 0; reg < 5; ++reg)
+            _mm_storeu_ps(expOut[reg], ctx->vu0_vf[4 + reg]);
+        if (targetPc == 0x2D2B90u)
+        {
+            expOutPtr = GPR_U32(ctx, 4) & 0x1FFFFFFFu;
+            if (expOutPtr + 16u <= 0x2000000u)
+            {
+                std::memcpy(expMemOut, rdram + expOutPtr, 16u);
+                expMemOutValid = true;
+            }
+        }
+        Ps2Exp::registerFlush();
+        Ps2Exp::logMacro(targetPc, expRa, expInPtr, expOutPtr,
+                         expMemInValid ? expMemIn : nullptr, expMemOutValid ? expMemOut : nullptr,
+                         expQIn, expIn[0], expIn[1], expIn[2], expIn[3], expIn[4],
+                         ctx->vu0_q, expOut[0], expOut[1], expOut[2], expOut[3], expOut[4]);
+    }
+}
+
 bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
                                      R5900Context *ctx,
                                      uint32_t targetPc,
@@ -1896,33 +1947,10 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
     }
     const uint32_t entryPc = ctx->pc;
 
-    // Experiment 1: snapshot the two macro-mode helpers that own the only VSQRT/VDIV
-    // instructions in the recompiled EE code. Execution is untouched; values go to CSV.
-    const bool expMacro = Ps2Exp::on(Ps2Exp::kMacro) &&
-                          (targetPc == 0x2D2B90u || targetPc == 0x2D2E20u);
-    float expQIn = 0.0f;
-    float expIn[5][4]{};
-    float expOut[5][4]{};
-    uint32_t expInPtr = 0u, expOutPtr = 0u;
-    uint8_t expMemIn[16]{}, expMemOut[16]{};
-    bool expMemInValid = false, expMemOutValid = false;
-    uint32_t expRa = 0u;
-    if (expMacro)
-    {
-        expRa = GPR_U32(ctx, 31);
-        expQIn = ctx->vu0_q;
-        for (int reg = 0; reg < 5; ++reg)
-            _mm_storeu_ps(expIn[reg], ctx->vu0_vf[4 + reg]);
-        if (targetPc == 0x2D2B90u)
-        {
-            expInPtr = GPR_U32(ctx, 5) & 0x1FFFFFFFu;
-            if (expInPtr + 16u <= 0x2000000u)
-            {
-                std::memcpy(expMemIn, rdram + expInPtr, 16u);
-                expMemInValid = true;
-            }
-        }
-    }
+    // Experiment 1: the two macro-mode helpers that own the only VSQRT/VDIV instructions in the recompiled
+    // EE code are snapshotted by runMacroExperimentCall. Execution is untouched; values go to CSV.
+    const bool expMacro = (targetPc == 0x2D2B90u || targetPc == 0x2D2E20u) &&
+                          Ps2Exp::on(Ps2Exp::kMacro);
 
     // Guest calls are resumable. Bound native recursion before invoking another
     // translated function, leaving PC at the target for the EE dispatcher.
@@ -1937,26 +1965,13 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
         explicit GuestCallDepthGuard(unsigned &value) : depth(value) { ++depth; }
         ~GuestCallDepthGuard() { --depth; }
     } depthGuard(guestCallDepth);
-    targetFn(rdram, ctx, this);
-
     if (expMacro)
     {
-        for (int reg = 0; reg < 5; ++reg)
-            _mm_storeu_ps(expOut[reg], ctx->vu0_vf[4 + reg]);
-        if (targetPc == 0x2D2B90u)
-        {
-            expOutPtr = GPR_U32(ctx, 4) & 0x1FFFFFFFu;
-            if (expOutPtr + 16u <= 0x2000000u)
-            {
-                std::memcpy(expMemOut, rdram + expOutPtr, 16u);
-                expMemOutValid = true;
-            }
-        }
-        Ps2Exp::registerFlush();
-        Ps2Exp::logMacro(targetPc, expRa, expInPtr, expOutPtr,
-                         expMemInValid ? expMemIn : nullptr, expMemOutValid ? expMemOut : nullptr,
-                         expQIn, expIn[0], expIn[1], expIn[2], expIn[3], expIn[4],
-                         ctx->vu0_q, expOut[0], expOut[1], expOut[2], expOut[3], expOut[4]);
+        runMacroExperimentCall(rdram, ctx, this, targetFn, targetPc);
+    }
+    else
+    {
+        targetFn(rdram, ctx, this);
     }
 
     if (isStopRequested() || ctx->pc == 0u)
@@ -3449,6 +3464,9 @@ void PS2Runtime::run()
         }
         gameThreadFinished.store(true, std::memory_order_release); });
 
+    // DISNEY_EE_PROFILE: samples where the game thread spends its time (ee_sampler.h). Off by default.
+    DisneyEeSampler::start(gameThread.native_handle());
+
     uint64_t tick = 0;
     while (!isStopRequested() && !gameThreadFinished.load(std::memory_order_acquire))
     {
@@ -3626,6 +3644,7 @@ void PS2Runtime::run()
                     std::fprintf(stderr,"[session] bounded run ended at frame=%u\n",captureFrames);
                     std::cout.flush();std::cerr.flush();
                     if(csv)std::fclose(csv);
+                    DisneyEeSampler::stop(); // writes the profile: _Exit skips the normal shutdown
                     std::_Exit(75);
                 }
             }
@@ -3669,6 +3688,7 @@ void PS2Runtime::run()
         }
     }
 
+    DisneyEeSampler::stop();
     requestStop();
     if (gameThread.joinable())
     {
