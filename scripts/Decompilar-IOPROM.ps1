@@ -7,9 +7,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path $PSScriptRoot -Parent
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-23'
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-$headless = 'C:\Users\vitor\OneDrive\Documentos\ChatGPT\REA\tools\ghidra-12.1.4\ghidra_12.1.4_PUBLIC\support\analyzeHeadless.bat'
+. "$PSScriptRoot\Ghidra.Common.ps1"
+$headless = Initialize-Ghidra
 if (!(Test-Path -LiteralPath $headless)) { throw 'Ghidra (analyzeHeadless.bat) nao encontrado' }
 if (!(Test-Path -LiteralPath $Modulos -PathType Container)) { throw "diretorio de modulos ausente: $Modulos" }
 $Modulos = (Resolve-Path -LiteralPath $Modulos).Path
