@@ -3520,3 +3520,8 @@ apareciam (suspeita: também em outros idiomas); o português serve de referênc
   continuarem sumindo, a pista seguinte é o log `[idiomas] fonte reconstruida` e a ordem de carga de
   `FUN_00169540`.
 - A legibilidade das letras menores do árabe.
+
+### Nome de fase (12/12/2026)
+
+- Pedido: nomes de fase não são traduzidos (o português traduzia `Andy's Room` para `Quarto do Andy`). Única linha de nome de fase nos `.tsv`; removida dos seis idiomas, então fica em inglês. `Pizza Planet` e `Zurg's World` não estão nos `.tsv`. Atualizado o manifesto do launcher (os `.tsv` fazem parte do pacote); sem recompilação.
+- Fotos do usuário mostraram letras quebradas no seletor de fases (`Pi..a Pla.et`) e num texto de chão: sintoma compatível com um atlas de fonte maior que o original sobrescrevendo texturas vizinhas na VRAM (a hipótese da seção acima). Não foi confirmado em qual build a foto foi tirada nem o idioma.
