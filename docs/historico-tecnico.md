@@ -3709,7 +3709,7 @@ apareciam (suspeita: também em outros idiomas); o português serve de referênc
   originais, e a área permanente é fixa; o que carrega depois das fontes (botões, molduras do HUD)
   pode ficar fora. Os atlas do árabe iam de 192 a 288 linhas, acima das 256 (ou 128 no `title` do Rei Leão) do disco.
 - `buildScriptFont` (`src/host/mod_idiomas_escrita.inl`) agora diminui o tamanho das letras novas,
-  uma por vez, até o atlas caber na altura original da fonte (mínimo de 11 px); se mesmo assim não
+  uma por vez, até o atlas caber na altura original da fonte (mínimo de 9 px) e a altura é sempre potência de dois (64, 128, 256, 512), como as fontes do disco; se mesmo assim não
   couber, registra "fonte maior que o original" no log.
 - Manobras: os nomes (`Kickflip`, ...) não estão nos `.tsv` e já ficavam em inglês. Foram removidas dos seis `.tsv`
   as linhas `TOTAL TRICKS:`, `SPECIAL TRICKS`, `VIEW TRICKS`, `Trick Name`, `Edit Tricks`, `New Trick`, `%i tricks`
