@@ -10,8 +10,10 @@ Free Skate	تزلج حر
 GAME PROGRESS	تقدم اللعبة
 TOTAL GOALS:	مجموع الأهداف:
 TOTAL GAPS:	مجموع الفجوات:
+TOTAL TRICKS:	مجموع الحركات:
 GOALS	الأهداف
 GAPS	الفجوات
+SPECIAL TRICKS	حركات خاصة
 Kid Skaters	الأطفال
 VIEW GOALS	عرض الأهداف
 ENTER INITIALS	اكتب اسمك
@@ -22,6 +24,7 @@ Longest grind:	أطول انزلاق:
 Longest manual:	أطول توازن:
 Longest lip:	أطول حافة:
 Longest combo:	أطول سلسلة:
+%i tricks	%i حركات
 Abort Save	إلغاء الحفظ
 Formatting...	جار التهيئة...
 Team mode off	بدون فرق
@@ -48,6 +51,7 @@ QUIT?	خروج؟
 Exit Demo?	إنهاء التجربة؟
 Exit Demo	إنهاء التجربة
 RESTART	إعادة
+Trick Name	اسم الحركة
 GAP CHECKLIST	قائمة الفجوات
 All Gaps!	كل الفجوات!
 Incredible! You got every single gap in the game!	مذهل! حصلت على كل الفجوات في اللعبة!
@@ -100,6 +104,7 @@ END CURRENT RUN	إنهاء الجولة
 RETRY LAST GOAL	أعد آخر هدف
 END CURRENT GOAL	إنهاء الهدف
 VIEW GAPS	عرض الفجوات
+VIEW TRICKS	عرض الحركات
 Complete Pro Challenge to unlock	أكمل تحدي المحترف لتفتحه
 Locked	مقفل
 Career Mode	وضع المسيرة
@@ -503,12 +508,9 @@ Warning!	تنبيه!	scripts\strings.qb
 If you play the demo now your unsaved progress will be lost. Exit to demo?	إذا لعبت التجربة الآن فستفقد ما لم تحفظه. هل تنتقل إلى التجربة؟	scripts\strings.qb
 PLAYER NAME	اسم اللاعب	scripts\strings.qb
 How high you jump on flat ground	ارتفاع قفزك على الأرض المستوية	scripts\strings.qb
-Speed	السرعة	scripts\strings.qb
 Your top speed on the ground	أقصى سرعة لك على الأرض	scripts\strings.qb
-Spin	الدوران	scripts\strings.qb
 How fast you spin in the air	سرعة دورانك في الهواء	scripts\strings.qb
 How fast you can do tricks	سرعة تنفيذك للحركات	scripts\strings.qb
-Balance	التوازن	scripts\strings.qb
 How well you balance	مدى حفاظك على توازنك	scripts\strings.qb
 Create-A-Skater %i	متزلج %i	scripts\strings.qb
 STATS	القدرات	scripts\strings.qb
@@ -630,8 +632,10 @@ You set a new record!	حققت رقما قياسيا جديدا!	scripts\GOAL_UT
 Press \\m5 to talk.%q	اضغط \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
 \\m5 to talk.%q	\\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
 You do not have all the tricks you will need to complete this goal. You will need to assign:	ليست عندك كل الحركات التي يحتاجها هذا الهدف. عليك أن تعين:	scripts\GOAL_UTILITIES.qb
+Edit Tricks	تعديل الحركات	scripts\GOAL_UTILITIES.qb
 Skip this challenge	تخط هذا التحدي	scripts\GOAL_UTILITIES.qb
 You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	فتحت حركة:\\n%i الخاصة %j\\n\\c6%k\\c0\\nالأزرار: %l	scripts\GOAL_UTILITIES.qb
+New Trick	حركة جديدة	scripts\GOAL_UTILITIES.qb
 You unlocked movie: \\c5%i!	فتحت فيلما: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked level: \\c5%i!	فتحت مرحلة: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked skater: \\c5%i!	فتحت متزلجا: \\c5%i!	scripts\GOAL_UTILITIES.qb
@@ -772,3 +776,19 @@ Quit the game?	هل تخرج من اللعبة؟	Levels\SkateShop\SkateShop_scri
 QUIT?	خروج؟	Levels\SkateShop\SkateShop_scripts.qb
 Cancel	إلغاء	Levels\SkateShop\SkateShop_scripts.qb
 Quit	خروج	Levels\SkateShop\SkateShop_scripts.qb
+Yes	نعم	scripts\gamemenu.qb
+No	لا	scripts\gamemenu.qb
+Yes	نعم	scripts\GOAL_UTILITIES.qb
+No	لا	scripts\GOAL_UTILITIES.qb
+Yes	نعم	scripts\SKUTILS.qb
+No	لا	scripts\SKUTILS.qb
+Yes	نعم	scripts\BOARDSHOP.qb
+No	لا	scripts\BOARDSHOP.qb
+Yes	نعم	scripts\secrets_menu.qb
+No	لا	scripts\secrets_menu.qb
+Yes	نعم	scripts\strings.qb
+No	لا	scripts\strings.qb
+Yes	نعم	scripts\MEMCARD.qb
+No	لا	scripts\MEMCARD.qb
+Yes	نعم	scripts\MEMCARDMESSAGES.qb
+No	لا	scripts\MEMCARDMESSAGES.qb

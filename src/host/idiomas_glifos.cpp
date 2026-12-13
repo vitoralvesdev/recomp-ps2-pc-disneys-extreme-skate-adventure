@@ -55,7 +55,7 @@ std::vector<Bitmap> rasterizeGlyphs(Script script, int em, const std::vector<uin
     const wchar_t* const* faces = script == Script::Arabic ? arabic : script == Script::Japanese ? japanese : chinese;
     HFONT fonts[3] = {};
     for (int i = 0; i < 3; ++i)
-        fonts[i] = CreateFontW(-em, 0, 0, 0, script == Script::Chinese ? FW_MEDIUM : FW_BOLD, FALSE, FALSE, FALSE,
+        fonts[i] = CreateFontW(-em, 0, 0, 0, script == Script::Chinese ? FW_MEDIUM : script == Script::Arabic ? FW_NORMAL : FW_BOLD, FALSE, FALSE, FALSE,
                                DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
                                DEFAULT_PITCH, faces[i]);
     for (size_t k = 0; k < codepoints.size(); ++k)

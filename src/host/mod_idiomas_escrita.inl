@@ -255,8 +255,16 @@ public:
         for (const auto& [v, n] : count) {
             const uint8_t* c = color(v);
             const int lum = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000;
-            if (lum >= 96 && n > bestFill) { bestFill = n; std::copy_n(c, 4, fill_); }
+            if (lum >= 96 && n > bestFill) bestFill = n;
             if (lum < 96 && n > bestEdge) { bestEdge = n; std::copy_n(c, 4, edge_); }
+        }
+        // A letra do jogo e um degrade de cinzas: a cor mais comum e a mais escura. Usa a mais clara entre as
+        // que aparecem com pelo menos um quarto da frequencia da principal, senao o texto novo sai mais escuro.
+        int bestLum = -1;
+        for (const auto& [v, n] : count) {
+            const uint8_t* c = color(v);
+            const int lum = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000;
+            if (lum >= 96 && n * 4 >= bestFill && lum > bestLum) { bestLum = lum; std::copy_n(c, 4, fill_); }
         }
     }
 
@@ -382,7 +390,7 @@ bool buildScriptFont(std::vector<uint8_t>& font, Script script, const Charset& s
     // tamanho das letras novas: acompanha a maiuscula da fonte, com teto para o atlas caber na VRAM
     const int emStart = script == Script::Chinese ? std::clamp(capHeight - 2, 13, 14)
                       : script == Script::Japanese ? std::clamp(capHeight - 1, 14, 15)
-                                                   : std::clamp(capHeight + 1, 15, 19);
+                                                   : std::clamp(capHeight + 2, 16, 20);
     const int emMin = std::min(emStart, 9);
     const int fontBase = static_cast<int>(rd32(&font[12]));
     Painter painter(&font[pal], letters);

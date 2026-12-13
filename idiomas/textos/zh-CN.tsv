@@ -10,8 +10,10 @@ Free Skate	自由滑
 GAME PROGRESS	游戏进度
 TOTAL GOALS:	目标总数:
 TOTAL GAPS:	缺口总数:
+TOTAL TRICKS:	动作总数:
 GOALS	目标
 GAPS	缺口
+SPECIAL TRICKS	特技
 Kid Skaters	小滑手
 VIEW GOALS	查看目标
 ENTER INITIALS	输入名字
@@ -22,6 +24,7 @@ Longest grind:	最长滑杆:
 Longest manual:	最长平衡:
 Longest lip:	最长边缘:
 Longest combo:	最长连招:
+%i tricks	%i 个动作
 Abort Save	中止保存
 Formatting...	格式化中...
 Team mode off	不分队
@@ -48,6 +51,7 @@ QUIT?	退出?
 Exit Demo?	退出试玩?
 Exit Demo	退出试玩
 RESTART	重新开始
+Trick Name	动作名称
 GAP CHECKLIST	缺口清单
 All Gaps!	全部缺口!
 Incredible! You got every single gap in the game!	太棒了! 游戏里的缺口 你全拿到了!
@@ -100,6 +104,7 @@ END CURRENT RUN	结束本次
 RETRY LAST GOAL	重试上个目标
 END CURRENT GOAL	结束当前目标
 VIEW GAPS	查看缺口
+VIEW TRICKS	查看动作
 Complete Pro Challenge to unlock	完成职业挑战后解锁
 Locked	未解锁
 Career Mode	生涯模式
@@ -503,12 +508,9 @@ Warning!	注意!	scripts\strings.qb
 If you play the demo now your unsaved progress will be lost. Exit to demo?	现在玩试玩版 没保存的进度会丢失。 进入试玩吗?	scripts\strings.qb
 PLAYER NAME	玩家名字	scripts\strings.qb
 How high you jump on flat ground	在平地上能跳多高	scripts\strings.qb
-Speed	速度	scripts\strings.qb
 Your top speed on the ground	地面上的最高速度	scripts\strings.qb
-Spin	转体	scripts\strings.qb
 How fast you spin in the air	在空中转得多快	scripts\strings.qb
 How fast you can do tricks	做动作有多快	scripts\strings.qb
-Balance	平衡	scripts\strings.qb
 How well you balance	平衡有多好	scripts\strings.qb
 Create-A-Skater %i	自创滑手 %i	scripts\strings.qb
 STATS	能力	scripts\strings.qb
@@ -630,8 +632,10 @@ You set a new record!	你创了新记录!	scripts\GOAL_UTILITIES.qb
 Press \\m5 to talk.%q	按 \\m5 对话。%q	scripts\GOAL_UTILITIES.qb
 \\m5 to talk.%q	\\m5 对话。%q	scripts\GOAL_UTILITIES.qb
 You do not have all the tricks you will need to complete this goal. You will need to assign:	你还没有完成这个目标要用的动作。 请设置:	scripts\GOAL_UTILITIES.qb
+Edit Tricks	设置动作	scripts\GOAL_UTILITIES.qb
 Skip this challenge	跳过挑战	scripts\GOAL_UTILITIES.qb
 You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	解锁了动作:\\n%i 特技 %j\\n\\c6%k\\c0\\n按键: %l	scripts\GOAL_UTILITIES.qb
+New Trick	新动作	scripts\GOAL_UTILITIES.qb
 You unlocked movie: \\c5%i!	解锁影片: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked level: \\c5%i!	解锁关卡: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked skater: \\c5%i!	解锁滑手: \\c5%i!	scripts\GOAL_UTILITIES.qb
@@ -772,3 +776,19 @@ Quit the game?	要退出游戏吗?	Levels\SkateShop\SkateShop_scripts.qb
 QUIT?	退出?	Levels\SkateShop\SkateShop_scripts.qb
 Cancel	取消	Levels\SkateShop\SkateShop_scripts.qb
 Quit	退出	Levels\SkateShop\SkateShop_scripts.qb
+Yes	是	scripts\gamemenu.qb
+No	否	scripts\gamemenu.qb
+Yes	是	scripts\GOAL_UTILITIES.qb
+No	否	scripts\GOAL_UTILITIES.qb
+Yes	是	scripts\SKUTILS.qb
+No	否	scripts\SKUTILS.qb
+Yes	是	scripts\BOARDSHOP.qb
+No	否	scripts\BOARDSHOP.qb
+Yes	是	scripts\secrets_menu.qb
+No	否	scripts\secrets_menu.qb
+Yes	是	scripts\strings.qb
+No	否	scripts\strings.qb
+Yes	是	scripts\MEMCARD.qb
+No	否	scripts\MEMCARD.qb
+Yes	是	scripts\MEMCARDMESSAGES.qb
+No	否	scripts\MEMCARDMESSAGES.qb
