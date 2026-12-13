@@ -383,7 +383,7 @@ bool buildScriptFont(std::vector<uint8_t>& font, Script script, const Charset& s
     const int emStart = script == Script::Chinese ? std::clamp(capHeight - 2, 13, 14)
                       : script == Script::Japanese ? std::clamp(capHeight - 1, 14, 15)
                                                    : std::clamp(capHeight + 1, 15, 19);
-    const int emMin = std::min(emStart, 11);
+    const int emMin = std::min(emStart, 9);
     const int fontBase = static_cast<int>(rd32(&font[12]));
     Painter painter(&font[pal], letters);
     struct Slot { const Bitmap* bitmap; int x, y; };
@@ -444,7 +444,10 @@ bool buildScriptFont(std::vector<uint8_t>& font, Script script, const Charset& s
             cache.cellUse.assign(cache.cellGlyph.size(), 0);
             bottom += rows * cache.cellH;
         }
-        height = (bottom + 31) & ~31;
+        // O GS enderecha a textura por potencia de dois (TEX0): todas as fontes do disco tem 64, 128, 256 ou 512 linhas.
+        // Com 192 ou 288 linhas as letras do fim do atlas saem trocadas (o "=" e o "z" apareciam quebrados).
+        height = 64;
+        while (height < bottom) height *= 2;
         if (height <= h || em <= emMin) break;
     }
     if (height > h) logf("fonte maior que o original (%d contra %d linhas): a VRAM pode faltar", height, static_cast<int>(h));
