@@ -10,8 +10,10 @@ Free Skate	Skate Livre
 GAME PROGRESS	PROGRESSO
 TOTAL GOALS:	TOTAL DE METAS:
 TOTAL GAPS:	TOTAL DE GAPS:
+TOTAL TRICKS:	TOTAL DE MANOBRAS:
 GOALS	METAS
 GAPS	GAPS
+SPECIAL TRICKS	MANOBRAS ESPECIAIS
 Kid Skaters	Skatistas Mirins
 VIEW GOALS	VER METAS
 ENTER INITIALS	DIGITE AS INICIAIS
@@ -22,6 +24,7 @@ Longest grind:	Grind mais longo:
 Longest manual:	Manual mais longo:
 Longest lip:	Lip mais longo:
 Longest combo:	Combo mais longo:
+%i tricks	%i manobras
 Abort Save	Cancelar Gravação
 Formatting...	Formatando...
 Team mode off	Sem equipes
@@ -48,6 +51,7 @@ QUIT?	SAIR?
 Exit Demo?	Sair da demo?
 Exit Demo	Sair da demo
 RESTART	REINICIAR
+Trick Name	Nome da Manobra
 GAP CHECKLIST	LISTA DE GAPS
 All Gaps!	Todos os gaps!
 Incredible! You got every single gap in the game!	Incrível! Você pegou todos os gaps do jogo!
@@ -100,6 +104,7 @@ END CURRENT RUN	ENCERRAR DESCIDA
 RETRY LAST GOAL	REPETIR ÚLTIMA META
 END CURRENT GOAL	ENCERRAR META
 VIEW GAPS	VER GAPS
+VIEW TRICKS	VER MANOBRAS
 Complete Pro Challenge to unlock	Complete o Desafio Pro para liberar
 Locked	Bloqueado
 Career Mode	Modo Carreira
@@ -504,12 +509,9 @@ Warning!	Atenção!	scripts\strings.qb
 If you play the demo now your unsaved progress will be lost. Exit to demo?	Se você jogar a demo agora, o progresso não salvo será perdido. Ir para a demo?	scripts\strings.qb
 PLAYER NAME	NOME DO JOGADOR	scripts\strings.qb
 How high you jump on flat ground	Altura do pulo no plano	scripts\strings.qb
-Speed	Velocidade	scripts\strings.qb
 Your top speed on the ground	Sua velocidade máxima no chão	scripts\strings.qb
-Spin	Giro	scripts\strings.qb
 How fast you spin in the air	Velocidade do giro no ar	scripts\strings.qb
 How fast you can do tricks	Velocidade das manobras	scripts\strings.qb
-Balance	Equilíbrio	scripts\strings.qb
 How well you balance	Seu equilíbrio	scripts\strings.qb
 Create-A-Skater %i	Skatista Criado %i	scripts\strings.qb
 STATS	ATRIBUTOS	scripts\strings.qb
@@ -631,8 +633,10 @@ You set a new record!	Você fez um novo recorde!	scripts\GOAL_UTILITIES.qb
 Press \\m5 to talk.%q	Aperte \\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
 \\m5 to talk.%q	\\m5 para falar.%q	scripts\GOAL_UTILITIES.qb
 You do not have all the tricks you will need to complete this goal. You will need to assign:	Você não tem todas as manobras necessárias para esta meta. Você precisa configurar:	scripts\GOAL_UTILITIES.qb
+Edit Tricks	Editar Manobras	scripts\GOAL_UTILITIES.qb
 Skip this challenge	Pular este desafio	scripts\GOAL_UTILITIES.qb
 You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	Você liberou a manobra:\\n%i Especial %j\\n\\c6%k\\c0\\nBotões: %l	scripts\GOAL_UTILITIES.qb
+New Trick	Nova Manobra	scripts\GOAL_UTILITIES.qb
 You unlocked movie: \\c5%i!	Você liberou o vídeo: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked level: \\c5%i!	Você liberou a fase: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked skater: \\c5%i!	Você liberou o skatista: \\c5%i!	scripts\GOAL_UTILITIES.qb
@@ -775,3 +779,19 @@ Quit the game?	Sair do jogo?	Levels\SkateShop\SkateShop_scripts.qb
 QUIT?	SAIR?	Levels\SkateShop\SkateShop_scripts.qb
 Cancel	Cancelar	Levels\SkateShop\SkateShop_scripts.qb
 Quit	Sair	Levels\SkateShop\SkateShop_scripts.qb
+Yes	Sim	scripts\gamemenu.qb
+No	Não	scripts\gamemenu.qb
+Yes	Sim	scripts\GOAL_UTILITIES.qb
+No	Não	scripts\GOAL_UTILITIES.qb
+Yes	Sim	scripts\SKUTILS.qb
+No	Não	scripts\SKUTILS.qb
+Yes	Sim	scripts\BOARDSHOP.qb
+No	Não	scripts\BOARDSHOP.qb
+Yes	Sim	scripts\secrets_menu.qb
+No	Não	scripts\secrets_menu.qb
+Yes	Sim	scripts\strings.qb
+No	Não	scripts\strings.qb
+Yes	Sim	scripts\MEMCARD.qb
+No	Não	scripts\MEMCARD.qb
+Yes	Sim	scripts\MEMCARDMESSAGES.qb
+No	Não	scripts\MEMCARDMESSAGES.qb
