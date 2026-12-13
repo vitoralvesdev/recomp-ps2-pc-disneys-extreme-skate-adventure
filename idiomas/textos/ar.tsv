@@ -10,10 +10,8 @@ Free Skate	تزلج حر
 GAME PROGRESS	تقدم اللعبة
 TOTAL GOALS:	مجموع الأهداف:
 TOTAL GAPS:	مجموع الفجوات:
-TOTAL TRICKS:	مجموع الحركات:
 GOALS	الأهداف
 GAPS	الفجوات
-SPECIAL TRICKS	حركات خاصة
 Kid Skaters	الأطفال
 VIEW GOALS	عرض الأهداف
 ENTER INITIALS	اكتب اسمك
@@ -24,7 +22,6 @@ Longest grind:	أطول انزلاق:
 Longest manual:	أطول توازن:
 Longest lip:	أطول حافة:
 Longest combo:	أطول سلسلة:
-%i tricks	%i حركات
 Abort Save	إلغاء الحفظ
 Formatting...	جار التهيئة...
 Team mode off	بدون فرق
@@ -51,7 +48,6 @@ QUIT?	خروج؟
 Exit Demo?	إنهاء التجربة؟
 Exit Demo	إنهاء التجربة
 RESTART	إعادة
-Trick Name	اسم الحركة
 GAP CHECKLIST	قائمة الفجوات
 All Gaps!	كل الفجوات!
 Incredible! You got every single gap in the game!	مذهل! حصلت على كل الفجوات في اللعبة!
@@ -104,7 +100,6 @@ END CURRENT RUN	إنهاء الجولة
 RETRY LAST GOAL	أعد آخر هدف
 END CURRENT GOAL	إنهاء الهدف
 VIEW GAPS	عرض الفجوات
-VIEW TRICKS	عرض الحركات
 Complete Pro Challenge to unlock	أكمل تحدي المحترف لتفتحه
 Locked	مقفل
 Career Mode	وضع المسيرة
@@ -513,7 +508,6 @@ Speed	السرعة	scripts\strings.qb
 Your top speed on the ground	أقصى سرعة لك على الأرض	scripts\strings.qb
 Spin	الدوران	scripts\strings.qb
 How fast you spin in the air	سرعة دورانك في الهواء	scripts\strings.qb
-Trick	الحركات	scripts\strings.qb
 How fast you can do tricks	سرعة تنفيذك للحركات	scripts\strings.qb
 Balance	التوازن	scripts\strings.qb
 How well you balance	مدى حفاظك على توازنك	scripts\strings.qb
@@ -637,10 +631,8 @@ You set a new record!	حققت رقما قياسيا جديدا!	scripts\GOAL_UT
 Press \\m5 to talk.%q	اضغط \\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
 \\m5 to talk.%q	\\m5 لتتكلم.%q	scripts\GOAL_UTILITIES.qb
 You do not have all the tricks you will need to complete this goal. You will need to assign:	ليست عندك كل الحركات التي يحتاجها هذا الهدف. عليك أن تعين:	scripts\GOAL_UTILITIES.qb
-Edit Tricks	تعديل الحركات	scripts\GOAL_UTILITIES.qb
 Skip this challenge	تخط هذا التحدي	scripts\GOAL_UTILITIES.qb
 You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	فتحت حركة:\\n%i الخاصة %j\\n\\c6%k\\c0\\nالأزرار: %l	scripts\GOAL_UTILITIES.qb
-New Trick	حركة جديدة	scripts\GOAL_UTILITIES.qb
 You unlocked movie: \\c5%i!	فتحت فيلما: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked level: \\c5%i!	فتحت مرحلة: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked skater: \\c5%i!	فتحت متزلجا: \\c5%i!	scripts\GOAL_UTILITIES.qb

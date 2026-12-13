@@ -3694,3 +3694,30 @@ Antes só havia dados de desempenho com `DISNEY_SESSION_FRAMES` ou diagnóstico 
 
 O agrupamento de lotes **não foi alterado**: `sameState` compara o estado inteiro com `memcmp` e, sem a razão `prims/drawCalls`
 medida, qualquer mudança ali seria um palpite. Não compilado nem testado.
+
+## Idiomas: manobras em inglês e atlas das fontes limitado ao original (12/12/2026)
+
+Relato: em árabe as manobras apareciam ilegíveis e, nas missões, os botões do controle não
+apareciam (suspeita: também em outros idiomas); o português serve de referência.
+
+- Comparação dos seis `.tsv` com o `pt-BR.tsv`: mesmas 780 chaves, mesmos arquivos QB e exatamente os
+  mesmos códigos `\bX`/`\cN` em cada texto. Nenhuma diferença de texto explica os botões.
+- Leitura de `FUN_0014f288` (desenho): `\b` usa a fonte global de botões (`*(0x30D34C)`, mapa em `+0x10C`);
+  `\s` usa o mapa da própria fonte; `\c` troca a cor; `\m` e `\k` são ignorados. Os botões não dependem das
+  fontes de texto reconstruídas, então a causa mais provável é a VRAM: `docs/historico-tecnico.md`
+  (seção Espanhol, árabe, japonês e chinês) estimava `lionking`/`tarzan` com 328 KB contra 304 KB
+  originais, e a área permanente é fixa; o que carrega depois das fontes (botões, molduras do HUD)
+  pode ficar fora. Os atlas do árabe iam de 192 a 288 linhas, acima das 256 (ou 128 no `title` do Rei Leão) do disco.
+- `buildScriptFont` (`src/host/mod_idiomas_escrita.inl`) agora diminui o tamanho das letras novas,
+  uma por vez, até o atlas caber na altura original da fonte (mínimo de 11 px); se mesmo assim não
+  couber, registra "fonte maior que o original" no log.
+- Manobras: os nomes (`Kickflip`, ...) não estão nos `.tsv` e já ficavam em inglês. Foram removidas dos seis `.tsv`
+  as linhas `TOTAL TRICKS:`, `SPECIAL TRICKS`, `VIEW TRICKS`, `Trick Name`, `Edit Tricks`, `New Trick`, `%i tricks`
+  e `Trick`; sem linha, o texto fica em inglês. Frases de missão que citam "manobra" continuam traduzidas.
+
+### O que **não** foi medido
+
+- Nada foi visto no jogo: a causa dos botões é hipótese (VRAM), não foi reproduzida. Se os botões
+  continuarem sumindo, a pista seguinte é o log `[idiomas] fonte reconstruida` e a ordem de carga de
+  `FUN_00169540`.
+- A legibilidade das letras menores do árabe.

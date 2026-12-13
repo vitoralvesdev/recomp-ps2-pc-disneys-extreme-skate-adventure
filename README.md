@@ -99,6 +99,8 @@ Conclusão: a thread principal do jogo é a que chega ao limite; o VU1 e a GPU n
 
 O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.
 
+**Idiomas (12/12/2026):** nomes de manobra e rótulos como "Trick" ficam em inglês em todos os idiomas. No árabe, japonês e chinês a fonte reconstruída deixou de passar do tamanho original no disco (suspeita para botões do controle sumindo nas missões); não foi visto no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
+
 ### Medição de 23/11/2026 — quarto do Andy
 
 | Métrica em ToyStory_Bedroom | Média de 8 amostras |
