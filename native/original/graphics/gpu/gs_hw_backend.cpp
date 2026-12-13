@@ -1,3 +1,4 @@
+#include "native_gpu_stats.h"
 #include "../../diagnostic_flags.h"
 #include "gs_memory_runs.h"
 // GOW-Port: render-target GS renderer, see include/runtime/gs/gs_hw_backend.h.
@@ -2683,6 +2684,9 @@ struct GSHwBackend::Impl
             }
         }
         ++stats.batches;
+        DisneyGpuStats::glDrawCalls.store(stats.batches, std::memory_order_relaxed);
+        DisneyGpuStats::glPrimitives.store(stats.draws, std::memory_order_relaxed);
+        DisneyGpuStats::glTexDecodes.store(stats.texDecodes, std::memory_order_relaxed);
         g.Disable(kScissorTest);
         static const int rtDumpAt = std::getenv("GOW_GS_HW_RTDUMP") ? std::atoi(std::getenv("GOW_GS_HW_RTDUMP")) : -1;
         static const double rtDumpSec = std::getenv("GOW_GS_HW_RTDUMPAT") ? std::atof(std::getenv("GOW_GS_HW_RTDUMPAT")) : -1.0;

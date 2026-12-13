@@ -38,40 +38,34 @@ def main():
     preferred, addresses, names = read_map(mapfile)
 
     modules = {}
-    samples = 0
-    by_symbol = collections.Counter()
-    by_module = collections.Counter()
-    guest = collections.Counter()
+    threads = collections.OrderedDict()  # id -> dict(game, samples, gcycles, symbols, modules)
+    current = None
     with open(profile, encoding="utf-8", errors="replace") as f:
         for line in f:
             parts = line.split()
             if not parts:
                 continue
-            if parts[0].startswith("samples="):
-                samples = int(parts[0].split("=")[1])
-            elif parts[0] == "module":
+            if parts[0] == "module":
                 modules[int(parts[1])] = line.split(None, 3)[3].strip()
-            elif parts[0] == "host":
+            elif parts[0] == "thread":
+                current = {"game": parts[2] == "1", "samples": int(parts[3]), "gcycles": int(parts[4]),
+                           "symbols": collections.Counter(), "modules": collections.Counter()}
+                threads[parts[1]] = current
+            elif parts[0] == "host" and current is not None:
                 module, offset, count = int(parts[1]), int(parts[2], 16) << 4, int(parts[3])
                 name = modules.get(module, "(outside any module)")
-                by_module[name] += count
+                current["modules"][name] += count
                 if module == 0 or name.lower().endswith("disneyskateruntime.exe"):
                     i = bisect.bisect_right(addresses, preferred + offset) - 1
-                    by_symbol[names[i] if i >= 0 else "?"] += count
-            elif parts[0] == "guest":
-                guest[int(parts[1], 16)] += int(parts[2])
-    total = sum(by_module.values()) or 1
-    print(f"samples={samples}")
-    print("\n== by module")
-    for name, count in by_module.most_common(15):
-        print(f"{100.0 * count / total:6.2f}%  {count:8d}  {name}")
-    print("\n== functions of the executable")
-    for name, count in by_symbol.most_common(top):
-        print(f"{100.0 * count / total:6.2f}%  {count:8d}  {name}")
-    if guest:
-        print("\n== guest PC (16-byte buckets)")
-        for pc, count in guest.most_common(top):
-            print(f"{pc:08x}  {count}")
+                    current["symbols"][names[i] if i >= 0 else "?"] += count
+    # Threads ordered by CPU used; only the busy ones matter.
+    for tid, data in sorted(threads.items(), key=lambda kv: -kv[1]["gcycles"]):
+        total = sum(data["modules"].values()) or 1
+        print(f"\n=== thread {tid}{' (game/EE)' if data['game'] else ''}: {data['gcycles']} Gcycles of CPU, {data['samples']} samples")
+        for name, count in data["modules"].most_common(5):
+            print(f"  {100.0 * count / total:6.2f}%  module  {name.split(chr(92))[-1]}")
+        for name, count in data["symbols"].most_common(top):
+            print(f"  {100.0 * count / total:6.2f}%  {name}")
 
 
 if __name__ == "__main__":

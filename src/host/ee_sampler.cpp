@@ -1,4 +1,4 @@
-// Sampling profiler for the EE (game) thread. Off unless DISNEY_EE_PROFILE is set (API in ee_sampler.h).
+// Sampling profiler for every thread of the process (the EE game thread, the async graphics worker, the GPU worker). Off unless DISNEY_EE_PROFILE is set (API in ee_sampler.h).
 // Includes <windows.h>: built without the runtime PCH (raylib/Win32 name clashes).
 //
 // Every few milliseconds it suspends the game thread, reads its instruction pointer and resumes it, then counts the
@@ -10,6 +10,7 @@
 // It needs no diagnostic flag and costs one suspend/resume pair per sample, so the profile is taken at the speed the
 // game really runs, unlike DISNEY_HANG_DIAGNOSTICS, which adds a clock read to every guest call.
 #include <windows.h>
+#include <tlhelp32.h>
 
 #include <algorithm>
 #include <atomic>
@@ -34,19 +35,28 @@ struct Module
     uintptr_t base = 0;
 };
 
+struct ThreadData
+{
+    HANDLE handle = nullptr;
+    uint64_t lastCycles = 0;
+    uint64_t totalCycles = 0;
+    uint64_t samples = 0;
+    std::unordered_map<uint64_t, uint64_t> hostKey;
+};
+
 class Sampler
 {
 public:
-    // threadHandle: native handle of the game thread. guestPc: read racily on every sample (a torn read only blurs one
-    // sample of the guest histogram).
-    void start(HANDLE threadHandle, const volatile uint32_t *guestPc)
+    // Samples every thread of the process, not only the game thread: the frame-rate limit of the heavy stages sits in
+    // the async graphics worker and the GPU worker as much as in the EE. A thread is suspended only when its cycle
+    // counter moved since the last pass, so threads that sleep cost nothing.
+    void start(HANDLE gameThread)
     {
         const char *value = std::getenv("DISNEY_EE_PROFILE");
-        if (!value || !*value || !threadHandle)
+        if (!value || !*value)
             return;
         m_path = (value[0] == '1' && value[1] == 0) ? "ee-profile.txt" : value;
-        m_thread = threadHandle;
-        m_guestPc = guestPc;
+        m_gameThreadId = gameThread ? GetThreadId(gameThread) : 0;
         m_running.store(true);
         m_worker = std::thread([this] { run(); });
     }
@@ -65,34 +75,75 @@ public:
 private:
     static constexpr DWORD kPeriodMs = 4;
 
+    void refreshThreads()
+    {
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        if (snapshot == INVALID_HANDLE_VALUE)
+            return;
+        THREADENTRY32 entry{};
+        entry.dwSize = sizeof(entry);
+        const DWORD pid = GetCurrentProcessId();
+        const DWORD self = GetCurrentThreadId();
+        for (BOOL more = Thread32First(snapshot, &entry); more; more = Thread32Next(snapshot, &entry))
+        {
+            if (entry.th32OwnerProcessID != pid || entry.th32ThreadID == self || m_threads.count(entry.th32ThreadID))
+                continue;
+            HANDLE handle = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE,
+                                       entry.th32ThreadID);
+            if (handle)
+            {
+                ThreadData data;
+                data.handle = handle;
+                m_threads.emplace(entry.th32ThreadID, std::move(data));
+            }
+        }
+        CloseHandle(snapshot);
+    }
+
     void run()
     {
         CONTEXT context{};
+        auto nextRefresh = std::chrono::steady_clock::now();
         while (m_running.load(std::memory_order_relaxed))
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(kPeriodMs));
-            if (SuspendThread(m_thread) == static_cast<DWORD>(-1))
-                continue;
-            context.ContextFlags = CONTEXT_CONTROL;
-            const bool ok = GetThreadContext(m_thread, &context) != FALSE;
-            ResumeThread(m_thread);
-            if (!ok)
-                continue;
-            ++m_samples;
-            record(static_cast<uintptr_t>(context.Rip));
-            if (m_guestPc)
-                ++m_guest[*m_guestPc >> 4];
+            if (std::chrono::steady_clock::now() >= nextRefresh)
+            {
+                refreshThreads();
+                nextRefresh = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+            }
+            for (auto &[id, data] : m_threads)
+            {
+                ULONG64 cycles = 0;
+                if (!QueryThreadCycleTime(data.handle, &cycles))
+                    continue; // thread ended
+                const uint64_t delta = cycles - data.lastCycles;
+                data.lastCycles = cycles;
+                data.totalCycles = cycles;
+                // Less than ~0.1 ms of work since the last pass: asleep, nothing to sample.
+                if (delta < 300000u)
+                    continue;
+                if (SuspendThread(data.handle) == static_cast<DWORD>(-1))
+                    continue;
+                context.ContextFlags = CONTEXT_CONTROL;
+                const bool ok = GetThreadContext(data.handle, &context) != FALSE;
+                ResumeThread(data.handle);
+                if (!ok)
+                    continue;
+                ++data.samples;
+                record(data, static_cast<uintptr_t>(context.Rip));
+            }
         }
     }
 
-    void record(uintptr_t rip)
+    void record(ThreadData &data, uintptr_t rip)
     {
         HMODULE module = nullptr;
         if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                                 reinterpret_cast<LPCWSTR>(rip), &module) ||
             !module)
         {
-            ++m_hostKey[(uint64_t(0xFFFFu) << 48) | (rip >> 4)];
+            ++data.hostKey[(uint64_t(0xFFFFu) << 48) | (rip >> 4)];
             return;
         }
         const uintptr_t base = reinterpret_cast<uintptr_t>(module);
@@ -108,7 +159,7 @@ private:
             WideCharToMultiByte(CP_UTF8, 0, wide, -1, narrow, sizeof(narrow), nullptr, nullptr);
             m_modules.push_back({narrow, base});
         }
-        ++m_hostKey[(uint64_t(index) << 48) | ((rip - base) >> 4)];
+        ++data.hostKey[(uint64_t(index) << 48) | ((rip - base) >> 4)];
     }
 
     void write()
@@ -116,33 +167,35 @@ private:
         FILE *file = std::fopen(m_path.c_str(), "wb");
         if (!file)
             return;
-        std::fprintf(file, "samples=%llu period_ms=%lu\n", static_cast<unsigned long long>(m_samples),
-                     static_cast<unsigned long>(kPeriodMs));
+        std::fprintf(file, "period_ms=%lu\n", static_cast<unsigned long>(kPeriodMs));
         for (size_t i = 0; i < m_modules.size(); ++i)
             std::fprintf(file, "module %zu base=%llx %s\n", i, static_cast<unsigned long long>(m_modules[i].base),
                          m_modules[i].name.c_str());
-        // host <module> <offset in 16-byte units> <samples>; module 65535 = outside any module (JIT, driver stubs)
-        std::vector<std::pair<uint64_t, uint64_t>> host(m_hostKey.begin(), m_hostKey.end());
-        std::sort(host.begin(), host.end(), [](const auto &a, const auto &b) { return a.second > b.second; });
-        for (const auto &[key, count] : host)
-            std::fprintf(file, "host %llu %llx %llu\n", static_cast<unsigned long long>(key >> 48),
-                         static_cast<unsigned long long>(key & 0xFFFFFFFFFFFFull), static_cast<unsigned long long>(count));
-        std::vector<std::pair<uint32_t, uint64_t>> guest(m_guest.begin(), m_guest.end());
-        std::sort(guest.begin(), guest.end(), [](const auto &a, const auto &b) { return a.second > b.second; });
-        for (const auto &[key, count] : guest)
-            std::fprintf(file, "guest %08x %llu\n", key << 4, static_cast<unsigned long long>(count));
+        for (const auto &[id, data] : m_threads)
+        {
+            if (data.samples == 0)
+                continue;
+            // thread <id> <game thread: 1/0> <samples> <Gcycles>; host lines that follow belong to it:
+            // host <module> <offset in 16-byte units> <samples>; module 65535 = outside any module (JIT, driver stubs)
+            std::fprintf(file, "thread %lu %d %llu %llu\n", static_cast<unsigned long>(id), id == m_gameThreadId ? 1 : 0,
+                         static_cast<unsigned long long>(data.samples),
+                         static_cast<unsigned long long>(data.totalCycles / 1000000000ull));
+            std::vector<std::pair<uint64_t, uint64_t>> host(data.hostKey.begin(), data.hostKey.end());
+            std::sort(host.begin(), host.end(), [](const auto &x, const auto &y) { return x.second > y.second; });
+            for (const auto &[key, count] : host)
+                std::fprintf(file, "host %llu %llx %llu\n", static_cast<unsigned long long>(key >> 48),
+                             static_cast<unsigned long long>(key & 0xFFFFFFFFFFFFull),
+                             static_cast<unsigned long long>(count));
+        }
         std::fclose(file);
     }
 
     std::string m_path;
-    HANDLE m_thread = nullptr;
-    const volatile uint32_t *m_guestPc = nullptr;
+    DWORD m_gameThreadId = 0;
     std::atomic<bool> m_running{false};
     std::thread m_worker;
-    uint64_t m_samples = 0;
     std::vector<Module> m_modules;
-    std::unordered_map<uint64_t, uint64_t> m_hostKey;
-    std::unordered_map<uint32_t, uint64_t> m_guest;
+    std::unordered_map<DWORD, ThreadData> m_threads;
 };
 Sampler *g_sampler = nullptr;
 } // namespace
@@ -152,7 +205,7 @@ void start(void *threadHandle)
     if (g_sampler)
         return;
     g_sampler = new Sampler();
-    g_sampler->start(static_cast<HANDLE>(threadHandle), nullptr);
+    g_sampler->start(static_cast<HANDLE>(threadHandle));
 }
 
 void stop()

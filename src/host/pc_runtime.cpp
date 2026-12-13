@@ -25,6 +25,7 @@ void disneyAudioStatsFinal();
 #include <iostream>
 #include <stdexcept>
 #include <fstream>
+#include <vector>
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -3509,6 +3510,87 @@ void PS2Runtime::run()
         UploadFrame(frameTex, this, presentWidth, presentHeight);
         if(DisneyHang::enabled())DisneyHang::lastUploadUs.store(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-hangUploadStart).count());
         DisneyHang::renderPhase.store(2,std::memory_order_relaxed);
+
+        // Always-on frame pacing report (every 10 s, one line in the session log): how long each guest frame really took,
+        // not the 60 Hz the display loop keeps ticking. The guest flip times come from DisneyHang::dispatch.
+        {
+            static auto reportStart = std::chrono::steady_clock::now();
+            static unsigned long long reportedFlip = DisneyHang::flip.load(std::memory_order_relaxed);
+            static unsigned long long lastGpuBusy = 0, lastBlocks = 0, lastVu1Ns = 0, lastDraws = 0, lastPrims = 0, lastDecodes = 0;
+            const auto nowReport = std::chrono::steady_clock::now();
+            const double window = std::chrono::duration<double>(nowReport - reportStart).count();
+            if (window >= 10.0)
+            {
+                const unsigned long long flipNow = DisneyHang::flip.load(std::memory_order_relaxed);
+                unsigned long long first = reportedFlip;
+                if (flipNow - first > 1000u)
+                    first = flipNow - 1000u;
+                std::vector<double> frameMs;
+                frameMs.reserve(static_cast<size_t>(flipNow - first));
+                for (unsigned long long n = first + 1u; n < flipNow; ++n)
+                {
+                    const uint64_t t1 = DisneyHang::flipNs[n & 1023u].load(std::memory_order_relaxed);
+                    const uint64_t t0 = DisneyHang::flipNs[(n - 1u) & 1023u].load(std::memory_order_relaxed);
+                    if (t1 > t0 && t0 != 0u)
+                        frameMs.push_back(static_cast<double>(t1 - t0) * 1e-6);
+                }
+                const unsigned long long gpuBusy = DisneyGpuStats::workerBusyNs.load();
+                const unsigned long long blocks = DisneyGpuStats::queueBlocks.load();
+                const unsigned long long vu1Ns = Ps2Profile::vu1Ns.load();
+                const unsigned long long drawCalls = DisneyGpuStats::glDrawCalls.load(std::memory_order_relaxed);
+                const unsigned long long prims = DisneyGpuStats::glPrimitives.load(std::memory_order_relaxed);
+                const unsigned long long decodes = DisneyGpuStats::glTexDecodes.load(std::memory_order_relaxed);
+                if (frameMs.size() >= 10u)
+                {
+                    std::sort(frameMs.begin(), frameMs.end());
+                    const auto pct = [&](double q) { return frameMs[std::min(frameMs.size() - 1u, static_cast<size_t>(q * static_cast<double>(frameMs.size())))]; };
+                    double sum = 0.0;
+                    size_t over20 = 0, over33 = 0;
+                    for (double v : frameMs)
+                    {
+                        sum += v;
+                        over20 += v > 20.0;
+                        over33 += v > 33.5;
+                    }
+                    std::fprintf(stderr,
+                                 "[frame-pacing] %.0fs frames=%zu fps=%.1f avg=%.1fms p50=%.1f p95=%.1f p99=%.1f max=%.1f over20ms=%zu over33ms=%zu | glThread=%.0f%% vu1=%.0f%% queueBlocks=+%llu | perFrame: drawCalls=%.0f prims=%.0f texDecodes=%.1f\n",
+                                 window, frameMs.size(), static_cast<double>(frameMs.size()) / window, sum / static_cast<double>(frameMs.size()), pct(0.5), pct(0.95),
+                                 pct(0.99), frameMs.back(), over20, over33, static_cast<double>(gpuBusy - lastGpuBusy) * 1e-9 / window * 100.0,
+                                 static_cast<double>(vu1Ns - lastVu1Ns) * 1e-9 / window * 100.0, blocks - lastBlocks,
+                                 static_cast<double>(drawCalls - lastDraws) / static_cast<double>(frameMs.size()),
+                                 static_cast<double>(prims - lastPrims) / static_cast<double>(frameMs.size()),
+                                 static_cast<double>(decodes - lastDecodes) / static_cast<double>(frameMs.size()));
+                }
+                reportStart = nowReport;
+                reportedFlip = flipNow;
+                lastGpuBusy = gpuBusy;
+                lastBlocks = blocks;
+                lastVu1Ns = vu1Ns;
+                lastDraws = drawCalls;
+                lastPrims = prims;
+                lastDecodes = decodes;
+            }
+        }
+
+        // Like modern games: the cursor disappears after a few idle seconds and comes back as soon as the mouse moves
+        // or a button is used. A cursor resting on the picture only gets in the way of a game played with a controller.
+        {
+            static Vector2 lastMouse{-1.0f, -1.0f};
+            static auto lastMouseActivity = std::chrono::steady_clock::now();
+            const Vector2 mouse = GetMousePosition();
+            const bool moved = mouse.x != lastMouse.x || mouse.y != lastMouse.y;
+            lastMouse = mouse;
+            const bool used = moved || GetMouseWheelMove() != 0.0f || IsMouseButtonDown(MOUSE_BUTTON_LEFT) ||
+                              IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || IsMouseButtonDown(MOUSE_BUTTON_MIDDLE);
+            const auto now = std::chrono::steady_clock::now();
+            if (used)
+                lastMouseActivity = now;
+            const bool shouldHide = now - lastMouseActivity >= std::chrono::seconds(3);
+            if (shouldHide && !IsCursorHidden())
+                HideCursor();
+            else if (!shouldHide && IsCursorHidden())
+                ShowCursor();
+        }
 
         BeginDrawing();
         ClearBackground(BLACK);
