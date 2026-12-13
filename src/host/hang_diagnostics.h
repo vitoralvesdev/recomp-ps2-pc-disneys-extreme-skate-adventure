@@ -41,6 +41,8 @@ inline std::array<std::atomic<unsigned long long>,0x80000> nsByPc{};
 inline std::atomic<unsigned long long> schedulerNs{0};
 inline thread_local std::chrono::steady_clock::time_point bodyEnd{};
 inline std::array<std::atomic<uint32_t>,128> ring{};
+// steady_clock time of each guest frame flip (ring of the last 1024), read by the always-on frame pacing report
+inline std::atomic<uint64_t> flipNs[1024];
 inline std::atomic<unsigned long long> dispatches{0}, logic{0}, draw{0}, inputLogic{0}, flip{0}, padReads{0}, padDone{0}, rpc{0}, rpcDone{0};
 // Wall-clock attribution: guest-thread CPU time separates "slow emulation"
 // from "waiting on the host" without sampling profilers.
@@ -87,7 +89,7 @@ inline void dumpGsEvents(const char* suffix=""){
 inline void dispatch(uint32_t pc) {
  // Frame flip rate is the cheapest always-on progress metric: one compare per
  // EE dispatch, and it is the only counter a clean (no diagnostics) session has.
- if(pc==0x166b28u)++flip;
+ if(pc==0x166b28u){const auto n=flip.fetch_add(1,std::memory_order_relaxed);flipNs[n&1023u].store((uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(),std::memory_order_relaxed);}
  if(!enabled())return;
  {
   static thread_local uint32_t profilePc=0;

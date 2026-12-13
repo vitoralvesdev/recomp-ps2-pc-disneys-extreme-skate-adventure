@@ -382,7 +382,7 @@ def cmd_conferir(args):
         elif src not in originals:
             print('linha %d: original nao existe em qb.pre: %r' % (ln, src))
             bad += 1
-        if src in block:
+        if src in block and not ctx:
             print('linha %d: texto gravado nas preferencias ou comparado em script; sera ignorado: %r' % (ln, src))
             bad += 1
         try:
@@ -1033,7 +1033,7 @@ def translation_tables(path):
     for _ln, src, dst, ctx in read_translation(path):
         if not dst:
             continue
-        if src in block:
+        if src in block and not ctx:
             continue
         a, b = src.encode('cp1252'), encoder.encode(dst)
         if ctx:

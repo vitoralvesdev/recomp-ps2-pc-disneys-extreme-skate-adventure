@@ -504,18 +504,13 @@ Griptape	デッキ テープ	scripts\strings.qb
 Credits	スタッフ	scripts\strings.qb
 Intro	オープニング	scripts\strings.qb
 ENTER CHEAT	コードを いれてね	scripts\strings.qb
-Andy's Room	アンディの へや	scripts\strings.qb
 Warning!	ちゅうい!	scripts\strings.qb
 If you play the demo now your unsaved progress will be lost. Exit to demo?	デモを あそぶと セーブしていない データは きえます。デモに すすむ?	scripts\strings.qb
 PLAYER NAME	なまえ	scripts\strings.qb
 How high you jump on flat ground	たいらな ところでの ジャンプの たかさ	scripts\strings.qb
-Speed	スピード	scripts\strings.qb
 Your top speed on the ground	じめんでの さいこう そくど	scripts\strings.qb
-Spin	スピン	scripts\strings.qb
 How fast you spin in the air	くうちゅうで まわる はやさ	scripts\strings.qb
-Trick	トリック	scripts\strings.qb
 How fast you can do tricks	トリックを だす はやさ	scripts\strings.qb
-Balance	バランス	scripts\strings.qb
 How well you balance	バランスの じょうずさ	scripts\strings.qb
 Create-A-Skater %i	オリジナル %i	scripts\strings.qb
 STATS	のうりょく	scripts\strings.qb
@@ -781,3 +776,19 @@ Quit the game?	ゲームを おわる?	Levels\SkateShop\SkateShop_scripts.qb
 QUIT?	おわる?	Levels\SkateShop\SkateShop_scripts.qb
 Cancel	キャンセル	Levels\SkateShop\SkateShop_scripts.qb
 Quit	やめる	Levels\SkateShop\SkateShop_scripts.qb
+Yes	はい	scripts\gamemenu.qb
+No	いいえ	scripts\gamemenu.qb
+Yes	はい	scripts\GOAL_UTILITIES.qb
+No	いいえ	scripts\GOAL_UTILITIES.qb
+Yes	はい	scripts\SKUTILS.qb
+No	いいえ	scripts\SKUTILS.qb
+Yes	はい	scripts\BOARDSHOP.qb
+No	いいえ	scripts\BOARDSHOP.qb
+Yes	はい	scripts\secrets_menu.qb
+No	いいえ	scripts\secrets_menu.qb
+Yes	はい	scripts\strings.qb
+No	いいえ	scripts\strings.qb
+Yes	はい	scripts\MEMCARD.qb
+No	いいえ	scripts\MEMCARD.qb
+Yes	はい	scripts\MEMCARDMESSAGES.qb
+No	いいえ	scripts\MEMCARDMESSAGES.qb

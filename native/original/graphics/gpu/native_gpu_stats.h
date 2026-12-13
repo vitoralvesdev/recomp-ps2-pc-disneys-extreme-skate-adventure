@@ -11,6 +11,9 @@ inline std::atomic<unsigned long long> flushWaitNs{0}, syncOpWaitNs{0}, readWait
 inline std::atomic<unsigned long long> queueBlockNs{0}, queueBlocks{0};
 // Wall time the worker thread spends executing queued commands (not idle on the condition variable).
 inline std::atomic<unsigned long long> workerBusyNs{0}, workerOps{0};
+// Draw calls issued to OpenGL, GS primitives they carried and textures decoded, as published by the GS backend
+// (read by the frame pacing report to tell how well primitives are merged into draw calls).
+inline std::atomic<unsigned long long> glDrawCalls{0}, glPrimitives{0}, glTexDecodes{0};
 template <class Sink> struct Timer {
     std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     Sink &sink;

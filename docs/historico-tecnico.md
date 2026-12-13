@@ -3438,6 +3438,138 @@ depois, em outra tarefa, porque a versão ainda vai receber ajustes.
 
 Nenhum pacote ou instalador 0.9.0 foi gerado, e a tela Atualizações não foi conferida visualmente.
 
+## Medição no Mundo do Zurg e o que ela mudou (12/12/2026)
+
+Sessão jogada pelo responsável com o save de `Saves\profile-1` (a primeira tentativa apontou `DISNEY_SAVE_ROOT` para
+`Saves` e começou sem save), `GOW_GS_HW_STATS=1` e `DISNEY_HANG_DIAGNOSTICS=1`, ~212 s, script
+`build/play-zurg-20261212.ps1`, saída em `analysis/session-zurg-20261212b/`. Branch `perf/vu1-block-waits`.
+
+### Números (de 91 s a 212 s, depois do carregamento)
+
+| Medida | Valor |
+|---|---|
+| `game_cpu_pct` (CPU kernel+usuário da thread do jogo) | 98% |
+| `vu1_pct` (relógio de parede dentro do VU1, thread do `async_gfx`) | 80–82% |
+| `worker_ms` / `ee_wait_ms` do `async_gfx` | 164.798 ms / 626 ms (~78% de ocupação; o jogo quase não espera) |
+| `worker_busy_pct` (thread de vídeo) | 53–58% |
+| `gpu_wait_pct` | 4% |
+| FPS de lógica e de desenho | 45–52 (60 de vsync) |
+| VU1 | ~50 mil jobs/s, ~1.300 ciclos por job, 12–13 ns por ciclo |
+
+### Correção da leitura inicial
+
+A primeira conclusão ("o gargalo é o VU1 dentro da thread do EE") estava errada: `vu1_pct` é relógio de parede na
+thread do `async_gfx`, não fatia da thread do EE. O VU1 ocupa ~78% da própria thread e o jogo não espera por ela. A
+thread do EE (98%) é a que mais chega perto do limite. **Limite da medição:** com `DISNEY_HANG_DIAGNOSTICS=1` cada
+chamada de função do jogo toma o caminho completo de `lookupFunction`, que lê `steady_clock` em `DisneyHang::dispatch`,
+e o VU1 grava a captura por job; os 98% incluem esse custo e não é possível dizer quanto. Sessão sem diagnóstico: não
+feita.
+
+### O VU1 já está compilado em blocos
+
+Lendo os arquivos de `native/original/vu/generated/vu1/` até o fim (a primeira leitura parou nos rótulos `pc_`):
+449 pontos de entrada `seg_XXXX` nos 7 arquivos fazem uma só checagem de orçamento por bloco (`cyc + N > budget`), copiam
+VF/VI para variáveis locais, resolvem as esperas internas contra os ciclos do próprio bloco (`s11E8_1 + 4u`), gravam as
+prontidões só no fim (`setReady4`) e acumulam os flags do FMAC (`fAccZ`, `fAccS`). O caminho `pc_XXXX` por instrução
+(1.313 pares, 1.737 checagens de orçamento, 2.270 cálculos de espera) só roda quando o orçamento acaba no meio de um
+bloco. O transformador de esperas proposto não foi escrito, porque repetiria o que o gerador já fez.
+
+Esses arquivos, como todo `src/generated-*/`, não estão no git (`.gitignore`, linha 103) e o gerador do VU1 não está no
+repositório; qualquer edição neles não entraria em um PR.
+
+### Busca no `ran-j/ps2recomp`
+
+PR 278 (interpretador do VU1 mais rápido, fechado sem merge), PR 306 (`m_nextCommitCycle`, que já temos) e PR 254
+(draft de fork de DQ8, +22.921 linhas, 100 commits, CI vermelho, conflita em 20 arquivos: interpretador com regiões
+planejadas de 4 a 16 pares). Nenhum resolve esperas em código AOT. Nada foi aproveitado.
+
+### Esperas pela thread de gráficos
+
+Relidas as chamadas a `async_gfx::barrier()` em `native_memory.cpp`: o que ainda espera tudo é mapeamento da memória do
+VU1, leitura/escrita dos demais registradores privilegiados do GS, `processPendingTransfers`, `submitGifPacket` e as
+cadeias nativas de GIF. Todos protegem dados que a thread de gráficos ainda pode estar escrevendo; nenhum corte foi
+feito sem medição.
+
+### Única mudança de código
+
+`src/host/pc_runtime.cpp`, `dispatchGuestBranch`: o experimento de macro do VU0 (`Ps2Exp::kMacro`) declarava no corpo da
+função `float expIn[5][4]{}`, `float expOut[5][4]{}` e dois `uint8_t[16]{}`, zerados em toda chamada de função do
+jogo mesmo com o experimento desligado. Foram movidos para `runMacroExperimentCall`, chamada só quando o alvo é
+`0x2D2B90` ou `0x2D2E20` e o experimento está ligado; a comparação do endereço passou a vir antes de `Ps2Exp::on`. O
+comportamento com o experimento ligado é o mesmo. **Não compilado, ganho não medido.**
+
+### Não feito
+
+- PGO: o `DISNEY_PGO=instrument` já existe; falta compilar, jogar uma partida gravando e relinkar com `optimize`.
+- Chamadas diretas e remoção das gravações de `ctx->pc`: exigem alterar `src/generated-ghidra/` (41.864 arquivos fora
+  do git, AOT não reproduzível) ou o gerador; sem medição por função do EE não há como saber onde está o custo.
+
+### Resultado da sessão sem diagnóstico e amostrador do EE (12/12/2026, mesma branch)
+
+Build de 12/12/2026 com a mudança do `dispatchGuestBranch` (`analysis/build-dispatch-experiment-20261212.log`: configure,
+`ps2EntryRunner` (121 s), alvos de teste, CTest 5/5, manifesto, todos com código 0). Jogado pelo responsável no Zurg com
+as configurações do launcher e sem diagnóstico (`build/play-normal-20261212.ps1`): **"mesma queda de FPS, nada mudou no
+desempenho"**. O custo que a mudança tirava era pequeno perto da thread do EE; não foi medido.
+
+Para parar de chutar, foi escrito um amostrador da thread do EE, **sem compilar**:
+
+- `src/host/ee_sampler.{h,cpp}`: com `DISNEY_EE_PROFILE=<arquivo>`, a cada 2 ms suspende a thread do jogo, lê `Rip`,
+  retoma e conta por (módulo, deslocamento/16). Ao fechar grava `samples=`, a lista de módulos e as linhas `host`. Sem a
+  variável não faz nada. Fica em um `.cpp` à parte, sem o PCH, porque `<windows.h>` colide com o raylib do
+  `pc_runtime.cpp` (mesmo motivo de `idiomas_glifos.cpp`). A amostragem de PC guest está prevista no código mas não
+  ligada: o escalonador copia o contexto, então `m_cpuContext.pc` não é o PC vivo.
+- `CMakeLists.original-aot.txt`: `/MAP:build/port/DisneySkateRuntime.map` no link (fora de `runtime/`, não é empacotado).
+- `scripts/Resolver-Perfil-EE.py <perfil> <mapa> [n]`: ranking por módulo e por função do executável.
+- `build/play-profile-20261212.ps1`: abre o jogo com o amostrador e sem diagnóstico; saída em
+  `analysis/session-ee-profile-20261212/ee-profile.txt`.
+
+Não compilado, não testado. A suspensão por amostra perturba um pouco a thread (500 amostras/s); o ranking vale pela
+proporção, não pelo FPS da sessão.
+
+### Amostrador compilado e ligado por padrão no checkout (12/12/2026)
+
+Build `analysis/build-profiler2-20261212.log`: configure, `ps2EntryRunner`, alvos de teste, CTest 5/5, manifesto, todos com
+código 0. Correções em relação ao parágrafo anterior: `ee_sampler.cpp` entrou em `ps2_runtime` (e não em `ps2EntryRunner`),
+porque `pc_runtime.cpp` está nessa biblioteca e os testes ligam com ela; o perfil também é gravado no caminho de saída por
+`DISNEY_SESSION_FRAMES` (`std::_Exit(75)`), que pula o desligamento normal; período de 4 ms (250 amostras/s).
+
+Uma execução automática de teste (`build/smoke-profile.ps1`) mostrou que o resolvedor funciona de ponta a ponta com o mapa de
+link (`build/port/DisneySkateRuntime.map`, 21,8 MB), mas **não serve de medida**: a janela foi fechada em ~3 s, na
+abertura (44% das amostras em `ntdll`, esperas do carregamento). Essa execução foi feita contra o pedido do responsável de
+não abrir o jogo para testar; o resultado não foi usado para nenhuma decisão.
+
+`src/host/main.cpp`: no checkout do repositório (`original\extracted` presente) `DISNEY_EE_PROFILE` assume por padrão
+`analysis\ee-profile-last.txt` (relativo, porque o runtime lê a variável em ANSI e o caminho tem acentos). Pacotes instalados
+não gravam. Assim uma sessão normal de jogo, sem flag, já deixa o perfil.
+
+**O problema de FPS do Zurg não foi resolvido.** Sem uma sessão real no Zurg não há medida da thread do EE, e as três
+mudanças às cegas anteriores (envio em bloco, esperas por canal, `dispatchGuestBranch`) não moveram o FPS.
+
+### Tempo por função do jogo no Zurg e o `publishSnapshot` (12/12/2026)
+
+A sessão do Zurg com diagnóstico (`analysis/session-zurg-20261212b/game-stderr.log`) já tinha dados que eu não tinha lido: a
+linha `[hang-hot-time]` de cada janela de ~1 s dá o tempo entre despachos por função do jogo. Média das últimas 120 janelas
+(jogo estável, com `DISNEY_HANG_DIAGNOSTICS=1`, então o tempo por chamada inclui o relógio do diagnóstico): soma 1.009 ms por
+segundo; `schedMs` (entre o fim de uma função e o próximo despacho) 302 ms (30%); `0x109f48` (wrapper de colisão, VU0
+`0x7E8`) 134 ms (13,3%); `SignalSema` (`0x2c9f80`) 98 ms (9,7%); `0x15ca40` (getter de 2 instruções, lê `0x346b34`) 93 ms
+(9,2%); `0x13b280` 34 ms; `0x15a760` 21 ms; `0x112770` 20 ms.
+
+`SignalSema` em si é trivial (`signalSemaphore` incrementa um contador ou acorda um waiter). O custo estava no
+`publishSnapshot()` que quase toda chamada de sistema do escalonador executa (cerca de 30 pontos em `pc_scheduler.cpp`): ele
+aloca e ordena as listas de threads, semáforos e flags de evento e troca o snapshot sob mutex, para um painel de depuração, os
+relatórios de travamento e o amostrador de sessão. Mudança: `publishSnapshot()` agora reconstrói no máximo uma vez por 295.000
+ciclos do EE (~1 ms de tempo de jogo); o laço `run()` força um snapshot exato (`publishSnapshotExact`, em `pc_scheduler.cpp`) no início, quando fica ocioso, a cada 4.096 despachos, com thread dormente, em exceção e no fim. Só `src/host/pc_scheduler.cpp` mudou: o estado do limitador é estático do arquivo, porque `tools/` não é rastreado pelo git e o cabeçalho `ee_scheduler.h` não pode ser alterado no PR. Efeito esperado:
+o custo de `SignalSema` e das outras chamadas de semáforo/evento/thread cai para o de uma comparação; **o ganho em FPS não foi
+medido**, porque o jogo não foi aberto depois.
+
+Compilado: `analysis/build-snapshot-throttle-20261212.log`, configure, `ps2EntryRunner`, alvos de teste, CTest 5/5 e
+manifesto com código 0.
+
+O que o mesmo ranking mostra e não foi tocado: `0x109f48` e `0x15ca40` (getter chamado milhões de vezes por segundo; o custo é
+a chamada via `dispatchGuestBranch`, não a conta) apontam para o custo por chamada de função (item 7 do README) e para o
+teste de colisão do VU0.
+
+
 ## Texto de controles removido do README (12/12/2026)
 
 A tabela de controles do README foi simplificada (Xbox 360 e GameSir Nova Lite validados em XInput; teclado como alternativa). O texto abaixo saiu do README e fica aqui integralmente.
@@ -3493,3 +3625,123 @@ Sessão jogada pelo responsável com o save de `Saves\profile-1` e as configura�
 - **Não medido:** uso de CPU e de VU1 (colunas zeradas sem diagnóstico), qualquer comparação com a versão anterior ao VU0/thread de vídeo, e as demais fases. Duas tentativas anteriores de abrir o jogo no mesmo dia fecharam logo e não geraram dados.
 
 Mosaico do topo do README (`docs/mosaico-fases.png`, 1950×1038, 4×4): 16 das 27 capturas de `analysis/session-zurg-nodiag-20261212/` (Zurg 6, selva do Rei Leão 5, cidade 5, intercaladas), reduzidas de 1920×1009 sem distorção. A capa antiga continua em `docs/capa-jogo.png` (usada também pelo launcher). `.gitignore` ganhou a exceção `!/docs/mosaico-fases.png`.
+
+### Sessão jogada pelo launcher: o gargalo está no worker de gráficos, não no escalonador (12/12/2026)
+
+O responsável jogou o Zurg pelo launcher com o build que limita o `publishSnapshot` e relatou **nenhum ganho**, com
+engasgos nas cenas pesadas ("roda bem e, na hora do combate, dá umas travadinhas"). A leitura certa do que já estava gravado
+(`analysis/session-zurg-nodiag-20261212/session-performance.csv`, sessão anterior sem diagnóstico, 28 amostras de ~10 s):
+
+- `game_fps` (batida de VBlank) fica em 60 o tempo todo; quem cai é `flip_fps` (quadros novos de verdade): 21 a 37 nas
+  amostras pesadas e 68 a 73 nas leves.
+- A queda acompanha o worker de gráficos (`async_gfx`): com `worker_busy_pct` de 94 a 99 e `vu1_pct` de 85 a 91 o
+  `flip_fps` fica em 21 a 37; com `vu1_pct` de 27 a 30 ele passa de 68. Nas pesadas são 30.000 a 49.000 trabalhos de VU1 por
+  segundo (~1.000 por quadro) e `queue_blocks` sobe sem parar (72.456 ao fim), isto é, o EE espera a fila andar.
+- Conclusão: o `publishSnapshot` era custo real da thread do EE (9,7% em `SignalSema` na medição com diagnóstico), mas essa
+  thread não é o limite; o limite é o worker, que roda cada transferência DMA do VIF1 (descompactar, executar o microprograma
+  do VU1, enviar pacotes ao GIF) em série, ~15–20 µs por trabalho. A afirmação anterior de que o EE era o gargalo vinha de
+  medir com diagnóstico ligado, que o infla.
+
+O amostrador passou a olhar **todas as threads** que gastaram CPU desde a passada anterior (contador de ciclos por thread;
+dorme sem custo), grava uma seção por thread e `scripts/Resolver-Perfil-EE.py` lista as threads por CPU gasta, com módulo e
+função. Ele continua desligado por padrão; `build/play-threads-20261212.ps1` abre o jogo com ele e grava
+`analysis/session-threads-20261212/ee-profile.txt`. **Não foi executado:** sem esse perfil não se sabe se o tempo do worker
+vai em execução do VU1, desempacotamento do VIF, tradução de vértices do GS ou na troca de trabalhos (mutex/`std::function`).
+
+
+### Cursor do mouse some quando parado (12/12/2026)
+
+Em `src/host/pc_runtime.cpp`, no laço de apresentação logo antes de `BeginDrawing()`: se a posição do mouse, a roda e os
+botões ficam sem uso por 3 s, `HideCursor()`; qualquer movimento, roda ou botão chama `ShowCursor()`. Não compilado nem testado
+(o build só roda a pedido); o ponto a conferir é se o cursor reaparece ao mexer e some de novo em tela cheia e em janela.
+
+### O limite é a thread de OpenGL (CPU), não a placa de vídeo; filtro de estado redundante (12/12/2026)
+
+Releitura do `session-performance.csv` do Zurg com o significado certo das colunas (`pc_runtime.cpp`): `worker_busy_pct` é
+`DisneyGpuStats::workerBusyNs`, isto é, a **thread do worker de GPU (OpenGL)**, não o `async_gfx`. Nas amostras pesadas ela
+fica em 94–99% ocupada, `queue_blocks` sobe sem parar (a fila de 8.192 primitivas enche e quem produz espera) e o tempo de
+`vu1_pct` inclui essa espera, porque o `XGKICK` entrega as primitivas dentro da execução do VU1. O comentário em
+`native_gpu_worker.cpp` já registra ~31.000 primitivas GS por quadro de jogo. Ou seja, a placa de vídeo está ociosa e a thread que
+emite os comandos de OpenGL, que é uma só, é o gargalo: cada lote (`GSHwBackend::draw`) refaz ~60 chamadas (enables,
+máscaras, blend, viewport, scissor e cerca de 30 uniforms), a maior parte repetindo o valor do lote anterior.
+
+Mudança (`native/original/graphics/gpu/gs_gl.cpp`, `StateFilter`): os ponteiros de `Enable`, `Disable`, `DepthFunc`,
+`DepthMask`, `ColorMask`, `BlendEquationSeparate`, `BlendFuncSeparate`, `BlendColor`, `Viewport`, `Scissor` e `Uniform1i/1f/
+2f/4f/4i` passam por um filtro que lembra o último valor por thread (uniforms por programa) e não chama o driver quando o
+valor é o mesmo. `UseProgram` não é filtrado e só registra o programa; `LinkProgram`, `ProgramBinary`, `DeleteProgram` e os
+uniforms `unsigned` descartam o que foi lembrado; criar o contexto ou torná-lo corrente em outra thread zera tudo (época).
+**Não** se filtra `TexParameteri`, `BindTexture` nem `BindFramebuffer`: texturas são compartilhadas com o contexto da janela,
+que pode alterá-las por fora. `DISNEY_GL_STATE_FILTER=0` desliga o filtro. Não compilado nem medido; o ganho esperado é a
+fração do tempo da thread de GL gasta nessas chamadas, que só o perfil de threads (`build/play-threads-20261212.ps1`) mostra.
+Se algo ficar visualmente errado (blend, sombras, texturas), desligar o filtro confirma ou descarta a causa.
+
+
+### Relatório de ritmo de quadros sempre ligado (12/12/2026)
+
+Antes só havia dados de desempenho com `DISNEY_SESSION_FRAMES` ou diagnóstico ligado. Agora toda sessão grava no log do jogo
+(`analysis/game-session.log` ou o log da instalação) uma linha `[frame-pacing]` a cada 10 s:
+
+`[frame-pacing] 10s frames=… fps=… avg=…ms p50 p95 p99 max over20ms=… over33ms=… | glThread=…% vu1=…% queueBlocks=+… | perFrame: drawCalls=… prims=… texDecodes=…`
+
+- Tempo de cada quadro do **jogo** (não do loop de vídeo): `DisneyHang::dispatch` já contava a função de virada de quadro
+  (`0x166b28`); agora também guarda o instante dela num anel de 1.024 entradas (`flipNs`, `hang_diagnostics.h`), um relógio por
+  quadro. O relatório está em `pc_runtime.cpp`, antes do bloco do cursor.
+- `glThread` é a ocupação da thread de OpenGL (`workerBusyNs`), `vu1` o tempo dentro do VU1 e `queueBlocks` quantas vezes a fila
+  de primitivas encheu. `drawCalls`, `prims` e `texDecodes` por quadro vêm de contadores novos em `native_gpu_stats.h`
+  (`glDrawCalls`, `glPrimitives`, `glTexDecodes`), publicados por `GSHwBackend::draw`. `prims / drawCalls` mostra quão bem as
+  primitivas já são agrupadas, e é o dado que decide se vale mexer no agrupamento de lotes.
+- Custo: um relógio por quadro do jogo, três `store` relaxados por lote de desenho e um relatório a cada 10 s.
+
+O agrupamento de lotes **não foi alterado**: `sameState` compara o estado inteiro com `memcmp` e, sem a razão `prims/drawCalls`
+medida, qualquer mudança ali seria um palpite. Não compilado nem testado.
+
+## Idiomas: manobras em inglês e atlas das fontes limitado ao original (12/12/2026)
+
+Relato: em árabe as manobras apareciam ilegíveis e, nas missões, os botões do controle não
+apareciam (suspeita: também em outros idiomas); o português serve de referência.
+
+- Comparação dos seis `.tsv` com o `pt-BR.tsv`: mesmas 780 chaves, mesmos arquivos QB e exatamente os
+  mesmos códigos `\bX`/`\cN` em cada texto. Nenhuma diferença de texto explica os botões.
+- Leitura de `FUN_0014f288` (desenho): `\b` usa a fonte global de botões (`*(0x30D34C)`, mapa em `+0x10C`);
+  `\s` usa o mapa da própria fonte; `\c` troca a cor; `\m` e `\k` são ignorados. Os botões não dependem das
+  fontes de texto reconstruídas, então a causa mais provável é a VRAM: `docs/historico-tecnico.md`
+  (seção Espanhol, árabe, japonês e chinês) estimava `lionking`/`tarzan` com 328 KB contra 304 KB
+  originais, e a área permanente é fixa; o que carrega depois das fontes (botões, molduras do HUD)
+  pode ficar fora. Os atlas do árabe iam de 192 a 288 linhas, acima das 256 (ou 128 no `title` do Rei Leão) do disco.
+- `buildScriptFont` (`src/host/mod_idiomas_escrita.inl`) agora diminui o tamanho das letras novas,
+  uma por vez, até o atlas caber na altura original da fonte (mínimo de 9 px) e a altura é sempre potência de dois (64, 128, 256, 512), como as fontes do disco; se mesmo assim não
+  couber, registra "fonte maior que o original" no log.
+- Manobras: os nomes (`Kickflip`, ...) não estão nos `.tsv` e já ficavam em inglês. Foram removidas dos seis `.tsv`
+  as linhas `TOTAL TRICKS:`, `SPECIAL TRICKS`, `VIEW TRICKS`, `Trick Name`, `Edit Tricks`, `New Trick`, `%i tricks`
+  e `Trick`; sem linha, o texto fica em inglês. Frases de missão que citam "manobra" continuam traduzidas.
+
+### O que **não** foi medido
+
+- Nada foi visto no jogo: a causa dos botões é hipótese (VRAM), não foi reproduzida. Se os botões
+  continuarem sumindo, a pista seguinte é o log `[idiomas] fonte reconstruida` e a ordem de carga de
+  `FUN_00169540`.
+- A legibilidade das letras menores do árabe.
+
+### Nome de fase (12/12/2026)
+
+- Pedido: nomes de fase não são traduzidos (o português traduzia `Andy's Room` para `Quarto do Andy`). Única linha de nome de fase nos `.tsv`; removida dos seis idiomas, então fica em inglês. `Pizza Planet` e `Zurg's World` não estão nos `.tsv`. Atualizado o manifesto do launcher (os `.tsv` fazem parte do pacote); sem recompilação.
+- Fotos do usuário mostraram letras quebradas no seletor de fases (`Pi..a Pla.et`) e num texto de chão: sintoma compatível com um atlas de fonte maior que o original sobrescrevendo texturas vizinhas na VRAM (a hipótese da seção acima). Não foi confirmado em qual build a foto foi tirada nem o idioma.
+
+### Legibilidade do árabe e rótulos de atributo (12/12/2026)
+
+- Removidos dos seis `.tsv` os rótulos `Speed`, `Spin` e `Balance` (ficam em inglês como `Ollie` e `Trick`).
+- Árabe: fonte do Windows em peso normal (antes negrito), tamanho inicial +1 (`capHeight + 2`, 16 a 20) e cor de preenchimento
+  das letras novas passa a ser a mais clara entre as frequentes da fonte (antes a mais comum, um cinza escuro: o texto árabe
+  saía mais escuro que o ASCII). A folha de letras foi conferida em imagem offline; **não foi visto no jogo**.
+- Não tratado: as listras horizontais no texto árabe da foto (o ASCII original usa degradê por linha da paleta, as letras novas usam cor única).
+
+### Rótulos de menu com "tricks" voltam a ser traduzidos (12/12/2026)
+
+- A tela mostrou `VIEW TRICKS` em inglês no meio do menu em árabe. A regra "manobras não traduzem" vale para nomes de manobra e atributos, não para comandos de menu: `TOTAL TRICKS:`, `SPECIAL TRICKS`, `VIEW TRICKS`, `Trick Name`, `Edit Tricks`, `New Trick` e `%i tricks` voltaram aos seis `.tsv`. Seguem em inglês `Andy's Room`, `Speed`, `Spin`, `Balance` e `Trick`.
+- Outras frases em inglês no menu: só `VIEW TRICKS` foi identificada na foto; pedir a tela das demais.
+
+### Sim/Não nas caixas de diálogo (12/12/2026)
+
+- Foto: `Yes`/`No` em inglês na caixa de saída em árabe. `Yes` e `No` estão em `nao-traduzir.txt` (aparecem em `if` ou em listas de opção). Conferido no QB: em `gamemenu`, `GOAL_UTILITIES`, `SKUTILS`, `BOARDSHOP`, `secrets_menu`, `strings`, `MEMCARD` e `MEMCARDMESSAGES` só aparecem como texto de exibição; `DIALOGBOX` também tem um uso em `if` e `NETOPTIONS` é arquivo de opções, então ficaram de fora.
+- `loadTranslations` (`src/host/mod_idiomas.cpp`) e `translation_tables` (`idiomas.py`) agora aplicam a lista só às entradas globais, como o cabeçalho de `nao-traduzir.txt` já dizia; entradas por arquivo valem. Os seis `.tsv` ganharam `Yes`/`No` por arquivo nesses oito QBs. `idiomas.py conferir` ok nos seis.
+- Não visto no jogo. Se a caixa de saída vier de `DIALOGBOX.qb`, ela continua em inglês.

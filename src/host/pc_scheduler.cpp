@@ -69,6 +69,15 @@ namespace
     constexpr auto kVBlankDuration = std::chrono::microseconds(4000);
     constexpr uint64_t kAlarmTickMicroseconds = 64u;
     constexpr uint32_t kDebugPublishDispatchInterval = 4096u;
+    // About 1 ms of guest time (the EE runs at 294.912 MHz).
+    constexpr uint64_t kSnapshotMinCycles = 295000u;
+    // Set by publishSnapshotExact for the next publishSnapshot call on this (executor) thread.
+    thread_local bool g_forceSnapshot = false;
+    void publishSnapshotExact(EeScheduler &scheduler)
+    {
+        g_forceSnapshot = true;
+        scheduler.publishSnapshot();
+    }
 
     constexpr uint64_t microsecondsToEeCycles(uint64_t microseconds)
     {
@@ -183,7 +192,7 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
     scheduleEvent(m_eeCycle + kVBlankPeriodCycles,
                   std::chrono::steady_clock::now() + kVBlankPeriod,
                   EeEvent{EeEventType::VBlankStart, 0, 0});
-    publishSnapshot();
+    publishSnapshotExact(*this);
 }
 
 void EeScheduler::run()
@@ -206,7 +215,7 @@ void EeScheduler::run()
             {
                 copyMainContextToRuntime();
                 publishIdleDebugContext();
-                publishSnapshot();
+                publishSnapshotExact(*this);
                 waitForEvent();
                 continue;
             }
@@ -252,7 +261,7 @@ void EeScheduler::run()
         if (m_debugPublishCountdown == 0u)
         {
             copyMainContextToRuntime();
-            publishSnapshot();
+            publishSnapshotExact(*this);
             m_debugPublishCountdown = kDebugPublishDispatchInterval - 1u;
         }
         else
@@ -284,7 +293,7 @@ void EeScheduler::run()
             m_currentThreadId = 0;
             copyMainContextToRuntime();
             publishIdleDebugContext();
-            publishSnapshot();
+            publishSnapshotExact(*this);
             continue;
         }
 
@@ -355,7 +364,7 @@ void EeScheduler::run()
         {
             m_guestExecuting.store(false, std::memory_order_release);
             m_running.store(false, std::memory_order_release);
-            publishSnapshot();
+            publishSnapshotExact(*this);
             throw;
         }
 
@@ -374,7 +383,7 @@ void EeScheduler::run()
     m_guestExecuting.store(false, std::memory_order_release);
     m_running.store(false, std::memory_order_release);
     copyMainContextToRuntime();
-    publishSnapshot();
+    publishSnapshotExact(*this);
 }
 
 void EeScheduler::requestStop()
@@ -1622,6 +1631,20 @@ EeKernelSnapshot EeScheduler::snapshot() const
 
 void EeScheduler::publishSnapshot()
 {
+    // Most guest system calls end here (about thirty call sites), several thousand times per second, and the snapshot is
+    // only read by the debug panel, the hang reports and the session sampler. Building it allocates and sorts the
+    // thread, semaphore and event-flag lists, so a call from a system call rebuilds it at most once per
+    // kSnapshotMinCycles of guest time. The run loop forces an exact one (publishSnapshotExact) when the executor goes
+    // idle, every kDebugPublishDispatchInterval dispatches and when it stops. The throttle state is file-static because
+    // this class lives in an external checkout that the repository does not track.
+    static uint64_t lastCycle = 0u;
+    const bool forced = g_forceSnapshot;
+    g_forceSnapshot = false;
+    if (!forced && m_snapshotSequence != 0u && m_eeCycle - lastCycle < kSnapshotMinCycles)
+    {
+        return;
+    }
+    lastCycle = m_eeCycle;
     EeKernelSnapshot next{};
     next.sequence = ++m_snapshotSequence;
     next.eeCycle = m_eeCycle;

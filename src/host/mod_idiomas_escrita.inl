@@ -255,8 +255,16 @@ public:
         for (const auto& [v, n] : count) {
             const uint8_t* c = color(v);
             const int lum = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000;
-            if (lum >= 96 && n > bestFill) { bestFill = n; std::copy_n(c, 4, fill_); }
+            if (lum >= 96 && n > bestFill) bestFill = n;
             if (lum < 96 && n > bestEdge) { bestEdge = n; std::copy_n(c, 4, edge_); }
+        }
+        // A letra do jogo e um degrade de cinzas: a cor mais comum e a mais escura. Usa a mais clara entre as
+        // que aparecem com pelo menos um quarto da frequencia da principal, senao o texto novo sai mais escuro.
+        int bestLum = -1;
+        for (const auto& [v, n] : count) {
+            const uint8_t* c = color(v);
+            const int lum = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000;
+            if (lum >= 96 && n * 4 >= bestFill && lum > bestLum) { bestLum = lum; std::copy_n(c, 4, fill_); }
         }
     }
 
@@ -380,62 +388,77 @@ bool buildScriptFont(std::vector<uint8_t>& font, Script script, const Charset& s
     if (!capHeight) capHeight = letters.front().h;
 
     // tamanho das letras novas: acompanha a maiuscula da fonte, com teto para o atlas caber na VRAM
-    const int em = script == Script::Chinese ? std::clamp(capHeight - 2, 13, 14)
-                 : script == Script::Japanese ? std::clamp(capHeight - 1, 14, 15)
-                                              : std::clamp(capHeight + 1, 15, 19);
+    const int emStart = script == Script::Chinese ? std::clamp(capHeight - 2, 13, 14)
+                      : script == Script::Japanese ? std::clamp(capHeight - 1, 14, 15)
+                                                   : std::clamp(capHeight + 2, 16, 20);
+    const int emMin = std::min(emStart, 9);
     const int fontBase = static_cast<int>(rd32(&font[12]));
     Painter painter(&font[pal], letters);
-    std::vector<Bitmap> extra;
-    int missing = 0;
-    for (Bitmap& coverage : rasterizeGlyphs(script, em, set.codepoints)) {
-        if (!coverage.w) {
-            ++missing;
-            coverage = Bitmap{1, 1, 1, {0}};
-        }
-        Bitmap g = painter.paint(coverage);
-        g.base = std::min(g.base, fontBase + 2);
-        if (script == Script::Arabic) openJoins(g, arabicJoins(set.codepoints[extra.size()]));
-        extra.push_back(std::move(g));
-    }
-    if (missing) logf("%d caractere(s) sem desenho nas fontes do Windows", missing);
-
-    // empacota em prateleiras, das mais altas para as mais baixas, com 1 pixel de margem
     struct Slot { const Bitmap* bitmap; int x, y; };
+    std::vector<Bitmap> extra;
     std::vector<Slot> slots;
-    for (const auto& e : kept) slots.push_back({&e.bitmap, 0, 0});
-    if (!isCjk(script))
-        for (const auto& g : extra) slots.push_back({&g, 0, 0});
-    std::vector<size_t> order(slots.size());
-    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
-    std::stable_sort(order.begin(), order.end(),
-                     [&](size_t a, size_t b) { return slots[a].bitmap->h > slots[b].bitmap->h; });
-    int x = 1, y = 1, shelf = 0;
-    for (size_t i : order) {
-        Slot& s = slots[i];
-        if (s.bitmap->w + 2 > w) return false;
-        if (x + s.bitmap->w + 1 > w) { x = 1; y += shelf + 1; shelf = 0; }
-        s.x = x;
-        s.y = y;
-        x += s.bitmap->w + 1;
-        shelf = std::max(shelf, s.bitmap->h);
-    }
-    int bottom = y + shelf + 1;
+    int bottom = 0, height = 0;
     cache = {};
-    if (isCjk(script)) {
-        // as celulas ficam abaixo do ASCII, vazias ate uma letra ser usada
-        for (const auto& g : extra) {
-            cache.cellW = std::max(cache.cellW, g.w + 1);
-            cache.cellH = std::max(cache.cellH, g.h + 1);
+    // A area de texturas permanentes da VRAM e fixa e o botao do controle e a moldura do HUD vem depois das
+    // fontes: um atlas maior que o original empurra o resto para fora e eles somem. Por isso a letra encolhe
+    // ate o atlas caber na altura que a fonte tinha no disco (ou ate o minimo legivel).
+    for (int em = emStart;; --em) {
+        extra.clear();
+        slots.clear();
+        cache = {};
+        int missing = 0;
+        for (Bitmap& coverage : rasterizeGlyphs(script, em, set.codepoints)) {
+            if (!coverage.w) {
+                ++missing;
+                coverage = Bitmap{1, 1, 1, {0}};
+            }
+            Bitmap g = painter.paint(coverage);
+            g.base = std::min(g.base, fontBase + 2);
+            if (script == Script::Arabic) openJoins(g, arabicJoins(set.codepoints[extra.size()]));
+            extra.push_back(std::move(g));
         }
-        if (extra.empty() || cache.cellW >= w) return false;
-        cache.columns = (w - 1) / cache.cellW;
-        const int rows = (std::min(static_cast<int>(extra.size()), kCacheCells) + cache.columns - 1) / cache.columns;
-        cache.originY = bottom;
-        cache.cellGlyph.assign(static_cast<size_t>(rows) * cache.columns, -1);
-        cache.cellUse.assign(cache.cellGlyph.size(), 0);
-        bottom += rows * cache.cellH;
+        if (missing) logf("%d caractere(s) sem desenho nas fontes do Windows", missing);
+
+        // empacota em prateleiras, das mais altas para as mais baixas, com 1 pixel de margem
+        for (const auto& e : kept) slots.push_back({&e.bitmap, 0, 0});
+        if (!isCjk(script))
+            for (const auto& g : extra) slots.push_back({&g, 0, 0});
+        std::vector<size_t> order(slots.size());
+        for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+        std::stable_sort(order.begin(), order.end(),
+                         [&](size_t a, size_t b) { return slots[a].bitmap->h > slots[b].bitmap->h; });
+        int x = 1, y = 1, shelf = 0;
+        for (size_t i : order) {
+            Slot& s = slots[i];
+            if (s.bitmap->w + 2 > w) return false;
+            if (x + s.bitmap->w + 1 > w) { x = 1; y += shelf + 1; shelf = 0; }
+            s.x = x;
+            s.y = y;
+            x += s.bitmap->w + 1;
+            shelf = std::max(shelf, s.bitmap->h);
+        }
+        bottom = y + shelf + 1;
+        if (isCjk(script)) {
+            // as celulas ficam abaixo do ASCII, vazias ate uma letra ser usada
+            for (const auto& g : extra) {
+                cache.cellW = std::max(cache.cellW, g.w + 1);
+                cache.cellH = std::max(cache.cellH, g.h + 1);
+            }
+            if (extra.empty() || cache.cellW >= w) return false;
+            cache.columns = (w - 1) / cache.cellW;
+            const int rows = (std::min(static_cast<int>(extra.size()), kCacheCells) + cache.columns - 1) / cache.columns;
+            cache.originY = bottom;
+            cache.cellGlyph.assign(static_cast<size_t>(rows) * cache.columns, -1);
+            cache.cellUse.assign(cache.cellGlyph.size(), 0);
+            bottom += rows * cache.cellH;
+        }
+        // O GS enderecha a textura por potencia de dois (TEX0): todas as fontes do disco tem 64, 128, 256 ou 512 linhas.
+        // Com 192 ou 288 linhas as letras do fim do atlas saem trocadas (o "=" e o "z" apareciam quebrados).
+        height = 64;
+        while (height < bottom) height *= 2;
+        if (height <= h || em <= emMin) break;
     }
-    const int height = (bottom + 31) & ~31;
+    if (height > h) logf("fonte maior que o original (%d contra %d linhas): a VRAM pode faltar", height, static_cast<int>(h));
     if (height > 1024) { logf("fonte nao cabe no atlas (%d linhas)", height); return false; }
     std::vector<uint8_t> atlas(static_cast<size_t>(w) * height, 0);
     for (const auto& s : slots)
