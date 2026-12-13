@@ -10,10 +10,8 @@ Free Skate	フリー スケート
 GAME PROGRESS	しんこう じょうきょう
 TOTAL GOALS:	ゴール ごうけい:
 TOTAL GAPS:	ギャップ ごうけい:
-TOTAL TRICKS:	トリック ごうけい:
 GOALS	ゴール
 GAPS	ギャップ
-SPECIAL TRICKS	スペシャル トリック
 Kid Skaters	キッズ スケーター
 VIEW GOALS	ゴールを みる
 ENTER INITIALS	イニシャルを いれてね
@@ -24,7 +22,6 @@ Longest grind:	さいちょう グラインド:
 Longest manual:	さいちょう マニュアル:
 Longest lip:	さいちょう リップ:
 Longest combo:	さいちょう コンボ:
-%i tricks	%i トリック
 Abort Save	セーブ ちゅうし
 Formatting...	フォーマット ちゅう...
 Team mode off	チーム なし
@@ -51,7 +48,6 @@ QUIT?	おわる?
 Exit Demo?	デモを おわる?
 Exit Demo	デモを おわる
 RESTART	やりなおし
-Trick Name	トリックの なまえ
 GAP CHECKLIST	ギャップ リスト
 All Gaps!	ぜんぶの ギャップ!
 Incredible! You got every single gap in the game!	すごい! ゲームの ギャップを ぜんぶ とったよ!
@@ -104,7 +100,6 @@ END CURRENT RUN	この ランを おわる
 RETRY LAST GOAL	まえの ゴールに さいちょうせん
 END CURRENT GOAL	この ゴールを やめる
 VIEW GAPS	ギャップを みる
-VIEW TRICKS	トリックを みる
 Complete Pro Challenge to unlock	プロ チャレンジ クリアで かいほう
 Locked	ロック
 Career Mode	キャリア モード
@@ -513,7 +508,6 @@ Speed	スピード	scripts\strings.qb
 Your top speed on the ground	じめんでの さいこう そくど	scripts\strings.qb
 Spin	スピン	scripts\strings.qb
 How fast you spin in the air	くうちゅうで まわる はやさ	scripts\strings.qb
-Trick	トリック	scripts\strings.qb
 How fast you can do tricks	トリックを だす はやさ	scripts\strings.qb
 Balance	バランス	scripts\strings.qb
 How well you balance	バランスの じょうずさ	scripts\strings.qb
@@ -637,10 +631,8 @@ You set a new record!	しんきろく たっせい!	scripts\GOAL_UTILITIES.qb
 Press \\m5 to talk.%q	\\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
 \\m5 to talk.%q	\\m5 で はなす。%q	scripts\GOAL_UTILITIES.qb
 You do not have all the tricks you will need to complete this goal. You will need to assign:	この ゴールに ひつような トリックが たりません。セット してね:	scripts\GOAL_UTILITIES.qb
-Edit Tricks	トリック へんしゅう	scripts\GOAL_UTILITIES.qb
 Skip this challenge	この チャレンジを とばす	scripts\GOAL_UTILITIES.qb
 You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	トリックを ゲット:\\n%i スペシャル %j\\n\\c6%k\\c0\\nボタン: %l	scripts\GOAL_UTILITIES.qb
-New Trick	あたらしい トリック	scripts\GOAL_UTILITIES.qb
 You unlocked movie: \\c5%i!	ムービーを ゲット: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked level: \\c5%i!	ステージを ゲット: \\c5%i!	scripts\GOAL_UTILITIES.qb
 You unlocked skater: \\c5%i!	スケーターを ゲット: \\c5%i!	scripts\GOAL_UTILITIES.qb

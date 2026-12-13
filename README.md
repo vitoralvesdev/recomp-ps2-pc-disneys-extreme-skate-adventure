@@ -95,6 +95,8 @@ Desde 10/12/2026 o VU0 deixou de copiar dezenas de KB a cada chamada, o 3D passo
 
 Conclusão: a thread principal do jogo é a que chega ao limite; o VU1 e a GPU não são o gargalo. Detalhes e ressalvas em [docs/historico-tecnico.md](docs/historico-tecnico.md#medição-no-mundo-do-zurg-e-o-que-ela-mudou-12122026).
 
+**Idiomas (12/12/2026):** nomes de manobra e rótulos como "Trick" ficam em inglês em todos os idiomas. No árabe, japonês e chinês a fonte reconstruída deixou de passar do tamanho original no disco (suspeita para botões do controle sumindo nas missões); não foi visto no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
+
 ### Medição de 23/11/2026 — quarto do Andy
 
 | Métrica em ToyStory_Bedroom | Média de 8 amostras |
