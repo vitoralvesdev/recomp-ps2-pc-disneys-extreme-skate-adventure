@@ -3625,3 +3625,72 @@ Sessão jogada pelo responsável com o save de `Saves\profile-1` e as configura�
 - **Não medido:** uso de CPU e de VU1 (colunas zeradas sem diagnóstico), qualquer comparação com a versão anterior ao VU0/thread de vídeo, e as demais fases. Duas tentativas anteriores de abrir o jogo no mesmo dia fecharam logo e não geraram dados.
 
 Mosaico do topo do README (`docs/mosaico-fases.png`, 1950×1038, 4×4): 16 das 27 capturas de `analysis/session-zurg-nodiag-20261212/` (Zurg 6, selva do Rei Leão 5, cidade 5, intercaladas), reduzidas de 1920×1009 sem distorção. A capa antiga continua em `docs/capa-jogo.png` (usada também pelo launcher). `.gitignore` ganhou a exceção `!/docs/mosaico-fases.png`.
+
+### Sessão jogada pelo launcher: o gargalo está no worker de gráficos, não no escalonador (12/12/2026)
+
+O responsável jogou o Zurg pelo launcher com o build que limita o `publishSnapshot` e relatou **nenhum ganho**, com
+engasgos nas cenas pesadas ("roda bem e, na hora do combate, dá umas travadinhas"). A leitura certa do que já estava gravado
+(`analysis/session-zurg-nodiag-20261212/session-performance.csv`, sessão anterior sem diagnóstico, 28 amostras de ~10 s):
+
+- `game_fps` (batida de VBlank) fica em 60 o tempo todo; quem cai é `flip_fps` (quadros novos de verdade): 21 a 37 nas
+  amostras pesadas e 68 a 73 nas leves.
+- A queda acompanha o worker de gráficos (`async_gfx`): com `worker_busy_pct` de 94 a 99 e `vu1_pct` de 85 a 91 o
+  `flip_fps` fica em 21 a 37; com `vu1_pct` de 27 a 30 ele passa de 68. Nas pesadas são 30.000 a 49.000 trabalhos de VU1 por
+  segundo (~1.000 por quadro) e `queue_blocks` sobe sem parar (72.456 ao fim), isto é, o EE espera a fila andar.
+- Conclusão: o `publishSnapshot` era custo real da thread do EE (9,7% em `SignalSema` na medição com diagnóstico), mas essa
+  thread não é o limite; o limite é o worker, que roda cada transferência DMA do VIF1 (descompactar, executar o microprograma
+  do VU1, enviar pacotes ao GIF) em série, ~15–20 µs por trabalho. A afirmação anterior de que o EE era o gargalo vinha de
+  medir com diagnóstico ligado, que o infla.
+
+O amostrador passou a olhar **todas as threads** que gastaram CPU desde a passada anterior (contador de ciclos por thread;
+dorme sem custo), grava uma seção por thread e `scripts/Resolver-Perfil-EE.py` lista as threads por CPU gasta, com módulo e
+função. Ele continua desligado por padrão; `build/play-threads-20261212.ps1` abre o jogo com ele e grava
+`analysis/session-threads-20261212/ee-profile.txt`. **Não foi executado:** sem esse perfil não se sabe se o tempo do worker
+vai em execução do VU1, desempacotamento do VIF, tradução de vértices do GS ou na troca de trabalhos (mutex/`std::function`).
+
+
+### Cursor do mouse some quando parado (12/12/2026)
+
+Em `src/host/pc_runtime.cpp`, no laço de apresentação logo antes de `BeginDrawing()`: se a posição do mouse, a roda e os
+botões ficam sem uso por 3 s, `HideCursor()`; qualquer movimento, roda ou botão chama `ShowCursor()`. Não compilado nem testado
+(o build só roda a pedido); o ponto a conferir é se o cursor reaparece ao mexer e some de novo em tela cheia e em janela.
+
+### O limite é a thread de OpenGL (CPU), não a placa de vídeo; filtro de estado redundante (12/12/2026)
+
+Releitura do `session-performance.csv` do Zurg com o significado certo das colunas (`pc_runtime.cpp`): `worker_busy_pct` é
+`DisneyGpuStats::workerBusyNs`, isto é, a **thread do worker de GPU (OpenGL)**, não o `async_gfx`. Nas amostras pesadas ela
+fica em 94–99% ocupada, `queue_blocks` sobe sem parar (a fila de 8.192 primitivas enche e quem produz espera) e o tempo de
+`vu1_pct` inclui essa espera, porque o `XGKICK` entrega as primitivas dentro da execução do VU1. O comentário em
+`native_gpu_worker.cpp` já registra ~31.000 primitivas GS por quadro de jogo. Ou seja, a placa de vídeo está ociosa e a thread que
+emite os comandos de OpenGL, que é uma só, é o gargalo: cada lote (`GSHwBackend::draw`) refaz ~60 chamadas (enables,
+máscaras, blend, viewport, scissor e cerca de 30 uniforms), a maior parte repetindo o valor do lote anterior.
+
+Mudança (`native/original/graphics/gpu/gs_gl.cpp`, `StateFilter`): os ponteiros de `Enable`, `Disable`, `DepthFunc`,
+`DepthMask`, `ColorMask`, `BlendEquationSeparate`, `BlendFuncSeparate`, `BlendColor`, `Viewport`, `Scissor` e `Uniform1i/1f/
+2f/4f/4i` passam por um filtro que lembra o último valor por thread (uniforms por programa) e não chama o driver quando o
+valor é o mesmo. `UseProgram` não é filtrado e só registra o programa; `LinkProgram`, `ProgramBinary`, `DeleteProgram` e os
+uniforms `unsigned` descartam o que foi lembrado; criar o contexto ou torná-lo corrente em outra thread zera tudo (época).
+**Não** se filtra `TexParameteri`, `BindTexture` nem `BindFramebuffer`: texturas são compartilhadas com o contexto da janela,
+que pode alterá-las por fora. `DISNEY_GL_STATE_FILTER=0` desliga o filtro. Não compilado nem medido; o ganho esperado é a
+fração do tempo da thread de GL gasta nessas chamadas, que só o perfil de threads (`build/play-threads-20261212.ps1`) mostra.
+Se algo ficar visualmente errado (blend, sombras, texturas), desligar o filtro confirma ou descarta a causa.
+
+
+### Relatório de ritmo de quadros sempre ligado (12/12/2026)
+
+Antes só havia dados de desempenho com `DISNEY_SESSION_FRAMES` ou diagnóstico ligado. Agora toda sessão grava no log do jogo
+(`analysis/game-session.log` ou o log da instalação) uma linha `[frame-pacing]` a cada 10 s:
+
+`[frame-pacing] 10s frames=… fps=… avg=…ms p50 p95 p99 max over20ms=… over33ms=… | glThread=…% vu1=…% queueBlocks=+… | perFrame: drawCalls=… prims=… texDecodes=…`
+
+- Tempo de cada quadro do **jogo** (não do loop de vídeo): `DisneyHang::dispatch` já contava a função de virada de quadro
+  (`0x166b28`); agora também guarda o instante dela num anel de 1.024 entradas (`flipNs`, `hang_diagnostics.h`), um relógio por
+  quadro. O relatório está em `pc_runtime.cpp`, antes do bloco do cursor.
+- `glThread` é a ocupação da thread de OpenGL (`workerBusyNs`), `vu1` o tempo dentro do VU1 e `queueBlocks` quantas vezes a fila
+  de primitivas encheu. `drawCalls`, `prims` e `texDecodes` por quadro vêm de contadores novos em `native_gpu_stats.h`
+  (`glDrawCalls`, `glPrimitives`, `glTexDecodes`), publicados por `GSHwBackend::draw`. `prims / drawCalls` mostra quão bem as
+  primitivas já são agrupadas, e é o dado que decide se vale mexer no agrupamento de lotes.
+- Custo: um relógio por quadro do jogo, três `store` relaxados por lote de desenho e um relatório a cada 10 s.
+
+O agrupamento de lotes **não foi alterado**: `sameState` compara o estado inteiro com `memcmp` e, sem a razão `prims/drawCalls`
+medida, qualquer mudança ali seria um palpite. Não compilado nem testado.
