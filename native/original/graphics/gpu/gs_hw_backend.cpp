@@ -501,6 +501,10 @@ void main()
         uint64_t contentHash = 0;
         uint32_t hashLo = 0, hashHi = 0;
         bool hasHash = false;
+        // Sampler state draw() last wrote to GL name `samplerId` (samplerKey 0 = unknown). Valid only while `id` is still
+        // that name: the version pool moves names between entries, and a deleted name can come back as a new texture.
+        GLuint samplerId = 0;
+        uint32_t samplerKey = 0;
     };
 
     struct RenderTarget
@@ -564,6 +568,12 @@ struct GSHwBackend::Impl
     float scale = 1.0f;
     float scaleY = kVerticalLines;
     GLuint program = 0, vao = 0, vbo = 0;
+    // `vbo` is a ring that only draw() writes (the shuffle pass has its own buffer): every batch goes behind the previous
+    // one with BufferSubData and is drawn from its first vertex, so the driver does not allocate a new buffer per draw call
+    // the way a BufferData per batch makes it. When the ring is full, BufferData(nullptr) hands out fresh storage and the
+    // draws still in flight keep reading the old one.
+    static constexpr GLsizeiptr kVertexRingBytes = 8 * 1024 * 1024;
+    GLsizeiptr vertexRingBytes = 0, vertexRingPos = 0;
     GLint locInvSize = -1, locTex = -1, locTexSize = -1, locTexDim = -1, locTme = -1, locFst = -1, locTfx = -1, locTcc = -1, locIip = -1,
           locAte = -1, locFailTint = -1, locAtst = -1, locAref = -1, locPass = -1, locBlendScale = -1, locRtTex24 = -1, locTa0 = -1, locTa1 = -1, locReinterp = -1, locDate = -1, locDatm = -1, locDest = -1, locZTex = -1, locZMax = -1, locTables = -1, locRtColor = -1, locPalette = -1, locTexFmt = -1, locTexFmt2 = -1,
           locRtFmt = -1, locRtFmt2 = -1, locTex0 = -1, locRtPx = -1, locAem = -1;
@@ -840,6 +850,8 @@ struct GSHwBackend::Impl
         g.BindVertexArray(vao);
         g.GenBuffers(1, &vbo);
         g.BindBuffer(kArrayBuffer, vbo);
+        vertexRingBytes = 0; // the first draw allocates the ring
+        vertexRingPos = 0;
         const GLsizei stride = sizeof(HwVertex);
         g.VertexAttribPointer(0, 2, kFloat, kFalse, stride, reinterpret_cast<const void *>(offsetof(HwVertex, x)));
         g.VertexAttribPointer(1, 1, kFloat, kFalse, stride, reinterpret_cast<const void *>(offsetof(HwVertex, z)));
@@ -1098,7 +1110,10 @@ struct GSHwBackend::Impl
         tex.blockLo = t.tbp0;
         tex.blockHi = t.tbp0 + spanBlocks(t.psm, t.tbw, tex.height);
         if (!tex.id)
+        {
             g.GenTextures(1, &tex.id);
+            tex.samplerKey = 0; // a new name may be a recycled one: its sampler state is the default again
+        }
         g.BindTexture(kTexture2D, tex.id);
         g.PixelStorei(kUnpackAlignment, 4);
         g.TexImage2D(kTexture2D, 0, static_cast<GLint>(kRgba8), tex.width, tex.height, 0, kRgba, kUnsignedByte, pixels.data());
@@ -1221,6 +1236,7 @@ struct GSHwBackend::Impl
         g.TexImage2D(kTexture2D, 0, 0x8229 /*R8*/, tex.width, tex.height, 0, 0x1903 /*RED*/, kUnsignedByte, indices.data());
         g.TexParameteri(kTexture2D, kTextureMinFilter, kNearest);
         g.TexParameteri(kTexture2D, kTextureMagFilter, kNearest);
+        tex.samplerKey = 0; // written here, outside draw(): what draw() remembered no longer describes the texture
         markDecoded(tex, t, s.textureWidth);
         if (textures.size() > 6000u)
             evictOld();
@@ -1352,18 +1368,28 @@ struct GSHwBackend::Impl
             bucket.clear();
     }
 
-    // 64-bit hash of GS memory blocks [lo, hi), 8 bytes per step.
+    // 64-bit hash of GS memory blocks [lo, hi). Four independent lanes of 8 bytes each (32 bytes per step): one lane is a
+    // chain of rotate and multiply where every word waits for the previous one, so the hash ran at the latency of that
+    // chain; four lanes overlap. The value only has to be equal for equal bytes inside this process (it is never stored),
+    // and a block range is always a multiple of 256 bytes, so the lanes need no tail.
     uint64_t hashBlocks(uint32_t lo, uint32_t hi) const
     {
         const size_t begin = static_cast<size_t>(lo) * 256u, end = static_cast<size_t>(hi) * 256u;
-        uint64_t h = 0x9E3779B97F4A7C15ull ^ (end - begin);
-        for (size_t at = begin; at < end; at += 8u)
+        constexpr uint64_t kMul1 = 0x87C37B91114253D5ull, kMul2 = 0x4CF5AD432745937Full;
+        uint64_t lane[4] = {0x9E3779B97F4A7C15ull ^ (end - begin), 0xC2B2AE3D27D4EB4Full, 0x165667B19E3779F9ull, 0x27D4EB2F165667C5ull};
+        for (size_t at = begin; at + 32u <= end; at += 32u)
         {
-            uint64_t word;
-            std::memcpy(&word, vram + at, sizeof(word));
-            h ^= word * 0x87C37B91114253D5ull;
-            h = ((h << 31) | (h >> 33)) * 0x4CF5AD432745937Full;
+            uint64_t word[4];
+            std::memcpy(word, vram + at, sizeof(word));
+            for (int i = 0; i < 4; ++i)
+            {
+                lane[i] ^= word[i] * kMul1;
+                lane[i] = ((lane[i] << 31) | (lane[i] >> 33)) * kMul2;
+            }
         }
+        uint64_t h = lane[0];
+        for (int i = 1; i < 4; ++i)
+            h = ((h ^ lane[i]) << 27 | (h ^ lane[i]) >> 37) * 0x9FB21C651E98DF25ull + lane[i];
         h ^= h >> 33;
         h *= 0xFF51AFD7ED558CCDull;
         h ^= h >> 33;
@@ -1439,6 +1465,7 @@ struct GSHwBackend::Impl
             it->second = TextureVersion{tex.id, width, height, ++textureVersionSerial};
             textureVersionOrder.emplace_back(parked, it->second.serial);
             tex.id = 0;
+            tex.samplerKey = 0;
             // versions taken back leave stale entries in the FIFO; rebuild it before it outgrows the map
             if (textureVersionOrder.size() > 4u * kTextureVersionLimit)
             {
@@ -1469,6 +1496,7 @@ struct GSHwBackend::Impl
         if (tex.id)
             g.DeleteTextures(1, &tex.id);
         tex.id = found->second.id;
+        tex.samplerKey = 0;
         textureVersions.erase(found);
         tex.width = width;
         tex.height = height;
@@ -1718,6 +1746,38 @@ struct GSHwBackend::Impl
     static bool sameState(const GSDrawState &a, const GSDrawState &b)
     {
         return std::memcmp(&a, &b, sizeof(GSDrawState)) == 0;
+    }
+
+    // Can two primitives share one GL draw? Only the state draw() reads decides it. The raw memcmp above also compared
+    // the struct's padding bytes and registers this backend never reads (FGE, AA1, CTXT, FIX, SCANMSK, DIMX, DTHE, FOG,
+    // PABE, TEX1, MIPTBP, TEXCLUT), plus XYOFFSET, which addVertex already bakes into every vertex, so each of those
+    // split batches for nothing. The texture registers only matter while TME is set, ALPHA only while ABE is set, and
+    // every primitive type but SPRITE is already expanded to triangles when it is added.
+    static bool sameDrawState(const GSDrawState &a, const GSDrawState &b)
+    {
+        const GSContext &x = a.context, &y = b.context;
+        if (x.frame.fbp != y.frame.fbp || x.frame.fbw != y.frame.fbw || x.frame.psm != y.frame.psm || x.frame.fbmsk != y.frame.fbmsk)
+            return false;
+        if (x.zbuf.zbp != y.zbuf.zbp || x.zbuf.psm != y.zbuf.psm || x.zbuf.zmask != y.zbuf.zmask)
+            return false;
+        if (x.scissor.x0 != y.scissor.x0 || x.scissor.x1 != y.scissor.x1 || x.scissor.y0 != y.scissor.y0 || x.scissor.y1 != y.scissor.y1)
+            return false;
+        if (x.test != y.test || x.fba != y.fba || ((a.colclamp ^ b.colclamp) & 1u) != 0u)
+            return false;
+        if (x.tex0.tfx != y.tex0.tfx || x.tex0.tcc != y.tex0.tcc)
+            return false;
+        const GSPrimReg &p = a.prim, &q = b.prim;
+        if ((p.type == GS_PRIM_SPRITE) != (q.type == GS_PRIM_SPRITE) || p.iip != q.iip || p.tme != q.tme || p.abe != q.abe)
+            return false;
+        if (p.abe && x.alpha != y.alpha)
+            return false;
+        if (!p.tme)
+            return true;
+        const GSTex0Reg &t = x.tex0, &u = y.tex0;
+        return p.fst == q.fst && t.tbp0 == u.tbp0 && t.tbw == u.tbw && t.psm == u.psm && t.tw == u.tw && t.th == u.th &&
+               t.cbp == u.cbp && t.cpsm == u.cpsm && t.csm == u.csm && t.csa == u.csa && t.cld == u.cld && x.clamp == y.clamp &&
+               a.texa.ta0 == b.texa.ta0 && a.texa.ta1 == b.texa.ta1 && a.texa.aem == b.texa.aem &&
+               a.textureWidth == b.textureWidth && a.textureHeight == b.textureHeight && a.linearFilter == b.linearFilter;
     }
 
     void addVertex(const GSDrawState &s, const GSVertex &v, float u, float tv, float zmax)
@@ -2025,7 +2085,7 @@ struct GSHwBackend::Impl
                 dumpSkipped(s, b, "view");
                 return;
             }
-        if (havePending && !sameState(pendingState, s))
+        if (havePending && !sameDrawState(pendingState, s))
             flushPending();
         if (!havePending)
         {
@@ -2101,9 +2161,6 @@ struct GSHwBackend::Impl
                 const float q0 = std::fabs(a.q) < 1e-20f ? 1e-20f : a.q, q1 = std::fabs(c.q) < 1e-20f ? 1e-20f : c.q;
                 u0 = a.s / q0 * texW; v0 = a.t / q0 * texH; u1 = c.s / q1 * texW; v1 = c.t / q1 * texH;
             }
-            GSDrawState sp = s; // sprites carry texel UVs, never STQ
-            (void)sp;
-            GSVertex corner[4] = {a, a, a, a};
             const float xs[2] = {a.x, c.x}, ys[2] = {a.y, c.y};
             const float us[2] = {u0, u1}, vs[2] = {v0, v1};
             // the texel coordinates of the first and last pixel centre the GS samples (pixel n is sampled at n + 0.5);
@@ -2145,7 +2202,6 @@ struct GSHwBackend::Impl
                 pending.back().cv1 = cv1;
             }
             lastSprite = {cur, pending.size(), batchSerial};
-            (void)corner;
         }
         ++stats.draws;
     }
@@ -2311,8 +2367,9 @@ struct GSHwBackend::Impl
             return;
         static const double dumpAtSec = std::getenv("GOW_GS_HW_DUMPAT") ? std::atof(std::getenv("GOW_GS_HW_DUMPAT")) : -1.0;
         static const auto t0 = std::chrono::steady_clock::now();
-        const double nowSec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        if (dumpAtSec >= 0.0 && nowSec >= dumpAtSec && dumpedAt == 0 && frameBatch == 1)
+        // the clock is read only when the debug dump is asked for: a QueryPerformanceCounter per draw call is not free
+        if (dumpAtSec >= 0.0 && dumpedAt == 0 && frameBatch == 1 &&
+            std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() >= dumpAtSec)
             dumpedAt = 1;
         if (dumpedAt == 1 && dumped < dumpMax && dumpPresents < 0)
             dumpPresents = 0, presentCount = 0;
@@ -2553,25 +2610,34 @@ struct GSHwBackend::Impl
             g.Uniform1f(locTa0, static_cast<float>(s.texa.ta0));
             g.Uniform1f(locTa1, static_cast<float>(s.texa.ta1));
             g.Uniform1i(locAem, s.texa.aem ? 1 : 0);
-            const GLint filter = s.linearFilter ? kLinear : kNearest;
-            g.TexParameteri(kTexture2D, kTextureMinFilter, filter);
-            g.TexParameteri(kTexture2D, kTextureMagFilter, filter);
+            // Indexed textures and depth reads are always sampled point by point; the rest follow the GS filter.
+            const bool linearSampling = s.linearFilter && !indexed && !zsrc;
+            const GLint filter = linearSampling ? kLinear : kNearest;
             const uint64_t clamp = c.clamp;
-            const GLint wu = (clamp & 3u) == 0u ? kRepeat : kClampToEdge, wv = ((clamp >> 2) & 3u) == 0u ? kRepeat : kClampToEdge;
-            g.TexParameteri(kTexture2D, kTextureWrapS, wu);
-            g.TexParameteri(kTexture2D, kTextureWrapT, wv);
-            if (indexed)
+            const bool clampU = (clamp & 3u) != 0u, clampV = ((clamp >> 2) & 3u) != 0u;
+            const GLint wu = clampU ? kClampToEdge : kRepeat, wv = clampV ? kClampToEdge : kRepeat;
+            // A decoded texture belongs to this backend alone (the window context never sees it), so the sampler state it
+            // already has is remembered with its GL name and the four TexParameteri calls are skipped when nothing changed.
+            // Render targets and depth textures are also set by other code, so those are always written.
+            const bool ownedTexture = !(src || rsrc || zsrc);
+            const uint32_t samplerKey = 1u | (linearSampling ? 2u : 0u) | (clampU ? 4u : 0u) | (clampV ? 8u : 0u);
+            if (!ownedTexture || tex.samplerId != tex.id || tex.samplerKey != samplerKey)
             {
-                g.TexParameteri(kTexture2D, kTextureMinFilter, kNearest);
-                g.TexParameteri(kTexture2D, kTextureMagFilter, kNearest);
+                g.TexParameteri(kTexture2D, kTextureMinFilter, filter);
+                g.TexParameteri(kTexture2D, kTextureMagFilter, filter);
+                g.TexParameteri(kTexture2D, kTextureWrapS, wu);
+                g.TexParameteri(kTexture2D, kTextureWrapT, wv);
+                if (ownedTexture)
+                {
+                    tex.samplerId = tex.id;
+                    tex.samplerKey = samplerKey;
+                }
             }
             g.Uniform1i(locTex, 0);
             g.Uniform2f(locTexDim, static_cast<float>(std::max<uint16_t>(s.textureWidth, 1)), static_cast<float>(std::max<uint16_t>(s.textureHeight, 1)));
             if (zsrc)
             {
                 g.Uniform2f(locTexSize, static_cast<float>(zsrc->pxW), static_cast<float>(zsrc->pxH));
-                g.TexParameteri(kTexture2D, kTextureMinFilter, kNearest);
-                g.TexParameteri(kTexture2D, kTextureMagFilter, kNearest);
             }
             else if (src)
                 g.Uniform2f(locTexSize, static_cast<float>(src->pxW), static_cast<float>(src->pxH));
@@ -2580,7 +2646,19 @@ struct GSHwBackend::Impl
         }
         g.BindVertexArray(vao);
         g.BindBuffer(kArrayBuffer, vbo);
-        g.BufferData(kArrayBuffer, static_cast<GLsizeiptr>(dverts.size() * sizeof(HwVertex)), dverts.data(), kStreamDraw);
+        const GLsizeiptr vertexBytes = static_cast<GLsizeiptr>(dverts.size() * sizeof(HwVertex));
+        if (vertexRingPos + vertexBytes > vertexRingBytes)
+        {
+            GLsizeiptr size = vertexRingBytes != 0 ? vertexRingBytes : kVertexRingBytes;
+            while (size < vertexBytes)
+                size *= 2; // a batch larger than the ring makes it grow once
+            vertexRingBytes = size;
+            vertexRingPos = 0;
+            g.BufferData(kArrayBuffer, vertexRingBytes, nullptr, kStreamDraw);
+        }
+        g.BufferSubData(kArrayBuffer, vertexRingPos, vertexBytes, dverts.data());
+        const GLint firstVertex = static_cast<GLint>(vertexRingPos / static_cast<GLsizeiptr>(sizeof(HwVertex)));
+        vertexRingPos += vertexBytes;
 
         const bool ate = (c.test & 1u) != 0u;
         const uint32_t atst = static_cast<uint32_t>((c.test >> 1) & 7u), aref = static_cast<uint32_t>((c.test >> 4) & 0xFFu);
@@ -2647,11 +2725,11 @@ struct GSHwBackend::Impl
             {
                 if (i != 0)
                     g.TextureBarrier();
-                g.DrawArrays(kTriangles, static_cast<GLint>(i), 3);
+                g.DrawArrays(kTriangles, firstVertex + static_cast<GLint>(i), 3);
             }
         }
         else
-            g.DrawArrays(kTriangles, 0, static_cast<GLsizei>(verts.size()));
+            g.DrawArrays(kTriangles, firstVertex, static_cast<GLsizei>(verts.size()));
         if (volBox[1] >= volBox[0] && volBox[3] >= volBox[2])
         {
             const int w = volBox[1] - volBox[0] + 1, h = volBox[3] - volBox[2] + 1;
@@ -2673,7 +2751,7 @@ struct GSHwBackend::Impl
             if (afail == 1u) { g.DepthMask(kFalse); }
             else if (afail == 2u) { g.ColorMask(kFalse, kFalse, kFalse, kFalse); }
             else { g.DepthMask(kFalse); g.ColorMask(mr, mg, mb, kFalse); }
-            g.DrawArrays(kTriangles, 0, static_cast<GLsizei>(verts.size()));
+            g.DrawArrays(kTriangles, firstVertex, static_cast<GLsizei>(verts.size()));
         }
         const bool pairedClear=mirrorDepthClearToColor(s,verts,rt);
         if(!pairedClear){
@@ -3093,7 +3171,12 @@ void GSHwBackend::Flush()
 
 void GSHwBackend::TextureFlush()
 {
-    m_impl->flushPending(); // textures are re-read from the store when an upload overlaps them, not on TEXFLUSH
+    // TEXFLUSH only tells the GS to drop its texture cache; nothing here changes. Textures are read from the store when
+    // a batch is drawn, and everything that writes the store (BeginTransfer, LoadClut, Reset) flushes the pending batch
+    // before it does, so a batch kept open across TEXFLUSH still samples the same bytes. Draws that share their state
+    // therefore stay in one GL draw. The serial still advances: sprite strips on both sides of a TEXFLUSH are separate
+    // pictures and must not get the shared-seam treatment of addPrimitive.
+    ++m_impl->batchSerial;
 }
 
 void GSHwBackend::Sync(GSSyncReason reason)
