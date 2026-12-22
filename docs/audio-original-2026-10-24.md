@@ -99,7 +99,7 @@ do destruidor — e a sessão limitada termina em `std::_Exit(75)`. Desde 30/11/
   pedidos, quadros não nulos, renders mudos e pico de amplitude;
 * uma linha `[native-audio][stats]` a cada dois segundos impressa no laço de
   `src/host/pc_runtime.cpp`, com vozes ativas por classe, pausadas, os três masters e os
-  deltas; `DISNEY_AUDIO_STATS_SECONDS` muda o intervalo e `0` desliga;
+  deltas; `DISNEY_AUDIO_STATS_SECONDS` liga a linha (desligada por padrão desde 22/12/2026) e define o intervalo;
 * `[native-audio][final]` impresso no fim do laço e antes da saída da sessão limitada,
   com o total de chamadas recebido por cada um dos 20 PCs do bridge e a lista dos que
   nunca executaram;

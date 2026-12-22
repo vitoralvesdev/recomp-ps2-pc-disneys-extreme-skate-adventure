@@ -95,6 +95,10 @@ Desde 10/12/2026 o VU0 deixou de copiar dezenas de KB a cada chamada, o 3D passo
 
 Conclusão: a thread principal do jogo é a que chega ao limite; o VU1 e a GPU não são o gargalo. Detalhes e ressalvas em [docs/historico-tecnico.md](docs/historico-tecnico.md#medição-no-mundo-do-zurg-e-o-que-ela-mudou-12122026).
 
+**Correção (12/12/2026):** essa tabela foi medida com diagnóstico ligado, que infla a thread principal. Na sessão sem diagnóstico, a thread de OpenGL ficou **94–99% ocupada** nas cenas pesadas e a fila de desenho encheu 72 mil vezes: o limite está nessa thread (CPU), não na placa de vídeo. O filtro de estado do OpenGL desta versão ataca isso, sem ganho medido ainda; a linha `[frame-pacing]` no log (a cada 10 s) só existe com `DISNEY_FRAME_PACING` definido: o jogo aberto pelo launcher não liga nenhum contador de diagnóstico. Detalhes no [histórico técnico](docs/historico-tecnico.md).
+
+O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.
+
 **Idiomas (12/12/2026):** nomes de manobra, nomes de fase e os atributos `Ollie`, `Speed`, `Spin`, `Trick` e `Balance` ficam em inglês em todos os idiomas; os textos de menu que citam "tricks" (como `VIEW TRICKS`) continuam traduzidos. No árabe, japonês e chinês a fonte reconstruída deixou de passar do tamanho original no disco (suspeita para botões do controle sumindo nas missões); não foi visto no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 
 **Novos idiomas (22/12/2026):** alemão, italiano, holandês, português de Portugal e catalão entram na lista do launcher (11 idiomas). Textos gerados com ajuda de IA; validados só offline (`conferir` e `simular`), nunca vistos no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md#novos-idiomas-alemão-italiano-holandês-português-de-portugal-e-catalão-22122026).

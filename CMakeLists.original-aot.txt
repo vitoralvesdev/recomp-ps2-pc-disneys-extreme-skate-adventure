@@ -171,6 +171,11 @@ add_test(NAME native_async_gfx COMMAND DisneyNativeAsyncGfxTest)
 # Link-time code generation for the hot host code: runtime, VU programs and GS renderer, which are split over many
 # files. The recompiled EE code stays out: it is reached through a function table and would multiply the link time.
 option(DISNEY_LTCG "Link-time code generation for the runtime and the GPU renderer" ON)
+# Linker map beside the build tree (not in runtime/, so it is never packaged): scripts/Resolver-Perfil-EE.py reads it to
+# name the functions that the DISNEY_EE_PROFILE sampler (src/host/ee_sampler.h) found. It does not change the code.
+if(MSVC)
+ target_link_options(ps2EntryRunner PRIVATE "$<$<CONFIG:Release>:/MAP:${CMAKE_BINARY_DIR}/DisneySkateRuntime.map>")
+endif()
 # Profile-guided optimization, on top of DISNEY_LTCG:
 #   instrument - the game writes DisneySkateRuntime-session!N.pgc next to the executable when it is closed
 #   optimize   - after "pgomgr /merge DisneySkateRuntime-session!*.pgc DisneySkateRuntime.pgd", the linker

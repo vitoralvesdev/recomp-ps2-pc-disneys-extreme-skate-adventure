@@ -126,6 +126,8 @@ enum Action {
     ActTexturesHd,
     ActDiagOn,
     ActDiagOff,
+    ActPerfReportOn,
+    ActPerfReportOff,
     ActUpdatesOn,
     ActUpdatesOff,
     ActLanguage,
@@ -385,7 +387,12 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
              L"DISNEY_GPU_CAPTURE", L"DISNEY_GPU_VERIFY_SECONDS", L"DISNEY_AOT_TEST_FRAMES",
              L"DISNEY_PORT_DIAGNOSTICS", L"DISNEY_AOT_PROFILE", L"DISNEY_AOT_TRACE_VU",
              L"DISNEY_AOT_TRACE_CHAIN", L"DISNEY_AOT_TRACE_KICK", L"DISNEY_AOT_TRACE_PAD",
-             L"DISNEY_AOT_HOST_CLOCK", L"PS2X_VU1_TRACE", L"PS2X_VU1_CAPTURE"}) {
+             L"DISNEY_AOT_HOST_CLOCK", L"PS2X_VU1_TRACE", L"PS2X_VU1_CAPTURE",
+             // Ferramentas de desenvolvimento do runtime: nunca herdadas do ambiente do usuário, para o jogo
+             // aberto pelo launcher não pagar por elas.
+             L"DISNEY_FRAME_PACING", L"DISNEY_EE_PROFILE", L"DISNEY_SESSION_FRAMES", L"DISNEY_CAPTURE_INTERVAL",
+             L"DISNEY_AUDIO_STATS_SECONDS", L"DISNEY_PRESENT_DEBUG", L"DISNEY_VU_CAPTURE", L"GOW_GS_HW_STATS",
+             L"DISNEY_DIAG_INPUT"}) {
         SetEnvironmentVariableW(name, nullptr);
     }
     if (settings.hangDiagnostics || diagnostics) {
@@ -395,6 +402,8 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
         SetEnvironmentVariableW(L"DISNEY_HANG_DIAGNOSTICS", L"1");
         SetEnvironmentVariableW(L"DISNEY_HANG_OUTPUT", reports.wstring().c_str());
     }
+    // Só o que o usuário escolheu: o relatório de desempenho é leve e independente do diagnóstico de travamentos.
+    if (settings.performanceReport) SetEnvironmentVariableW(L"DISNEY_FRAME_PACING", L"1");
 }
 
 struct ChildWindowTitle {
@@ -1856,6 +1865,7 @@ bool App::Impl::draftChanged() const {
            draft_.widescreen != settings_.widescreen ||
            draft_.hdTextures != settings_.hdTextures ||
            draft_.hangDiagnostics != settings_.hangDiagnostics ||
+           draft_.performanceReport != settings_.performanceReport ||
            draft_.checkUpdatesOnStart != settings_.checkUpdatesOnStart ||
            draft_.closeLauncherOnPlay != settings_.closeLauncherOnPlay ||
            draft_.language != settings_.language;
@@ -1999,9 +2009,13 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
                {L"Fechar launcher", draft_.closeLauncherOnPlay}},
               {ActCloseOnPlayOff, ActCloseOnPlayOn});
         pills(row(L"Diagnóstico de travamentos",
-                  L"Grava relatórios em logs\\hang-reports quando a GPU para."),
+                  L"Grava relatórios em logs\\hang-reports quando a GPU para. Pesa na jogabilidade: use só para investigar."),
               {{L"Ligado", draft_.hangDiagnostics}, {L"Desligado", !draft_.hangDiagnostics}},
               {ActDiagOn, ActDiagOff});
+        pills(row(L"Relatório de desempenho",
+                  L"Registra FPS e tempo de quadro no log do jogo a cada 10 s. Leve."),
+              {{L"Ligado", draft_.performanceReport}, {L"Desligado", !draft_.performanceReport}},
+              {ActPerfReportOn, ActPerfReportOff});
         break;
     }
     case SettingsTabLanguage: {
@@ -3226,6 +3240,8 @@ void App::Impl::onAction(int action, int value) {
     case ActTexturesHd: draft_.hdTextures = true; break;
     case ActDiagOn: draft_.hangDiagnostics = true; break;
     case ActDiagOff: draft_.hangDiagnostics = false; break;
+    case ActPerfReportOn: draft_.performanceReport = true; break;
+    case ActPerfReportOff: draft_.performanceReport = false; break;
     case ActUpdatesOn: draft_.checkUpdatesOnStart = true; break;
     case ActUpdatesOff: draft_.checkUpdatesOnStart = false; break;
     case ActSettingsTab:

@@ -10,6 +10,9 @@
 #include <cstdio>
 #include <mutex>
 #include <string_view>
+#include <cstring>
+#include <unordered_map>
+#include <vector>
 
 // GOW-Port: presentación compartida (PS2X_GS_DIRECT_PRESENT, activa por defecto): el contexto del GS comparte
 // texturas con el de la ventana y entrega cada cuadro como textura, sin leerlo a la RAM. Los huecos, los fences y la
@@ -83,6 +86,380 @@ namespace
         loadWith(proc, api.DeleteSync, "glDeleteSync", missing);
         loadWith(proc, api.Flush, "glFlush", missing);
         return missing.empty();
+    }
+
+    // ---- redundant state filter ----------------------------------------------------------------------------------------
+    // The renderer sets the whole pipeline (about sixty calls: enables, masks, blend, viewport, scissor and every uniform)
+    // for each batch, and consecutive batches mostly repeat the previous values. Each call costs the driver a state
+    // validation even when nothing changes, and on this thread (the GPU worker) that CPU time is what limits the frame
+    // rate, not the graphics card. The wrappers below remember the last value set per thread and skip repeats.
+    //
+    // Only state private to the GS context is filtered. Texture parameters and bindings are not: texture objects are shared
+    // with the window's context, which may change them behind this thread's back. Every place that can make another
+    // context current (Create, MakeWorkerCurrent) bumps the epoch, which drops all remembered values.
+    // DISNEY_GL_STATE_FILTER=0 turns the filter off.
+    namespace StateFilter
+    {
+        using namespace GSGL;
+        struct Original
+        {
+            void (*Enable)(GLenum) = nullptr;
+            void (*Disable)(GLenum) = nullptr;
+            void (*DepthFunc)(GLenum) = nullptr;
+            void (*DepthMask)(GLboolean) = nullptr;
+            void (*ColorMask)(GLboolean, GLboolean, GLboolean, GLboolean) = nullptr;
+            void (*BlendEquationSeparate)(GLenum, GLenum) = nullptr;
+            void (*BlendFuncSeparate)(GLenum, GLenum, GLenum, GLenum) = nullptr;
+            void (*BlendColor)(float, float, float, float) = nullptr;
+            void (*Viewport)(GLint, GLint, GLsizei, GLsizei) = nullptr;
+            void (*Scissor)(GLint, GLint, GLsizei, GLsizei) = nullptr;
+            void (*UseProgram)(GLuint) = nullptr;
+            void (*LinkProgram)(GLuint) = nullptr;
+            void (*ProgramBinary)(GLuint, GLenum, const void *, GLsizei) = nullptr;
+            void (*DeleteProgram)(GLuint) = nullptr;
+            void (*Uniform1i)(GLint, GLint) = nullptr;
+            void (*Uniform1f)(GLint, float) = nullptr;
+            void (*Uniform2f)(GLint, float, float) = nullptr;
+            void (*Uniform4f)(GLint, float, float, float, float) = nullptr;
+            void (*Uniform4i)(GLint, GLint, GLint, GLint, GLint) = nullptr;
+            void (*Uniform1ui)(GLint, GLuint) = nullptr;
+            void (*Uniform4ui)(GLint, GLuint, GLuint, GLuint, GLuint) = nullptr;
+            void (*Uniform1uiv)(GLint, GLsizei, const GLuint *) = nullptr;
+        };
+        Original orig;
+        std::atomic<uint32_t> epoch{1};
+
+        struct Slot
+        {
+            uint32_t kind = 0; // 0 = never set since the last reset
+            uint32_t v[4] = {};
+        };
+        struct Thread
+        {
+            uint32_t epoch = 0;
+            struct Cap
+            {
+                GLenum cap;
+                int8_t on;
+            };
+            Cap caps[16];
+            int capCount = 0;
+            GLenum depthFunc = 0;
+            int8_t depthMask = -1;
+            uint8_t colorMask[4] = {2, 2, 2, 2};
+            GLenum blendEq[2] = {0, 0};
+            GLenum blendFunc[4] = {0, 0, 0, 0};
+            uint32_t blendColor[4] = {0, 0, 0, 0};
+            bool blendColorSet = false;
+            int32_t viewport[4] = {};
+            bool viewportSet = false;
+            int32_t scissor[4] = {};
+            bool scissorSet = false;
+            GLuint program = 0;
+            std::vector<Slot> *slots = nullptr;
+            std::unordered_map<GLuint, std::vector<Slot>> uniforms;
+
+            void reset()
+            {
+                capCount = 0;
+                depthFunc = 0;
+                depthMask = -1;
+                for (auto &m : colorMask)
+                    m = 2;
+                blendEq[0] = blendEq[1] = 0;
+                blendFunc[0] = blendFunc[1] = blendFunc[2] = blendFunc[3] = 0;
+                blendColorSet = viewportSet = scissorSet = false;
+                program = 0;
+                slots = nullptr;
+                uniforms.clear();
+            }
+        };
+        bool enabled()
+        {
+            static const bool on = []
+            {
+                const char *value = std::getenv("DISNEY_GL_STATE_FILTER");
+                return !(value && *value == '0');
+            }();
+            return on;
+        }
+        Thread &state()
+        {
+            thread_local Thread t;
+            const uint32_t now = epoch.load(std::memory_order_relaxed);
+            if (t.epoch != now)
+            {
+                t.reset();
+                t.epoch = now;
+            }
+            return t;
+        }
+        void invalidate() { epoch.fetch_add(1, std::memory_order_relaxed); }
+
+        void setCap(GLenum cap, bool on, void (*call)(GLenum))
+        {
+            Thread &t = state();
+            for (int i = 0; i < t.capCount; ++i)
+                if (t.caps[i].cap == cap)
+                {
+                    if (t.caps[i].on == (on ? 1 : 0))
+                        return;
+                    t.caps[i].on = on ? 1 : 0;
+                    call(cap);
+                    return;
+                }
+            if (t.capCount < 16)
+                t.caps[t.capCount++] = {cap, static_cast<int8_t>(on ? 1 : 0)};
+            call(cap);
+        }
+        void fEnable(GLenum cap) { setCap(cap, true, orig.Enable); }
+        void fDisable(GLenum cap) { setCap(cap, false, orig.Disable); }
+        void fDepthFunc(GLenum f)
+        {
+            Thread &t = state();
+            if (t.depthFunc == f)
+                return;
+            t.depthFunc = f;
+            orig.DepthFunc(f);
+        }
+        void fDepthMask(GLboolean m)
+        {
+            Thread &t = state();
+            if (t.depthMask == static_cast<int8_t>(m ? 1 : 0))
+                return;
+            t.depthMask = m ? 1 : 0;
+            orig.DepthMask(m);
+        }
+        void fColorMask(GLboolean r, GLboolean g, GLboolean b, GLboolean a)
+        {
+            Thread &t = state();
+            const uint8_t v[4] = {static_cast<uint8_t>(r ? 1 : 0), static_cast<uint8_t>(g ? 1 : 0), static_cast<uint8_t>(b ? 1 : 0),
+                                  static_cast<uint8_t>(a ? 1 : 0)};
+            if (std::memcmp(t.colorMask, v, 4) == 0)
+                return;
+            std::memcpy(t.colorMask, v, 4);
+            orig.ColorMask(r, g, b, a);
+        }
+        void fBlendEquationSeparate(GLenum rgb, GLenum alpha)
+        {
+            Thread &t = state();
+            if (t.blendEq[0] == rgb && t.blendEq[1] == alpha)
+                return;
+            t.blendEq[0] = rgb;
+            t.blendEq[1] = alpha;
+            orig.BlendEquationSeparate(rgb, alpha);
+        }
+        void fBlendFuncSeparate(GLenum a, GLenum b, GLenum c, GLenum d)
+        {
+            Thread &t = state();
+            if (t.blendFunc[0] == a && t.blendFunc[1] == b && t.blendFunc[2] == c && t.blendFunc[3] == d)
+                return;
+            t.blendFunc[0] = a;
+            t.blendFunc[1] = b;
+            t.blendFunc[2] = c;
+            t.blendFunc[3] = d;
+            orig.BlendFuncSeparate(a, b, c, d);
+        }
+        void fBlendColor(float r, float g, float b, float a)
+        {
+            Thread &t = state();
+            uint32_t v[4];
+            std::memcpy(&v[0], &r, 4);
+            std::memcpy(&v[1], &g, 4);
+            std::memcpy(&v[2], &b, 4);
+            std::memcpy(&v[3], &a, 4);
+            if (t.blendColorSet && std::memcmp(t.blendColor, v, 16) == 0)
+                return;
+            t.blendColorSet = true;
+            std::memcpy(t.blendColor, v, 16);
+            orig.BlendColor(r, g, b, a);
+        }
+        void fViewport(GLint x, GLint y, GLsizei w, GLsizei h)
+        {
+            Thread &t = state();
+            const int32_t v[4] = {x, y, w, h};
+            if (t.viewportSet && std::memcmp(t.viewport, v, 16) == 0)
+                return;
+            t.viewportSet = true;
+            std::memcpy(t.viewport, v, 16);
+            orig.Viewport(x, y, w, h);
+        }
+        void fScissor(GLint x, GLint y, GLsizei w, GLsizei h)
+        {
+            Thread &t = state();
+            const int32_t v[4] = {x, y, w, h};
+            if (t.scissorSet && std::memcmp(t.scissor, v, 16) == 0)
+                return;
+            t.scissorSet = true;
+            std::memcpy(t.scissor, v, 16);
+            orig.Scissor(x, y, w, h);
+        }
+        void fUseProgram(GLuint program)
+        {
+            Thread &t = state();
+            t.program = program;
+            t.slots = program ? &t.uniforms[program] : nullptr;
+            orig.UseProgram(program); // cheap and not filtered: the program also decides which uniforms the cache holds
+        }
+        void forgetProgram(GLuint program)
+        {
+            Thread &t = state();
+            if (t.program == program)
+                t.slots = nullptr;
+            t.uniforms.erase(program);
+            if (t.program == program && program)
+                t.slots = &t.uniforms[program];
+        }
+        void fLinkProgram(GLuint program)
+        {
+            forgetProgram(program);
+            orig.LinkProgram(program);
+            invalidate(); // other threads may hold values for the old link
+        }
+        void fProgramBinary(GLuint program, GLenum format, const void *binary, GLsizei length)
+        {
+            forgetProgram(program);
+            orig.ProgramBinary(program, format, binary, length);
+            invalidate();
+        }
+        void fDeleteProgram(GLuint program)
+        {
+            forgetProgram(program);
+            orig.DeleteProgram(program);
+            invalidate();
+        }
+        // true = the same value is already set for this location of the current program
+        bool sameUniform(GLint location, uint32_t kind, const uint32_t *value)
+        {
+            Thread &t = state();
+            if (location < 0 || !t.slots || location > 4096)
+                return false;
+            std::vector<Slot> &slots = *t.slots;
+            if (slots.size() <= static_cast<size_t>(location))
+                slots.resize(static_cast<size_t>(location) + 16u);
+            Slot &slot = slots[static_cast<size_t>(location)];
+            const size_t words = kind == 1 || kind == 2 ? 1u : kind == 3 ? 2u : 4u;
+            if (slot.kind == kind && std::memcmp(slot.v, value, words * 4u) == 0)
+                return true;
+            slot.kind = kind;
+            std::memcpy(slot.v, value, words * 4u);
+            return false;
+        }
+        void fUniform1i(GLint l, GLint x)
+        {
+            const uint32_t v[1] = {static_cast<uint32_t>(x)};
+            if (!sameUniform(l, 1, v))
+                orig.Uniform1i(l, x);
+        }
+        void fUniform1f(GLint l, float x)
+        {
+            uint32_t v[1];
+            std::memcpy(v, &x, 4);
+            if (!sameUniform(l, 2, v))
+                orig.Uniform1f(l, x);
+        }
+        void fUniform2f(GLint l, float x, float y)
+        {
+            uint32_t v[2];
+            std::memcpy(&v[0], &x, 4);
+            std::memcpy(&v[1], &y, 4);
+            if (!sameUniform(l, 3, v))
+                orig.Uniform2f(l, x, y);
+        }
+        void fUniform4f(GLint l, float x, float y, float z, float w)
+        {
+            uint32_t v[4];
+            std::memcpy(&v[0], &x, 4);
+            std::memcpy(&v[1], &y, 4);
+            std::memcpy(&v[2], &z, 4);
+            std::memcpy(&v[3], &w, 4);
+            if (!sameUniform(l, 4, v))
+                orig.Uniform4f(l, x, y, z, w);
+        }
+        void fUniform4i(GLint l, GLint x, GLint y, GLint z, GLint w)
+        {
+            const uint32_t v[4] = {static_cast<uint32_t>(x), static_cast<uint32_t>(y), static_cast<uint32_t>(z), static_cast<uint32_t>(w)};
+            if (!sameUniform(l, 5, v))
+                orig.Uniform4i(l, x, y, z, w);
+        }
+        // unsigned uniforms (compute programs) are not cached; they only make sure nothing stale survives
+        void fUniform1ui(GLint l, GLuint x)
+        {
+            state().uniforms.clear();
+            state().slots = state().program ? &state().uniforms[state().program] : nullptr;
+            orig.Uniform1ui(l, x);
+        }
+        void fUniform4ui(GLint l, GLuint x, GLuint y, GLuint z, GLuint w)
+        {
+            state().uniforms.clear();
+            state().slots = state().program ? &state().uniforms[state().program] : nullptr;
+            orig.Uniform4ui(l, x, y, z, w);
+        }
+        void fUniform1uiv(GLint l, GLsizei count, const GLuint *values)
+        {
+            state().uniforms.clear();
+            state().slots = state().program ? &state().uniforms[state().program] : nullptr;
+            orig.Uniform1uiv(l, count, values);
+        }
+
+        void install(Api &a)
+        {
+            invalidate();
+            if (!enabled() || !a.Enable || !a.Uniform1i || !a.UseProgram)
+                return;
+            if (!orig.Enable) // first context: remember the driver's own entry points
+            {
+                orig.Enable = a.Enable;
+                orig.Disable = a.Disable;
+                orig.DepthFunc = a.DepthFunc;
+                orig.DepthMask = a.DepthMask;
+                orig.ColorMask = a.ColorMask;
+                orig.BlendEquationSeparate = a.BlendEquationSeparate;
+                orig.BlendFuncSeparate = a.BlendFuncSeparate;
+                orig.BlendColor = a.BlendColor;
+                orig.Viewport = a.Viewport;
+                orig.Scissor = a.Scissor;
+                orig.UseProgram = a.UseProgram;
+                orig.LinkProgram = a.LinkProgram;
+                orig.ProgramBinary = a.ProgramBinary;
+                orig.DeleteProgram = a.DeleteProgram;
+                orig.Uniform1i = a.Uniform1i;
+                orig.Uniform1f = a.Uniform1f;
+                orig.Uniform2f = a.Uniform2f;
+                orig.Uniform4f = a.Uniform4f;
+                orig.Uniform4i = a.Uniform4i;
+                orig.Uniform1ui = a.Uniform1ui;
+                orig.Uniform4ui = a.Uniform4ui;
+                orig.Uniform1uiv = a.Uniform1uiv;
+            }
+            // not installed when the classic raster entry points are incomplete (the filter needs all of them)
+            if (!orig.Disable || !orig.DepthFunc || !orig.DepthMask || !orig.ColorMask || !orig.BlendEquationSeparate ||
+                !orig.BlendFuncSeparate || !orig.BlendColor || !orig.Viewport || !orig.Scissor || !orig.Uniform1f ||
+                !orig.Uniform2f || !orig.Uniform4f || !orig.Uniform4i)
+                return;
+            a.Enable = fEnable;
+            a.Disable = fDisable;
+            a.DepthFunc = fDepthFunc;
+            a.DepthMask = fDepthMask;
+            a.ColorMask = fColorMask;
+            a.BlendEquationSeparate = fBlendEquationSeparate;
+            a.BlendFuncSeparate = fBlendFuncSeparate;
+            a.BlendColor = fBlendColor;
+            a.Viewport = fViewport;
+            a.Scissor = fScissor;
+            a.UseProgram = fUseProgram;
+            a.LinkProgram = fLinkProgram;
+            a.ProgramBinary = fProgramBinary;
+            a.DeleteProgram = fDeleteProgram;
+            a.Uniform1i = fUniform1i;
+            a.Uniform1f = fUniform1f;
+            a.Uniform2f = fUniform2f;
+            a.Uniform4f = fUniform4f;
+            a.Uniform4i = fUniform4i;
+            a.Uniform1ui = fUniform1ui;
+            a.Uniform4ui = fUniform4ui;
+            a.Uniform1uiv = fUniform1uiv;
+        }
     }
 
     // Todas las funciones del contexto del GS; missing recoge solo las obligatorias.
@@ -193,6 +570,8 @@ namespace
         if (!a.MaxShaderCompilerThreads)
             load(a.MaxShaderCompilerThreads, "glMaxShaderCompilerThreadsKHR", parallelMissing);
         a.graphics = graphicsMissing.empty();
+        if (a.hwRaster)
+            StateFilter::install(a);
     }
 }
 
@@ -387,6 +766,7 @@ namespace GSGL
 
     bool Context::MakeWorkerCurrent(void *worker) const
     {
+        StateFilter::invalidate();
         return worker && m_dc && wglMakeCurrent(static_cast<HDC>(m_dc), static_cast<HGLRC>(worker));
     }
 
@@ -532,6 +912,7 @@ namespace GSGL
 
     bool Context::MakeWorkerCurrent(void *worker) const
     {
+        StateFilter::invalidate();
         if (!worker)
             return false;
         glfwMakeContextCurrent(static_cast<GLFWwindow *>(worker));

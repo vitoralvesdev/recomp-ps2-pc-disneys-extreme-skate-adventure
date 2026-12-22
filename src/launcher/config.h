@@ -14,6 +14,7 @@ struct Settings {
     bool widescreen = true; // DISNEY_WIDESCREEN: câmera e janela em 16:9; false = 4:3 original
     bool hdTextures = true; // DISNEY_TEXTURES: filtro HD nas texturas do jogo; false = como no PS2
     bool hangDiagnostics = false;
+    bool performanceReport = false; // DISNEY_FRAME_PACING: uma linha [frame-pacing] a cada 10 s em game-session.log
     bool checkUpdatesOnStart = true;
     bool closeLauncherOnPlay = false; // fecha o launcher depois que o jogo abre
     std::wstring language; // código do idioma (DISNEY_IDIOMA); vazio = inglês original

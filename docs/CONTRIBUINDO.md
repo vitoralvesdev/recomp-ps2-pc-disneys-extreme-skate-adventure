@@ -111,3 +111,13 @@ mods/              Reservada para conteúdo externo; hoje vazia
 ```
 
 Veja [docs/BUILDING.md](docs/BUILDING.md), [docs/arquitetura-nativa.md](docs/arquitetura-nativa.md) e [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
+
+## VS Code sem erros falsos
+
+O gerador Visual Studio do CMake não escreve `compile_commands.json`, e sem ele o IntelliSense do VS Code acusa erros de
+sintaxe que o MSVC não dá. Depois de configurar o projeto uma vez (`scripts/Compilar-Port.ps1` ou o configure do build),
+rode `python scripts/Gerar-CompileCommands.py`: ele lê os projetos de `build/port` e `build/launcher` e grava
+`build/compile_commands.json` com os includes, defines e o padrão C++ de cada arquivo. Em seguida, no VS Code, use
+`C/C++: Reset IntelliSense Database`. Com a extensão `ms-vscode.cpptools` e um `.vscode/c_cpp_properties.json` que aponte
+`compileCommands` para esse arquivo, os erros que sobrarem são erros reais. Os arquivos gerados (`src/generated-*`) ficam
+fora do arquivo de comandos de propósito.

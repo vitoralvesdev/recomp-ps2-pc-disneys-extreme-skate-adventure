@@ -25,6 +25,7 @@ void disneyAudioStatsFinal();
 #include <iostream>
 #include <stdexcept>
 #include <fstream>
+#include <vector>
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -40,6 +41,7 @@ void disneyAudioStatsFinal();
 
 #include "hang_diagnostics.h"
 #include "retroachievements.h"
+#include "ee_sampler.h"
 #include "ps2_ee_interpreter.h"
 #include "runtime/ps2_profile.h"
 #include "runtime/ps2_exp_trace.h"
@@ -938,7 +940,7 @@ bool PS2Runtime::syncCoreSubsystems()
                                      captureVuBefore(*this,startPC,top,itop);
                                      const auto nativeBeforeCycles=m_vu1.state().cycles;
                                      {
-                                     Ps2Profile::Timer<decltype(Ps2Profile::vu1Ns)> vu1Timer(Ps2Profile::vu1Ns);
+                                     DisneyGpuStats::Timer<decltype(Ps2Profile::vu1Ns)> vu1Timer(Ps2Profile::vu1Ns);
                                      ++Ps2Profile::vu1Jobs;
                                      m_vu1.execute(m_memory.getVU1Code(), PS2_VU1_CODE_SIZE,
                                                    m_memory.getVU1Data(), PS2_VU1_DATA_SIZE,
@@ -996,7 +998,7 @@ bool PS2Runtime::syncCoreSubsystems()
                                      captureVuBefore(*this,m_vu1.state().pc,top,itop);
                                      const auto nativeBeforeCycles=m_vu1.state().cycles;
                                      {
-                                     Ps2Profile::Timer<decltype(Ps2Profile::vu1Ns)> vu1Timer(Ps2Profile::vu1Ns);
+                                     DisneyGpuStats::Timer<decltype(Ps2Profile::vu1Ns)> vu1Timer(Ps2Profile::vu1Ns);
                                      ++Ps2Profile::vu1Jobs;
                                      m_vu1.resume(m_memory.getVU1Code(), PS2_VU1_CODE_SIZE,
                                                   m_memory.getVU1Data(), PS2_VU1_DATA_SIZE,
@@ -1805,6 +1807,56 @@ void PS2Runtime::reportMissingFunction(uint8_t *rdram,
     }
 }
 
+// Experiment 1 around one guest call. Kept out of dispatchGuestBranch: with the experiment off the hot path
+// used to zero all of these buffers on every call.
+static void runMacroExperimentCall(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime,
+                                   PS2Runtime::RecompiledFunction targetFn, uint32_t targetPc)
+{
+    float expQIn = 0.0f;
+    float expIn[5][4]{};
+    float expOut[5][4]{};
+    uint32_t expInPtr = 0u, expOutPtr = 0u;
+    uint8_t expMemIn[16]{}, expMemOut[16]{};
+    bool expMemInValid = false, expMemOutValid = false;
+    uint32_t expRa = 0u;
+    {
+        expRa = GPR_U32(ctx, 31);
+        expQIn = ctx->vu0_q;
+        for (int reg = 0; reg < 5; ++reg)
+            _mm_storeu_ps(expIn[reg], ctx->vu0_vf[4 + reg]);
+        if (targetPc == 0x2D2B90u)
+        {
+            expInPtr = GPR_U32(ctx, 5) & 0x1FFFFFFFu;
+            if (expInPtr + 16u <= 0x2000000u)
+            {
+                std::memcpy(expMemIn, rdram + expInPtr, 16u);
+                expMemInValid = true;
+            }
+        }
+    }
+    targetFn(rdram, ctx, runtime);
+
+
+    {
+        for (int reg = 0; reg < 5; ++reg)
+            _mm_storeu_ps(expOut[reg], ctx->vu0_vf[4 + reg]);
+        if (targetPc == 0x2D2B90u)
+        {
+            expOutPtr = GPR_U32(ctx, 4) & 0x1FFFFFFFu;
+            if (expOutPtr + 16u <= 0x2000000u)
+            {
+                std::memcpy(expMemOut, rdram + expOutPtr, 16u);
+                expMemOutValid = true;
+            }
+        }
+        Ps2Exp::registerFlush();
+        Ps2Exp::logMacro(targetPc, expRa, expInPtr, expOutPtr,
+                         expMemInValid ? expMemIn : nullptr, expMemOutValid ? expMemOut : nullptr,
+                         expQIn, expIn[0], expIn[1], expIn[2], expIn[3], expIn[4],
+                         ctx->vu0_q, expOut[0], expOut[1], expOut[2], expOut[3], expOut[4]);
+    }
+}
+
 bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
                                      R5900Context *ctx,
                                      uint32_t targetPc,
@@ -1896,33 +1948,10 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
     }
     const uint32_t entryPc = ctx->pc;
 
-    // Experiment 1: snapshot the two macro-mode helpers that own the only VSQRT/VDIV
-    // instructions in the recompiled EE code. Execution is untouched; values go to CSV.
-    const bool expMacro = Ps2Exp::on(Ps2Exp::kMacro) &&
-                          (targetPc == 0x2D2B90u || targetPc == 0x2D2E20u);
-    float expQIn = 0.0f;
-    float expIn[5][4]{};
-    float expOut[5][4]{};
-    uint32_t expInPtr = 0u, expOutPtr = 0u;
-    uint8_t expMemIn[16]{}, expMemOut[16]{};
-    bool expMemInValid = false, expMemOutValid = false;
-    uint32_t expRa = 0u;
-    if (expMacro)
-    {
-        expRa = GPR_U32(ctx, 31);
-        expQIn = ctx->vu0_q;
-        for (int reg = 0; reg < 5; ++reg)
-            _mm_storeu_ps(expIn[reg], ctx->vu0_vf[4 + reg]);
-        if (targetPc == 0x2D2B90u)
-        {
-            expInPtr = GPR_U32(ctx, 5) & 0x1FFFFFFFu;
-            if (expInPtr + 16u <= 0x2000000u)
-            {
-                std::memcpy(expMemIn, rdram + expInPtr, 16u);
-                expMemInValid = true;
-            }
-        }
-    }
+    // Experiment 1: the two macro-mode helpers that own the only VSQRT/VDIV instructions in the recompiled
+    // EE code are snapshotted by runMacroExperimentCall. Execution is untouched; values go to CSV.
+    const bool expMacro = (targetPc == 0x2D2B90u || targetPc == 0x2D2E20u) &&
+                          Ps2Exp::on(Ps2Exp::kMacro);
 
     // Guest calls are resumable. Bound native recursion before invoking another
     // translated function, leaving PC at the target for the EE dispatcher.
@@ -1937,26 +1966,13 @@ bool PS2Runtime::dispatchGuestBranch(uint8_t *rdram,
         explicit GuestCallDepthGuard(unsigned &value) : depth(value) { ++depth; }
         ~GuestCallDepthGuard() { --depth; }
     } depthGuard(guestCallDepth);
-    targetFn(rdram, ctx, this);
-
     if (expMacro)
     {
-        for (int reg = 0; reg < 5; ++reg)
-            _mm_storeu_ps(expOut[reg], ctx->vu0_vf[4 + reg]);
-        if (targetPc == 0x2D2B90u)
-        {
-            expOutPtr = GPR_U32(ctx, 4) & 0x1FFFFFFFu;
-            if (expOutPtr + 16u <= 0x2000000u)
-            {
-                std::memcpy(expMemOut, rdram + expOutPtr, 16u);
-                expMemOutValid = true;
-            }
-        }
-        Ps2Exp::registerFlush();
-        Ps2Exp::logMacro(targetPc, expRa, expInPtr, expOutPtr,
-                         expMemInValid ? expMemIn : nullptr, expMemOutValid ? expMemOut : nullptr,
-                         expQIn, expIn[0], expIn[1], expIn[2], expIn[3], expIn[4],
-                         ctx->vu0_q, expOut[0], expOut[1], expOut[2], expOut[3], expOut[4]);
+        runMacroExperimentCall(rdram, ctx, this, targetFn, targetPc);
+    }
+    else
+    {
+        targetFn(rdram, ctx, this);
     }
 
     if (isStopRequested() || ctx->pc == 0u)
@@ -3449,6 +3465,9 @@ void PS2Runtime::run()
         }
         gameThreadFinished.store(true, std::memory_order_release); });
 
+    // DISNEY_EE_PROFILE: samples where the game thread spends its time (ee_sampler.h). Off by default.
+    DisneyEeSampler::start(gameThread.native_handle());
+
     uint64_t tick = 0;
     while (!isStopRequested() && !gameThreadFinished.load(std::memory_order_acquire))
     {
@@ -3491,6 +3510,89 @@ void PS2Runtime::run()
         UploadFrame(frameTex, this, presentWidth, presentHeight);
         if(DisneyHang::enabled())DisneyHang::lastUploadUs.store(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-hangUploadStart).count());
         DisneyHang::renderPhase.store(2,std::memory_order_relaxed);
+
+        // Frame pacing report (every 10 s, one line in the session log): how long each guest frame really took, not the
+        // 60 Hz the display loop keeps ticking. Diagnostic only: off unless DISNEY_FRAME_PACING is set, so a game started
+        // from the launcher does not stamp frames or read the extra counters. The flip times come from DisneyHang::dispatch.
+        if (DisneyHang::framePacing())
+        {
+            static auto reportStart = std::chrono::steady_clock::now();
+            static unsigned long long reportedFlip = DisneyHang::flip.load(std::memory_order_relaxed);
+            static unsigned long long lastGpuBusy = 0, lastBlocks = 0, lastVu1Ns = 0, lastDraws = 0, lastPrims = 0, lastDecodes = 0;
+            const auto nowReport = std::chrono::steady_clock::now();
+            const double window = std::chrono::duration<double>(nowReport - reportStart).count();
+            if (window >= 10.0)
+            {
+                const unsigned long long flipNow = DisneyHang::flip.load(std::memory_order_relaxed);
+                unsigned long long first = reportedFlip;
+                if (flipNow - first > 1000u)
+                    first = flipNow - 1000u;
+                std::vector<double> frameMs;
+                frameMs.reserve(static_cast<size_t>(flipNow - first));
+                for (unsigned long long n = first + 1u; n < flipNow; ++n)
+                {
+                    const uint64_t t1 = DisneyHang::flipNs[n & 1023u].load(std::memory_order_relaxed);
+                    const uint64_t t0 = DisneyHang::flipNs[(n - 1u) & 1023u].load(std::memory_order_relaxed);
+                    if (t1 > t0 && t0 != 0u)
+                        frameMs.push_back(static_cast<double>(t1 - t0) * 1e-6);
+                }
+                const unsigned long long gpuBusy = DisneyGpuStats::workerBusyNs.load();
+                const unsigned long long blocks = DisneyGpuStats::queueBlocks.load();
+                const unsigned long long vu1Ns = Ps2Profile::vu1Ns.load();
+                const unsigned long long drawCalls = DisneyGpuStats::glDrawCalls.load(std::memory_order_relaxed);
+                const unsigned long long prims = DisneyGpuStats::glPrimitives.load(std::memory_order_relaxed);
+                const unsigned long long decodes = DisneyGpuStats::glTexDecodes.load(std::memory_order_relaxed);
+                if (frameMs.size() >= 10u)
+                {
+                    std::sort(frameMs.begin(), frameMs.end());
+                    const auto pct = [&](double q) { return frameMs[std::min(frameMs.size() - 1u, static_cast<size_t>(q * static_cast<double>(frameMs.size())))]; };
+                    double sum = 0.0;
+                    size_t over20 = 0, over33 = 0;
+                    for (double v : frameMs)
+                    {
+                        sum += v;
+                        over20 += v > 20.0;
+                        over33 += v > 33.5;
+                    }
+                    std::fprintf(stderr,
+                                 "[frame-pacing] %.0fs frames=%zu fps=%.1f avg=%.1fms p50=%.1f p95=%.1f p99=%.1f max=%.1f over20ms=%zu over33ms=%zu | glThread=%.0f%% vu1=%.0f%% queueBlocks=+%llu | perFrame: drawCalls=%.0f prims=%.0f texDecodes=%.1f\n",
+                                 window, frameMs.size(), static_cast<double>(frameMs.size()) / window, sum / static_cast<double>(frameMs.size()), pct(0.5), pct(0.95),
+                                 pct(0.99), frameMs.back(), over20, over33, static_cast<double>(gpuBusy - lastGpuBusy) * 1e-9 / window * 100.0,
+                                 static_cast<double>(vu1Ns - lastVu1Ns) * 1e-9 / window * 100.0, blocks - lastBlocks,
+                                 static_cast<double>(drawCalls - lastDraws) / static_cast<double>(frameMs.size()),
+                                 static_cast<double>(prims - lastPrims) / static_cast<double>(frameMs.size()),
+                                 static_cast<double>(decodes - lastDecodes) / static_cast<double>(frameMs.size()));
+                }
+                reportStart = nowReport;
+                reportedFlip = flipNow;
+                lastGpuBusy = gpuBusy;
+                lastBlocks = blocks;
+                lastVu1Ns = vu1Ns;
+                lastDraws = drawCalls;
+                lastPrims = prims;
+                lastDecodes = decodes;
+            }
+        }
+
+        // Like modern games: the cursor disappears after a few idle seconds and comes back as soon as the mouse moves
+        // or a button is used. A cursor resting on the picture only gets in the way of a game played with a controller.
+        {
+            static Vector2 lastMouse{-1.0f, -1.0f};
+            static auto lastMouseActivity = std::chrono::steady_clock::now();
+            const Vector2 mouse = GetMousePosition();
+            const bool moved = mouse.x != lastMouse.x || mouse.y != lastMouse.y;
+            lastMouse = mouse;
+            const bool used = moved || GetMouseWheelMove() != 0.0f || IsMouseButtonDown(MOUSE_BUTTON_LEFT) ||
+                              IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || IsMouseButtonDown(MOUSE_BUTTON_MIDDLE);
+            const auto now = std::chrono::steady_clock::now();
+            if (used)
+                lastMouseActivity = now;
+            const bool shouldHide = now - lastMouseActivity >= std::chrono::seconds(3);
+            if (shouldHide && !IsCursorHidden())
+                HideCursor();
+            else if (!shouldHide && IsCursorHidden())
+                ShowCursor();
+        }
 
         BeginDrawing();
         ClearBackground(BLACK);
@@ -3626,6 +3728,7 @@ void PS2Runtime::run()
                     std::fprintf(stderr,"[session] bounded run ended at frame=%u\n",captureFrames);
                     std::cout.flush();std::cerr.flush();
                     if(csv)std::fclose(csv);
+                    DisneyEeSampler::stop(); // writes the profile: _Exit skips the normal shutdown
                     std::_Exit(75);
                 }
             }
@@ -3641,7 +3744,8 @@ void PS2Runtime::run()
         {
             static const double audioStatsEvery=[]{
                 const char* value=std::getenv("DISNEY_AUDIO_STATS_SECONDS");
-                return value?std::atof(value):2.0;
+                // Diagnostic only: off unless DISNEY_AUDIO_STATS_SECONDS is set (it takes the audio mutex and flushes stderr).
+                return value?std::atof(value):0.0;
             }();
             static auto audioStatsAt=std::chrono::steady_clock::now();
             if (audioStatsEvery>0.0)
@@ -3669,6 +3773,7 @@ void PS2Runtime::run()
         }
     }
 
+    DisneyEeSampler::stop();
     requestStop();
     if (gameThread.joinable())
     {
