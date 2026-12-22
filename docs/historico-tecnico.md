@@ -3544,3 +3544,26 @@ apareciam (suspeita: também em outros idiomas); o português serve de referênc
 - Foto: `Yes`/`No` em inglês na caixa de saída em árabe. `Yes` e `No` estão em `nao-traduzir.txt` (aparecem em `if` ou em listas de opção). Conferido no QB: em `gamemenu`, `GOAL_UTILITIES`, `SKUTILS`, `BOARDSHOP`, `secrets_menu`, `strings`, `MEMCARD` e `MEMCARDMESSAGES` só aparecem como texto de exibição; `DIALOGBOX` também tem um uso em `if` e `NETOPTIONS` é arquivo de opções, então ficaram de fora.
 - `loadTranslations` (`src/host/mod_idiomas.cpp`) e `translation_tables` (`idiomas.py`) agora aplicam a lista só às entradas globais, como o cabeçalho de `nao-traduzir.txt` já dizia; entradas por arquivo valem. Os seis `.tsv` ganharam `Yes`/`No` por arquivo nesses oito QBs. `idiomas.py conferir` ok nos seis.
 - Não visto no jogo. Se a caixa de saída vier de `DIALOGBOX.qb`, ela continua em inglês.
+
+## Novos idiomas: alemão, italiano, holandês, português de Portugal e catalão (22/12/2026)
+
+- **O que entrou:** `idiomas/textos/{de,it,nl,pt-PT,ca}.tsv`, 791 entradas cada (as mesmas chaves e
+  colunas de QB do `pt-BR.tsv`), gerados com ajuda de IA a partir do inglês. Os códigos de controle
+  (`%i`, `%s`, `\\n`, `\\m5`, `\\c7`...) foram conferidos por script contra a chave original e os
+  espaços iniciais e finais foram preservados. Nomes de manobra, de fase e os cinco atributos seguem
+  em inglês, como nos outros idiomas.
+- **Registro:** `src/launcher/languages.cpp` (11 idiomas; o seletor guarda o índice em 4 bits, máximo 15),
+  `scripts/Testar-Pacote-Distribuicao.ps1` (lista de arquivos obrigatórios) e `idiomas/README.md`.
+- **Fontes, sem receita nova:** o levantamento das fontes de texto do HUB (`helper`, `dialog`, `small`,
+  `title`) mostrou que `ä ö ü ß Ä Ö Ü ì ò` já existem no disco e que os acentos de `pt-BR`/`es`/`fr`
+  já têm receita. Faltam em todas o ponto médio `·` (U+00B7) e `Ò`/`Ì`; para não mudar o atlas dos outros
+  idiomas, o catalão escreve `l.l` no lugar de `l·l` e `ALEATÒRIES` virou `A L'AZAR`. `º`/`ª` faltam na
+  fonte `title`, então o italiano e o português de Portugal escrevem `Primo posto`/`Primeiro lugar`.
+- **Seletor do launcher:** com 12 linhas a lista aberta de idiomas passa de 390 px e pode sair da janela
+  de 720 px; `drawSettings` (`src/launcher/app.cpp`) agora sobe a lista para caber, em vez de cortá-la.
+- **Validação offline:** `idiomas.py conferir` e `simular` sobre `original/extracted`: os cinco passam
+  (`1072 strings trocadas em 25 arquivos, 0 problema(s)`). Nenhum caractere acima de U+00FF nos cinco.
+- **Não medido:** nenhum dos cinco foi visto no jogo. Estouro de texto em menus (alemão e holandês
+  costumam ficar mais longos que o inglês) e o ajuste do seletor com 12 linhas não foram vistos em tela.
+  Polonês, tcheco, turco e russo (letras fora do cp1252) e coreano (sílabas demais) ficaram de fora:
+  precisam de glifos novos ou de um modo de escrita novo no runtime.

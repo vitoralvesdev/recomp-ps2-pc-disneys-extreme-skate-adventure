@@ -15,6 +15,11 @@ receitas: os dados do jogo continuam vindo da ISO do próprio jogador, e nada do
 | `ar` | العربية (árabe) | gerado com ajuda de IA, nunca visto no jogo |
 | `ja` | 日本語 (japonês, só kana) | gerado com ajuda de IA, nunca visto no jogo |
 | `zh-CN` | 简体中文 (chinês simplificado) | gerado com ajuda de IA, nunca visto no jogo |
+| `de` | Deutsch | gerado com ajuda de IA, nunca visto no jogo |
+| `it` | Italiano | gerado com ajuda de IA, nunca visto no jogo |
+| `nl` | Nederlands | gerado com ajuda de IA, nunca visto no jogo |
+| `pt-PT` | Português (Portugal) | gerado com ajuda de IA, nunca visto no jogo |
+| `ca` | Català | gerado com ajuda de IA, nunca visto no jogo |
 
 O que não está nos arquivos de `textos/` continua em inglês.
 
@@ -53,7 +58,7 @@ sem os pacotes de fonte asiáticos, os caracteres sem desenho ficam em branco.
 1. Extraia as strings: `python -I ferramentas/idiomas.py extrair <pasta-extraida-da-ISO> todas.tsv`.
 2. Crie `textos/<código>.tsv` com `original<TAB>tradução`. Mantenha `%s`, `%d`, `%i` e os
    espaços finais do original. Use `\t`, `\n` e `\\` para tabulação, quebra de linha e barra.
-3. Acrescente o código e o nome em `src/launcher/languages.cpp`.
+3. Acrescente o código e o nome em `src/launcher/languages.cpp` (o seletor aceita até 15 idiomas além do inglês) e o `.tsv` em `scripts/Testar-Pacote-Distribuicao.ps1`.
 4. Confira: `python -I ferramentas/idiomas.py conferir <pasta> textos/<código>.tsv` e
    `python -I ferramentas/idiomas.py simular <pasta> textos/<código>.tsv`.
 5. Se o idioma usar letras que ainda não têm receita, inclua-as em `TARGETS` da ferramenta e
