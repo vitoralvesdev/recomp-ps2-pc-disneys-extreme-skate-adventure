@@ -194,7 +194,7 @@ A tela é dividida em quatro abas; **Salvar** e **Cancelar** valem para todas, e
 | Launcher | Verificar atualizações | Consulta ao GitHub ao abrir | `check_updates` / — |
 | Launcher | Ao abrir o jogo: manter aberto ou fechar launcher | Fecha o launcher assim que a janela do jogo aparece e recebe o título | `close_on_play` / — |
 | Launcher | Diagnóstico de travamentos | Relatórios de travamento | `hang_diagnostics` / `DISNEY_HANG_DIAGNOSTICS` e `DISNEY_HANG_OUTPUT` |
-| Idioma | Idioma do jogo | Inglês (original), Português (Brasil) ou Français; os dados ficam em `idiomas\` | `language` / `DISNEY_IDIOMA` |
+| Idioma | Idioma do jogo | Inglês (original) ou um dos idiomas de `idiomas\textos` (hoje 11); os dados ficam em `idiomas\` | `language` / `DISNEY_IDIOMA` |
 | Pastas e dados | Dados do jogo, saves, logs, arquivo de configuração, guia de controles e **Desinstalar jogo** | Abrem as pastas; a desinstalação é a descrita abaixo | — |
 
 O atalho **Idioma** no rodapé da página Jogar abre direto na aba Idioma; o atalho **Vídeo**, na aba

@@ -616,7 +616,7 @@ bool loadTranslations(const fs::path& path, Translations& tr, Script script, Cha
         if (dst.empty()) continue;
         std::string a, b;
         const bool sourceOk = detail::utf8ToCp1252(src, a);
-        if (blocked.count(a)) { ++skipped; continue; }  // vale tambem para entradas por arquivo
+        if (blocked.count(a) && file.empty()) { ++skipped; continue; }  // so as globais: por arquivo vale (Yes/No so nos arquivos de exibicao)
         const bool targetOk = script == Script::Latin ? detail::utf8ToCp1252(dst, b) : encodeScript(script, dst, charset, b);
         if (!sourceOk || !targetOk) { ++bad; logf("linha %d: caractere sem codigo no jogo", ln); }
         if (file.empty()) tr.global[a] = b;

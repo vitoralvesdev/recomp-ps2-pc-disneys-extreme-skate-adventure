@@ -13,6 +13,11 @@ const std::vector<LanguageOption>& availableLanguages() {
         {L"ar", L"العربية"},
         {L"ja", L"日本語"},
         {L"zh-CN", L"简体中文"},
+        {L"de", L"Deutsch"},
+        {L"it", L"Italiano"},
+        {L"nl", L"Nederlands"},
+        {L"pt-PT", L"Português (Portugal)"},
+        {L"ca", L"Català"},
     };
     return languages;
 }

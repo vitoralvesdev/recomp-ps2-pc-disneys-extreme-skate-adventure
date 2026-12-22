@@ -504,18 +504,13 @@ Griptape	لاصق اللوح	scripts\strings.qb
 Credits	صناع اللعبة	scripts\strings.qb
 Intro	المقدمة	scripts\strings.qb
 ENTER CHEAT	أدخل الرمز	scripts\strings.qb
-Andy's Room	غرفة آندي	scripts\strings.qb
 Warning!	تنبيه!	scripts\strings.qb
 If you play the demo now your unsaved progress will be lost. Exit to demo?	إذا لعبت التجربة الآن فستفقد ما لم تحفظه. هل تنتقل إلى التجربة؟	scripts\strings.qb
 PLAYER NAME	اسم اللاعب	scripts\strings.qb
 How high you jump on flat ground	ارتفاع قفزك على الأرض المستوية	scripts\strings.qb
-Speed	السرعة	scripts\strings.qb
 Your top speed on the ground	أقصى سرعة لك على الأرض	scripts\strings.qb
-Spin	الدوران	scripts\strings.qb
 How fast you spin in the air	سرعة دورانك في الهواء	scripts\strings.qb
-Trick	الحركات	scripts\strings.qb
 How fast you can do tricks	سرعة تنفيذك للحركات	scripts\strings.qb
-Balance	التوازن	scripts\strings.qb
 How well you balance	مدى حفاظك على توازنك	scripts\strings.qb
 Create-A-Skater %i	متزلج %i	scripts\strings.qb
 STATS	القدرات	scripts\strings.qb
@@ -781,3 +776,19 @@ Quit the game?	هل تخرج من اللعبة؟	Levels\SkateShop\SkateShop_scri
 QUIT?	خروج؟	Levels\SkateShop\SkateShop_scripts.qb
 Cancel	إلغاء	Levels\SkateShop\SkateShop_scripts.qb
 Quit	خروج	Levels\SkateShop\SkateShop_scripts.qb
+Yes	نعم	scripts\gamemenu.qb
+No	لا	scripts\gamemenu.qb
+Yes	نعم	scripts\GOAL_UTILITIES.qb
+No	لا	scripts\GOAL_UTILITIES.qb
+Yes	نعم	scripts\SKUTILS.qb
+No	لا	scripts\SKUTILS.qb
+Yes	نعم	scripts\BOARDSHOP.qb
+No	لا	scripts\BOARDSHOP.qb
+Yes	نعم	scripts\secrets_menu.qb
+No	لا	scripts\secrets_menu.qb
+Yes	نعم	scripts\strings.qb
+No	لا	scripts\strings.qb
+Yes	نعم	scripts\MEMCARD.qb
+No	لا	scripts\MEMCARD.qb
+Yes	نعم	scripts\MEMCARDMESSAGES.qb
+No	لا	scripts\MEMCARDMESSAGES.qb

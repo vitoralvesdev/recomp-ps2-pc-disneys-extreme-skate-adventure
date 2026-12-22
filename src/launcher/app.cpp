@@ -2086,8 +2086,11 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
         const std::vector<LanguageOption>& languages = availableLanguages();
         const size_t count = languages.size() + 1;
         const float itemH = 32;
-        const RectF list(languageField.X, languageField.Y + languageField.Height + S(4),
-                         languageField.Width, S(itemH * static_cast<float>(count) + 8));
+        const float listHeight = S(itemH * static_cast<float>(count) + 8);
+        // With many languages the list can outgrow the window: slide it up instead of clipping it.
+        const float listTop = std::max(S(8), std::min(languageField.Y + languageField.Height + S(4),
+                                                      height - S(12) - listHeight));
+        const RectF list(languageField.X, listTop, languageField.Width, listHeight);
         Gdiplus::SolidBrush shadow(ui::color(0x000000, 90));
         graphics.FillRectangle(&shadow, RectF(list.X + S(3), list.Y + S(5), list.Width,
                                               list.Height));

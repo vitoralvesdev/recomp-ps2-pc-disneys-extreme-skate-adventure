@@ -3731,3 +3731,77 @@ aberto pelo launcher não liga ferramenta de desenvolvimento nem captura; só va
   desligado) na aba Launcher, ao lado de "Diagnóstico de travamentos". `applyGameEnvironment` define `DISNEY_FRAME_PACING=1`
   só quando ela está ligada, depois de limpar a variável herdada; é independente do diagnóstico de travamentos (leve: um relógio
   por quadro do jogo). Teste de ida e volta e de padrão em `src/launcher/tests/launcher_tests.cpp`. Não compilado nem rodado.
+
+## Idiomas: manobras em inglês e atlas das fontes limitado ao original (12/12/2026)
+
+Relato: em árabe as manobras apareciam ilegíveis e, nas missões, os botões do controle não
+apareciam (suspeita: também em outros idiomas); o português serve de referência.
+
+- Comparação dos seis `.tsv` com o `pt-BR.tsv`: mesmas 780 chaves, mesmos arquivos QB e exatamente os
+  mesmos códigos `\bX`/`\cN` em cada texto. Nenhuma diferença de texto explica os botões.
+- Leitura de `FUN_0014f288` (desenho): `\b` usa a fonte global de botões (`*(0x30D34C)`, mapa em `+0x10C`);
+  `\s` usa o mapa da própria fonte; `\c` troca a cor; `\m` e `\k` são ignorados. Os botões não dependem das
+  fontes de texto reconstruídas, então a causa mais provável é a VRAM: `docs/historico-tecnico.md`
+  (seção Espanhol, árabe, japonês e chinês) estimava `lionking`/`tarzan` com 328 KB contra 304 KB
+  originais, e a área permanente é fixa; o que carrega depois das fontes (botões, molduras do HUD)
+  pode ficar fora. Os atlas do árabe iam de 192 a 288 linhas, acima das 256 (ou 128 no `title` do Rei Leão) do disco.
+- `buildScriptFont` (`src/host/mod_idiomas_escrita.inl`) agora diminui o tamanho das letras novas,
+  uma por vez, até o atlas caber na altura original da fonte (mínimo de 9 px) e a altura é sempre potência de dois (64, 128, 256, 512), como as fontes do disco; se mesmo assim não
+  couber, registra "fonte maior que o original" no log.
+- Manobras: os nomes (`Kickflip`, ...) não estão nos `.tsv` e já ficavam em inglês. Foram removidas dos seis `.tsv`
+  as linhas `TOTAL TRICKS:`, `SPECIAL TRICKS`, `VIEW TRICKS`, `Trick Name`, `Edit Tricks`, `New Trick`, `%i tricks`
+  e `Trick`; sem linha, o texto fica em inglês. Frases de missão que citam "manobra" continuam traduzidas.
+
+### O que **não** foi medido
+
+- Nada foi visto no jogo: a causa dos botões é hipótese (VRAM), não foi reproduzida. Se os botões
+  continuarem sumindo, a pista seguinte é o log `[idiomas] fonte reconstruida` e a ordem de carga de
+  `FUN_00169540`.
+- A legibilidade das letras menores do árabe.
+
+### Nome de fase (12/12/2026)
+
+- Pedido: nomes de fase não são traduzidos (o português traduzia `Andy's Room` para `Quarto do Andy`). Única linha de nome de fase nos `.tsv`; removida dos seis idiomas, então fica em inglês. `Pizza Planet` e `Zurg's World` não estão nos `.tsv`. Atualizado o manifesto do launcher (os `.tsv` fazem parte do pacote); sem recompilação.
+- Fotos do usuário mostraram letras quebradas no seletor de fases (`Pi..a Pla.et`) e num texto de chão: sintoma compatível com um atlas de fonte maior que o original sobrescrevendo texturas vizinhas na VRAM (a hipótese da seção acima). Não foi confirmado em qual build a foto foi tirada nem o idioma.
+
+### Legibilidade do árabe e rótulos de atributo (12/12/2026)
+
+- Removidos dos seis `.tsv` os rótulos `Speed`, `Spin` e `Balance` (ficam em inglês como `Ollie` e `Trick`).
+- Árabe: fonte do Windows em peso normal (antes negrito), tamanho inicial +1 (`capHeight + 2`, 16 a 20) e cor de preenchimento
+  das letras novas passa a ser a mais clara entre as frequentes da fonte (antes a mais comum, um cinza escuro: o texto árabe
+  saía mais escuro que o ASCII). A folha de letras foi conferida em imagem offline; **não foi visto no jogo**.
+- Não tratado: as listras horizontais no texto árabe da foto (o ASCII original usa degradê por linha da paleta, as letras novas usam cor única).
+
+### Rótulos de menu com "tricks" voltam a ser traduzidos (12/12/2026)
+
+- A tela mostrou `VIEW TRICKS` em inglês no meio do menu em árabe. A regra "manobras não traduzem" vale para nomes de manobra e atributos, não para comandos de menu: `TOTAL TRICKS:`, `SPECIAL TRICKS`, `VIEW TRICKS`, `Trick Name`, `Edit Tricks`, `New Trick` e `%i tricks` voltaram aos seis `.tsv`. Seguem em inglês `Andy's Room`, `Speed`, `Spin`, `Balance` e `Trick`.
+- Outras frases em inglês no menu: só `VIEW TRICKS` foi identificada na foto; pedir a tela das demais.
+
+### Sim/Não nas caixas de diálogo (12/12/2026)
+
+- Foto: `Yes`/`No` em inglês na caixa de saída em árabe. `Yes` e `No` estão em `nao-traduzir.txt` (aparecem em `if` ou em listas de opção). Conferido no QB: em `gamemenu`, `GOAL_UTILITIES`, `SKUTILS`, `BOARDSHOP`, `secrets_menu`, `strings`, `MEMCARD` e `MEMCARDMESSAGES` só aparecem como texto de exibição; `DIALOGBOX` também tem um uso em `if` e `NETOPTIONS` é arquivo de opções, então ficaram de fora.
+- `loadTranslations` (`src/host/mod_idiomas.cpp`) e `translation_tables` (`idiomas.py`) agora aplicam a lista só às entradas globais, como o cabeçalho de `nao-traduzir.txt` já dizia; entradas por arquivo valem. Os seis `.tsv` ganharam `Yes`/`No` por arquivo nesses oito QBs. `idiomas.py conferir` ok nos seis.
+- Não visto no jogo. Se a caixa de saída vier de `DIALOGBOX.qb`, ela continua em inglês.
+
+## Novos idiomas: alemão, italiano, holandês, português de Portugal e catalão (22/12/2026)
+
+- **O que entrou:** `idiomas/textos/{de,it,nl,pt-PT,ca}.tsv`, 791 entradas cada (as mesmas chaves e
+  colunas de QB do `pt-BR.tsv`), gerados com ajuda de IA a partir do inglês. Os códigos de controle
+  (`%i`, `%s`, `\\n`, `\\m5`, `\\c7`...) foram conferidos por script contra a chave original e os
+  espaços iniciais e finais foram preservados. Nomes de manobra, de fase e os cinco atributos seguem
+  em inglês, como nos outros idiomas.
+- **Registro:** `src/launcher/languages.cpp` (11 idiomas; o seletor guarda o índice em 4 bits, máximo 15),
+  `scripts/Testar-Pacote-Distribuicao.ps1` (lista de arquivos obrigatórios) e `idiomas/README.md`.
+- **Fontes, sem receita nova:** o levantamento das fontes de texto do HUB (`helper`, `dialog`, `small`,
+  `title`) mostrou que `ä ö ü ß Ä Ö Ü ì ò` já existem no disco e que os acentos de `pt-BR`/`es`/`fr`
+  já têm receita. Faltam em todas o ponto médio `·` (U+00B7) e `Ò`/`Ì`; para não mudar o atlas dos outros
+  idiomas, o catalão escreve `l.l` no lugar de `l·l` e `ALEATÒRIES` virou `A L'AZAR`. `º`/`ª` faltam na
+  fonte `title`, então o italiano e o português de Portugal escrevem `Primo posto`/`Primeiro lugar`.
+- **Seletor do launcher:** com 12 linhas a lista aberta de idiomas passa de 390 px e pode sair da janela
+  de 720 px; `drawSettings` (`src/launcher/app.cpp`) agora sobe a lista para caber, em vez de cortá-la.
+- **Validação offline:** `idiomas.py conferir` e `simular` sobre `original/extracted`: os cinco passam
+  (`1072 strings trocadas em 25 arquivos, 0 problema(s)`). Nenhum caractere acima de U+00FF nos cinco.
+- **Não medido:** nenhum dos cinco foi visto no jogo. Estouro de texto em menus (alemão e holandês
+  costumam ficar mais longos que o inglês) e o ajuste do seletor com 12 linhas não foram vistos em tela.
+  Polonês, tcheco, turco e russo (letras fora do cp1252) e coreano (sílabas demais) ficaram de fora:
+  precisam de glifos novos ou de um modo de escrita novo no runtime.
