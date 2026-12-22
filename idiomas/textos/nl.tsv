@@ -1,0 +1,794 @@
+# original<TAB>traducao[<TAB>arquivo QB, ex. scripts\strings.qb]
+# Gerado com ajuda de IA em 22/12/2026 (Nederlands); nunca visto no jogo, a revisar.
+# Textos de textos/nao-traduzir.txt (preferencias/comparacoes) sao ignorados pelo runtime.
+Done	Klaar
+OK	OK
+Back	Terug
+BACK	TERUG
+DONE	KLAAR
+Free Skate	Vrij skaten
+GAME PROGRESS	SPELVOORTGANG
+TOTAL GOALS:	DOELEN TOTAAL:
+TOTAL GAPS:	GAPS TOTAAL:
+TOTAL TRICKS:	TRICKS TOTAAL:
+GOALS	DOELEN
+GAPS	GAPS
+SPECIAL TRICKS	SPECIALE TRICKS
+Kid Skaters	Kinderskaters
+VIEW GOALS	DOELEN BEKIJKEN
+ENTER INITIALS	VOER INITIALEN IN
+RECORD SCORES	RECORDS
+Best Session Score:	Beste sessiescore:
+Best Combo Score:	Beste combo-score:
+Longest grind:	Langste grind:
+Longest manual:	Langste manual:
+Longest lip:	Langste lip:
+Longest combo:	Langste combo:
+%i tricks	%i tricks
+Abort Save	Opslaan afbreken
+Formatting...	Formatteren...
+Team mode off	Teammodus uit
+2 Teams	2 teams
+3 Teams	3 teams
+4 Teams	4 teams
+Gorilla Mode	Gorillamodus
+Kid Mode	Kindermodus
+Big Head Mode	Dikke-kopmodus
+Paused	Pauze
+CONTINUE	DOORGAAN
+Host Options	Hostopties
+Server Options	Serveropties
+START GAME	SPEL STARTEN
+CHANGE LEVEL	LEVEL WISSELEN
+END CURRENT GAME	HUIDIG SPEL BEËINDIGEN
+OPTIONS	OPTIES
+RETURN TO OLLIEWOOD	TERUG NAAR OLLIEWOOD
+SAVE GAME	SPEL OPSLAAN
+GOTO RESTART	NAAR HERSTART
+EXIT TO STAGE	TERUG NAAR HET PODIUM
+EXIT DEMO	DEMO VERLATEN
+QUIT?	STOPPEN?
+Exit Demo?	Demo verlaten?
+Exit Demo	Demo verlaten
+RESTART	OPNIEUW
+Trick Name	Naam van de trick
+GAP CHECKLIST	GAPLIJST
+All Gaps!	Alle gaps!
+Incredible! You got every single gap in the game!	Ongelooflijk! Je hebt elke gap in het spel gehaald!
+RETURN?	TERUG?
+Return to Olliewood?	Terug naar Olliewood?
+End?	Beëindigen?
+End Current Game?	Huidig spel beëindigen?
+EXIT?	VERLATEN?
+Return to Skate Stage?	Terug naar het skatepodium?
+PRO SKATERS	PRO-SKATERS
+APPEARANCE	UITERLIJK
+CREATE-A-SKATER	SKATER MAKEN
+LEVEL SELECT	LEVELKEUZE
+Unlock in Adventure Mode.	Ontgrendel in Avontuurmodus.
+CONTROLS	BESTURING
+ADJUST GAMMA	GAMMA AANPASSEN
+SCREEN MODE	SCHERMMODUS
+SOUND OPTIONS	GELUIDSOPTIES
+CHEATS	CHEATS
+SCORE DISPLAY MODE	SCOREWEERGAVE
+GAMMA	GAMMA
+RED:    	ROOD:    
+GREEN:    	GROEN:    
+BLUE:    	BLAUW:    
+HORIZONTAL	HORIZONTAAL
+VERTICAL	VERTICAAL
+STANDARD 4:3	STANDAARD 4:3
+WIDESCREEN 16:9	BREEDBEELD 16:9
+HUD: off	HUD: uit
+HUD: on	HUD: aan
+LEVELS UNLOCKED: 	LEVELS ONTGRENDELD: 
+SOUND	GELUID
+SONGS:   RANDOM 	NUMMERS:   WILLEKEURIG 
+SONGS:  IN ORDER	NUMMERS:  IN VOLGORDE
+SKIP TRACK	NUMMER OVERSLAAN
+SOUNDTRACK	SOUNDTRACK
+PLAYLIST	AFSPEELLIJST
+MUSIC LEVEL:    	MUZIEKVOLUME:    
+SOUND LEVEL:    	GELUIDSVOLUME:    
+SONG ORDER	VOLGORDE NUMMERS
+SOUND MODE	GELUIDSMODUS
+SOUNDTRACKS	SOUNDTRACKS
+Music Mode: Goals Only	Muziekmodus: alleen doelen
+Music Mode: Always On	Muziekmodus: altijd aan
+PLAYER TWO	SPELER TWEE
+PLAYER ONE	SPELER EEN
+RUMBLE    	TRILLING    
+VIBRATION    	TRILLING    
+END CURRENT RUN	HUIDIGE RUN BEËINDIGEN
+RETRY LAST GOAL	LAATSTE DOEL OPNIEUW
+END CURRENT GOAL	HUIDIG DOEL BEËINDIGEN
+VIEW GAPS	GAPS BEKIJKEN
+VIEW TRICKS	TRICKS BEKIJKEN
+Complete Pro Challenge to unlock	Voltooi de Pro-uitdaging om te ontgrendelen
+Locked	Vergrendeld
+Career Mode	Carrièremodus
+Quickstart 2P	Snelstart 2P
+TWO PLAYERS	TWEE SPELERS
+SPLIT MODE	GESPLIT SCHERM
+Skate Shop	Skateshop
+CREATE A SKATER	SKATER MAKEN
+Play Game	Spel spelen	scripts\strings.qb
+Load Game	Spel laden	scripts\strings.qb
+Save Game	Spel opslaan	scripts\strings.qb
+Free Skate	Vrij skaten	scripts\strings.qb
+2 Player	2 spelers	scripts\strings.qb
+Network Play	Netwerkspel	scripts\strings.qb
+Options	Opties	scripts\strings.qb
+OPTIONS	OPTIES	scripts\strings.qb
+New Game	Nieuw spel	scripts\strings.qb
+Control Setup	Besturing instellen	scripts\strings.qb
+Game Progress	Spelvoortgang	scripts\strings.qb
+Sound Options	Geluidsopties	scripts\strings.qb
+Cheat Codes	Cheatcodes	scripts\strings.qb
+Movies	Films	scripts\strings.qb
+CAREER OPTIONS	CARRIÈREOPTIES	scripts\strings.qb
+Continue Career	Carrière hervatten	scripts\strings.qb
+New Career	Nieuwe carrière	scripts\strings.qb
+Load Career	Carrière laden	scripts\strings.qb
+Overwrite	Overschrijven	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current adventure will be lost.\\nContinue?	Let op!\\nNiet-opgeslagen wijzigingen in je huidige avontuur gaan verloren.\\nDoorgaan?	scripts\strings.qb
+PLAYER TWO	SPELER TWEE	scripts\strings.qb
+PLAYER ONE	SPELER EEN	scripts\strings.qb
+FREE SKATE	VRIJ SKATEN	scripts\strings.qb
+KID SKATERS	KINDERSKATERS	scripts\strings.qb
+Ready	Klaar	scripts\strings.qb
+Edit Skater	Skater bewerken	scripts\strings.qb
+Create-A-Skaters	Eigen skaters	scripts\strings.qb
+Warning!\\nAny unsaved changes to your current create-a-skater will be lost.\\nContinue?	Let op!\\nNiet-opgeslagen wijzigingen in je huidige skater gaan verloren.\\nDoorgaan?	scripts\strings.qb
+Choose Gender	Kies geslacht	scripts\strings.qb
+Choose the gender of your skater.	Kies het geslacht van je skater.	scripts\strings.qb
+Male	Man	scripts\strings.qb
+Female	Vrouw	scripts\strings.qb
+CAREER	CARRIÈRE	scripts\strings.qb
+Play Level	Level spelen	scripts\strings.qb
+Clothes and Gear	Kleding en uitrusting	scripts\strings.qb
+Player Name	Spelernaam	scripts\strings.qb
+PAUSED	PAUZE	scripts\strings.qb
+View Models	Modellen bekijken	scripts\strings.qb
+Quit Practice	Training stoppen	scripts\strings.qb
+Head Options	Hoofdopties	scripts\strings.qb
+Torso Options	Bovenlijfopties	scripts\strings.qb
+Leg Options	Beenopties	scripts\strings.qb
+Scale Options	Groottes	scripts\strings.qb
+Board Options	Boardopties	scripts\strings.qb
+Create New	Nieuw maken	scripts\strings.qb
+Reset all	Alles herstellen	scripts\strings.qb
+Wheel Color	Wielkleur	scripts\strings.qb
+Hair Color	Haarkleur	scripts\strings.qb
+Hat Color	Hoedkleur	scripts\strings.qb
+Hat Logo	Hoedlogo	scripts\strings.qb
+Glasses Color	Brilkleur	scripts\strings.qb
+Shirt Color	Shirtkleur	scripts\strings.qb
+Shirt Logo	Shirtlogo	scripts\strings.qb
+Elbowpads Color	Elleboogbeschermerkleur	scripts\strings.qb
+Pack Color	Rugzakkleur	scripts\strings.qb
+Accessories Color	Accessoirekleur	scripts\strings.qb
+Pants Color	Broekkleur	scripts\strings.qb
+Socks Color	Sokkenkleur	scripts\strings.qb
+Shoe Color	Schoenkleur	scripts\strings.qb
+Kneepads Color	Kniebeschermerkleur	scripts\strings.qb
+Glasses	Bril	scripts\strings.qb
+Face Paint	Gezichtsverf	scripts\strings.qb
+Hats	Hoeden	scripts\strings.qb
+Hat	Hoed	scripts\strings.qb
+Accessories	Accessoires	scripts\strings.qb
+Shoes	Schoenen	scripts\strings.qb
+Face	Gezicht	scripts\strings.qb
+Hair	Haar	scripts\strings.qb
+Shirt	Shirt	scripts\strings.qb
+Pants	Broek	scripts\strings.qb
+Kneepads	Kniebeschermers	scripts\strings.qb
+Elbowpads	Elleboogbeschermers	scripts\strings.qb
+Socks	Sokken	scripts\strings.qb
+Backpack	Rugzak	scripts\strings.qb
+Points Available:	Beschikbare punten:	scripts\strings.qb
+Please Wait...	Even wachten...	scripts\strings.qb
+Unavailable in career mode	Niet beschikbaar in carrièremodus	scripts\strings.qb
+%d more medals needed	Nog %d medailles nodig	scripts\strings.qb
+1 medal needed	1 medaille nodig	scripts\strings.qb
+1 more medal needed	Nog 1 medaille nodig	scripts\strings.qb
+%d more goals needed	Nog %d doelen nodig	scripts\strings.qb
+1 more goal needed	Nog 1 doel nodig	scripts\strings.qb
+Level is locked !!!	Level is vergrendeld !!!	scripts\strings.qb
+Unlock in career mode	Ontgrendel in carrièremodus	scripts\strings.qb
+%d goals for next level	%d doelen voor het volgende level	scripts\strings.qb
+%d medals for next level	%d medailles voor het volgende level	scripts\strings.qb
+Free space: %d KB	Vrije ruimte: %d KB	scripts\strings.qb
+Free space: Unknown	Vrije ruimte: onbekend	scripts\strings.qb
+%i of 25 %k Collected	%i van 25 %k verzameld	scripts\disneygoals.qb
+You got speed stat points	Je hebt snelheidspunten gekregen	scripts\disneygoals.qb
+You got trick stat points	Je hebt trickpunten gekregen	scripts\disneygoals.qb
+You got spin stat points	Je hebt spinpunten gekregen	scripts\disneygoals.qb
+You got balance stat points	Je hebt balanspunten gekregen	scripts\disneygoals.qb
+You got ollie stat points	Je hebt olliepunten gekregen	scripts\disneygoals.qb
+1st place	1e plaats	scripts\strings.qb
+Little Green Man	Groen mannetje	scripts\strings.qb
+Little Green Men	Groene mannetjes	scripts\strings.qb
+Army Man	Legerman	scripts\strings.qb
+Automatic Defense System	Automatisch verdedigingssysteem	scripts\strings.qb
+Tough Kid	Stoere jongen	scripts\strings.qb
+Store Owner	Winkeleigenaar	scripts\strings.qb
+Gorilla	Gorilla	scripts\strings.qb
+Henchman	Handlanger	scripts\strings.qb
+Elephant	Olifant	scripts\strings.qb
+Elephant Spirit	Olifantengeest	scripts\strings.qb
+Lioness	Leeuwin	scripts\strings.qb
+Hyena	Hyena	scripts\strings.qb
+Birdy	Vogeltje	scripts\strings.qb
+Okay	Oké	scripts\strings.qb
+Get the High Score	Haal de highscore	scripts\strings.qb
+Get an Extreme Score!	Haal een Extreme-score!	scripts\strings.qb
+Collect S-K-A-T-E	Verzamel S-K-A-T-E	scripts\strings.qb
+Collect the S-K-A-T-E letters	Verzamel de letters S-K-A-T-E	scripts\strings.qb
+Collect 8 Recyclable Items	Verzamel 8 recyclebare voorwerpen	scripts\strings.qb
+Collect and Return Recyclables	Verzamel en lever recyclebare spullen in	scripts\strings.qb
+Take your recyclables to the Recycling Center!	Breng je recyclebare spullen naar het recyclingcentrum!	scripts\strings.qb
+Get 1000 Dollars in Groceries!	Haal voor 1000 dollar aan boodschappen!	scripts\strings.qb
+Cash	Contant geld	scripts\strings.qb
+Collect 5 Bottles of Soda!	Verzamel 5 flessen frisdrank!	scripts\strings.qb
+Collect 5 Bottles of Soda	Verzamel 5 flessen frisdrank	scripts\strings.qb
+Soda	Frisdrank	scripts\strings.qb
+Collect 4 new ringtones	Verzamel 4 nieuwe beltonen	scripts\strings.qb
+Gather 4 new ringtones	Zoek 4 nieuwe beltonen	scripts\strings.qb
+RingTones	Beltonen	scripts\strings.qb
+Grind the top of the Lighthouse!	Grind de top van de vuurtoren!	scripts\strings.qb
+Grind the top of the Lighthouse	Grind de top van de vuurtoren	scripts\strings.qb
+New Record!	Nieuw record!	scripts\strings.qb
+Lighthouse	Vuurtoren	scripts\strings.qb
+Win the Race against other Skaters!	Win de race tegen andere skaters!	scripts\strings.qb
+Race against other Skaters!	Race tegen andere skaters!	scripts\strings.qb
+Checkpoints	Checkpoints	scripts\strings.qb
+Race Starts in	Race begint over	scripts\strings.qb
+Go!	Daar gaan we!	scripts\strings.qb
+Head to the first checkpoint! 	Ga naar het eerste checkpoint! 	scripts\strings.qb
+Head to checkpoint two! 	Ga naar checkpoint twee! 	scripts\strings.qb
+Now get to checkpoint three!	Ga nu naar checkpoint drie!	scripts\strings.qb
+Head to checkpoint four! 	Ga naar checkpoint vier! 	scripts\strings.qb
+Get to Checkpoint five!	Ga naar checkpoint vijf!	scripts\strings.qb
+Head to the finish!	Ga naar de finish!	scripts\strings.qb
+Bird perch grinds	Grinds op vogelstokken	scripts\strings.qb
+Bird perch grinds 	Grinds op vogelstokken 	scripts\strings.qb
+Movie Grind	Bioscoopgrind	scripts\strings.qb
+Deliver Double-Cheeseburger to Hamish!	Lever de dubbele cheeseburger af bij Hamish!	scripts\strings.qb
+Deliver 4 food items	Lever 4 etenswaren af	scripts\strings.qb
+Food	Eten	scripts\strings.qb
+Deliver fries to Shopkeeper McDougal	Lever friet af bij winkelier McDougal	scripts\strings.qb
+Deliver milk to Leslie	Lever melk af bij Leslie	scripts\strings.qb
+Deliver apple pie to Cap'n Salty	Lever appeltaart af bij kapitein Salty	scripts\strings.qb
+%c of %n %t Completed	%c van %n %t voltooid	scripts\strings.qb
+Head back to McDonalds!	Ga terug naar McDonald's!	scripts\strings.qb
+If you want to play %i, you need to %j	Als je %i wilt spelen, moet je %j	scripts\strings.qb
+%i (You've already completed %k goal.)	%i (Je hebt al %k doel voltooid.)	scripts\strings.qb
+%i (You've already completed %k goals.)	%i (Je hebt al %k doelen voltooid.)	scripts\strings.qb
+Level Locked!	Level vergrendeld!	scripts\strings.qb
+Press \\m5 to warp to %i	Druk op \\m5 om naar %i te gaan	scripts\strings.qb
+Warp to %i?	Naar %i gaan?	scripts\strings.qb
+You're not a fish!	Je bent geen vis!	scripts\strings.qb
+Entering Lighthouse	Vuurtoren binnengaan	scripts\strings.qb
+Exiting Movie	Bioscoop verlaten	scripts\strings.qb
+Entering Grocery	Supermarkt binnengaan	scripts\strings.qb
+Exiting Grocery	Supermarkt verlaten	scripts\strings.qb
+Entering Movie	Bioscoop binnengaan	scripts\strings.qb
+Salad Bar Bonus!	Slabar-bonus!	scripts\strings.qb
+Ledge Grind	Randgrind	scripts\strings.qb
+Dock Grind	Dokgrind	scripts\strings.qb
+Head back over to the Nokia Store!	Ga terug naar de Nokia-winkel!	scripts\strings.qb
+Bring the Sleepy Little Green Men Home	Breng de slaperige groene mannetjes naar huis	scripts\strings.qb
+Bring the Sleepy LGMs Home	Breng de slaperige GM's naar huis	scripts\strings.qb
+LGMs	GM's	scripts\strings.qb
+Turn on all 16 Arcade Machines!	Zet alle 16 arcadekasten aan!	scripts\strings.qb
+Games	Spellen	scripts\strings.qb
+%c of %n %t Activated	%c van %n %t geactiveerd	scripts\strings.qb
+Get the High Score!	Haal de highscore!	scripts\strings.qb
+Grind past the rocket's joystick to release The Claw!	Grind langs de joystick van de raket om de Klauw te bevrijden!	scripts\strings.qb
+Grind past the rocket's joystick!	Grind langs de joystick van de raket!	scripts\strings.qb
+Complete all the requested AIR tricks!	Voer alle gevraagde AIR-tricks uit!	scripts\strings.qb
+Perform requested AIR tricks!	Voer de gevraagde AIR-tricks uit!	scripts\strings.qb
+Jump on the chairs!	Spring op de stoelen!	scripts\strings.qb
+Jump on all 7 chairs!	Spring op alle 7 stoelen!	scripts\strings.qb
+Chairs	Stoelen	scripts\strings.qb
+Pizza Delivery!	Pizzabezorging!	scripts\strings.qb
+Kitchen Shortcut!	Keukensnelweg!	scripts\strings.qb
+Hot! Hot! Hot!	Heet! Heet! Heet!	scripts\strings.qb
+Cooked to a Crispy Crunch	Knapperig gebakken	scripts\strings.qb
+How did I get here?	Hoe ben ik hier gekomen?	scripts\strings.qb
+Beat the High Score	Verbreek de highscore	scripts\strings.qb
+Top the Extreme Score	Overtref de Extreme-score	scripts\strings.qb
+Wake Clayton up by grinding the 'Xylophone of Doom!'	Maak Clayton wakker door op de 'Xylofoon des Doods' te grinden!	scripts\strings.qb
+Wake Clayton	Maak Clayton wakker	scripts\strings.qb
+Thrash all twelve weak spots to bring down Clayton's Tent!	Sloop alle twaalf zwakke plekken om Claytons tent neer te halen!	scripts\strings.qb
+Bring down Clayton's Tent!	Haal Claytons tent neer!	scripts\strings.qb
+Weak Spots	Zwakke plekken	scripts\strings.qb
+Harvest the Shuggifruit!	Oogst de Shuggivruchten!	scripts\strings.qb
+Shuggifruit	Shuggivruchten	scripts\strings.qb
+Extinguish the campfires by grinding around the firepits!	Blus de kampvuren door rond de vuurplaatsen te grinden!	scripts\strings.qb
+Put out the campfires	Blus de kampvuren	scripts\strings.qb
+Fires Extinguished	Vuren geblust	scripts\strings.qb
+Light the campfires by grinding around the firepits!	Steek de kampvuren aan door rond de vuurplaatsen te grinden!	scripts\strings.qb
+Light the campfires	Steek de kampvuren aan	scripts\strings.qb
+Fires Started	Vuren aangestoken	scripts\strings.qb
+Destroy everything!	Vernietig alles!	scripts\strings.qb
+Hurry to Collect Those Letters!	Schiet op en verzamel die letters!	scripts\strings.qb
+King of the Jungle?	Koning van de jungle?	scripts\strings.qb
+All Wet	Kletsnat	scripts\strings.qb
+Back to the Camp!	Terug naar het kamp!	scripts\strings.qb
+Back to Base Camp!	Terug naar het basiskamp!	scripts\strings.qb
+Please Collect S-K-A-T-E	Verzamel S-K-A-T-E	scripts\strings.qb
+Jungle Shortcut!	Jungle-sluiproute!	scripts\strings.qb
+Jungle Passage	Jungledoorgang	scripts\strings.qb
+Pretty Waterfalls!	Mooie watervallen!	scripts\strings.qb
+Stop, Drop, and Roll	Stop, laat je vallen en rol	scripts\strings.qb
+Ouch!	Au!	scripts\strings.qb
+That Really Burns	Dat brandt echt	scripts\strings.qb
+Hollow Tree Shortcut!	Sluiproute door de holle boom!	scripts\strings.qb
+Secret Slide!!!	Geheime glijbaan!!!	scripts\strings.qb
+Into the Bathroom!	Naar de badkamer!	scripts\strings.qb
+Back to the Bedroom	Terug naar de slaapkamer	scripts\strings.qb
+Time for Bed	Tijd om te slapen	scripts\strings.qb
+To the Saloon	Naar de saloon	scripts\strings.qb
+Get a High Score!	Haal een highscore!	scripts\strings.qb
+Race through the domino course!	Race door het dominoparcours!	scripts\strings.qb
+Find the next gate!	Zoek de volgende poort!	scripts\strings.qb
+Go that way!	Die kant op!	scripts\strings.qb
+Go find the next gate!	Zoek de volgende poort!	scripts\strings.qb
+Keep Going!	Blijf doorgaan!	scripts\strings.qb
+Now hit the fifth gate!	Haal nu de vijfde poort!	scripts\strings.qb
+Go find number six!	Zoek nummer zes!	scripts\strings.qb
+Almost there!	Bijna daar!	scripts\strings.qb
+Now head to the finish!	Ga nu naar de finish!	scripts\strings.qb
+Find Wheezy's Squeaker!	Zoek Wheezy's piepding!	scripts\strings.qb
+Squeaker	Piepding	scripts\strings.qb
+Globe Dislodged!	Wereldbol losgemaakt!	scripts\strings.qb
+Squeaker Revealed!	Piepding gevonden!	scripts\strings.qb
+Shortcut Revealed!	Sluiproute gevonden!	scripts\strings.qb
+Flushed the Toilet!	Je hebt de wc doorgespoeld!	scripts\strings.qb
+Cold Water Off	Koud water uit	scripts\strings.qb
+Cold Water On	Koud water aan	scripts\strings.qb
+Hot Water Off	Warm water uit	scripts\strings.qb
+Hot Water On	Warm water aan	scripts\strings.qb
+Do a \\t1 on the Chest Lock!	Doe een \\t1 op het kistslot!	scripts\strings.qb
+Do a trick on the Chest Lock!	Doe een trick op het kistslot!	scripts\strings.qb
+Rescue Hamm!	Red Hamm!	scripts\strings.qb
+Flusher	Doorspoeler	scripts\strings.qb
+Bust a trick on each of the A-N-D-Y blocks!	Doe een trick op elk van de A-N-D-Y-blokken!	scripts\strings.qb
+Trick on A-N-D-Y blocks!	Trick op de A-N-D-Y-blokken!	scripts\strings.qb
+Dunk 7 Hyenas	Dompel 7 hyena's onder	scripts\strings.qb
+Collect twenty elephant spirits	Verzamel twintig olifantengeesten	scripts\strings.qb
+\\t1 on Four Giant Skulls	\\t1 op vier reusachtige schedels	scripts\strings.qb
+Entertain the Elephant Spirits!	Vermaak de olifantengeesten!	scripts\strings.qb
+Skulls Pleased	Schedels tevreden	scripts\strings.qb
+Hit Zazu's cage 3 times!	Raak Zazu's kooi 3 keer!	scripts\strings.qb
+Free Zazu	Bevrijd Zazu	scripts\strings.qb
+Jumps\\n%i hits	Sprongen\\n%i treffers	scripts\strings.qb
+You smashed into the cage!	Je bent tegen de kooi geknald!	scripts\strings.qb
+You missed.	Gemist.	scripts\strings.qb
+Lava is Hot!	Lava is heet!	scripts\strings.qb
+Spicy Sauce	Pittige saus	scripts\strings.qb
+Hot in the Hot Tub	Heet in het bubbelbad	scripts\strings.qb
+Hot'n'Bubbly	Heet en bruisend	scripts\strings.qb
+To the Chasm	Naar de kloof	scripts\strings.qb
+Spicy Skater Soup	Pittige skatersoep	scripts\strings.qb
+To the Lava Pits	Naar de lavaputten	scripts\strings.qb
+Back to the SnakeRun	Terug naar de Slangenbaan	scripts\strings.qb
+Into the Cave	De grot in	scripts\strings.qb
+Chasm Crossing	Kloofoversteek	scripts\strings.qb
+Going Down	Naar beneden	scripts\strings.qb
+Ascension	Opstijging	scripts\strings.qb
+To the Green Vista	Naar het groene uitzicht	scripts\strings.qb
+Low Gravity Zone	Zone met lage zwaartekracht	scripts\strings.qb
+Returning to Standard Gravity Area	Terug naar het gebied met normale zwaartekracht	scripts\strings.qb
+Press (\\b3) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	Druk (\\b3) in de lucht\\nvoor een Spine Transfer\\nover de kraterrand	scripts\strings.qb
+Press (\\bg or \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	Druk (\\bg of \\bh) in de lucht\\nvoor een Spine Transfer\\nover de kraterrand	scripts\strings.qb
+Press (\\b9) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	Druk (\\b9) in de lucht\\nvoor een Spine Transfer\\nover de kraterrand	scripts\strings.qb
+Press (\\bg and \\bh) while in the air\\nto perform a Spine Transfer\\nover the lip of the crater	Druk (\\bg en \\bh) in de lucht\\nvoor een Spine Transfer\\nover de kraterrand	scripts\strings.qb
+Spine Transfer the Crater	Spine Transfer over de krater	scripts\strings.qb
+Now \\n\\t1 (\\k1) while Spine Transfering the crater	Nu \\n\\t1 (\\k1) tijdens de Spine Transfer over de krater	scripts\strings.qb
+Now \\n\\t2 (\\k2) while Spine Transfering the wall	Nu \\n\\t2 (\\k2) tijdens de Spine Transfer over de muur	scripts\strings.qb
+Skitch behind the UFO	Skitch achter de UFO	scripts\strings.qb
+Grab hold of the UFO to launch for Height and Distance! Hold up (\\b7) to grab onto the UFO. Release the button to let go.	Pak de UFO vast om te lanceren voor hoogte en afstand! Houd omhoog (\\b7) ingedrukt om je vast te grijpen. Laat de knop los om los te laten.	scripts\strings.qb
+You reached 350 feet!!\\n\\nNow skitch the other\\nside of the UFO\\nand go for height! Try to get 150 high!	Je hebt 350 voet gehaald!!\\n\\nSkitch nu aan de andere\\nkant van de UFO\\nvoor hoogte! Probeer 150 hoog te komen!	scripts\strings.qb
+You reached 350'!!	Je hebt 350' gehaald!!	scripts\strings.qb
+You reached 150 feet high!!\\n\\nNow skitch the other side\\nof the UFO to go\\nfor distance (350').	Je bent 150 voet hoog gekomen!!\\n\\nSkitch nu aan de andere kant\\nvan de UFO voor\\nafstand (350').	scripts\strings.qb
+You reached 150'!!	Je hebt 150' gehaald!!	scripts\strings.qb
+Need more height!!	Meer hoogte nodig!!	scripts\strings.qb
+Out of Bounds!	Buiten de grenzen!	scripts\strings.qb
+New Distance Record: %f'%i''\\n	Nieuw afstandsrecord: %f'%i''\\n	scripts\strings.qb
+Grind Open the Fortress Entryway!	Grind de ingang van het fort open!	scripts\strings.qb
+Deactivate Zurg's Force Field Batteries	Schakel Zurgs krachtveldbatterijen uit	scripts\strings.qb
+Force Field Batteries	Krachtveldbatterijen	scripts\strings.qb
+%c of %n %t	%c van %n %t	scripts\strings.qb
+Race through the LGM race course!	Race door het parcours van de groene mannetjes!	scripts\strings.qb
+Follow the Arrow to the next Race Marker!	Volg de pijl naar de volgende racemarkering!	scripts\strings.qb
+Go find the next Race marker!	Zoek de volgende racemarkering!	scripts\strings.qb
+Now hit the fourth gate!	Haal nu de vierde poort!	scripts\strings.qb
+Go find number five!	Zoek nummer vijf!	scripts\strings.qb
+Not far to go!	Het is niet ver meer!	scripts\strings.qb
+Hmm...	Hmm...	scripts\strings.qb
+Spacecraft Sector	Ruimteschipsector	scripts\strings.qb
+Control Room	Controlekamer	scripts\strings.qb
+First Floor	Eerste verdieping	scripts\strings.qb
+Entering Zurg's Complex	Zurgs complex binnengaan	scripts\strings.qb
+Returning to the Planetary Surface	Terug naar het planeetoppervlak	scripts\strings.qb
+Bottomless Pit!	Bodemloze put!	scripts\strings.qb
+Down for the count.	Knock-out.	scripts\strings.qb
+Aaaaaahhhhh!	Aaaaaahhhhh!	scripts\strings.qb
+It's a long way down...	Het is een lange weg naar beneden...	scripts\strings.qb
+You fell down a pit	Je bent in een put gevallen	scripts\strings.qb
+Bottomless Abyss!	Bodemloze afgrond!	scripts\strings.qb
+Very long fall	Heel lange val	scripts\strings.qb
+That's going to leave a bruise.	Dat geeft een blauwe plek.	scripts\strings.qb
+Don't go down there	Ga daar niet naartoe	scripts\strings.qb
+To Infinity and Beyond!	Naar het oneindige en verder!	scripts\strings.qb
+You wish to enter the Tower of Zurg. Speak to our Brother, he alone holds the knowledge.	Je wilt de Toren van Zurg betreden. Spreek onze Broeder, hij alleen bezit de kennis.	scripts\strings.qb
+Do a Lip Trick on the Ape's Branch!	Doe een Lip-trick op de tak van de aap!	scripts\strings.qb
+Lip trick on the Ape's Branch!	Lip-trick op de tak van de aap!	scripts\strings.qb
+Grind the Log to topple the Dead Tree!	Grind de boomstam om de dode boom om te laten vallen!	scripts\strings.qb
+Grind the Bowsprit Pole!	Grind de boegspriet!	scripts\strings.qb
+Find and return 3 fruits to your buddy	Zoek en breng 3 vruchten naar je maat	scripts\strings.qb
+Find the fruit	Zoek de vrucht	scripts\strings.qb
+\\c7Elephant:\\c0\\nHey kid, head on into this shed. It'll take you straight up to the top of the treehouse.	\\c7Olifant:\\c0\\nHé jongen, ga deze schuur in. Die brengt je recht naar boven, naar de top van het boomhuis.	scripts\strings.qb
+\\c7Gorilla:\\c0\\nNow dear, if you skate into this cave, it will take you right up to one of the upper platforms. Saves a bit of work, don't you know.	\\c7Gorilla:\\c0\\nNu, beste, als je deze grot in skatet, kom je op een van de bovenste platforms. Scheelt wat werk, weet je.	scripts\strings.qb
+Treehouse Shack	Boomhuishut	scripts\strings.qb
+Tree Roots Cave	Wortelgrot	scripts\strings.qb
+Tree Roots Shed	Wortelschuur	scripts\strings.qb
+Treehouse Deck	Boomhuisdek	scripts\strings.qb
+Open the cargo doors by grinding off all the rusty crusty seaweed blobules sticking them shut!	Open de laadluiken door alle roestige, korstige zeewierklonten eraf te grinden die ze dichthouden!	scripts\strings.qb
+Remove seaweed to open cargo doors!	Verwijder het zeewier om de laadluiken te openen!	scripts\strings.qb
+Seaweed Blobules	Zeewierklonten	scripts\strings.qb
+Beat Clayton's High Score!	Verbreek Claytons highscore!	scripts\strings.qb
+Beat Claytons's Extreme Score!	Verbreek Claytons Extreme-score!	scripts\strings.qb
+Push 10 Henchmen into the ocean	Duw 10 handlangers de oceaan in	scripts\strings.qb
+Henchmen	Handlangers	scripts\strings.qb
+Dunked	Overboord	scripts\strings.qb
+Trap Clayton in the big Cage!	Vang Clayton in de grote kooi!	scripts\strings.qb
+Trap Clayton	Vang Clayton	scripts\strings.qb
+You are going to look very nice in a cage!	Je zult er heel mooi uitzien in een kooi!	scripts\strings.qb
+Your head will make a fine trophy for my mantle.	Jouw hoofd wordt een mooie trofee boven mijn schoorsteenmantel.	scripts\strings.qb
+I am Clayton and you are not welcome on my vessel!	Ik ben Clayton en je bent niet welkom op mijn schip!	scripts\strings.qb
+Awwww fancy skater fall down go boom!	Oooh, de chique skater valt en gaat boem!	scripts\strings.qb
+Primitive creatures need to look where they are going!	Primitieve wezens moeten kijken waar ze lopen!	scripts\strings.qb
+Collect all 7 keys to free the 7 Gorillas!	Verzamel alle 7 sleutels om de 7 gorilla's te bevrijden!	scripts\strings.qb
+Collect keys to free Gorillas!	Verzamel sleutels om gorilla's te bevrijden!	scripts\strings.qb
+Giant Squids toss you back onboard	Reuzeninktvissen gooien je terug aan boord	scripts\strings.qb
+To the Crow's nest!	Naar het kraaiennest!	scripts\strings.qb
+To the Engine Room!	Naar de machinekamer!	scripts\strings.qb
+Beat Scar's High Score of 15,000 points!	Verbreek Scars highscore van 15.000 punten!	scripts\strings.qb
+Beat Scar's High Score!	Verbreek Scars highscore!	scripts\strings.qb
+Beat Scar's Extreme Score of 30,000 points!	Verbreek Scars Extreme-score van 30.000 punten!	scripts\strings.qb
+Beat Scar's Extreme Score!	Verbreek Scars Extreme-score!	scripts\strings.qb
+Follow the golden mist and grind on the plugged spring!	Volg de gouden mist en grind op de verstopte bron!	scripts\strings.qb
+Unplug the spring!	Ontstop de bron!	scripts\strings.qb
+Grind on the log holding the boulder in place	Grind op de boomstam die de rotsblok op zijn plaats houdt	scripts\strings.qb
+Grind the boulder log!	Grind de rotsblokstam!	scripts\strings.qb
+Find Zazu's lost feather pen	Zoek Zazu's verloren veerpen	scripts\strings.qb
+Find Zazu's lost feather pen!	Zoek Zazu's verloren veerpen!	scripts\strings.qb
+Now return the feather to Zazu without bailing!	Breng de veer nu terug naar Zazu zonder te vallen!	scripts\strings.qb
+Find the feather pen!	Zoek de veerpen!	scripts\strings.qb
+Herd the lost Wildebeest back to the juicy green grass	Drijf de verdwaalde gnoe terug naar het sappige groene gras	scripts\strings.qb
+Herd the lost Wildebeest	Drijf de verdwaalde gnoe terug	scripts\strings.qb
+Win the Race against Scar!	Win de race tegen Scar!	scripts\strings.qb
+Race against Scar!	Race tegen Scar!	scripts\strings.qb
+Race Markers	Racemarkeringen	scripts\strings.qb
+He's heading through the canyon	Hij gaat door de canyon	scripts\strings.qb
+He's headed for the desert	Hij gaat naar de woestijn	scripts\strings.qb
+Beat him to the top of the bowl	Wees eerder dan hij boven aan de kom	scripts\strings.qb
+First one to Courage peak wins!	Wie het eerst op de Moedtop is, wint!	scripts\strings.qb
+Scare the Hyenas!	Jaag de hyena's weg!	scripts\strings.qb
+Bring the Wildebeest to water	Breng de gnoe naar het water	scripts\strings.qb
+Wildebeest	Gnoe	scripts\strings.qb
+Stop those pesky birds!	Stop die vervelende vogels!	scripts\strings.qb
+Birds	Vogels	scripts\strings.qb
+%c of %n %t gotten	%c van %n %t gevangen	scripts\strings.qb
+Three grinds: Strength, Skill, Courage	Drie grinds: Kracht, Vaardigheid, Moed	scripts\strings.qb
+Strength Grind Complete!	Krachtgrind voltooid!	scripts\strings.qb
+Skill Grind Complete	Vaardigheidsgrind voltooid	scripts\strings.qb
+Courage Grind Complete	Moedgrind voltooid	scripts\strings.qb
+Grind some water	Grind wat water	scripts\strings.qb
+Grind the water hole	Grind de waterpoel	scripts\strings.qb
+Waterhole filled!	Waterpoel gevuld!	scripts\strings.qb
+Old Tree Felled	Oude boom omgehakt	scripts\strings.qb
+Item Locked	Voorwerp vergrendeld	scripts\strings.qb
+Press START	Druk op START	scripts\strings.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = Kiezen	scripts\strings.qb
+\\m0 = Accept	\\m0 = Bevestigen	scripts\strings.qb
+MOVIES	FILMS	scripts\strings.qb
+\\m1 = Back	\\m1 = Terug	scripts\strings.qb
+Change Deck	Deck wisselen	scripts\strings.qb
+Griptape	Griptape	scripts\strings.qb
+Credits	Aftiteling	scripts\strings.qb
+Intro	Intro	scripts\strings.qb
+ENTER CHEAT	CHEAT INVOEREN	scripts\strings.qb
+Warning!	Let op!	scripts\strings.qb
+If you play the demo now your unsaved progress will be lost. Exit to demo?	Als je nu de demo speelt, gaat je niet-opgeslagen voortgang verloren. Naar de demo gaan?	scripts\strings.qb
+PLAYER NAME	SPELERNAAM	scripts\strings.qb
+How high you jump on flat ground	Hoe hoog je springt op vlak terrein	scripts\strings.qb
+Your top speed on the ground	Je topsnelheid op de grond	scripts\strings.qb
+How fast you spin in the air	Hoe snel je draait in de lucht	scripts\strings.qb
+How fast you can do tricks	Hoe snel je tricks doet	scripts\strings.qb
+How well you balance	Hoe goed je balanceert	scripts\strings.qb
+Create-A-Skater %i	Eigen skater %i	scripts\strings.qb
+STATS	STATS	scripts\strings.qb
+AGE: %i	LEEFTIJD: %i	scripts\strings.qb
+\\b5/\\b6 = Change Stat	\\b5/\\b6 = Stat wijzigen	scripts\strings.qb
+Points Available: %i	Beschikbare punten: %i	scripts\strings.qb
+\\b6/\\b5=Select	\\b6/\\b5=Kiezen	scripts\strings.qb
+\\m0=Accept	\\m0=Bevestigen	scripts\strings.qb
+\\m1=Back	\\m1=Terug	scripts\strings.qb
+\\be/\\bf=Rotate	\\be/\\bf=Draaien	scripts\strings.qb
+EDIT %i	%i BEWERKEN	scripts\strings.qb
+Cash: $%i	Geld: $%i	scripts\strings.qb
+View Records	Records bekijken	scripts\strings.qb
+VIEW RECORDS	RECORDS BEKIJKEN	scripts\strings.qb
+'Get that High Score. GET IT!!!'	'Haal die highscore. HAAL HEM!!!'	scripts\GOAL_DESCRIPTIONS.qb
+'You gotta be EXTREMELY talented if you want to break the Extreme Score!'	'Je moet EXTREEM getalenteerd zijn als je de Extreme-score wilt verbreken!'	scripts\GOAL_DESCRIPTIONS.qb
+'Collect the letters, S-K-A-T-E, in any order you like. Just make sure they're all there - okay friend?'	'Verzamel de letters S-K-A-T-E, in elke volgorde die je wilt. Zorg alleen dat ze er allemaal zijn, oké vriend?'	scripts\GOAL_DESCRIPTIONS.qb
+'Arr! The brilliant light of this here lighthouse used to guide weary travelers into port. These days she shines no more, but see how many times you can grind around the top of her and ye just might inspire the old girl to work again.'	'Arr! Het heldere licht van deze vuurtoren leidde vroeger vermoeide reizigers de haven in. Tegenwoordig schijnt ze niet meer, maar kijk hoe vaak je rond de top kunt grinden en misschien zet je het oude mens weer aan het werk.'	scripts\GOAL_DESCRIPTIONS.qb
+Bummer! So many people throw cans and bottles into the trash. Don't they know that they can be recycled?! Be a friend to the Earth won't ya and skate around and collect any recyclable goods you see. Once you've collected them, turn them in to the recycling center.'	Balen! Zoveel mensen gooien blikjes en flessen in de prullenbak. Weten ze niet dat die gerecycled kunnen worden?! Wees een vriend van de aarde, skate rond en verzamel alle recyclebare spullen die je ziet. Lever ze daarna in bij het recyclingcentrum.'	scripts\GOAL_DESCRIPTIONS.qb
+'Our store is having a contest, that's right!  See if you can grind and crash $1000 bucks worth of groceries before time runs out.  If you do, you will win a fabulous prize!'	'Onze winkel heeft een wedstrijd, dat klopt! Kijk of je voor 1000 dollar aan boodschappen kunt grinden en slopen voordat de tijd om is. Lukt dat, dan win je een fantastische prijs!'	scripts\GOAL_DESCRIPTIONS.qb
+'Aigh!  This thick sea air and constant fish-eating has left me with a terrible thirst.  Would you be a real first mate and bring me 5 bottles of the finest Clam Cola ye can find from inside this here grocery store?'	'Aigh! Deze dikke zeelucht en al dat vis eten hebben me een vreselijke dorst bezorgd. Wil je een echte stuurman zijn en me 5 flessen van de beste Clam Cola brengen die je in deze winkel kunt vinden?'	scripts\GOAL_DESCRIPTIONS.qb
+'Folks around these parts say the three hardest grinds in town are Movie, Ledge and Deck grinds, that's right.  All the birds perch on these grinds because they know no skater can do them.  Let's see you do all three and show 'em what you're made of! '	'Mensen hier zeggen dat de drie moeilijkste grinds van de stad de bioscoop-, rand- en dekgrinds zijn, dat klopt. Alle vogels zitten op deze grinds omdat ze weten dat geen skater ze kan. Laat maar zien dat je ze alle drie kunt en toon wat je waard bent!'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see whose the fastest skater in town!  First one to hit all 6 checkpoints wins the race!'	'Laten we zien wie de snelste skater van de stad is! Wie als eerste alle 6 checkpoints haalt, wint de race!'	scripts\GOAL_DESCRIPTIONS.qb
+'H-hey there kid.  I just need someone to find me 4 ringtones for my new Nokia 5100 mobile phone and bring 'em back to me.  Whaddya' say?  Can ya' help your ole' pal Jimmy out?	'H-hé daar, jongen. Ik zoek iemand die 4 beltonen voor mijn nieuwe Nokia 5100 vindt en ze naar me terugbrengt. Wat zeg je? Kun je je ouwe maat Jimmy helpen?	scripts\GOAL_DESCRIPTIONS.qb
+'Hi! Thanks for coming to McDonald's!  Wanna do me a big favor?  Some of our favorite customers are too busy today to get lunch.  Make timely deliveries and you will be greatly rewarded.  The first delivery is a double-cheeseburger for Hamish.  Take it to him and then come right back!'	'Hoi! Bedankt dat je naar McDonald's bent gekomen! Wil je me een groot plezier doen? Sommige van onze favoriete klanten hebben het vandaag te druk om lunch te halen. Lever op tijd af en je wordt rijkelijk beloond. De eerste levering is een dubbele cheeseburger voor Hamish. Breng hem er heen en kom meteen terug!'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, let's teach those humans a lesson and break all their stuff.  And while you're at it, see if you can break the High Score, too.'	'Hé, laten we die mensen een lesje leren en al hun spullen kapotmaken. En als je toch bezig bent, probeer dan ook de highscore te verbreken.'	scripts\GOAL_DESCRIPTIONS.qb
+'Why don't you try breaking the Extreme Score?'	'Waarom probeer je de Extreme-score niet te verbreken?'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you little ruffian.  Why don't you go make yourself useful by collecting the S-K-A-T-E letters?'	'Hé, jij kleine deugniet. Waarom maak je je niet nuttig door de letters S-K-A-T-E te verzamelen?'	scripts\GOAL_DESCRIPTIONS.qb
+'Normally I could accomplish this task myself, you know.  It'd be easy to wake Clayton up with a loud trumpet, but I've got a bit of a head cold.  Would you mind grinding the line holding the pots and pans?  That should wake him right up.'	'Normaal gesproken kan ik dit zelf wel, hoor. Het zou makkelijk zijn om Clayton wakker te maken met een luide trompet, maar ik heb een beetje een verkoudheid. Wil je grinden op het touw waar de potten en pannen aan hangen? Dat maakt hem zo wakker.'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, kid, I'm famished, and there's some delicious fruit up there on those tree branches.  Would you do a pal a favor and get them down?  Just grind the branches.  I'll soon be enjoying one tasty lunch!'	'Zeg, jongen, ik rammel van de honger en daar in de takken hangt heerlijk fruit. Wil je een maat een plezier doen en het naar beneden halen? Grind gewoon op de takken. Straks geniet ik van een heerlijke lunch!'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, kid, now that you've collected the fruit, would you mind getting three fires started so we can cook it up?  Nothin' better than cooked fruit, right?  Just grind around the fire pits to get 'em goin'.	'Hé, jongen, nu je het fruit hebt verzameld, wil je drie vuren aansteken zodat we het kunnen koken? Niets gaat boven gekookt fruit, toch? Grind gewoon rond de vuurplaatsen om ze aan de praat te krijgen.	scripts\GOAL_DESCRIPTIONS.qb
+'All the cooking is done, but that elephant has forgotten about the burning campfires.  It's very important that you grind around all the firepits very quickly before the entire jungle is set on fire.'	'Het koken is klaar, maar die olifant is de brandende kampvuren vergeten. Het is heel belangrijk dat je heel snel rond alle vuurplaatsen grindt voordat de hele jungle in brand staat.'	scripts\GOAL_DESCRIPTIONS.qb
+'Ah-ah-ah!  Only Jane can do this goal.'	'Ah-ah-ah! Alleen Jane kan dit doel halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Alright.  Knock down Clayton's tent.  Find the weak spots - and thrash them.'	'Goed. Haal Claytons tent neer. Zoek de zwakke plekken en sloop ze.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now, I never like to encourage making a mess, but these humans don't belong here.  So, just this once, would you see how many human objects you can break before time runs out?'	'Ik moedig rommel maken nooit graag aan, maar deze mensen horen hier niet. Dus, alleen deze ene keer: kijk hoeveel menselijke voorwerpen je kunt slopen voordat de tijd om is.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now only Tantor can accomplish this goal.'	'Nu kan alleen Tantor dit doel halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'The lions need your help. Scar has blocked the spring on Pride Rock! Please follow the path of the golden mist to the top of Pride Rock then hit the blockage to open the spring.'	'De leeuwen hebben je hulp nodig. Scar heeft de bron op de Koningsrots verstopt! Volg het pad van de gouden mist naar de top van de Koningsrots en raak dan de verstopping om de bron te openen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear, we really need your help. Please chase Scar away from Pride Rock.  I'm sure you can do it by grinding on the log that holds the huge boulder in place.'	'O jee, we hebben je hulp echt nodig. Verjaag Scar alsjeblieft van de Koningsrots. Ik weet zeker dat het lukt door te grinden op de boomstam die het enorme rotsblok op zijn plaats houdt.'	scripts\GOAL_DESCRIPTIONS.qb
+'Betcha' can't collect the S-K-A-T-E. Betcha' betcha' betcha'.'	'Ik wed dat je S-K-A-T-E niet kunt verzamelen. Ik wed, ik wed, ik wed.'	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's High Score has never been beat, there's no way you're gonna do it.'	'Scars highscore is nog nooit verbroken, jij krijgt dat echt niet voor elkaar.'	scripts\GOAL_DESCRIPTIONS.qb
+'Scar's Extreme Score can't be beat, but go ahead and try. I could use a good laugh.'	'Scars Extreme-score is niet te verbreken, maar probeer het gerust. Ik kan wel een goede lach gebruiken.'	scripts\GOAL_DESCRIPTIONS.qb
+'That lazy worthless Scar has hidden my feather pen in the jungle. Please retrieve it for me. Just grind on this tree limb to reach the feather, then return it to me without falling.'	'Die luie nietsnut van een Scar heeft mijn veerpen in de jungle verstopt. Haal hem alsjeblieft voor me terug. Grind gewoon op deze tak om de veer te bereiken en breng hem dan terug zonder te vallen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh goodness.  This Wildebeest has lost its way and there is no edible grass here for him to eat. Would you please herd him back to the green grass?'	'O jee. Deze gnoe is de weg kwijt en hier is geen eetbaar gras voor hem. Wil je hem alsjeblieft terugdrijven naar het groene gras?'	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, If you want to be skate champion you must prove that you are worthy!  To do so, complete the grinds of Skill, Courage and Strength.'	'Nu, beste, als je skatekampioen wilt worden, moet je bewijzen dat je het waard bent! Voltooi daarvoor de grinds van Vaardigheid, Moed en Kracht.'	scripts\GOAL_DESCRIPTIONS.qb
+'Yeah, you think you're so great? Let's see you beat Scar's High Score.'	'Ja, vind je jezelf zo geweldig? Laat maar zien of je Scars highscore verbreekt.'	scripts\GOAL_DESCRIPTIONS.qb
+'You think you're gonna beat Scar's Extreme Score? No way! It's untouchable!'	'Denk je dat je Scars Extreme-score verbreekt? Echt niet! Die is onaantastbaar!'	scripts\GOAL_DESCRIPTIONS.qb
+'Aw, man. That bird-brain Zazu and his flunkeys won't leave me alone!  It sure would be great if you could chase 'em away.'	'Och man. Die kippenhersens van Zazu en zijn knechten laten me niet met rust! Het zou geweldig zijn als je ze weg kon jagen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Well, here we are. Now, the Wildebeests have gone out looking for water.  And it is up to you to find them and lead them back here.'	'Zo, daar zijn we. De gnoes zijn op zoek naar water gegaan. Het is aan jou om ze te vinden en hierheen terug te leiden.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now this goal is only for young Nala.'	'Dit doel is alleen voor de jonge Nala.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh, it seems that all the water here has dried up.  Would you please grind some more water for us?'	'O, het lijkt erop dat al het water hier is opgedroogd. Wil je alsjeblieft wat water voor ons grinden?'	scripts\GOAL_DESCRIPTIONS.qb
+'Now then, before you can confront Scar, you will first have to scare off his guards! Guards! Hmph. They look like mangy poachers to me.'	'Voordat je Scar kunt confronteren, moet je eerst zijn bewakers wegjagen! Bewakers! Pff. Voor mij zien ze eruit als schurftige stropers.'	scripts\GOAL_DESCRIPTIONS.qb
+'You think you can be Skate Champion?  How very amusing. Let's have a little race, shall we - to the four corners of our lands. Then we'll see who is the one true Skate Champion!'	'Denk je dat je Skatekampioen kunt worden? Wat amusant. Laten we een raceje doen, ja? Naar de vier hoeken van ons land. Dan zien we wie de ware Skatekampioen is!'	scripts\GOAL_DESCRIPTIONS.qb
+'Only my dear, sweet nephew Simba can achieve this goal.'	'Alleen mijn lieve, zoete neefje Simba kan dit doel halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'I've been told you're quite the skater.  Let's see if you can collect the letters in SKATE before the time runs out!'	'Ik heb gehoord dat je een flinke skater bent. Laten we zien of je de letters van SKATE kunt verzamelen voordat de tijd om is!'	scripts\GOAL_DESCRIPTIONS.qb
+'Listen up, Soldier.  Your first exercise is to break the High Score in Andy's bedroom.  Now get going!'	'Luister, soldaat. Je eerste oefening is het verbreken van de highscore in Andy's slaapkamer. Aan de slag!'	scripts\GOAL_DESCRIPTIONS.qb
+'You've shown you have the skills to beat the High Score.  Now show me what you can do about the Extreme Score.'	'Je hebt laten zien dat je de highscore kunt verbreken. Laat me nu zien wat je met de Extreme-score kunt.'	scripts\GOAL_DESCRIPTIONS.qb
+'Now I've got a real test for you.  My men are trapped in that chest and need to be rescued.  It takes just one trick to pick that lock...'	'Nu heb ik een echte test voor je. Mijn mannen zitten gevangen in die kist en moeten gered worden. Er is maar één trick nodig om dat slot te kraken...'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, now that I'm outta there, how about showin' me your stuff.  Let's see if you can land a trick on all the blocks that spell out Andy's name in one minute.'	'Zeg, nu ik daar uit ben, wat dacht je ervan om me te laten zien wat je kunt. Kijk of je binnen een minuut een trick kunt doen op alle blokken die Andy's naam spellen.'	scripts\GOAL_DESCRIPTIONS.qb
+'I lost my squeaker.  Could you help me find it?'	'Ik ben mijn piepding kwijt. Kun je me helpen het te vinden?'	scripts\GOAL_DESCRIPTIONS.qb
+'Help!  Something terrible has happened.  Hamm is caught on top of the toilet, and he doesn't want to jump down.  He's afraid he'll lose all his change.  I think flushing the toilet might be the only way to get him off of it.'	'Help! Er is iets vreselijks gebeurd. Hamm zit vast boven op de wc en wil niet naar beneden springen. Hij is bang dat hij al zijn kleingeld kwijtraakt. Ik denk dat doortrekken de enige manier is om hem eraf te krijgen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Your next exercise is to collect the letters to spell S-K-A-T-E.'	'Je volgende oefening is de letters verzamelen die S-K-A-T-E spellen.'	scripts\GOAL_DESCRIPTIONS.qb
+'My men have constructed a domino racecourse.  To complete your skate training, make it through the domino gates in the allotted time.'	'Mijn mannen hebben een dominoparcours gebouwd. Om je skatetraining af te ronden, moet je binnen de toegestane tijd door de dominopoorten komen.'	scripts\GOAL_DESCRIPTIONS.qb
+'You're never gonna break our High Score in the Elephant Graveyard.'	'Je gaat onze highscore op het Olifantenkerkhof nooit verbreken.'	scripts\GOAL_DESCRIPTIONS.qb
+'Well, if you think you're so great, let's see you break our Extreme Score.'	'Nou, als je jezelf zo geweldig vindt, laat dan maar zien of je onze Extreme-score verbreekt.'	scripts\GOAL_DESCRIPTIONS.qb
+'Here in the Elephant Graveyard, the Spirits must be entertained.  You are to perform a lip trick on each of the four large elephant skulls.  You will know you did the trick properly if the skull eyes light up.'	'Hier op het Olifantenkerkhof moeten de Geesten vermaakt worden. Je moet een Lip-trick doen op elk van de vier grote olifantenschedels. Je weet dat de trick goed was als de ogen van de schedel oplichten.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the wise elder Rafiki can achieve this goal.'	'Alleen de wijze oudste Rafiki kan dit doel halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Oh dear!  Zazu has been captured by those nasty Hyenas.  Please free him.  I'm sure you can do it by launching off the ramp and hitting his cage'	'O jee! Zazu is gevangen door die gemene hyena's. Bevrijd hem alsjeblieft. Ik weet zeker dat het lukt door van de ramp af te springen en zijn kooi te raken'	scripts\GOAL_DESCRIPTIONS.qb
+'I have a little challenge for you.  Just try to collect S-K-A-T-E.  I'll be watching.'	'Ik heb een kleine uitdaging voor je. Probeer gewoon S-K-A-T-E te verzamelen. Ik kijk wel mee.'	scripts\GOAL_DESCRIPTIONS.qb
+'Many elephant spirits are lost in this dark tunnel.  You must collect them quickly.'	'Veel olifantengeesten zijn verdwaald in deze donkere tunnel. Je moet ze snel verzamelen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Please avenge my unlawful imprisonment by knocking those slobbering hyenas into the bubbling pits.'	'Wreek alsjeblieft mijn onrechtmatige gevangenschap door die kwijlende hyena's in de borrelende putten te duwen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Yes, this one is quite fitting for Timon and Pumbaa.  Only they can achieve this goal.'	'Ja, deze past precies bij Timon en Pumbaa. Alleen zij kunnen dit doel halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Say, why don't you see if you can break the High Score here at the Treehouse?'	'Zeg, waarom probeer je de highscore hier bij het Boomhuis niet te verbreken?'	scripts\GOAL_DESCRIPTIONS.qb
+'So, you've got enough talent to get the High Score, but what about the Extreme Score, hmm?  Well, this time it'll be a bit harder, and you're going to have to get...even more points.'	'Je hebt dus genoeg talent voor de highscore, maar hoe zit het met de Extreme-score, hm? Deze keer is het wat lastiger en heb je... nog meer punten nodig.'	scripts\GOAL_DESCRIPTIONS.qb
+'Your tricks all look impressive to me, but that gorilla seems to think you can't do a Lip Trick on his branch.  If you're going to try and prove him wrong, just make sure no one gets hurt.'	'Je tricks zien er allemaal indrukwekkend uit, maar die gorilla denkt dat je geen Lip-trick op zijn tak kunt doen. Als je hem wilt tegenspreken, zorg dan dat niemand gewond raakt.'	scripts\GOAL_DESCRIPTIONS.qb
+'Grind the Log to Topple the huge Tree!'	'Grind de boomstam om de enorme boom om te laten vallen!'	scripts\GOAL_DESCRIPTIONS.qb
+'Now dear, that large, dead tree could topple over on someone at any time. Would you please grind the log that's holding it to make the tree fall?'	'Nu, beste, die grote dode boom kan elk moment op iemand vallen. Wil je alsjeblieft de boomstam grinden die hem vasthoudt, zodat de boom omvalt?'	scripts\GOAL_DESCRIPTIONS.qb
+'Right. So you think you can skate, eh? Well, how's about a little challenge? Let's see if you can grind off the end of this here pole.'	'Juist. Dus je denkt dat je kunt skaten, hè? Wat dacht je van een kleine uitdaging? Kijk of je van het uiteinde van deze paal kunt grinden.'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see . . . I need a healthy sampling of jungle fruits to make my fruit salad.  Would you be so kind as to find three different fruits for me?  Oh, and one more thing:  the fruit must be fresh, so don't fall while you're carrying them.'	'Even kijken... Ik heb een flinke portie jungle-vruchten nodig voor mijn fruitsalade. Wil je zo vriendelijk zijn drie verschillende vruchten voor me te zoeken? O, en nog iets: het fruit moet vers zijn, dus val niet terwijl je ze draagt.'	scripts\GOAL_DESCRIPTIONS.qb
+'Serve up a Grindo, Numero Uno on the Bowsprit of this crusty, land locked vessel!'	'Serveer een Grindo, Numero Uno, op de boegspriet van dit roestige, gestrande schip!'	scripts\GOAL_DESCRIPTIONS.qb
+'You little jungle dweller, I bet you can't collect S-K-A-T-E before time runs out.'	'Jij kleine junglebewoner, ik wed dat je S-K-A-T-E niet kunt verzamelen voordat de tijd om is.'	scripts\GOAL_DESCRIPTIONS.qb
+'Intruder Alert. Intruder alert. Intruder on planetary surface.  Only a High Score will deactivate alert.'	'Indringeralarm. Indringeralarm. Indringer op het planeetoppervlak. Alleen een highscore schakelt het alarm uit.'	scripts\GOAL_DESCRIPTIONS.qb
+'Perimeter Alert! Intruder within Zurg's Complex.  Defense System can only be deactivated with an Extreme Score.'	'Perimeteralarm! Indringer in Zurgs complex. Het verdedigingssysteem kan alleen worden uitgeschakeld met een Extreme-score.'	scripts\GOAL_DESCRIPTIONS.qb
+'You have been chosen to initiate Spine Transfer sequence.  Perform a trick on this crater edge and then spine transfer to the next.'	'Je bent gekozen om de Spine Transfer-reeks te starten. Doe een trick op deze kraterrand en maak dan een spine transfer naar de volgende.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the Emperor Zurg can achieve this goal.'	'Alleen Keizer Zurg kan dit doel halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'The Claw challenges you to achieve top distance and height. To begin the test you must launch yourself off this ramp. For sufficient speed, skitch behind our spacecraft as it departs the launching area.'	'De Klauw daagt je uit om de grootste afstand en hoogte te halen. Voor de test moet je jezelf van deze ramp afschieten. Skitch voor genoeg snelheid achter ons ruimteschip als het het lanceergebied verlaat.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the worthy can access the Tower of Zurg. To open the subterranean passage, grind around the entire circular portal.'	'Alleen de waardigen krijgen toegang tot de Toren van Zurg. Grind rond het hele ronde portaal om de ondergrondse doorgang te openen.'	scripts\GOAL_DESCRIPTIONS.qb
+'I finally know how to defeat Zurg!! The only way to beat him is to remove the energy cells that power his force field!'	'Ik weet eindelijk hoe ik Zurg kan verslaan!! De enige manier is de energiecellen te verwijderen die zijn krachtveld voeden!'	scripts\GOAL_DESCRIPTIONS.qb
+'Only Buzz Lightyear can perform this goal.'	'Alleen Buzz Lightyear kan dit doel halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'The letters spelling SKATE are scattered within this chamber. We challenge you to collect them all within 30 seconds.'	'De letters die SKATE spellen liggen verspreid in deze kamer. We dagen je uit ze allemaal binnen 30 seconden te verzamelen.'	scripts\GOAL_DESCRIPTIONS.qb
+'Ya know Clayton's High Score is unbreakable, and you're one primitive creature with ZERO chance to beat the likes of him. No no nooo!'	'Je weet dat Claytons highscore onverbreekbaar is, en jij bent een primitief wezen met NUL kans tegen iemand als hij. Nee nee neee!'	scripts\GOAL_DESCRIPTIONS.qb
+'I'm afraid you are totally incapable of equaling or surpassing Master Clayton's Extreme Score, please go back to the jungle and stop bothering me.'	'Ik vrees dat je totaal niet in staat bent Meester Claytons Extreme-score te evenaren of te overtreffen. Ga terug naar de jungle en val me niet meer lastig.'	scripts\GOAL_DESCRIPTIONS.qb
+'Those awful men are trying to put all the gorillas into cages.  I think you'll have to push them into the ocean to stop them.'	'Die vreselijke mannen proberen alle gorilla's in kooien te stoppen. Ik denk dat je ze de oceaan in moet duwen om ze te stoppen.'	scripts\GOAL_DESCRIPTIONS.qb
+'This goal is only for Terk, dear.'	'Dit doel is alleen voor Terk, beste.'	scripts\GOAL_DESCRIPTIONS.qb
+'Hey, you there.  You gotta get us outta these cages.'	'Hé, jij daar. Je moet ons uit deze kooien halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'That horrible man is going to leave and take our family with him! Please stop him. I know you can do it if you just drop the large cage when he stands underneath it.'	'Die verschrikkelijke man gaat weg en neemt onze familie mee! Stop hem alsjeblieft. Ik weet dat je het kunt als je de grote kooi laat vallen terwijl hij eronder staat.'	scripts\GOAL_DESCRIPTIONS.qb
+'This is a goal designed only for young Tarzan'	'Dit is een doel dat alleen voor de jonge Tarzan is gemaakt'	scripts\GOAL_DESCRIPTIONS.qb
+'Alright you little whippersnapper, open those cargo doors by grinding off all the rusty crusty seaweed blobs that's got 'em all jammed up.'	'Goed, jij kleine dwarsligger, open die laadluiken door alle roestige, korstige zeewierklonten eraf te grinden die ze vastzetten.'	scripts\GOAL_DESCRIPTIONS.qb
+'If it isn't too much to ask, would you mind grabbing the SKATE letters for me?  Your time is limited, but remember... DON'T PANIC!!!!!'	'Als het niet te veel gevraagd is, wil je de SKATE-letters voor me pakken? Je tijd is beperkt, maar onthoud... GEEN PANIEK!!!!!'	scripts\GOAL_DESCRIPTIONS.qb
+'Let's see what kind of skills you have acquired, Recruit!  Perform the tricks in the proper order.'	'Laten we zien welke vaardigheden je hebt opgedaan, rekruut! Voer de tricks in de juiste volgorde uit.'	scripts\GOAL_DESCRIPTIONS.qb
+'You must activate all chair spaceships!'	'Je moet alle stoelruimteschepen activeren!'	scripts\GOAL_DESCRIPTIONS.qb
+'You must offer a tribute to The Claw!  Grind past the rocket's joystick.  Only then can we reach Nirvana.'	'Je moet een offer brengen aan de Klauw! Grind langs de joystick van de raket. Alleen dan kunnen we Nirwana bereiken.'	scripts\GOAL_DESCRIPTIONS.qb
+'Only the one called 'Woody' can achieve this goal.'	'Alleen die genaamd 'Woody' kan dit doel halen.'	scripts\GOAL_DESCRIPTIONS.qb
+'It's too dark and quiet in here.  It aggravates my condition!  Would you turn on all the Electronic Devices? You just touch their flashing icons. Gosh, I'd sure appreciate it!'	'Het is hier te donker en te stil. Het verergert mijn toestand! Wil je alle elektronische apparaten aanzetten? Je hoeft alleen hun knipperende pictogrammen aan te raken. Jeetje, ik zou het echt waarderen!'	scripts\GOAL_DESCRIPTIONS.qb
+'Three of our brothers cannot find their Cryo-Sleep chambers.  You must bring them back here.  Please hurry!'	'Drie van onze broeders kunnen hun cryo-slaapkamers niet vinden. Je moet ze hierheen terugbrengen. Schiet alsjeblieft op!'	scripts\GOAL_DESCRIPTIONS.qb
+'This goal can only be achieved by the one named 'Jessie'.	'Dit doel kan alleen worden gehaald door degene genaamd 'Jessie'.	scripts\GOAL_DESCRIPTIONS.qb
+'Hey! Why don't you see if you can break the High Score for Pizza Planet.'	'Hé! Waarom probeer je de highscore voor Pizza Planet niet te verbreken?'	scripts\GOAL_DESCRIPTIONS.qb
+'I have a bet with Rex that you can beat the Extreme Score too.  Prove me right, kiddo!'	'Ik heb met Rex gewed dat je ook de Extreme-score kunt verbreken. Bewijs dat ik gelijk heb, jochie!'	scripts\GOAL_DESCRIPTIONS.qb
+You left the goal area!	Je hebt het doelgebied verlaten!	scripts\GOAL_UTILITIES.qb
+Out of time!	Tijd om!	scripts\GOAL_UTILITIES.qb
+You set a new record!	Je hebt een nieuw record gezet!	scripts\GOAL_UTILITIES.qb
+%s\\nPress \\m0 to continue.	%s\\nDruk op \\m0 om door te gaan.	scripts\GOAL_UTILITIES.qb
+\\n\\m7 to quick start.	\\n\\m7 voor snelstart.	scripts\GOAL_UTILITIES.qb
+%f: Press \\m5 to talk.%q	%f: druk op \\m5 om te praten.%q	scripts\GOAL_UTILITIES.qb
+%f: \\m5 to talk.%q	%f: \\m5 om te praten.%q	scripts\GOAL_UTILITIES.qb
+%s %l: Press \\m5 to talk.%q	%s %l: druk op \\m5 om te praten.%q	scripts\GOAL_UTILITIES.qb
+%s %l: \\m5 to talk.%q	%s %l: \\m5 om te praten.%q	scripts\GOAL_UTILITIES.qb
+%s: Press \\m5 to talk.%q	%s: druk op \\m5 om te praten.%q	scripts\GOAL_UTILITIES.qb
+%s: \\m5 to talk.%q	%s: \\m5 om te praten.%q	scripts\GOAL_UTILITIES.qb
+Press \\m5 to talk.%q	Druk op \\m5 om te praten.%q	scripts\GOAL_UTILITIES.qb
+\\m5 to talk.%q	\\m5 om te praten.%q	scripts\GOAL_UTILITIES.qb
+You do not have all the tricks you will need to complete this goal. You will need to assign:	Je hebt niet alle tricks die je nodig hebt voor dit doel. Je moet toewijzen:	scripts\GOAL_UTILITIES.qb
+Edit Tricks	Tricks bewerken	scripts\GOAL_UTILITIES.qb
+Skip this challenge	Deze uitdaging overslaan	scripts\GOAL_UTILITIES.qb
+You unlocked trick:\\n%i Special %j\\n\\c6%k\\c0\\nButtons: %l	Je hebt een trick ontgrendeld:\\n%i Speciaal %j\\n\\c6%k\\c0\\nKnoppen: %l	scripts\GOAL_UTILITIES.qb
+New Trick	Nieuwe trick	scripts\GOAL_UTILITIES.qb
+You unlocked movie: \\c5%i!	Je hebt een film ontgrendeld: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked level: \\c5%i!	Je hebt een level ontgrendeld: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked skater: \\c5%i!	Je hebt een skater ontgrendeld: \\c5%i!	scripts\GOAL_UTILITIES.qb
+You unlocked board: \\c5%i!	Je hebt een board ontgrendeld: \\c5%i!	scripts\GOAL_UTILITIES.qb
+Incredible! You beat all %g goals in the game!	Ongelooflijk! Je hebt alle %g doelen in het spel gehaald!	scripts\GOAL_UTILITIES.qb
+All Goals	Alle doelen	scripts\GOAL_UTILITIES.qb
+You just turned pro\\n	Je bent net prof geworden\\n	scripts\GOAL_UTILITIES.qb
+New Item: \\c5%i	Nieuw voorwerp: \\c5%i	scripts\GOAL_UTILITIES.qb
+You have enough goal points to go to a new level.	Je hebt genoeg doelpunten om naar een nieuw level te gaan.	scripts\GOAL_UTILITIES.qb
+Change Level	Level wisselen	scripts\GOAL_UTILITIES.qb
+Keep Playing	Verder spelen	scripts\GOAL_UTILITIES.qb
+Do you want to save now?	Wil je nu opslaan?	scripts\GOAL_UTILITIES.qb
+You don't know enough tricks!  Come back when you've learned something.	Je kent niet genoeg tricks! Kom terug als je iets hebt geleerd.	scripts\GOAL_UTILITIES.qb
+Toy Story Special	Toy Story-special	scripts\GOAL_UTILITIES.qb
+Tarzan Special	Tarzan-special	scripts\GOAL_UTILITIES.qb
+Lion King Special	Lion King-special	scripts\GOAL_UTILITIES.qb
+Kid Special	Kinder-special	scripts\GOAL_UTILITIES.qb
+Use both air and grind combos to get really high scores!	Gebruik lucht- en grindcombo's voor echt hoge scores!	scripts\GOAL_TIPS.qb
+Holding grab tricks longer increases your score!	Grabs langer vasthouden verhoogt je score!	scripts\GOAL_TIPS.qb
+Use manuals to stay in a combo between grinds 	Gebruik manuals om tussen grinds in de combo te blijven 	scripts\GOAL_TIPS.qb
+Doing one trick will clear out any occurence of it in the list	Een trick doen wist elk voorkomen ervan uit de lijst	scripts\GOAL_TIPS.qb
+Get special by doing tricks!	Word special door tricks te doen!	scripts\GOAL_TIPS.qb
+Use grinds and manuals to stay in a combo	Gebruik grinds en manuals om in de combo te blijven	scripts\GOAL_TIPS.qb
+Use spine transfers (\\bg or \\bh) to get over the barriers	Gebruik spine transfers (\\bg of \\bh) om over de barrières te komen	scripts\GOAL_TIPS.qb
+Stay in a combo to get to the last elephants!	Blijf in de combo om de laatste olifanten te bereiken!	scripts\GOAL_TIPS.qb
+The next letter is usually in line with the one you just picked up!	De volgende letter ligt meestal op één lijn met de letter die je net hebt opgepakt!	scripts\GOAL_TIPS.qb
+Pay attention to the balance meter!	Let op de balansmeter!	scripts\GOAL_TIPS.qb
+Stay in a combo by going into a manual after leaving a grind	Blijf in de combo door na een grind een manual te doen	scripts\GOAL_TIPS.qb
+Stay in a combo by doing a revert then manualing after doing a vert trick	Blijf in de combo met een revert en dan een manual na een verticale trick	scripts\GOAL_TIPS.qb
+You can hold down the spine buttons (\\bg or \\bh) while doing tricks	Je kunt de spineknoppen (\\bg of \\bh) ingedrukt houden tijdens tricks	scripts\GOAL_TIPS.qb
+Doing tricks using the \\b7 and \\b4 buttons will keep you lined up straight	Tricks met de knoppen \\b7 en \\b4 houden je op een rechte lijn	scripts\GOAL_TIPS.qb
+Hold down \\b3 to go faster	Houd \\b3 ingedrukt om sneller te gaan	scripts\GOAL_TIPS.qb
+Use grinds to keep your speed up	Gebruik grinds om je snelheid hoog te houden	scripts\GOAL_TIPS.qb
+Use the balance meter while grinding to grind between banners	Gebruik de balansmeter tijdens het grinden om tussen banners te grinden	scripts\GOAL_TIPS.qb
+Use spins while doing tricks to score more points	Gebruik spins tijdens tricks om meer punten te scoren	scripts\GOAL_TIPS.qb
+Do tricks between grinds to score higher combos	Doe tricks tussen grinds voor hogere combo's	scripts\GOAL_TIPS.qb
+Use the force!	Gebruik de Kracht!	scripts\GOAL_TIPS.qb
+Anticipate tight turns and try to move outside first to get them wider	Verwacht scherpe bochten en probeer eerst naar buiten te gaan om ze ruimer te nemen	scripts\GOAL_TIPS.qb
+High Score: Complete!	Highscore: voltooid!	scripts\GOAL_SCORE_SCRIPTS.qb
+Extreme Score: Complete!	Extreme-score: voltooid!	scripts\GOAL_SCORE_SCRIPTS.qb
+Sick Score: Complete!	Sick-score: voltooid!	scripts\GOAL_SCORE_SCRIPTS.qb
+3 Runs\\nYou lose points for bailing\\nBest two runs wins	3 runs\\nJe verliest punten als je valt\\nDe beste twee runs winnen	scripts\GOAL_COMPETITION.qb
+Medal the Competition	Haal een medaille in de wedstrijd	scripts\GOAL_COMPETITION.qb
+You're out of the competition area!	Je bent buiten het wedstrijdgebied!	scripts\GOAL_COMPETITION.qb
+Press \\m0 to continue	Druk op \\m0 om door te gaan	scripts\GOAL_COMPETITION.qb
+You got gold!	Je hebt goud!	scripts\GOAL_COMPETITION.qb
+You got silver!	Je hebt zilver!	scripts\GOAL_COMPETITION.qb
+You got bronze!	Je hebt brons!	scripts\GOAL_COMPETITION.qb
+You didn't get a medal	Je hebt geen medaille gehaald	scripts\GOAL_COMPETITION.qb
+Collect C-O-M-B-O	Verzamel C-O-M-B-O	scripts\GOAL_COMBO_SCRIPTS.qb
+You lost your combo!	Je bent je combo kwijt!	scripts\GOAL_COMBO_SCRIPTS.qb
+Nice one!	Mooi zo!	scripts\SK4_SCRIPTS.qb
+Good one!	Goeie!	scripts\SK4_SCRIPTS.qb
+Out of bounds!	Buiten de grenzen!	scripts\SK4_SCRIPTS.qb
+All wet	Kletsnat	scripts\SK4_SCRIPTS.qb
+You big drip!	Jij natte vlek!	scripts\SK4_SCRIPTS.qb
+No swimming	Zwemmen verboden	scripts\SK4_SCRIPTS.qb
+You're hosed!	Je bent doorweekt!	scripts\SK4_SCRIPTS.qb
+Checking ...	Controleren ...	scripts\MEMCARDMESSAGES.qb
+Checking memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1. Do not remove memory card (8MB) (for PlayStation®2), controller, or reset/switch off the console	Memory card (8MB) (voor PlayStation®2) in MEMORY CARD-sleuf 1 wordt gecontroleerd. Verwijder de memory card (8MB) (voor PlayStation®2) en de controller niet en reset of schakel de console niet uit	scripts\MEMCARDMESSAGES.qb
+Saving ...	Opslaan ...	scripts\MEMCARDMESSAGES.qb
+Saving data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	Gegevens worden opgeslagen. Verwijder de memory card (8MB) (voor PlayStation®2) in MEMORY CARD-sleuf 1 en de controller niet en reset of schakel de console niet uit.	scripts\MEMCARDMESSAGES.qb
+Loading ...	Laden ...	scripts\MEMCARDMESSAGES.qb
+Loading data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	Gegevens worden geladen. Verwijder de memory card (8MB) (voor PlayStation®2) in MEMORY CARD-sleuf 1 en de controller niet en reset of schakel de console niet uit.	scripts\MEMCARDMESSAGES.qb
+Deleting ...	Verwijderen ...	scripts\MEMCARDMESSAGES.qb
+Deleting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	Gegevens worden verwijderd. Verwijder de memory card (8MB) (voor PlayStation®2) in MEMORY CARD-sleuf 1 en de controller niet en reset of schakel de console niet uit.	scripts\MEMCARDMESSAGES.qb
+Overwriting ...	Overschrijven ...	scripts\MEMCARDMESSAGES.qb
+Overwriting data. Do not remove memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1, controller, or reset/switch off the console.	Gegevens worden overschreven. Verwijder de memory card (8MB) (voor PlayStation®2) in MEMORY CARD-sleuf 1 en de controller niet en reset of schakel de console niet uit.	scripts\MEMCARDMESSAGES.qb
+Successful	Gelukt	scripts\MEMCARDMESSAGES.qb
+Save successful.	Opslaan gelukt.	scripts\MEMCARDMESSAGES.qb
+Load successful	Laden gelukt	scripts\MEMCARDMESSAGES.qb
+Format successful.	Formatteren gelukt.	scripts\MEMCARDMESSAGES.qb
+Format failed!\\n	Formatteren mislukt!\\n	scripts\MEMCARDMESSAGES.qb
+Save failed!\\n	Opslaan mislukt!\\n	scripts\MEMCARDMESSAGES.qb
+Load failed!\\n	Laden mislukt!\\n	scripts\MEMCARDMESSAGES.qb
+The file data is damaged.\\n	De bestandsgegevens zijn beschadigd.\\n	scripts\MEMCARDMESSAGES.qb
+No DESA %n data present on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1.	Geen DESA %n-gegevens op de memory card (8MB) (voor PlayStation®2) in MEMORY CARD-sleuf 1.	scripts\MEMCARDMESSAGES.qb
+Memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 is unformatted.  Format memory card (8MB) (for PlayStation®2)?	De memory card (8MB) (voor PlayStation®2) in MEMORY CARD-sleuf 1 is niet geformatteerd.  Memory card (8MB) (voor PlayStation®2) formatteren?	scripts\MEMCARDMESSAGES.qb
+All previously saved data on memory card (8MB) (for PlayStation®2) in MEMORY CARD slot 1 will be lost. Would you like to continue formatting?	Alle eerder opgeslagen gegevens op de memory card (8MB) (voor PlayStation®2) in MEMORY CARD-sleuf 1 gaan verloren. Wil je doorgaan met formatteren?	scripts\MEMCARDMESSAGES.qb
+Cancel Format?	Formatteren annuleren?	scripts\MEMCARDMESSAGES.qb
+Delete failed!	Verwijderen mislukt!	scripts\MEMCARDMESSAGES.qb
+Delete successful.	Verwijderen gelukt.	scripts\MEMCARDMESSAGES.qb
+Files Deleted	Bestanden verwijderd	scripts\MEMCARDMESSAGES.qb
+Warning ...	Waarschuwing ...	scripts\MEMCARDMESSAGES.qb
+  SAVE GAME	  SPEL OPSLAAN	scripts\MEMCARD.qb
+  LOAD GAME	  SPEL LADEN	scripts\MEMCARD.qb
+              Create new	              Nieuw maken	scripts\MEMCARD.qb
+SAVE NAME	NAAM OPSLAG	scripts\MEMCARD.qb
+Save Deleted	Opslag verwijderd	scripts\MEMCARD.qb
+File Deleted	Bestand verwijderd	scripts\MEMCARD.qb
+Delete successful	Verwijderen gelukt	scripts\MEMCARD.qb
+Delete successful.	Verwijderen gelukt.	scripts\MEMCARD.qb
+Delete the SAVED %t\\n'%s'?	De OPGESLAGEN %t\\n'%s' verwijderen?	scripts\MEMCARD.qb
+Delete the %t file\\n'%s'?	Het %t-bestand\\n'%s' verwijderen?	scripts\MEMCARD.qb
+Delete the D.E.S.A. file\\n'%s'?	Het D.E.S.A.-bestand\\n'%s' verwijderen?	scripts\MEMCARD.qb
+OK to overwrite the existing D.E.S.A. Save Game\\n'%s'?	De bestaande D.E.S.A.-opslag\\n'%s' overschrijven?	scripts\MEMCARD.qb
+Cancel Save?	Opslaan annuleren?	scripts\MEMCARD.qb
+Are you sure you want to cancel the save?	Weet je zeker dat je het opslaan wilt annuleren?	scripts\MEMCARD.qb
+Confirm Save	Opslaan bevestigen	scripts\MEMCARD.qb
+Overwrite	Overschrijven	scripts\MEMCARD.qb
+Delete	Verwijderen	scripts\MEMCARD.qb
+Delete	Verwijderen	scripts\MEMCARDMESSAGES.qb
+Continue	Doorgaan	scripts\MEMCARD.qb
+Continue	Doorgaan	scripts\MEMCARDMESSAGES.qb
+Retry	Opnieuw	scripts\MEMCARDMESSAGES.qb
+Quit	Stoppen	scripts\MEMCARDMESSAGES.qb
+Continue without saving	Doorgaan zonder op te slaan	scripts\MEMCARD.qb
+Continue without saving	Doorgaan zonder op te slaan	scripts\MEMCARDMESSAGES.qb
+Continue Without Saving	Doorgaan zonder op te slaan	scripts\MEMCARDMESSAGES.qb
+Continue without saving files	Doorgaan zonder bestanden op te slaan	scripts\MEMCARDMESSAGES.qb
+\\m0 = Accept	\\m0 = Bevestigen	scripts\MEMCARD.qb
+\\m1 = Back	\\m1 = Terug	scripts\MEMCARD.qb
+\\md = Delete	\\md = Verwijderen	scripts\MEMCARD.qb
+\\b7/\\b4 = Select	\\b7/\\b4 = Kiezen	scripts\MEMCARD.qb
+DAMAGED FILE!	BESCHADIGD BESTAND!	scripts\MEMCARD.qb
+CORRUPT FILE!	BESTAND BESCHADIGD!	scripts\MEMCARD.qb
+BAD VERSION NUMBER!	ONJUIST VERSIENUMMER!	scripts\MEMCARD.qb
+DAMAGED %s	%s BESCHADIGD	scripts\MEMCARD.qb
+%d blocks	%d blokken	scripts\MEMCARD.qb
+Needed: %n blocks	Nodig: %n blokken	scripts\MEMCARD.qb
+Needed: %n KB	Nodig: %n KB	scripts\MEMCARD.qb
+Free: %f blocks	Vrij: %f blokken	scripts\MEMCARD.qb
+Free: %f KB	Vrij: %f KB	scripts\MEMCARD.qb
+Free: 50000+	Vrij: 50000+	scripts\MEMCARD.qb
+Saves: %t/%m	Opslagen: %t/%m	scripts\MEMCARD.qb
+Files: %t	Bestanden: %t	scripts\MEMCARD.qb
+Files: %t/%m	Bestanden: %t/%m	scripts\MEMCARD.qb
+\\c3Adventure Mode:  %g/%t goals complete,  %p\\%	\\c3Avontuurmodus:  %g/%t doelen voltooid,  %p\\%	scripts\MEMCARD.qb
+Accessing ...	Toegang ...	scripts\MEMCARDMESSAGES.qb
+Unable to delete.	Verwijderen niet mogelijk.	scripts\MEMCARDMESSAGES.qb
+Failed trying to save.	Opslaan mislukt.	scripts\MEMCARDMESSAGES.qb
+Delete File	Bestand verwijderen	scripts\MEMCARDMESSAGES.qb
+Delete/Overwrite D.E.S.A. files	D.E.S.A.-bestanden verwijderen/overschrijven	scripts\MEMCARDMESSAGES.qb
+Format	Formatteren	scripts\MEMCARDMESSAGES.qb
+Format Memory Card	Memory card formatteren	scripts\MEMCARDMESSAGES.qb
+Quit Game	Spel afsluiten	Levels\SkateShop\SkateShop_scripts.qb
+Quit the game?	Het spel afsluiten?	Levels\SkateShop\SkateShop_scripts.qb
+QUIT?	STOPPEN?	Levels\SkateShop\SkateShop_scripts.qb
+Cancel	Annuleren	Levels\SkateShop\SkateShop_scripts.qb
+Quit	Stoppen	Levels\SkateShop\SkateShop_scripts.qb
+Yes	Ja	scripts\gamemenu.qb
+No	Nee	scripts\gamemenu.qb
+Yes	Ja	scripts\GOAL_UTILITIES.qb
+No	Nee	scripts\GOAL_UTILITIES.qb
+Yes	Ja	scripts\SKUTILS.qb
+No	Nee	scripts\SKUTILS.qb
+Yes	Ja	scripts\BOARDSHOP.qb
+No	Nee	scripts\BOARDSHOP.qb
+Yes	Ja	scripts\secrets_menu.qb
+No	Nee	scripts\secrets_menu.qb
+Yes	Ja	scripts\strings.qb
+No	Nee	scripts\strings.qb
+Yes	Ja	scripts\MEMCARD.qb
+No	Nee	scripts\MEMCARD.qb
+Yes	Ja	scripts\MEMCARDMESSAGES.qb
+No	Nee	scripts\MEMCARDMESSAGES.qb

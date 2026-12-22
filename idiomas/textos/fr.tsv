@@ -505,18 +505,13 @@ Griptape	Grip	scripts\strings.qb
 Credits	Générique	scripts\strings.qb
 Intro	Intro	scripts\strings.qb
 ENTER CHEAT	ENTRE UN CODE	scripts\strings.qb
-Andy's Room	Chambre d'Andy	scripts\strings.qb
 Warning!	Attention !	scripts\strings.qb
 If you play the demo now your unsaved progress will be lost. Exit to demo?	Si tu lances la démo maintenant, tes progrès non sauvegardés seront perdus. Lancer la démo ?	scripts\strings.qb
 PLAYER NAME	NOM DU JOUEUR	scripts\strings.qb
 How high you jump on flat ground	Hauteur de saut sur le plat	scripts\strings.qb
-Speed	Vitesse	scripts\strings.qb
 Your top speed on the ground	Ta vitesse maximale au sol	scripts\strings.qb
-Spin	Rotation	scripts\strings.qb
 How fast you spin in the air	Vitesse de rotation en l'air	scripts\strings.qb
-Trick	Figure	scripts\strings.qb
 How fast you can do tricks	Vitesse d'exécution des figures	scripts\strings.qb
-Balance	Équilibre	scripts\strings.qb
 How well you balance	Ton sens de l'équilibre	scripts\strings.qb
 Create-A-Skater %i	Skateur créé %i	scripts\strings.qb
 STATS	STATS	scripts\strings.qb
@@ -784,3 +779,19 @@ Quit the game?	Quitter le jeu ?	Levels\SkateShop\SkateShop_scripts.qb
 QUIT?	QUITTER ?	Levels\SkateShop\SkateShop_scripts.qb
 Cancel	Annuler	Levels\SkateShop\SkateShop_scripts.qb
 Quit	Quitter	Levels\SkateShop\SkateShop_scripts.qb
+Yes	Oui	scripts\gamemenu.qb
+No	Non	scripts\gamemenu.qb
+Yes	Oui	scripts\GOAL_UTILITIES.qb
+No	Non	scripts\GOAL_UTILITIES.qb
+Yes	Oui	scripts\SKUTILS.qb
+No	Non	scripts\SKUTILS.qb
+Yes	Oui	scripts\BOARDSHOP.qb
+No	Non	scripts\BOARDSHOP.qb
+Yes	Oui	scripts\secrets_menu.qb
+No	Non	scripts\secrets_menu.qb
+Yes	Oui	scripts\strings.qb
+No	Non	scripts\strings.qb
+Yes	Oui	scripts\MEMCARD.qb
+No	Non	scripts\MEMCARD.qb
+Yes	Oui	scripts\MEMCARDMESSAGES.qb
+No	Non	scripts\MEMCARDMESSAGES.qb
