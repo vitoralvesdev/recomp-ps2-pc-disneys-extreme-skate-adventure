@@ -15,10 +15,10 @@ $required = @(
     'scripts/Build.Common.psm1', 'scripts/Preparar-Dados-Nativos.ps1',
     'scripts/Instalar-Audios-Originais.py', 'scripts/Recuperar-Trilha-ISO.ps1',
     'scripts/music-recovery/install_music.py',
-    'idiomas/textos/pt-BR.tsv', 'idiomas/textos/fr.tsv', 'idiomas/textos/es.tsv', 'idiomas/textos/ar.tsv',
-    'idiomas/textos/ja.tsv', 'idiomas/textos/zh-CN.tsv', 'idiomas/textos/de.tsv',
-    'idiomas/textos/it.tsv', 'idiomas/textos/nl.tsv', 'idiomas/textos/pt-PT.tsv', 'idiomas/textos/ca.tsv',
-    'idiomas/textos/nao-traduzir.txt',
+    'languages/texts/pt-BR.tsv', 'languages/texts/fr.tsv', 'languages/texts/es.tsv', 'languages/texts/ar.tsv',
+    'languages/texts/ja.tsv', 'languages/texts/zh-CN.tsv', 'languages/texts/de.tsv',
+    'languages/texts/it.tsv', 'languages/texts/nl.tsv', 'languages/texts/pt-PT.tsv', 'languages/texts/ca.tsv',
+    'languages/texts/nao-traduzir.txt',
     'tools/python/python.exe', 'tools/python/python312.zip', 'tools/python/LICENSE.txt',
     'tools/col8-converter/Col8Converter.exe', 'tools/col8-converter/UPSTREAM-LICENSE.md',
     'tools/music-recovery/DisneyMusicRecover.exe',
@@ -69,7 +69,7 @@ foreach ($file in $files) {
     $allowed = $allowedRoot -contains $relative -or $allowedScripts -contains $relative -or
         $allowedDocs -contains $relative -or $allowedTools -contains $relative -or
         $relative.StartsWith('tools/python/') -or $relative.StartsWith('third-party-notices/') -or
-        ($relative -match '^idiomas/(textos|fontes)/' -and $file.Extension.ToLowerInvariant() -in @('.tsv', '.txt', '.receita')) -or
+        ($relative -match '^languages/(texts|fonts)/' -and $file.Extension.ToLowerInvariant() -in @('.tsv', '.txt', '.receita')) -or
         ((Get-DisneyRuntimeFileNames) | ForEach-Object { "runtime/$_" }) -contains $relative
     if (-not $allowed) { throw "Arquivo fora da allowlist: $relative" }
     if ($file.Extension -in @('.exe', '.dll', '.pyd') -and -not (Test-DisneyPeX64 $file.FullName)) {

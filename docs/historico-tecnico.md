@@ -3894,3 +3894,13 @@ fração mínima dos ~17 µs por desenho estimados na regressão acima. Um índi
 vetor realoca em `emplace_back` (o próprio shuffle já guarda índice em vez de ponteiro por isso) e `destroy` zera a entrada para
 `fbp = 0`, que então casaria com `findTarget(0)`. Não implementado. Não medido em jogo: o número de alvos em outras fases, que
 só o log de uma sessão nelas mostraria; se passar de algumas dezenas, vale reabrir.
+
+**Pastas de idiomas em inglês e tabela sem "Situação" (22/12/2026).** Renomeados com `git mv` (histórico preservado): `idiomas/` → `languages/`,
+`languages/textos/` → `texts/`, `fontes/` → `fonts/` e `ferramentas/` → `scripts/`. Não usei `tools/` porque o `.gitignore` ignora qualquer pasta
+com esse nome. Os arquivos mantiveram o nome (`*.tsv`, `*.receita`, `nao-traduzir.txt`, `idiomas.py`) e a variável `DISNEY_IDIOMAS_DIR` também.
+Caminhos atualizados: `src/host/main.cpp` (padrão de `DISNEY_IDIOMAS_DIR`), `src/host/mod_idiomas.cpp` (`texts`, `fonts`), `src/launcher/languages.cpp`,
+`installer/DisneySkateLauncher.iss`, `scripts/Empacotar-Instalador.ps1`, `scripts/Testar-Pacote-Distribuicao.ps1` (allowlist e regex), `languages/scripts/idiomas.py`
+(pasta `fonts` das receitas) e comentários/docs. A coluna **Situação** de `languages/README.md` foi removida; o texto que ela trazia era "gerado com ajuda de IA"
+para todos, "a revisar no jogo" para `pt-BR` e `fr` e "nunca visto no jogo" para os outros nove; essa informação continua nos itens do `README.md` principal.
+**O que não foi medido:** nada foi compilado, empacotado nem aberto no jogo; só `py_compile` do `idiomas.py` e o parser do PowerShell nos dois scripts (0 erros).
+Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pelo runtime novo: reempacotar ou renomear a pasta.
