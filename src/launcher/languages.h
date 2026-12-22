@@ -13,11 +13,11 @@ struct LanguageOption {
     std::wstring name;  // ex.: L"Português (Brasil)"
 };
 
-// idiomas/ (textos e fontes) fica ao lado do launcher: raiz do repositório no modo portátil,
+// languages/ (texts e fonts) fica ao lado do launcher: raiz do repositório no modo portátil,
 // pasta do app instalado.
 fs::path languagesDirectory(const fs::path& exeDir);
 
-// Idiomas do port. Cada código tem o seu idiomas/textos/<código>.tsv.
+// Idiomas do port. Cada código tem o seu languages/texts/<código>.tsv.
 const std::vector<LanguageOption>& availableLanguages();
 
 } // namespace ds

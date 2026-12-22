@@ -2,7 +2,7 @@
 
 namespace ds {
 
-fs::path languagesDirectory(const fs::path& exeDir) { return exeDir / L"idiomas"; }
+fs::path languagesDirectory(const fs::path& exeDir) { return exeDir / L"languages"; }
 
 const std::vector<LanguageOption>& availableLanguages() {
     // O seletor codifica o índice em 4 bits (0 = inglês): no máximo 15 entradas.

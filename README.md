@@ -105,6 +105,8 @@ O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.
 
 **Novos idiomas (22/12/2026):** alemão, italiano, holandês, português de Portugal e catalão entram na lista do launcher (11 idiomas). Textos gerados com ajuda de IA; validados só offline (`conferir` e `simular`), nunca vistos no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md#novos-idiomas-alemão-italiano-holandês-português-de-portugal-e-catalão-22122026).
 
+**Pastas de idiomas em inglês (22/12/2026):** `idiomas/` virou `languages/`, com `texts/`, `fonts/` e `scripts/` (antes `textos/`, `fontes/` e `ferramentas/`); a tabela de `languages/README.md` perdeu a coluna Situação. Só caminhos mudaram, nenhum arquivo foi alterado; validado só por leitura e sintaxe (nada compilado nem rodado). Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
+
 ### Medição de 23/11/2026 — quarto do Andy
 
 | Métrica em ToyStory_Bedroom | Média de 8 amostras |

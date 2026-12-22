@@ -840,7 +840,7 @@ def mask_hex(mask):
 
 def write_recipe(path, font_name, font, glyphs, height, spots, aliases=()):
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('# receita de glifos do mod idiomas (gerada por ferramentas/idiomas.py glifos)\n')
+        f.write('# receita de glifos do mod idiomas (gerada por scripts/idiomas.py glifos)\n')
         f.write('fonte %s %016x %d\n' % (font_name, fnv64(font.data), len(font.data)))
         f.write('altura %d\n' % height)
         for g, (x, y) in zip(glyphs, spots):
@@ -1026,7 +1026,7 @@ def check_jumps(data):
 
 def translation_tables(path):
     """Mesmas regras do runtime: entrada ignorada se o original estiver em
-    textos/nao-traduzir.txt; entrada com arquivo (3a coluna) vale so naquele QB."""
+    texts/nao-traduzir.txt; entrada com arquivo (3a coluna) vale so naquele QB."""
     block = read_blocklist(os.path.join(os.path.dirname(os.path.abspath(path)), 'nao-traduzir.txt'))
     glob_, per = {}, {}
     encoder = Encoder(path)
@@ -1131,7 +1131,7 @@ def cmd_comparar(args):
                 print('%s: %s difere da simulacao' % (pre, n))
                 problems += 1
         print('%s: %d arquivos conferidos' % (pre, len(got)))
-    recipes = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fontes')
+    recipes = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fonts')
     latin = Encoder(args.traducao).script == 'latin'
     if not latin:
         print('fontes: desenhadas com as fontes do Windows em tempo de execucao; nao ha o que comparar aqui')

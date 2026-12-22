@@ -106,7 +106,7 @@ tests/             Testes do runtime e dos drivers gráficos
 scripts/           Preparação de dados, compilação e análise
 recomp/            Configuração da recompilação
 docs/              Documentação técnica e arquitetura
-idiomas/           Traduções (textos e glifos acentuados; árabe, japonês e chinês usam as fontes do Windows) que acompanham o port
+languages/         Traduções (textos e glifos acentuados; árabe, japonês e chinês usam as fontes do Windows) que acompanham o port
 mods/              Reservada para conteúdo externo; hoje vazia
 ```
 
