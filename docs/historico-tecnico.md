@@ -3805,3 +3805,92 @@ apareciam (suspeita: também em outros idiomas); o português serve de referênc
   costumam ficar mais longos que o inglês) e o ajuste do seletor com 12 linhas não foram vistos em tela.
   Polonês, tcheco, turco e russo (letras fora do cp1252) e coreano (sílabas demais) ficaram de fora:
   precisam de glifos novos ou de um modo de escrita novo no runtime.
+
+
+### Menos custo por desenho na thread de OpenGL (22/12/2026)
+
+**Por que.** O `[frame-pacing]` de 12/12/2026 (153 amostras de 10 s em `analysis/game-session.log`, anterior ao filtro de estado do GL)
+mostrou a thread de OpenGL em 96% de média e 98% abaixo de 57 FPS. O FPS acompanha o trabalho de desenho: correlação de -0,76 com
+`drawCalls` e de -0,74 com `prims` por quadro; média de 372 desenhos e ~12 mil primitivas por quadro, com cerca de 32 primitivas por
+desenho. Uma regressão simples (R² 0,56, só ordem de grandeza) deu ~11 ms de base, ~0,018 ms por desenho e ~0,0004 ms por
+primitiva. Por faixa de desenhos por quadro: até 200 = 55,9 FPS; 200–350 = 48,5; 350–500 = 42,3; acima de 500 = 34,3. Isso é o que
+motivou reduzir o custo fixo de cada desenho em `GSHwBackend::draw` (`native/original/graphics/gpu/gs_hw_backend.cpp`).
+
+**1. Agrupamento por estado relevante (`sameDrawState`).** O `sameState` comparava o `GSDrawState` inteiro com `memcmp`, inclusive
+os bytes de preenchimento (a struct mistura `bool`/`uint8_t` com `uint64_t`) e registradores que o backend não lê. O `sameState`
+continua só no caminho de shuffle. Para os lotes de desenho entrou `sameDrawState`, que compara campo a campo apenas o que
+`draw()` lê: `frame`, `zbuf`, `scissor`, `test`, `fba`, bit 0 de `colclamp`, `tex0.tfx`/`tcc`, `prim.iip`/`tme`/`abe` e se o tipo é
+SPRITE ou não. `alpha` só entra com `abe`; `tex0` completo, `clamp`, `fst`, `texa`, `textureWidth/Height` e `linearFilter` só entram
+com `tme`. Ficaram de fora: `fge`, `aa1`, `ctxt`, `fix`, `scanmsk`, `dimx`, `dthe`, `fogR/G/B`, `pabe`, `tex1`, `miptbp1/2`,
+`texclut` (nenhum é lido no diretório `native/original/graphics/gpu`, conferido por busca) e `xyoffset`, que `addVertex` e o
+cálculo de UV de sprite já aplicam por primitiva, com o estado de cada uma. Tipos que não são SPRITE já viram triângulos em
+`addVertex`/linha, então triângulo, tira, leque e linha podem dividir um desenho. Risco conhecido: `isZInversion` e
+`mirrorDepthClearToColor` olham o lote inteiro; um lote maior só entra nelas se todos os vértices obedecerem às mesmas condições.
+Se alguma sombra ou blend ficar errado, o primeiro suspeito é um campo ignorado; reverter só ele em `sameDrawState`.
+
+**2. Buffer circular de vértices.** O `BufferData(STREAM_DRAW)` por lote (`:2615` antes) fazia o driver trocar o armazenamento a
+cada desenho. O `vbo` principal só é escrito por `draw()` (o shuffle usa `shuffleVao`/`shuffleVbo`), então virou um anel de 8 MiB
+(`kVertexRingBytes`, 131.072 vértices de 64 bytes): cada lote entra com `BufferSubData` atrás do anterior e os `DrawArrays` passam a
+usar `firstVertex` (três pontos: desenho normal, desenho triângulo a triângulo dos volumes de sombra e a passada de falha do teste
+alfa). Anel cheio faz `BufferData(nullptr)` e volta ao início; lote maior que o anel dobra o tamanho. `vertexRingBytes/Pos` voltam a
+zero quando o `vbo` é criado. A cópia `flippedZ` (só no caminho de inversão de Z, raro) não foi mexida.
+
+**3. Parâmetros de amostragem só quando mudam.** O filtro de estado de `gs_gl.cpp` não cobre `TexParameteri` porque as texturas
+são compartilhadas com o contexto da janela. Aqui o cache fica em `Texture` (`samplerId`, `samplerKey`), só para texturas
+decodificadas pelo backend, que a janela nunca toca; render targets e texturas de profundidade continuam sendo escritos sempre
+(`ownedTexture`), porque outros pontos (`:1605`, `:1688`, apresentação) também mexem neles. O filtro efetivo é calculado uma vez
+(`linearFilter && !indexed && !zsrc`), o que trocou até 8 chamadas por 4 e por 0 quando nada mudou. O cache é invalidado em
+`textureFor` (nome novo), no upload de `indexTextureFor` (que regrava o filtro), na saída do nome para o pool de versões e na volta
+dele (`tex.id` mudando). Um nome apagado pode ser reaproveitado pelo GL; por isso a chave só vale com o mesmo `samplerId`.
+
+**4. `TEXFLUSH` não fecha mais o desenho (`GSHwBackend::TextureFlush`).** O método chamava `flushPending()` embora o próprio
+comentário dissesse que as texturas são relidas no upload, "não no TEXFLUSH". `TEXFLUSH` só manda o GS descartar o cache de
+textura; as texturas são lidas do `store` quando o lote é desenhado, e tudo que escreve nele (`BeginTransfer`, `LoadClut`, `Reset`)
+já chama `flushPending()` antes. Um lote aberto atravessa o `TEXFLUSH` e continua amostrando os mesmos bytes, então desenhos com o
+mesmo estado ficam num só desenho de GL. O `batchSerial` continua avançando: tiras de sprites dos dois lados de um `TEXFLUSH` são
+imagens separadas e não podem receber o tratamento de costura de `addPrimitive`. Quantos `TEXFLUSH` o jogo manda por quadro e
+quantos deles cortavam um lote que o estado manteria igual não aparece em nenhum log: o ganho pode ser nulo.
+
+**5. `hashBlocks` com quatro faixas.** Roda em `revalidate`, `markDecoded` e `swapTextureVersion`, isto é, em toda textura que um
+upload invalidou e o jogo volta a usar, e esse custo não entra em `texDecodes` (o log de 12/12 tem mediana 0 e média 0,25 decodificações
+por quadro). A versão antiga era uma cadeia única de rotação e multiplicação, limitada pela latência. As quatro faixas
+independentes (32 bytes por passo) devem ser de 3 a 4 vezes mais rápidas sobre os mesmos bytes. O valor do hash muda, mas só é
+comparado dentro do processo (`contentHash` e as chaves de `textureVersions`), nunca gravado. Quanto isso pesa por quadro depende de
+quantas texturas invalidadas voltam a ser usadas, número que nenhum log tem.
+
+**Analisado e não feito.** `texDecodes` (mediana 0): o cache de texturas já funciona. Operações síncronas do worker (`Present`,
+`ReadVram`, `ClearFramebuffer`): raras e fora do caminho de desenho; espera de GPU de 4% no Zurg. Restos mortos no caminho de sprites de `submit`
+(`GSDrawState sp = s` e `GSVertex corner[4]`, ambos com `(void)`): o compilador deve eliminá-los, então o ganho esperado é nulo; mesmo assim foram removidos por limpeza (sem efeito no comportamento). `LoadClut` também
+fecha o lote sempre; evitar isso exigiria saber, antes de gravar, se o CLUT muda, o que o `GSTextureStore` não expõe. Perfil
+`analysis/ee-profile-last.txt`: de 11:19, anterior ao `.map` de 22:41, então os deslocamentos não casam e não foi usado (40% das
+amostras caem em `ntdll`, 39% no executável).
+
+**Cache de ligações do GL e relógio por desenho (gs_gl.cpp, gs_hw_backend.cpp).** Cada `draw()` chamava `BindFramebuffer`, `BindVertexArray`, `BindBuffer`,
+`ActiveTexture`/`BindTexture` e `UseProgram` mesmo com o mesmo objeto já ligado, e o filtro de estado de 12/12 não os cobria. Os
+envoltórios do `StateFilter` agora lembram, por thread, o framebuffer combinado, o VAO, o `GL_ARRAY_BUFFER`, a unidade ativa, a textura 2D
+de cada unidade (16) e o programa, e pulam a chamada repetida. Ligação é estado do contexto: nenhum outro contexto a altera, e o `Api`
+filtrado só é usado pela thread que tem o contexto do GS (a janela usa o `Api` do host, sem filtro). Cuidados: `Delete*` de um nome
+possivelmente ligado atualiza o registro (apagar um objeto ligado desliga-o); ligar só `READ` ou `DRAW` do framebuffer deixa o combinado
+desconhecido; a unidade ativa começa desconhecida, então `BindTexture` passa direto até o primeiro `ActiveTexture`; `LinkProgram`,
+`ProgramBinary` e `DeleteProgram` do programa corrente invalidam o `UseProgram` lembrado; trocar de contexto (`Create`,
+`MakeWorkerCurrent`) zera tudo pela época. Risco conhecido: se o contexto da janela apagar uma textura compartilhada que continua ligada
+aqui, o registro ainda a considera ligada; as texturas do GS só são apagadas por esta thread. `DISNEY_GL_STATE_FILTER=0` desliga tudo.
+Também: `std::chrono::steady_clock::now()` era lido em todo `draw()` só para o `GOW_GS_HW_DUMPAT` de depuração; agora só é lido quando
+essa variável está definida. Nada compilado nem medido.
+
+**Limite do ganho.** O `[frame-pacing]` só mede a thread de OpenGL e o VU1. Em 12/12 a thread principal do EE estava em 98% no Zurg
+(com diagnóstico ligado, que a infla). Se ela também for um limite, aliviar só a thread de OpenGL não sobe o FPS no mesmo tanto.
+
+**Validação e o que não foi medido.** Em 22/12/2026 o jogo e o launcher foram compilados (`Compilar-Candidato-Original.ps1`, saída 0, 33 min) e os alvos de teste também (saída 0); o `ctest` passou 5 de 5 (`runtime_flow`, `graphics_driver`, `native_load_decompress`, `native_async_gfx`, `DisneyLauncherTests`). Log: `analysis/build-full-20261222.log`. Nenhum ganho de FPS, de desenhos por quadro ou de ocupação da
+thread GL foi medido; a estimativa por desenho (~0,018 ms) é do ajuste acima e não vale como previsão. Nenhuma sessão de jogo foi aberta e os testes não cobrem os desenhos do OpenGL. Não conferidos em jogo: sombras (volumes e inversão de Z), transparências, texturas indexadas, filtro
+bilinear e `CLAMP` em UV, e o comportamento do anel com lotes enormes. Para medir: sessão com `DISNEY_FRAME_PACING`,
+comparando `drawCalls`, `prims/drawCalls` e `glThread` com a linha de 12/12/2026.
+
+**Hipótese descartada: índice por `tbp` para `findTarget` (22/12/2026).** `findTarget`, o laço de `target()`, o de `zsrc` em `draw()`, o
+de `addPrimitive` (por primitiva) e `findReinterpretSource` (com `overwrittenByDepth` aninhado) varrem `targets` linearmente. O
+`game-session.log` de 12/12/2026 registra, em toda a sessão, **6 criações de render target e só 5 FBPs distintos** (0, 80, 140,
+210 e 496). Com no máximo 5 entradas, cada varredura são poucas comparações inteiras (o caso aninhado, uns 25 passos por lote), uma
+fração mínima dos ~17 µs por desenho estimados na regressão acima. Um índice não traria ganho mensurável e teria custo real: o
+vetor realoca em `emplace_back` (o próprio shuffle já guarda índice em vez de ponteiro por isso) e `destroy` zera a entrada para
+`fbp = 0`, que então casaria com `findTarget(0)`. Não implementado. Não medido em jogo: o número de alvos em outras fases, que
+só o log de uma sessão nelas mostraria; se passar de algumas dezenas, vale reabrir.
