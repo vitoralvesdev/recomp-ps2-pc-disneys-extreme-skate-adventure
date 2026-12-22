@@ -22,6 +22,7 @@ std::string serialize(const Settings& settings) {
     out << "widescreen=" << (settings.widescreen ? 1 : 0) << "\r\n";
     out << "textures=" << (settings.hdTextures ? "hd" : "original") << "\r\n";
     out << "hang_diagnostics=" << (settings.hangDiagnostics ? 1 : 0) << "\r\n";
+    out << "performance_report=" << (settings.performanceReport ? 1 : 0) << "\r\n";
     out << "check_updates=" << (settings.checkUpdatesOnStart ? 1 : 0) << "\r\n";
     out << "close_on_play=" << (settings.closeLauncherOnPlay ? 1 : 0) << "\r\n";
     out << "language=" <<toUtf8(settings.language) << "\r\n";
@@ -104,6 +105,8 @@ bool Config::load(const fs::path& path, std::wstring& error) {
             settings_.hdTextures = value != "original";
         } else if (key == "hang_diagnostics") {
             settings_.hangDiagnostics = parseBool(value, false);
+        } else if (key == "performance_report") {
+            settings_.performanceReport = parseBool(value, false);
         } else if (key == "check_updates") {
             settings_.checkUpdatesOnStart = parseBool(value, true);
         } else if (key == "close_on_play") {

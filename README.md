@@ -95,7 +95,7 @@ Desde 10/12/2026 o VU0 deixou de copiar dezenas de KB a cada chamada, o 3D passo
 
 Conclusão: a thread principal do jogo é a que chega ao limite; o VU1 e a GPU não são o gargalo. Detalhes e ressalvas em [docs/historico-tecnico.md](docs/historico-tecnico.md#medição-no-mundo-do-zurg-e-o-que-ela-mudou-12122026).
 
-**Correção (12/12/2026):** essa tabela foi medida com diagnóstico ligado, que infla a thread principal. Na sessão sem diagnóstico, a thread de OpenGL ficou **94–99% ocupada** nas cenas pesadas e a fila de desenho encheu 72 mil vezes: o limite está nessa thread (CPU), não na placa de vídeo. O filtro de estado do OpenGL desta versão ataca isso, sem ganho medido ainda; todo jogo agora grava uma linha `[frame-pacing]` no log a cada 10 s. Detalhes no [histórico técnico](docs/historico-tecnico.md).
+**Correção (12/12/2026):** essa tabela foi medida com diagnóstico ligado, que infla a thread principal. Na sessão sem diagnóstico, a thread de OpenGL ficou **94–99% ocupada** nas cenas pesadas e a fila de desenho encheu 72 mil vezes: o limite está nessa thread (CPU), não na placa de vídeo. O filtro de estado do OpenGL desta versão ataca isso, sem ganho medido ainda; a linha `[frame-pacing]` no log (a cada 10 s) só existe com `DISNEY_FRAME_PACING` definido: o jogo aberto pelo launcher não liga nenhum contador de diagnóstico. Detalhes no [histórico técnico](docs/historico-tecnico.md).
 
 O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.
 

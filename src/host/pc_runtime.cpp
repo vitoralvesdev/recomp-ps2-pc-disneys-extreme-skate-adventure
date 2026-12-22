@@ -940,7 +940,7 @@ bool PS2Runtime::syncCoreSubsystems()
                                      captureVuBefore(*this,startPC,top,itop);
                                      const auto nativeBeforeCycles=m_vu1.state().cycles;
                                      {
-                                     Ps2Profile::Timer<decltype(Ps2Profile::vu1Ns)> vu1Timer(Ps2Profile::vu1Ns);
+                                     DisneyGpuStats::Timer<decltype(Ps2Profile::vu1Ns)> vu1Timer(Ps2Profile::vu1Ns);
                                      ++Ps2Profile::vu1Jobs;
                                      m_vu1.execute(m_memory.getVU1Code(), PS2_VU1_CODE_SIZE,
                                                    m_memory.getVU1Data(), PS2_VU1_DATA_SIZE,
@@ -998,7 +998,7 @@ bool PS2Runtime::syncCoreSubsystems()
                                      captureVuBefore(*this,m_vu1.state().pc,top,itop);
                                      const auto nativeBeforeCycles=m_vu1.state().cycles;
                                      {
-                                     Ps2Profile::Timer<decltype(Ps2Profile::vu1Ns)> vu1Timer(Ps2Profile::vu1Ns);
+                                     DisneyGpuStats::Timer<decltype(Ps2Profile::vu1Ns)> vu1Timer(Ps2Profile::vu1Ns);
                                      ++Ps2Profile::vu1Jobs;
                                      m_vu1.resume(m_memory.getVU1Code(), PS2_VU1_CODE_SIZE,
                                                   m_memory.getVU1Data(), PS2_VU1_DATA_SIZE,
@@ -3511,8 +3511,10 @@ void PS2Runtime::run()
         if(DisneyHang::enabled())DisneyHang::lastUploadUs.store(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-hangUploadStart).count());
         DisneyHang::renderPhase.store(2,std::memory_order_relaxed);
 
-        // Always-on frame pacing report (every 10 s, one line in the session log): how long each guest frame really took,
-        // not the 60 Hz the display loop keeps ticking. The guest flip times come from DisneyHang::dispatch.
+        // Frame pacing report (every 10 s, one line in the session log): how long each guest frame really took, not the
+        // 60 Hz the display loop keeps ticking. Diagnostic only: off unless DISNEY_FRAME_PACING is set, so a game started
+        // from the launcher does not stamp frames or read the extra counters. The flip times come from DisneyHang::dispatch.
+        if (DisneyHang::framePacing())
         {
             static auto reportStart = std::chrono::steady_clock::now();
             static unsigned long long reportedFlip = DisneyHang::flip.load(std::memory_order_relaxed);
@@ -3742,7 +3744,8 @@ void PS2Runtime::run()
         {
             static const double audioStatsEvery=[]{
                 const char* value=std::getenv("DISNEY_AUDIO_STATS_SECONDS");
-                return value?std::atof(value):2.0;
+                // Diagnostic only: off unless DISNEY_AUDIO_STATS_SECONDS is set (it takes the audio mutex and flushes stderr).
+                return value?std::atof(value):0.0;
             }();
             static auto audioStatsAt=std::chrono::steady_clock::now();
             if (audioStatsEvery>0.0)

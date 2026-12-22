@@ -2684,9 +2684,12 @@ struct GSHwBackend::Impl
             }
         }
         ++stats.batches;
-        DisneyGpuStats::glDrawCalls.store(stats.batches, std::memory_order_relaxed);
-        DisneyGpuStats::glPrimitives.store(stats.draws, std::memory_order_relaxed);
-        DisneyGpuStats::glTexDecodes.store(stats.texDecodes, std::memory_order_relaxed);
+        if (DisneyGpuStats::enabled())
+        {
+            DisneyGpuStats::glDrawCalls.store(stats.batches, std::memory_order_relaxed);
+            DisneyGpuStats::glPrimitives.store(stats.draws, std::memory_order_relaxed);
+            DisneyGpuStats::glTexDecodes.store(stats.texDecodes, std::memory_order_relaxed);
+        }
         g.Disable(kScissorTest);
         static const int rtDumpAt = std::getenv("GOW_GS_HW_RTDUMP") ? std::atoi(std::getenv("GOW_GS_HW_RTDUMP")) : -1;
         static const double rtDumpSec = std::getenv("GOW_GS_HW_RTDUMPAT") ? std::atof(std::getenv("GOW_GS_HW_RTDUMPAT")) : -1.0;

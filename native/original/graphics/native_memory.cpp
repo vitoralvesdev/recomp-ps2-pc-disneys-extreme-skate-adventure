@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include "gpu/native_gpu_stats.h"
 
 namespace
 {
@@ -2362,7 +2363,7 @@ void PS2Memory::submitGifPacket(GifPathId pathId, const uint8_t *data, uint32_t 
         return;
     // Packet assembly, arbiter copies and GS tag decoding run on the guest thread inside whoever submitted the
     // packet (usually XGKICK). Timed separately so VU1 cost is not confused with GIF/GS cost.
-    Ps2Profile::Timer<decltype(Ps2Profile::gifNs)> gifTimer(Ps2Profile::gifNs);
+    DisneyGpuStats::Timer<decltype(Ps2Profile::gifNs)> gifTimer(Ps2Profile::gifNs);
     Ps2Profile::gifBytes.fetch_add(sizeBytes, std::memory_order_relaxed);
 
     if (pathId == GifPathId::Path3)

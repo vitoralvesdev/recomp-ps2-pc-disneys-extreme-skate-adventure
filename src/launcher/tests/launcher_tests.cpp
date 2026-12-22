@@ -323,6 +323,7 @@ void testConfig() {
     config.settings().windowMode = 2;
     config.settings().fpsLimit = 30;
     config.settings().hangDiagnostics = true;
+    config.settings().performanceReport = true;
     config.settings().language = L"pt-BR";
     config.settings().closeLauncherOnPlay = true;
     CHECK(config.save(path, error));
@@ -339,6 +340,7 @@ void testConfig() {
     CHECK(loaded.settings().windowMode == 2);
     CHECK(loaded.settings().fpsLimit == 30);
     CHECK(loaded.settings().hangDiagnostics == true);
+    CHECK(loaded.settings().performanceReport == true);
     CHECK(loaded.settings().language == L"pt-BR");
     CHECK(loaded.settings().closeLauncherOnPlay == true);
 
@@ -351,6 +353,7 @@ void testConfig() {
     CHECK(std::wstring(ds::windowModeEnvValue(1)) == L"borderless");
     CHECK(defaults.settings().language.empty());
     CHECK(defaults.settings().closeLauncherOnPlay == false);
+    CHECK(defaults.settings().performanceReport == false);
 }
 
 void testLayout() {

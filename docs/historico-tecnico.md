@@ -3676,7 +3676,7 @@ fração do tempo da thread de GL gasta nessas chamadas, que só o perfil de thr
 Se algo ficar visualmente errado (blend, sombras, texturas), desligar o filtro confirma ou descarta a causa.
 
 
-### Relatório de ritmo de quadros sempre ligado (12/12/2026)
+### Relatório de ritmo de quadros (12/12/2026; passou a ser opt-in em 22/12/2026)
 
 Antes só havia dados de desempenho com `DISNEY_SESSION_FRAMES` ou diagnóstico ligado. Agora toda sessão grava no log do jogo
 (`analysis/game-session.log` ou o log da instalação) uma linha `[frame-pacing]` a cada 10 s:
@@ -3694,3 +3694,40 @@ Antes só havia dados de desempenho com `DISNEY_SESSION_FRAMES` ou diagnóstico 
 
 O agrupamento de lotes **não foi alterado**: `sameState` compara o estado inteiro com `memcmp` e, sem a razão `prims/drawCalls`
 medida, qualquer mudança ali seria um palpite. Não compilado nem testado.
+
+
+### Diagnóstico fora do jogo normal (22/12/2026)
+
+O relatório `[frame-pacing]` acima foi entregue "sempre ligado" e a jogabilidade ficou mais pesada. Regra a partir daqui: o jogo
+aberto pelo launcher não liga ferramenta de desenvolvimento nem captura; só vale o que o usuário escolhe nas opções do launcher.
+
+- `[frame-pacing]` só roda com `DISNEY_FRAME_PACING` definido (`DisneyHang::framePacing()`, `hang_diagnostics.h`). Sem a variável,
+  `dispatch` só incrementa `flip` (como antes do PR 27): não lê o relógio por quadro, não preenche `flipNs` e o relatório em
+  `pc_runtime.cpp` não executa.
+- `glDrawCalls`/`glPrimitives`/`glTexDecodes` (`gs_hw_backend.cpp`) só são publicados quando `DisneyGpuStats::enabled()`.
+- `DisneyGpuStats::enabled()` (`native_gpu_stats.h`) vale para `DISNEY_FRAME_PACING`, `DISNEY_HANG_DIAGNOSTICS`,
+  `DISNEY_DIAG_MENU_INPUT` ou `DISNEY_SESSION_FRAMES`. Sem nenhuma delas, `DisneyGpuStats::Timer` não lê o relógio nem soma nada.
+  Os temporizadores que já existiam antes do PR 27 e rodavam sempre passaram a usar esse `Timer`: `vu1Timer` (dois pontos em
+  `pc_runtime.cpp`, a cada job de VU1), `gifTimer` (`native_memory.cpp`, a cada pacote GIF) e os cronômetros da fila/worker de GPU
+  (`native_gpu_worker.cpp`). `ps2_profile.h` fica em `tools/`, que o git ignora; por isso o `Timer` trocado é o de
+  `DisneyGpuStats`.
+- Não mexi: amostrador `DISNEY_EE_PROFILE` (já opt-in), capturas de `DISNEY_SESSION_FRAMES`/`DISNEY_DIAG_MENU_INPUT` (já
+  opt-in), filtro de estado do GL (otimização, não diagnóstico; `DISNEY_GL_STATE_FILTER=0` continua desligando) e o cursor ocioso.
+- Não compilado nem medido. Falta uma sessão normal para confirmar o ganho; o launcher atual não define nenhuma dessas variáveis.
+- Segunda varredura (22/12/2026): o loop de vídeo imprimia a cada 2 s, sem configuração, `[native-audio][stats]`,
+  `collisionSnapshotStatsLine`, `printQuadAlignStats` e `logEeInterpreterStats` com `fflush`, pegando o mutex do áudio. Agora o
+  padrão de `DISNEY_AUDIO_STATS_SECONDS` é `0` (desligado); definir um valor liga de novo. Os registros finais de encerramento
+  não mudaram. Já estavam desligados por padrão (conferido): `RUNTIME_LOG`/`AGRESSIVE_LOGS` (`PS2_RUNTIME_LOGS=0`, `PS2X_ENABLE_AGRESSIVE_LOGS OFF`),
+  `GOW_GS_HW_STATS`, `DISNEY_PRESENT_DEBUG`, `DISNEY_GPU_VERIFY_SECONDS` e tudo sob `DisneyHang::enabled()`. Sobraram, sem
+  mexer por custo desprezível: dois relógios por job do worker gráfico em `async_gfx.cpp` e um `fetch_add` por entrada do
+  interpretador. Não compilado nem medido.
+- Launcher (22/12/2026, `src/launcher/app.cpp`): a única opção de log é "Diagnóstico de travamentos" (`hang_diagnostics`, padrão
+  desligado), que define `DISNEY_HANG_DIAGNOSTICS` e agora também liga os cronômetros de `DisneyGpuStats::Timer`; a descrição
+  avisa que pesa na jogabilidade. `applyGameEnvironment` já limpava as variáveis de diagnóstico herdadas; a lista ganhou
+  `DISNEY_FRAME_PACING`, `DISNEY_EE_PROFILE`, `DISNEY_SESSION_FRAMES`, `DISNEY_CAPTURE_INTERVAL`, `DISNEY_AUDIO_STATS_SECONDS`,
+  `DISNEY_PRESENT_DEBUG`, `DISNEY_VU_CAPTURE`, `GOW_GS_HW_STATS` e `DISNEY_DIAG_INPUT`, para que uma variável esquecida no
+  ambiente do usuário não ligue ferramenta nenhuma no jogo aberto pelo launcher. Não compilado.
+- Opção "Relatório de desempenho" (22/12/2026): `Settings::performanceReport` (`performance_report=` em `config.cpp`, padrão
+  desligado) na aba Launcher, ao lado de "Diagnóstico de travamentos". `applyGameEnvironment` define `DISNEY_FRAME_PACING=1`
+  só quando ela está ligada, depois de limpar a variável herdada; é independente do diagnóstico de travamentos (leve: um relógio
+  por quadro do jogo). Teste de ida e volta e de padrão em `src/launcher/tests/launcher_tests.cpp`. Não compilado nem rodado.
