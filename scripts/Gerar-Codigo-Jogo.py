@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Generate the VU0, VU1 and IOP C++ sources of the port from the user's own game disc.
+"""Generate the EE, VU0, VU1 and IOP C++ sources of the port from the user's own game disc.
 
 usage: python scripts/Gerar-Codigo-Jogo.py --iso "original/<game>.iso"
 
-The tools must be built first:
-    cmake -S tools/aot -B build/aot-tools
+The tools must be built first (the recompiler comes from tools/PS2Recomp):
+    cmake -S tools/aot -B build/aot-tools -DCMAKE_BUILD_TYPE=Release
     cmake --build build/aot-tools --config Release
+    cmake -S tools/PS2Recomp -B build/recompiler -DCMAKE_BUILD_TYPE=Release -DPS2X_BUILD_STUDIO=OFF -DPS2X_BUILD_TEST=OFF -DPS2X_BUILD_RUNTIME=OFF
+    cmake --build build/recompiler --config Release --target ps2_recomp
 
-Nothing generated here may be committed: it is a translation of the game's own code. The EE code
-(src/generated-ghidra) is not produced by this script.
+Nothing generated here may be committed: it is a translation of the game's own code. An EE tree that
+already exists is left alone unless --force is given.
 """
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -31,6 +34,8 @@ VU_IMAGES = {
     'vu0': (0xA71F9755E12AF1B2, [0x1F73A4, 0x1F7BAC]),
     'vu1': (0x87BD03B7FADB25F4, [0x1F7D24, 0x1F852C, 0x1F8D34, 0x1F953C, 0x1F9D44, 0x1FA54C]),
 }
+# Start of the kernel block in .data that the game relocates.
+KERNEL_BLOCK = 0x303910
 # Code blocks per function: 32 keeps the VU1 functions small enough for the compiler to optimise.
 VU_BLOCK_PAIRS = {'vu0': 128, 'vu1': 32}
 VU_OPTIONS = ('VU1_RECOMP_VU0_EXACT', 'VU1_RECOMP_EXACT_FMAC', 'VU1_RECOMP_NORM_LOADS',
@@ -101,15 +106,69 @@ def tool(build_dir, name):
     for candidate in (build_dir / 'Release' / exe, build_dir / exe):
         if candidate.is_file():
             return candidate
-    raise SystemExit(f'{exe} not found in {build_dir}. Build tools/aot first.')
+    raise SystemExit(f'{exe} not found in {build_dir}. Build the tools first.')
+
+
+def mark_code(elf, address):
+    """A copy of the executable where the section and segment holding `address` count as code.
+
+    The kernel block the game copies to low memory at run time lives in .data, so the recompiler
+    would otherwise skip its functions.
+    """
+    image = bytearray(elf)
+    shoff = struct.unpack_from('<I', image, 32)[0]
+    shentsize, shnum = struct.unpack_from('<HH', image, 46)
+    for index in range(shnum):
+        header = shoff + index * shentsize
+        base, size = struct.unpack_from('<I', image, header + 12)[0], struct.unpack_from('<I', image, header + 20)[0]
+        if base and base <= address < base + size:
+            struct.pack_into('<I', image, header + 8, struct.unpack_from('<I', image, header + 8)[0] | 4)
+    phoff = struct.unpack_from('<I', image, 28)[0]
+    phentsize, phnum = struct.unpack_from('<HH', image, 42)
+    for index in range(phnum):
+        header = phoff + index * phentsize
+        struct.pack_into('<I', image, header + 24, struct.unpack_from('<I', image, header + 24)[0] | 1)
+    return bytes(image)
+
+
+def script(name, *arguments):
+    subprocess.run([sys.executable, ROOT / 'scripts' / name, *arguments], check=True, cwd=ROOT)
+
+
+def generate_ee(recompiler, elf, output, work):
+    """Recompile the game executable into `output` and apply the port's changes to it."""
+    # The recompiler only takes paths relative to its working directory when the project path has accents.
+    relative = work.relative_to(ROOT).as_posix()
+    (work / ELF_NAME).write_bytes(elf)
+    (work / 'recompile.elf').write_bytes(mark_code(elf, KERNEL_BLOCK))
+    config = (ROOT / 'recomp/ghidra.toml').read_text(encoding='utf-8-sig')
+    for key, value in (('input', f'{relative}/recompile.elf'), ('output', f'{relative}/ee'),
+                       ('ghidra_output', 'recomp/functions.csv')):
+        config, count = re.subn(rf'(?m)^{key} = .*$', f'{key} = "{value}"', config)
+        if count != 1:
+            raise SystemExit(f'recomp/ghidra.toml: "{key}" not found')
+    (work / 'ee.toml').write_text(config, encoding='utf-8', newline='\n')
+    log = work / 'recompile.log'
+    with log.open('wb') as stream:
+        code = subprocess.run([recompiler, f'{relative}/ee.toml'], cwd=ROOT, stdout=stream,
+                              stderr=subprocess.STDOUT).returncode
+    if code:
+        sys.stderr.write(log.read_text(encoding='utf-8', errors='replace')[-4000:])
+        raise SystemExit(f'ps2_recomp failed with exit code {code}')
+    generated = work / 'ee'
+    script('prepare_guest_entries.py', '--elf', work / ELF_NAME, '--functions-csv', ROOT / 'recomp/functions.csv',
+           '--generated-dir', generated, '--disjoint-functions', ROOT / 'recomp/disjoint-entries.json',
+           '--guest-output', work / 'guest_entries.cpp', '--report', work / 'switch-targets.json')
+    script('Corrigir-Recompilado.py', '--generated-dir', generated)
+    print(f'[ee] {publish(generated, output)} files')
 
 
 def publish(source, target):
-    """Replace the generated .cpp files, leaving unchanged ones untouched so they are not rebuilt."""
+    """Replace the generated .cpp and .h files, leaving unchanged ones untouched so they are not rebuilt."""
     target.mkdir(parents=True, exist_ok=True)
-    fresh = {f.name for f in source.glob('*.cpp')}
-    for old in target.glob('*.cpp'):
-        if old.name not in fresh:
+    fresh = {f.name for f in source.iterdir() if f.suffix in ('.cpp', '.h')}
+    for old in target.iterdir():
+        if old.suffix in ('.cpp', '.h') and old.name not in fresh:
             old.unlink()
     for name in sorted(fresh):
         data = (source / name).read_bytes().replace(b'\r\n', b'\n')
@@ -125,11 +184,20 @@ def main():
     parser.add_argument('--tools', type=Path, default=ROOT / 'build/aot-tools')
     parser.add_argument('--vu-output', type=Path, default=ROOT / 'native/original/vu/generated')
     parser.add_argument('--iop-output', type=Path, default=ROOT / 'native/original/iop/generated')
+    parser.add_argument('--recompiler', type=Path, default=ROOT / 'build/recompiler/ps2xRecomp',
+                        help='folder that holds the ps2_recomp executable')
+    parser.add_argument('--ee-output', type=Path, default=ROOT / 'src/generated-ghidra')
+    parser.add_argument('--force', action='store_true', help='replace an existing EE tree')
     args = parser.parse_args()
+    ee_output = args.ee_output.resolve()
+    needs_ee = args.force or not any(ee_output.glob('*.cpp'))
+    recompiler = tool(args.recompiler.resolve(), 'ps2_recomp') if needs_ee else None
     vu_tool = tool(args.tools.resolve(), 'disney_vu_aot')
     iop_tool = tool(args.tools.resolve(), 'disney_prepare_iop')
 
-    with tempfile.TemporaryDirectory(prefix='disney-aot-') as temporary:
+    # Work inside the project: a tool in a low-integrity folder on Windows cannot write to %TEMP%.
+    (ROOT / 'build').mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='aot-', dir=ROOT / 'build') as temporary:
         work = Path(temporary)
         (work / 'irx').mkdir()
         with args.iso.open('rb') as iso:
@@ -161,6 +229,14 @@ def main():
         subprocess.run([sys.executable, '-I', ROOT / 'tools/aot/iopn_gen.py', work / 'iop-in', work / 'iop-out'],
                        check=True)
         print(f'[iop] {publish(work / "iop-out", args.iop_output)} files')
+
+    if needs_ee:
+        with tempfile.TemporaryDirectory(prefix='ee-', dir=ROOT / 'build') as temporary:
+            generate_ee(recompiler, elf, ee_output, Path(temporary).resolve())
+    else:
+        print(f'[ee] {ee_output} already has code; use --force to rebuild it')
+    script('prepare_batches.py', '--generated-dir', ee_output, '--bridges', ROOT / 'recomp/host-bridges.json',
+           '--output', ROOT / 'build/guest-batches')
     print('Done. These files are derived from your game: keep them local.')
 
 
