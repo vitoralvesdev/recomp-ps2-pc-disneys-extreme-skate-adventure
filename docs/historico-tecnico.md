@@ -4330,3 +4330,51 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 ### README: capturas do CJ em jogo (23/12/2026)
 
 - `docs/mod-cj-gameplay.png` reúne três capturas reais da janela do jogo com o CJ no quarto do Andy (Japan Air, kickflip e grind), tiradas pelo usuário jogando, com o mod ligado; um capturador em segundo plano tirou os prints da janela a cada 8 s (nenhuma partida foi aberta por mim). O README ganhou a seção "Jogue com o CJ". Da seleção de skatista só saiu a captura da Jessie (o CJ não foi enquadrado); nenhuma das capturas mostra a roleta com o CJ.
+
+
+## Geração de VU e IOP a partir da ISO (23/12/2026)
+
+Os geradores que produziram `native/original/vu/generated` e `native/original/iop/generated` não estavam no repositório.
+Foram trazidos para `tools/aot` (procedência em `tools/aot/PROVENANCE.md`, GPL-3.0), e `tools-src/col8-converter` foi
+movido para `tools/col8-converter`; a pasta `tools-src` deixou de existir.
+
+Uso:
+
+```powershell
+cmake -S tools/aot -B build/aot-tools -G "Visual Studio 17 2022" -A x64
+cmake --build build/aot-tools --config Release
+python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
+```
+
+- O microcódigo vem das tags MPG do `SLUS_206.07` (VU0: `0x1F73A4`, `0x1F7BAC`; VU1: `0x1F7D24` a `0x1FA54C`), com o
+  hash FNV-1a de cada imagem de 16 KB conferido. As capturas feitas em execução não são mais necessárias.
+- A VU1 usa blocos de 32 pares (mudança de 25/10/2026); a VU0, 128.
+- O gerador de VU mantém cópia própria de `ps2_vu1_impl.inl` e `ps2_vu1_core.cpp`: compilado contra o núcleo atual de
+  `native/original/vu`, ele abortava.
+- Os módulos IOP são relocados por `disney_prepare_iop` a partir de `IOP/*.IRX` do disco.
+- Medido: saída para pasta temporária idêntica (ignorando fim de linha) aos arquivos em uso, em Windows.
+  `scripts/Compilar-Launcher.ps1` saiu com código 0 após a mudança de caminho.
+- **Não** feito: compilar ou rodar os geradores no macOS; gerar o código do EE (`src/generated-ghidra` ainda depende de
+  correções manuais e de 16 corpos realocados que o pipeline não reproduz); compilar o jogo ou o instalador.
+
+## Versão para Mac (23/12/2026)
+
+**Separação por sistema.** `cmake/platform/{windows,macos}.cmake` e `src/platform/{windows,macos}/` guardam o que difere; os arquivos compartilhados só escolhem um dos dois. Comparação dos projetos do Visual Studio gerados pela `main` e pela branch: 45 nos dois, com as mesmas opções e bibliotecas; diferenças apenas em `ee_sampler.cpp` e `retroachievements.cpp` movidos, o novo `renderer.cpp` e aspas no comando que copia as DLLs do FFmpeg.
+
+**EE a partir da ISO.** `recomp/functions.csv`, `recomp/recovered-functions.json`, `scripts/Corrigir-Recompilado.py` e `scripts/Gerar-Codigo-Jogo.py`. Comparação com a árvore em uso: VU, IOP e a lista de `src/recovered` iguais; no EE sobraram diferenças de rastreios de depuração, comentários e a tabela de registro, e 14 arquivos recuperados têm a tradução de 64 bits mais nova.
+
+**Mac.** `launch_settings.cpp` (o `config.ini` vira ambiente), `retroachievements.cpp` (libcurl e CommonCrypto), `glyphs.cpp` (Core Text), launcher SwiftUI, `scripts/mac/`. Renderizador: `gs_gl_metal.mm` implementa a tabela `GSGL::Api` em Metal e `shader_translate.cpp` converte GLSL em MSL (glslang 15.1.0, SPIRV-Cross 1.3.296); `tests/metal_translate` confere a conversão em qualquer sistema.
+
+**Não medido:** nada disso foi compilado num Mac, salvo os geradores de VU/IOP e o recompilador do EE. Desempenho, imagem e comportamento em jogo no Mac são desconhecidos; no Windows não houve teste jogando.
+
+### Primeira execução num Mac (23/12/2026)
+
+- Erros corrigidos: quatro referências sem `__strong` em `gs_gl_metal.mm` (ARC); `ps2_exp_trace.h` sem `<sys/stat.h>` para o `mkdir` fora do Windows; a etapa de áudio dependia do extrator de Windows, substituído no Mac por `scripts/mac/extract_vags.py` (741 VAGs, pacotes PRE com LZSS; catálogo com 1.285 entradas).
+- Sessão com `DISNEY_DIAG_MENU_INPUT=1 DISNEY_SESSION_FRAMES=6000`: capturas do menu, da seleção de fase e de Andy's Room corretas; `game_fps` entre 59,7 e 60,0; dentro da fase `flip_fps` entre 45 e 61; `vu0_runaway=0 vu1_truncated_jobs=0`.
+- **Não** medido: jogo à mão, som, controle, saves, outras fases e o `.dmg`.
+
+### Launcher e instalador do Mac (23/12/2026)
+
+- `DisneyLauncher.swift` (modelo) e `Views.swift` (telas) seguem as páginas e as chaves de `config.ini` do launcher do Windows; `package.sh` passou a gerar também o `.pkg` (não relocável, em `/Applications`) e a incluir os arquivos do mod do CJ.
+- Verificado: compilação, geração dos dois pacotes e a sequência da instalação (extrair `source.tar.gz` e `build.sh`) numa pasta com espaço no caminho. **Não** verificado: as telas, o login na RetroAchievements, cancelar, desinstalar e o assistente do `.pkg`.
+

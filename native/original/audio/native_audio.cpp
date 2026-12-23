@@ -19,6 +19,7 @@
 #include <unordered_map>
 #include <vector>
 #include <set>
+#include "../../../src/platform/mod_paths.h"
 
 namespace {
 constexpr uint32_t rate=48000, sfxVoices=44, voiceBase=44, musicVoice=46;
@@ -89,8 +90,7 @@ void catalog() {
  // (disc_overlay.cpp) as toca quando o skatista e o CJ.
  // O caminho vem em UTF-16 (a pasta do projeto pode ter acento): getenv devolveria bytes ANSI e u8path lancaria excecao.
  if(const char*mods=std::getenv("DISNEY_MODS_ATIVOS");mods&&(","+std::string(mods)+",").find(",cj,")!=std::string::npos) try {
-  if(const wchar_t*wdir=_wgetenv(L"DISNEY_MOD_CJ_DIR")) {
-   const std::filesystem::path dir(wdir);
+  if(const std::filesystem::path dir=disneyCjModDir();!dir.empty()) {
    const auto utf8=[](const std::filesystem::path&p){const auto u=p.generic_u8string();return std::string(u.begin(),u.end());};
    std::error_code ec;int n=0;
    for(const auto&e:std::filesystem::directory_iterator(dir/"vozes",ec)) {

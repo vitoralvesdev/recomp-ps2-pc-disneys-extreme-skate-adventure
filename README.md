@@ -146,6 +146,8 @@ Quem quiser contribuir deve falar antes com o responsável pelo projeto. Toda a 
 
 **Ferramentas do projeto:** tudo o que o desenvolvimento usa (CMake, 7-Zip, Neversoft Multitool, JDK 25, Ghidra, REA e o checkout do PS2Recomp) fica na pasta `tools\`, e nada é baixado da internet. Em outro PC, instale só Git, PowerShell e o Visual Studio Build Tools, copie a pasta do projeto inteira (com `tools\`) e rode `scripts\Bootstrap-Tools.ps1` para conferir. Para Ghidra/JDK/CMake use sempre `scripts\Ghidra.Common.ps1` (`Initialize-Ghidra`, `Invoke-GhidraHeadless`, `Get-DisneyTool`), sem criar scripts novos para localizá-los.
 
+**Versão para Mac (23/12/2026):** compila e roda num Mac com Apple Silicon; numa sessão automática chegou à fase Andy's Room a ~60 quadros de jogo por segundo. O Mac ganhou launcher e instalador como os do Windows, com as telas ainda não conferidas. Veja [docs/mac.md](docs/mac.md) e o [detalhe](docs/historico-tecnico.md#versão-para-mac-23122026).
+
 ## Aviso legal
 
 O jogo, seus personagens, marcas e a capa pertencem aos respectivos detentores de direitos. Este é um projeto não oficial, sem vínculo com eles. Não são distribuídos ISO, dados originais, saves ou binários prontos neste repositório.

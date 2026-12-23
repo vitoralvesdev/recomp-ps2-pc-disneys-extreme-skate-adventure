@@ -1,0 +1,6 @@
+#pragma once
+#if defined(_WIN32)
+#include "windows/host_process.h"
+#else
+#include "macos/host_process.h"
+#endif

@@ -10,7 +10,11 @@
 #include <thread>
 #include <utility>
 #include <vector>
+#if defined(USE_SSE2NEON)
+#include "sse2neon.h"
+#else
 #include <xmmintrin.h>
+#endif
 
 namespace disney::async_gfx
 {

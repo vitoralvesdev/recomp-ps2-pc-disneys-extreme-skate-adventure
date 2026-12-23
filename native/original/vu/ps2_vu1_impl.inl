@@ -16,8 +16,12 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
+#if defined(USE_SSE2NEON)
+#include "sse2neon.h"
+#else
 #include <emmintrin.h>
 #include <smmintrin.h>
+#endif
 #include <limits>
 #include <string>
 #include <vector>
