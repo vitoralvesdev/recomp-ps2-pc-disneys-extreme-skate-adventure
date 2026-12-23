@@ -8,3 +8,4 @@
 *.glb binary
 *.dscollision binary
 vendor/PS2Recomp-port.patch -whitespace
+tools/jdk-25/lib/modules filter=lfs diff=lfs merge=lfs -text
