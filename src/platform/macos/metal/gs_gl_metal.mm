@@ -212,7 +212,7 @@ id<MTLSamplerState> samplerFor(const Texture* t, bool integer)
     const GLint minF = t && !integer ? t->minFilter : 0x2600, magF = t && !integer ? t->magFilter : 0x2600;
     const GLint wrapS = t ? t->wrapS : 0x812F, wrapT = t ? t->wrapT : 0x812F;
     const uint32_t key = (minF == 0x2601) | (magF == 0x2601) << 1 | (wrapS == 0x2901) << 2 | (wrapT == 0x2901) << 3;
-    id<MTLSamplerState>& state = s->samplers[key];
+    __strong id<MTLSamplerState>& state = s->samplers[key];
     if (!state) {
         MTLSamplerDescriptor* d = [MTLSamplerDescriptor new];
         d.minFilter = (key & 1) ? MTLSamplerMinMagFilterLinear : MTLSamplerMinMagFilterNearest;
@@ -255,7 +255,7 @@ MTLBlendOperation blendOperation(GLenum e) { return e == 0x800B ? MTLBlendOperat
 id<MTLDepthStencilState> depthState(bool test, bool write, GLenum func)
 {
     const uint32_t key = test ? (func << 1 | (write ? 1u : 0u)) : 0u;
-    id<MTLDepthStencilState>& state = s->depthStates[key];
+    __strong id<MTLDepthStencilState>& state = s->depthStates[key];
     if (!state) {
         MTLDepthStencilDescriptor* d = [MTLDepthStencilDescriptor new];
         d.depthCompareFunction = test ? compareFunction(func) : MTLCompareFunctionAlways;
@@ -327,7 +327,7 @@ id<MTLRenderPipelineState> pipelineFor(Program& p, const VertexArray& va, MTLPix
                         static_cast<uint64_t>(blendOperation(s->equation)) << 42 |
                         static_cast<uint64_t>(blendOperation(s->alphaEquation)) << 45
                   : 0);
-    id<MTLRenderPipelineState>& pipeline = p.pipelines[{layout, state}];
+    __strong id<MTLRenderPipelineState>& pipeline = p.pipelines[{layout, state}];
     if (pipeline) return pipeline;
 
     MTLRenderPipelineDescriptor* d = [MTLRenderPipelineDescriptor new];
@@ -652,7 +652,7 @@ void clear(GLbitfield mask)
         const uint32_t write = colorOn ? s->colorMask : 0u;
         const uint64_t key = static_cast<uint64_t>(color.pixelFormat) | static_cast<uint64_t>(depth != nil) << 16 |
                              static_cast<uint64_t>(write) << 17;
-        id<MTLRenderPipelineState>& pipeline = s->clearPipelines[key];
+        __strong id<MTLRenderPipelineState>& pipeline = s->clearPipelines[key];
         if (!pipeline) {
             MTLRenderPipelineDescriptor* d = [MTLRenderPipelineDescriptor new];
             d.vertexFunction = s->clearVertex;

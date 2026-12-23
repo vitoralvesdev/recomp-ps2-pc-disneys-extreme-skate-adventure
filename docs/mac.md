@@ -1,6 +1,6 @@
 # Continuar no Mac (Apple Silicon)
 
-Roteiro para quem (pessoa ou agente de IA) vai compilar e abrir o port pela primeira vez num Mac. **O port nunca foi executado no macOS**: o que foi verificado até aqui está em [Estado](#estado).
+Roteiro para quem (pessoa ou agente de IA) vai compilar e abrir o port pela primeira vez num Mac. O que foi verificado até aqui está em [Estado](#estado).
 
 ## O que é preciso
 
@@ -67,4 +67,4 @@ A lógica (`gs_hw_backend.cpp`) e os sombreadores GLSL são os mesmos do Windows
 Em 23/12/2026:
 
 - **Windows:** com o código separado por sistema, o jogo recompilou e os 4 testes automatizados passaram. Não foi testado jogando.
-- **macOS:** só os geradores de VU/IOP e o recompilador do EE compilaram, numa execução do GitHub Actions. Runtime, código do jogo, renderizador Metal, launcher e `.dmg` **nunca foram compilados nem executados**.
+- **macOS:** em 23/12/2026 o jogo compilou a partir da ISO num Mac Apple Silicon (8 GB, Xcode 26.6) e rodou pelo renderizador Metal. Uma sessão automática de 6.000 quadros passou pelos logotipos, menu e seleção de fase e entrou em Andy's Room, com o jogo a ~60 quadros por segundo. Não verificado: jogar à mão, som, controle, saves, as demais fases e abrir o `.dmg` (só foi gerado).

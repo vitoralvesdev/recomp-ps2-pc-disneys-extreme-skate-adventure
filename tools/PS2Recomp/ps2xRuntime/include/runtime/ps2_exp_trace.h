@@ -17,6 +17,8 @@
 
 #if defined(_WIN32)
 #include <direct.h>
+#else
+#include <sys/stat.h>
 #endif
 
 namespace Ps2Exp

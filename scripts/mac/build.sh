@@ -29,6 +29,7 @@ echo "== 2/5 game files and code from the disc"
 python3 scripts/Gerar-Codigo-Jogo.py --iso "$iso" --extract-to original/extracted
 
 echo "== 3/5 audio"
+python3 scripts/mac/extract_vags.py
 python3 scripts/Instalar-Audios-Originais.py "$root"
 if cmake -S scripts/music-recovery -B build/music-recovery -G Ninja -DCMAKE_BUILD_TYPE=Release &&
     cmake --build build/music-recovery; then
