@@ -8,54 +8,57 @@ foreach(required_path
  endif()
 endforeach()
 include("${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.legacy.txt")
-target_sources(runtime_flow_test PRIVATE
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00109f48_0x109f48.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00109c10_0x109c10.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010c228_0x10c228.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010c908_0x10c908.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010cfa8_0x10cfa8.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010b698_0x10b698.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010ce18_0x10ce18.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/recovered/sub_0010D8A8_0x10d8a8.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/recovered/sub_0010C610_0x10c610.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/recovered/sub_0010C648_0x10c648.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010ceb8_0x10ceb8.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_001000c0_0x1000c0.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00100670_0x100670.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00100760_0x100760.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010dd88_0x10dd88.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010df40_0x10df40.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010e6d8_0x10e6d8.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010e7d8_0x10e7d8.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00197450_0x197450.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c2b8_0x10c2b8.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c300_0x10c300.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c334_0x10c334.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c498_0x10c498.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c4ac_0x10c4ac.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c9f8_0x10c9f8.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010ca40_0x10ca40.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010ca74_0x10ca74.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010cc5c_0x10cc5c.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010cc78_0x10cc78.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_303910_0x303948.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00303f90_0x303f90.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_3040b8_0x3040f0.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_003040f0_0x3040f0.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00304180_0x304180.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_003041c0_0x3041c0.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00304210_0x304210.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00304260_0x304260.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d2b90_0x2d2b90.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d3848_0x2d3848.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d3888_0x2d3888.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_001624c0_0x1624c0.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/host/native_visibility.cpp")
-target_include_directories(runtime_flow_test PRIVATE
- "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra"
- "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu")
-target_compile_definitions(runtime_flow_test PRIVATE DISNEY_TEST_ORIGINAL_AOT)
-target_precompile_headers(runtime_flow_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu/include/ps2_runtime.h")
+# The flow test lists game-derived sources; it is only built where the port is developed.
+if(WIN32)
+ target_sources(runtime_flow_test PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00109f48_0x109f48.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00109c10_0x109c10.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010c228_0x10c228.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010c908_0x10c908.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010cfa8_0x10cfa8.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010b698_0x10b698.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010ce18_0x10ce18.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/recovered/sub_0010D8A8_0x10d8a8.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/recovered/sub_0010C610_0x10c610.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/recovered/sub_0010C648_0x10c648.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010ceb8_0x10ceb8.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_001000c0_0x1000c0.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00100670_0x100670.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00100760_0x100760.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010dd88_0x10dd88.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010df40_0x10df40.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010e6d8_0x10e6d8.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_0010e7d8_0x10e7d8.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00197450_0x197450.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c2b8_0x10c2b8.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c300_0x10c300.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c334_0x10c334.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c498_0x10c498.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c4ac_0x10c4ac.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010c9f8_0x10c9f8.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010ca40_0x10ca40.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010ca74_0x10ca74.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010cc5c_0x10cc5c.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_0010cc78_0x10cc78.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_303910_0x303948.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00303f90_0x303f90.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/entry_3040b8_0x3040f0.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_003040f0_0x3040f0.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00304180_0x304180.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_003041c0_0x3041c0.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00304210_0x304210.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_00304260_0x304260.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d2b90_0x2d2b90.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d3848_0x2d3848.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_002d3888_0x2d3888.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra/FUN_001624c0_0x1624c0.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/host/native_visibility.cpp")
+ target_include_directories(runtime_flow_test PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/generated-ghidra"
+  "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu")
+ target_compile_definitions(runtime_flow_test PRIVATE DISNEY_TEST_ORIGINAL_AOT)
+ target_precompile_headers(runtime_flow_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu/include/ps2_runtime.h")
+endif()
 set(DISNEY_ORIGINAL_IOP_LIBRARY "${CMAKE_SOURCE_DIR}/build/native/native/original/iop/Release/DisneyOriginalIop.lib" CACHE FILEPATH "Prebuilt Disney original IOP library")
 if(WIN32)
  if(NOT EXISTS "${DISNEY_ORIGINAL_IOP_LIBRARY}")
