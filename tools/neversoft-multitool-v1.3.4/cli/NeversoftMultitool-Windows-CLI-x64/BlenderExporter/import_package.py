@@ -1,0 +1,1937 @@
+# SPDX-License-Identifier: MIT
+"""Import a NeversoftMultitool stdin blend export payload and save a .blend file."""
+
+import json
+import io
+import os
+import re
+import struct
+import sys
+import zipfile
+
+import bpy
+from mathutils import Matrix, Vector
+
+
+VERTEX_STRUCT = struct.Struct("<12f")
+INDEX_STRUCT = struct.Struct("<i")
+# 4 joint indices (int32) + 4 weights (float32), parallel to vertex buffer.
+SKIN_STRUCT = struct.Struct("<4i4f")
+# Animation buffers are flat little-endian float32 arrays; size is implicit
+# from ValueStride × KeyCount in the manifest.
+ANIM_FLOAT_STRUCT = struct.Struct("<f")
+# Parallel-to-vertex PS1 UV animation payload:
+# uVel, vVel, frequency, enabled, uAmp, uPhase, vAmp, vPhase, width, height.
+WIBBLE_STRUCT = struct.Struct("<10f")
+
+# Source data is glTF-style Y-up (PS2 worldzones are emitted with Y as height,
+# X/Z forming the ground plane). Blender uses Z-up natively, so each imported
+# node's world transform is pre-multiplied by this matrix:
+#   X_blender = X_source
+#   Y_blender = -Z_source
+#   Z_blender = Y_source
+# Equivalent to a +90 deg rotation about the X axis.
+Y_UP_TO_Z_UP = Matrix((
+    (1.0, 0.0, 0.0, 0.0),
+    (0.0, 0.0, -1.0, 0.0),
+    (0.0, 1.0, 0.0, 0.0),
+    (0.0, 0.0, 0.0, 1.0),
+))
+
+# PSX geometry arrives in raw model units (the converter's /2.25 world space):
+# a human character spans ~90 units and a big super like Doc Ock ~470, so at
+# Blender's default 1 unit = 1 m they overflow the viewport and its 1000 m clip.
+# Bake ONE uniform downscale into the single root matrix that orients BOTH the
+# armature world and the mesh-node world, so mesh, bones, and pose-bone
+# translation channels all shrink together (a mathematically exact similarity —
+# proportions and animation are preserved). ~90 units -> ~1.8 m; ~470 -> ~9.4 m.
+_PSX_IMPORT_SCALE = 0.02
+
+
+def _root_matrix(manifest):
+    """The matrix that lifts a source rig from its Y-up space into Blender's
+    Z-up world. PSX sources additionally get the uniform metres-normalising
+    downscale baked in; every other source (THAW/PS2/Xbox/RW) keeps the bare
+    Y_UP_TO_Z_UP so its .blend output is byte-identical to before."""
+    if manifest.get("SourceKind", "") == "Psx":
+        return Matrix.Scale(_PSX_IMPORT_SCALE, 4) @ Y_UP_TO_Z_UP
+    return Y_UP_TO_Z_UP
+
+
+def _input_args():
+    if "--" in sys.argv:
+        args = sys.argv[sys.argv.index("--") + 1 :]
+    else:
+        args = sys.argv[1:]
+    if not args:
+        raise RuntimeError("Missing export payload argument after --")
+    return args
+
+
+def _load_package():
+    args = _input_args()
+    if args[0] == "--stdin-zip":
+        data = sys.stdin.buffer.read()
+        package = zipfile.ZipFile(io.BytesIO(data), "r")
+        manifest = json.loads(package.read("manifest.json").decode("utf-8"))
+        return manifest, package, None
+
+    path = args[0]
+    with open(path, "r", encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    return manifest, None, os.path.dirname(os.path.abspath(path))
+
+
+def _read_package_bytes(package, package_dir, relative_path):
+    if not relative_path:
+        return None
+    normalized = relative_path.replace("\\", "/")
+    if package is not None:
+        try:
+            return package.read(normalized)
+        except KeyError:
+            return None
+    path = os.path.join(package_dir, normalized.replace("/", os.sep))
+    if not os.path.exists(path):
+        return None
+    with open(path, "rb") as handle:
+        return handle.read()
+
+
+def _json(value):
+    return json.dumps(value, separators=(",", ":"), sort_keys=True)
+
+
+def _clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete()
+
+
+def _ps2_alpha_fields(item):
+    alpha = item.get("alpha")
+    if alpha is None:
+        return None
+    alpha = int(alpha)
+    alpha_byte = alpha & 0xFF
+    return {
+        "a": alpha_byte & 0x3,
+        "b": (alpha_byte >> 2) & 0x3,
+        "c": (alpha_byte >> 4) & 0x3,
+        "d": (alpha_byte >> 6) & 0x3,
+        "fix": (alpha >> 32) & 0xFF,
+    }
+
+
+def _ps2_material_alpha_fields(metadata):
+    for item in metadata:
+        if item.get("kind") != "ps2_gs":
+            continue
+        return _ps2_alpha_fields(item)
+    return None
+
+
+def _ps2_test_fields(item):
+    test = item.get("test")
+    if test is None:
+        return None
+    test = int(test)
+    return {
+        "ate": test & 0x1,
+        "atst": (test >> 1) & 0x7,
+        "aref": (test >> 4) & 0xFF,
+        "afail": (test >> 12) & 0x3,
+    }
+
+
+def _ps2_alpha_test_discards_color(test_fields):
+    if not test_fields:
+        return False
+    if not test_fields["ate"] or test_fields["atst"] == 1:
+        return False
+    return test_fields["afail"] in (0, 2)
+
+
+def _ps2_alpha_mask_ref(test_fields):
+    if not test_fields:
+        return None
+    aref = test_fields["aref"]
+    if test_fields["atst"] == 6:
+        aref = min(255, aref + 1)
+    return aref
+
+
+def _ps2_alpha_classification(item):
+    """Decode the PS2 GS ALPHA register into a blend recipe.
+
+    PS2 GS blend equation: Output = (A - B) * C / 0x80 + D.
+    Field layout: A=bits[1:0], B=bits[3:2], C=bits[5:4], D=bits[7:6].
+    A/B/D values: 0=Cs (source color), 1=Cd (destination color), 2=0 (zero).
+    C values: 0=As (source alpha), 1=Ad (destination alpha), 2=FIX (constant).
+
+    Common patterns:
+      0x44 (A=0,B=1,C=0,D=1)  standard blend   (Cs-Cd)*As + Cd  =  Cs*As + Cd*(1-As)
+      0x54 (A=0,B=1,C=1,D=1)  dst-alpha blend  (Cs-Cd)*Ad + Cd  =  Cs*Ad + Cd*(1-Ad)
+      0x64 (A=0,B=1,C=2,D=1)  fixed blend     (Cs-Cd)*FIX + Cd =  Cs*(FIX/128) + Cd*(1-FIX/128)
+      0x48 (A=0,B=2,C=0,D=1)  additive         (Cs-0)*As + Cd   =  Cs*As + Cd
+      0x68 (A=0,B=2,C=2,D=1)  additive w/ FIX  (Cs-0)*FIX + Cd  =  Cs*FIX + Cd
+      0x42 (A=2,B=0,C=0,D=1)  subtractive      (0-Cs)*As + Cd   =  Cd - Cs*As (clamped)
+    """
+    fields = _ps2_alpha_fields(item)
+    if fields is None:
+        return None
+    a = fields["a"]
+    b = fields["b"]
+    c = fields["c"]
+    d = fields["d"]
+    if a == 0 and b == 2 and c in (0, 2) and d == 1:
+        return "additive"
+    if a == 2 and b == 0 and c in (0, 2) and d == 1:
+        return "subtractive"
+    # Standard alpha blend (Cs*As + Cd*(1-As)) only — `c` must be As (=0) so the
+    # blend factor is per-pixel source alpha. Patterns like 0x54 (c=Ad,
+    # destination-alpha blend) typically render opaque on PS2 because the
+    # destination is opaque (e.g. grass over ground) and we can't sample
+    # destination alpha in Blender; defer to the C# alpha-mode classification
+    # for those cases.
+    if a == 0 and b == 1 and c == 0 and d == 1:
+        return "blend"
+    if (
+        a == 0
+        and b == 1
+        and c == 2
+        and d == 1
+        and fields["fix"] < _PS2_FIX_BLEND_OPAQUE_THRESHOLD
+    ):
+        return "blend"
+    return None
+
+
+def _metadata_blend_hint(metadata):
+    hint = "opaque"
+    alpha_ref = None
+    for item in metadata:
+        kind = item.get("kind")
+        if kind == "rw_gs_alpha":
+            if item.get("isAdditive"):
+                return "additive", alpha_ref
+            if item.get("isSubtractive"):
+                return "subtractive", alpha_ref
+            if item.get("isBlend"):
+                hint = "blend"
+        elif kind == "ps2_gs":
+            test_fields = _ps2_test_fields(item)
+            alpha_ref = _ps2_alpha_mask_ref(test_fields)
+            if alpha_ref is None:
+                alpha_ref = item.get("alphaRef")
+            ps2_recipe = _ps2_alpha_classification(item)
+            # PS2 ALPHA register definitively says blend mode → prefer that over
+            # alpha-test mask classification. PS2 hardware does alpha test FIRST
+            # (potentially discarding fully-empty pixels) then alpha-blends the
+            # rest. For materials like water with ALPHA=0x44 + AREF=1, the alpha
+            # test only discards alpha=0 pixels; the visual intent is alpha blend.
+            if ps2_recipe in ("additive", "subtractive", "blend"):
+                return ps2_recipe, alpha_ref
+            # PS2 ALPHA is opaque-equivalent (0x00 / 0x0A / 0x1A). Check alpha
+            # test for masking: TEST register bit 0 = ATE (Alpha Test Enable).
+            if _ps2_alpha_test_discards_color(test_fields) and alpha_ref not in (None, 0):
+                hint = "mask"
+        elif kind == "ddm_blend":
+            blend_mode = str(item.get("blendMode") or "").lower()
+            if "add" in blend_mode or blend_mode in ("1", "3"):
+                return "additive", alpha_ref
+            if "sub" in blend_mode:
+                return "subtractive", alpha_ref
+            if blend_mode not in ("", "0", "opaque", "none"):
+                hint = "blend"
+        elif kind == "xbx_material":
+            # PC/Xbox sort and alpha-cutoff fields are not sufficient evidence
+            # of transparency in THAW worldzones. ModelDocument has already
+            # combined texture alpha and pass blend state; trust AlphaMode.
+            pass
+    return hint, alpha_ref
+
+
+_PSX_ADDITIVE_MATERIAL_SUFFIX = re.compile(r"__st[13](?:__2sided)?$", re.IGNORECASE)
+
+
+def _is_psx_additive_material(material_name):
+    """Return whether a PS1 material uses an additive ABR equation.
+
+    ABR1 is B + F and ABR3 is B + F/4. The converted ABR3 texture already
+    carries its quarter strength in alpha, just like the live viewer expects,
+    so selecting the additive shader must not scale it a second time. Mixed
+    STP/non-STP palettes carry a terminal ``__conditional`` marker because
+    whole-material additive blending would incorrectly affect their ordinary
+    opaque texels; leave those on the portable alpha recipe.
+    """
+    name = str(material_name or "")
+    if "__conditional" in name.lower():
+        return False
+    return _PSX_ADDITIVE_MATERIAL_SUFFIX.search(name) is not None
+
+
+def _set_if_present(target, name, value):
+    if hasattr(target, name):
+        try:
+            setattr(target, name, value)
+            return True
+        except Exception:
+            return False
+    return False
+
+
+def _set_blend_method(material, method):
+    # Eevee Next (Blender 4.2+) split blend_method into surface_render_method;
+    # older Blender uses blend_method. Set both when present because recent
+    # builds can expose both while only surface_render_method drives viewport
+    # behavior.
+    _set_if_present(material, "blend_method", method)
+    _set_if_present(material, "surface_render_method", method)
+
+
+def _clear_default_nodes(material):
+    nt = material.node_tree
+    for node in list(nt.nodes):
+        nt.nodes.remove(node)
+    return nt
+
+
+_WRAP_MODE_MAP = {
+    "Repeat": "REPEAT",
+    "ClampToEdge": "EXTEND",
+    "MirrorRepeat": "MIRROR",
+    "ClampToBorder": "CLIP",
+}
+
+
+def _new_image_node(node_tree, image, label=None, wrap_u="Repeat", wrap_v="Repeat"):
+    node = node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = image
+    if label:
+        node.label = label
+    # Apply texture wrap mode from manifest. Blender's TEX_IMAGE node has a single
+    # `extension` property that applies to both U and V; if the manifest says U
+    # and V differ we pick whichever is non-Repeat (CLAMP wins) since the common
+    # PS2 case is "both clamped or both repeated".
+    mode = wrap_u if wrap_u != "Repeat" else wrap_v
+    node.extension = _WRAP_MODE_MAP.get(mode, "REPEAT")
+    return node
+
+
+_PRINCIPLED_BASE_COLOR = "Base Color"
+_PRINCIPLED_ALPHA = "Alpha"
+_PS2_FIX_BLEND_OPAQUE_THRESHOLD = 96
+
+
+def _configure_unlit_principled(node, color):
+    """Configure a Principled BSDF so it renders as unlit (texture color shows
+    through emission, lit contribution suppressed). PS2 game textures bake their
+    own shading.
+
+    Using Principled BSDF rather than a bare Emission node is important because
+    Eevee Next's surface_render_method (DITHERED for alpha-clip, BLENDED for
+    alpha-blend) reads the `Alpha` input directly off Principled. A Mix Shader
+    of Transparent+Emission does not expose alpha in a form Eevee's render
+    method picks up reliably.
+    """
+    node.inputs[_PRINCIPLED_BASE_COLOR].default_value = (0.0, 0.0, 0.0, 1.0)
+    if "Specular IOR Level" in node.inputs:
+        node.inputs["Specular IOR Level"].default_value = 0.0
+    elif "Specular" in node.inputs:
+        node.inputs["Specular"].default_value = 0.0
+    if "Metallic" in node.inputs:
+        node.inputs["Metallic"].default_value = 0.0
+    if "Roughness" in node.inputs:
+        node.inputs["Roughness"].default_value = 1.0
+    emission_input = node.inputs.get("Emission Color") or node.inputs.get("Emission")
+    if emission_input is not None:
+        emission_input.default_value = color
+    if "Emission Strength" in node.inputs:
+        node.inputs["Emission Strength"].default_value = 1.0
+    if _PRINCIPLED_ALPHA in node.inputs:
+        node.inputs[_PRINCIPLED_ALPHA].default_value = color[3]
+
+
+_VERTEX_COLOR_LAYER = "Color"
+
+
+def _scalar_to_color_socket(node_tree, scalar_socket):
+    """Convert a scalar value socket into a 3-channel color socket so it can be
+    fed into a MixRGB Color input."""
+    combine = node_tree.nodes.new("ShaderNodeCombineColor")
+    combine.mode = "RGB"
+    node_tree.links.new(scalar_socket, combine.inputs["Red"])
+    node_tree.links.new(scalar_socket, combine.inputs["Green"])
+    node_tree.links.new(scalar_socket, combine.inputs["Blue"])
+    return combine.outputs["Color"]
+
+
+def _multiply_floats(node_tree, *sockets):
+    """Multiply 2+ scalar sockets together via chained ShaderNodeMath nodes."""
+    if len(sockets) < 2:
+        raise ValueError("_multiply_floats needs at least 2 sockets")
+    current = sockets[0]
+    for nxt in sockets[1:]:
+        node = node_tree.nodes.new("ShaderNodeMath")
+        node.operation = "MULTIPLY"
+        node_tree.links.new(current, node.inputs[0])
+        node_tree.links.new(nxt, node.inputs[1])
+        current = node.outputs["Value"]
+    return current
+
+
+def _ps2_modulate_color(node_tree, color_a_socket, color_b_socket):
+    """PS2 GS MODULATE TFX (per-channel): out = clamp((Cv * Ct) >> 7, 0, 255).
+
+    In normalized [0,1] space this is `clamp(2 * Cv * Ct, 0, 1)`. Reference:
+    `pcsx2/GS/Renderers/SW/GSDrawScanlineCodeGenerator.all.cpp:198` —
+    `modulate16<1>` is `psllw a, 2; pmulhw a, f` which on u8-in-u16 inputs
+    computes `(a << 2) * f >> 16 = a * f / 16384`. With `f` loaded as
+    `value << 7` (so 0..255 maps to 0..32640), the high 16 bits give
+    `a*f/128` — exactly the GS `(Cv*Ct)>>7` formula.
+
+    Implementation: `MixRGB(MULTIPLY)` then `MixRGB(ADD)` to itself, both
+    with Clamp Result so values >1 saturate (matching PS2 hardware).
+    """
+    multiply = node_tree.nodes.new("ShaderNodeMixRGB")
+    multiply.blend_type = "MULTIPLY"
+    multiply.inputs["Fac"].default_value = 1.0
+    multiply.use_clamp = True
+    node_tree.links.new(color_a_socket, multiply.inputs["Color1"])
+    node_tree.links.new(color_b_socket, multiply.inputs["Color2"])
+
+    double_clamp = node_tree.nodes.new("ShaderNodeMixRGB")
+    double_clamp.blend_type = "ADD"
+    double_clamp.inputs["Fac"].default_value = 1.0
+    double_clamp.use_clamp = True
+    node_tree.links.new(multiply.outputs["Color"], double_clamp.inputs["Color1"])
+    node_tree.links.new(multiply.outputs["Color"], double_clamp.inputs["Color2"])
+    return double_clamp.outputs["Color"]
+
+
+def _ps2_modulate_alpha(node_tree, alpha_a_socket, alpha_b_socket):
+    """PS2 GS MODULATE alpha (TCC=1): same `clamp(2 * Cv_a * Ct_a, 0, 1)`.
+
+    Visible knock-on effects of getting this right (vs naive Cv*Ct):
+    - Shadow surfaces with VC.alpha=0.65 stop dithering: 2*0.65*1.0 → clamp 1.0.
+    - Foliage/decals with mid texture alpha render solid: 2*0.5*1.0 → clamp 1.0.
+    Both match how they look on PS2 hardware.
+    """
+    mul = node_tree.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.use_clamp = False
+    node_tree.links.new(alpha_a_socket, mul.inputs[0])
+    node_tree.links.new(alpha_b_socket, mul.inputs[1])
+
+    double_clamp = node_tree.nodes.new("ShaderNodeMath")
+    double_clamp.operation = "MULTIPLY"
+    double_clamp.use_clamp = True  # clamps result to [0,1]
+    node_tree.links.new(mul.outputs["Value"], double_clamp.inputs[0])
+    double_clamp.inputs[1].default_value = 2.0
+    return double_clamp.outputs["Value"]
+
+
+def _wire_unlit_texture(
+    node_tree,
+    principled,
+    tex,
+    *,
+    invert_color=False,
+    alpha_source="alpha",
+    premultiply_alpha=True,
+    alpha_scale=1.0,
+    color_scale=1.0,
+    alpha_cutoff=None,
+    use_vertex_alpha=True,
+):
+    """Wire a TEX_IMAGE to a Principled BSDF in unlit mode, modulating by the
+    mesh's vertex colors so PS2 GS TFX=MODULATE (Cv * Tx) renders correctly.
+
+    Three key parameters:
+
+    * `invert_color` (subtractive): inverts (color * VC) before emission so
+      bright source texels darken the destination via standard alpha blend.
+    * `alpha_source` selects how the Alpha input is derived:
+         "alpha"      - TEX.Alpha * VC.Alpha (default; opaque/mask/blend with
+                        real alpha channel)
+         "luminance"  - TEX.luminance * VC.Alpha (subtractive, or blend/additive
+                        textures with chroma-key transparency)
+         "opaque"     - alpha is fixed to 1.0
+         "constant"   - alpha is a fixed scalar (PS2 C=FIX with no alpha test)
+         "constant_coverage" - fixed scalar gated by TEX.Alpha coverage, ignoring
+                        VC.Alpha (PS2 C=FIX plus alpha-test cutout)
+    * `premultiply_alpha`: if True, pre-multiplies emission color by the final
+      Alpha. Required for opaque/mask/blend/additive because Blender's Principled
+      BSDF emits Emission Color *independently* of Alpha (so transparent texels
+      otherwise still show their authored color). Should be False for the
+      subtractive recipe: that recipe relies on the standard alpha-over BLEND
+      formula `(1-Cs)*alpha + dst*(1-alpha)` to approximate `Cd - Cs*As`, and
+      pre-multiplying the inverted color collapses bright pixels back to mid-tone.
+
+    Topology summary:
+        TEX.Color * VC.Color [-> Invert if subtractive] -> color_source
+        alpha_source         -> Alpha (Math.Multiply chain)
+        color_source [* alpha_as_color if premultiply] -> Emission Color
+    """
+    vc = node_tree.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = _VERTEX_COLOR_LAYER
+
+    color_mul = node_tree.nodes.new("ShaderNodeMixRGB")
+    color_mul.blend_type = "MULTIPLY"
+    color_mul.inputs["Fac"].default_value = 1.0
+    node_tree.links.new(tex.outputs["Color"], color_mul.inputs["Color1"])
+    node_tree.links.new(vc.outputs["Color"], color_mul.inputs["Color2"])
+
+    color_source = color_mul.outputs["Color"]
+    if invert_color:
+        invert = node_tree.nodes.new("ShaderNodeInvert")
+        invert.inputs["Fac"].default_value = 1.0
+        node_tree.links.new(color_source, invert.inputs["Color"])
+        color_source = invert.outputs["Color"]
+
+    if color_scale != 1.0:
+        scale_color = node_tree.nodes.new("ShaderNodeMixRGB")
+        scale_color.blend_type = "MULTIPLY"
+        scale_color.inputs["Fac"].default_value = 1.0
+        scale_color.inputs["Color2"].default_value = (color_scale, color_scale, color_scale, 1.0)
+        node_tree.links.new(color_source, scale_color.inputs["Color1"])
+        color_source = scale_color.outputs["Color"]
+
+    # Alpha source:
+    alpha_value = None
+    if alpha_source == "luminance":
+        rgb_to_bw = node_tree.nodes.new("ShaderNodeRGBToBW")
+        node_tree.links.new(tex.outputs["Color"], rgb_to_bw.inputs["Color"])
+        alpha_value = (
+            _multiply_floats(node_tree, rgb_to_bw.outputs["Val"], vc.outputs["Alpha"])
+            if use_vertex_alpha
+            else rgb_to_bw.outputs["Val"]
+        )
+    elif alpha_source == "opaque":
+        alpha_value = None
+    elif alpha_source == "constant":
+        value = node_tree.nodes.new("ShaderNodeValue")
+        value.outputs["Value"].default_value = alpha_scale
+        alpha_value = value.outputs["Value"]
+    elif alpha_source == "constant_coverage":
+        value = node_tree.nodes.new("ShaderNodeValue")
+        value.outputs["Value"].default_value = alpha_scale
+        if "Alpha" in tex.outputs:
+            coverage = tex.outputs["Alpha"]
+            if alpha_cutoff is not None and alpha_cutoff > 0.0:
+                compare = node_tree.nodes.new("ShaderNodeMath")
+                compare.operation = "GREATER_THAN"
+                node_tree.links.new(coverage, compare.inputs[0])
+                compare.inputs[1].default_value = alpha_cutoff
+                coverage = compare.outputs["Value"]
+            alpha_value = _multiply_floats(node_tree, value.outputs["Value"], coverage)
+        else:
+            alpha_value = value.outputs["Value"]
+    else:
+        if "Alpha" in tex.outputs:
+            alpha_value = (
+                _multiply_floats(node_tree, tex.outputs["Alpha"], vc.outputs["Alpha"])
+                if use_vertex_alpha
+                else tex.outputs["Alpha"]
+            )
+        else:
+            alpha_value = vc.outputs["Alpha"] if use_vertex_alpha else None
+
+    if alpha_value is not None and alpha_scale != 1.0 and alpha_source not in ("constant", "constant_coverage"):
+        scale_alpha = node_tree.nodes.new("ShaderNodeMath")
+        scale_alpha.operation = "MULTIPLY"
+        scale_alpha.use_clamp = True
+        node_tree.links.new(alpha_value, scale_alpha.inputs[0])
+        scale_alpha.inputs[1].default_value = alpha_scale
+        alpha_value = scale_alpha.outputs["Value"]
+
+    if premultiply_alpha and alpha_value is not None:
+        # Pre-multiply emission color by the final alpha so transparent texels
+        # emit nothing. Blender's Principled BSDF adds Emission on top of the
+        # BSDF lobes and bypasses the Alpha input entirely; without this gate,
+        # Alpha=0 pixels still show the texture color.
+        alpha_color = _scalar_to_color_socket(node_tree, alpha_value)
+        color_premul = node_tree.nodes.new("ShaderNodeMixRGB")
+        color_premul.blend_type = "MULTIPLY"
+        color_premul.inputs["Fac"].default_value = 1.0
+        node_tree.links.new(color_source, color_premul.inputs["Color1"])
+        node_tree.links.new(alpha_color, color_premul.inputs["Color2"])
+        emission_color_socket = color_premul.outputs["Color"]
+    else:
+        emission_color_socket = color_source
+
+    emission_input = principled.inputs.get("Emission Color") or principled.inputs.get("Emission")
+    if emission_input is not None:
+        node_tree.links.new(emission_color_socket, emission_input)
+
+    if _PRINCIPLED_ALPHA in principled.inputs and alpha_value is not None:
+        node_tree.links.new(alpha_value, principled.inputs[_PRINCIPLED_ALPHA])
+    elif _PRINCIPLED_ALPHA in principled.inputs and alpha_source == "opaque":
+        principled.inputs[_PRINCIPLED_ALPHA].default_value = 1.0
+
+
+def _ps2_alpha_ref_to_coverage_cutoff(alpha_ref):
+    if alpha_ref in (None, 0):
+        return None
+    try:
+        ref = float(alpha_ref)
+    except (TypeError, ValueError):
+        return None
+    if ref <= 0.0:
+        return None
+    # GS alpha-test references are integer 0..255 values. Use a half-step
+    # threshold with Blender's GREATER_THAN node to approximate >= AREF.
+    return max(0.0, min(1.0, (ref - 0.5) / 255.0))
+
+
+def _build_opaque_shader(
+    material,
+    base_color,
+    image,
+    alpha_threshold=None,
+    blend_recipe="opaque",
+    unlit=True,
+    wrap_u="Repeat",
+    wrap_v="Repeat",
+    constant_alpha=None,
+    constant_alpha_ref=None,
+    use_vertex_alpha=True,
+):
+    """Textured shader for opaque/mask/blend recipes."""
+    nt = _clear_default_nodes(material)
+    output = nt.nodes.new("ShaderNodeOutputMaterial")
+    principled = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    if unlit:
+        _configure_unlit_principled(principled, base_color)
+        if constant_alpha is not None and _PRINCIPLED_ALPHA in principled.inputs:
+            principled.inputs[_PRINCIPLED_ALPHA].default_value = constant_alpha
+        if image is not None:
+            tex = _new_image_node(nt, image, label="diffuse", wrap_u=wrap_u, wrap_v=wrap_v)
+            # For BLEND recipe, if texture alpha is uniform but luminance varies,
+            # use luminance as alpha so brightness-driven transparency works
+            # (e.g. PS2 destination-alpha blend modes like 0x54 used for water,
+            # puddles, and similar reflective overlays).
+            if blend_recipe == "opaque":
+                _wire_unlit_texture(nt, principled, tex, alpha_source="opaque", premultiply_alpha=False)
+            elif constant_alpha is not None:
+                alpha_source = "constant_coverage" if constant_alpha_ref not in (None, 0) else "constant"
+                _wire_unlit_texture(
+                    nt,
+                    principled,
+                    tex,
+                    alpha_source=alpha_source,
+                    alpha_scale=constant_alpha,
+                    alpha_cutoff=_ps2_alpha_ref_to_coverage_cutoff(constant_alpha_ref),
+                    use_vertex_alpha=use_vertex_alpha)
+            elif blend_recipe == "blend" and _texture_has_uniform_alpha(image):
+                _wire_unlit_texture(nt, principled, tex, alpha_source="luminance", use_vertex_alpha=use_vertex_alpha)
+            else:
+                _wire_unlit_texture(nt, principled, tex, use_vertex_alpha=use_vertex_alpha)
+    else:
+        principled.inputs[_PRINCIPLED_BASE_COLOR].default_value = base_color
+        if _PRINCIPLED_ALPHA in principled.inputs:
+            principled.inputs[_PRINCIPLED_ALPHA].default_value = base_color[3]
+        if image is not None:
+            tex = _new_image_node(nt, image, label="diffuse", wrap_u=wrap_u, wrap_v=wrap_v)
+            nt.links.new(tex.outputs["Color"], principled.inputs[_PRINCIPLED_BASE_COLOR])
+            if _PRINCIPLED_ALPHA in principled.inputs and "Alpha" in tex.outputs:
+                nt.links.new(tex.outputs["Alpha"], principled.inputs[_PRINCIPLED_ALPHA])
+    nt.links.new(principled.outputs["BSDF"], output.inputs["Surface"])
+
+    if blend_recipe == "mask":
+        _set_blend_method(material, "CLIP")
+        if alpha_threshold is not None:
+            try:
+                material.alpha_threshold = max(0.0, min(1.0, float(alpha_threshold) / 255.0))
+            except Exception:
+                pass
+    elif blend_recipe == "blend":
+        _set_blend_method(material, "BLEND")
+    else:
+        _set_blend_method(material, "OPAQUE")
+
+
+def _build_additive_shader(
+    material,
+    base_color,
+    image,
+    wrap_u="Repeat",
+    wrap_v="Repeat",
+    fix_scale=None,
+    force_texture_alpha=False,
+):
+    """PS2 GS additive: Cs*As/128 + Cd. True additive isn't expressible in Eevee
+    Next's BLEND mode (no native add blend), so approximate by alpha-blending an
+    emissive texture: bright source pixels overlay as bright, dark/transparent
+    source pixels let the destination show through.
+
+    Cycles renders this correctly via the emission contribution.
+    """
+    nt = _clear_default_nodes(material)
+    output = nt.nodes.new("ShaderNodeOutputMaterial")
+    principled = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _configure_unlit_principled(principled, base_color)
+    if image is not None:
+        tex = _new_image_node(nt, image, label="additive_color", wrap_u=wrap_u, wrap_v=wrap_v)
+        # PSX ABR conversion encodes blend strength in alpha even when that
+        # alpha is uniform (ABR3 uses 64/255), so it must bypass the generic
+        # PS2 luminance fallback for uniform-alpha glow textures.
+        alpha_source = (
+            "alpha"
+            if force_texture_alpha
+            else ("luminance" if _texture_has_uniform_alpha(image) else "alpha")
+        )
+        scale = 1.0 if fix_scale is None else fix_scale
+        _wire_unlit_texture(nt, principled, tex, alpha_source=alpha_source, alpha_scale=scale)
+    nt.links.new(principled.outputs["BSDF"], output.inputs["Surface"])
+    _set_blend_method(material, "BLEND")
+    material.use_backface_culling = False
+
+
+def _build_subtractive_shader(material, base_color, image, wrap_u="Repeat", wrap_v="Repeat", fix_scale=None):
+    """PS2 GS subtractive: Cd - Cs*As/128. No native Eevee/Cycles equivalent.
+
+    Approximate via Eevee BLEND with src.color=(0,0,0) and src.alpha=luminance
+    of (texture * vertex_color), boosted ~2x and clamped. Eevee's alpha-over
+    composites this as
+        result = 0*alpha + Cd*(1-alpha) = Cd*(1-2*luminance)  (clamped)
+    which scales the destination toward black proportionally to source
+    brightness. PS2's true subtract `Cd - Cs*As` darkens by an *additive*
+    amount, not multiplicative — so for darker destinations our (1-luminance)
+    form under-darkens. Doubling the alpha shifts the curve so the darkening
+    strength near typical mid-tone destinations (~0.5-0.7) lines up with PS2's
+    additive subtract within ~0.05 luminance. Without this boost the road
+    asphalt rendered ~50% too light: PS2's 0.64 - 0.36 = 0.28 vs our
+    0.64*(1-0.36) = 0.41.
+    """
+    nt = _clear_default_nodes(material)
+    output = nt.nodes.new("ShaderNodeOutputMaterial")
+    principled = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _configure_unlit_principled(principled, (0.0, 0.0, 0.0, 1.0))
+    if image is not None:
+        tex = _new_image_node(nt, image, label="subtractive_source", wrap_u=wrap_u, wrap_v=wrap_v)
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        vc.layer_name = _VERTEX_COLOR_LAYER
+
+        # Modulate texture by vertex color (PS2 MODULATE TFX), then take
+        # luminance for the darkening intensity.
+        color_mul = nt.nodes.new("ShaderNodeMixRGB")
+        color_mul.blend_type = "MULTIPLY"
+        color_mul.inputs["Fac"].default_value = 1.0
+        nt.links.new(tex.outputs["Color"], color_mul.inputs["Color1"])
+        nt.links.new(vc.outputs["Color"], color_mul.inputs["Color2"])
+
+        luminance = nt.nodes.new("ShaderNodeRGBToBW")
+        nt.links.new(color_mul.outputs["Color"], luminance.inputs["Color"])
+
+        # Modulate by VC alpha so geometry can fade the subtraction strength.
+        alpha_value = _multiply_floats(nt, luminance.outputs["Val"], vc.outputs["Alpha"])
+        # Boost factor brings the multiplicative `1-luminance` curve closer
+        # to PS2's additive `Cd - Cs` for typical mid-tone destinations.
+        # Combined with fix_scale (PS2 ALPHA register's FIX value, only set
+        # for ALPHA=0x62 fixed-blend subtract; defaults to 1).
+        boost = 2.0 * (fix_scale if fix_scale is not None else 1.0)
+        if boost != 1.0:
+            scale_alpha = nt.nodes.new("ShaderNodeMath")
+            scale_alpha.operation = "MULTIPLY"
+            scale_alpha.use_clamp = True
+            nt.links.new(alpha_value, scale_alpha.inputs[0])
+            scale_alpha.inputs[1].default_value = boost
+            alpha_value = scale_alpha.outputs["Value"]
+        if _PRINCIPLED_ALPHA in principled.inputs:
+            nt.links.new(alpha_value, principled.inputs[_PRINCIPLED_ALPHA])
+        # Emission Color stays at its configured default (0,0,0). Do NOT route
+        # texture color into emission — that would defeat the darkening math.
+    else:
+        if _PRINCIPLED_ALPHA in principled.inputs:
+            # Without a texture, fall back to base_color luminance as the strength.
+            principled.inputs[_PRINCIPLED_ALPHA].default_value = (
+                base_color[0] * 0.299 + base_color[1] * 0.587 + base_color[2] * 0.114
+            ) * base_color[3]
+    nt.links.new(principled.outputs["BSDF"], output.inputs["Surface"])
+    _set_blend_method(material, "BLEND")
+    material.use_backface_culling = False
+
+
+def _apply_recipe(
+    material,
+    recipe,
+    base_color,
+    image,
+    alpha_ref,
+    unlit=True,
+    wrap_u="Repeat",
+    wrap_v="Repeat",
+    ps2_alpha_fields=None,
+    additive_scale=None,
+    additive_uses_texture_alpha=False,
+    use_vertex_alpha=True,
+):
+    material["neversoft_viewport_blend_hint"] = recipe
+    if alpha_ref is not None:
+        material["neversoft_alpha_ref"] = alpha_ref
+    constant_alpha = None
+    fix_scale = None
+    if ps2_alpha_fields and ps2_alpha_fields.get("c") == 2:
+        fix_scale = max(0.0, min(1.0, float(ps2_alpha_fields.get("fix", 128)) / 128.0))
+        if ps2_alpha_fields.get("a") == 0 and ps2_alpha_fields.get("b") == 1 and ps2_alpha_fields.get("d") == 1:
+            constant_alpha = fix_scale
+    if recipe == "additive":
+        strength = additive_scale if additive_scale is not None else fix_scale
+        _build_additive_shader(
+            material,
+            base_color,
+            image,
+            wrap_u=wrap_u,
+            wrap_v=wrap_v,
+            fix_scale=strength,
+            force_texture_alpha=additive_uses_texture_alpha,
+        )
+    elif recipe == "subtractive":
+        _build_subtractive_shader(material, base_color, image, wrap_u=wrap_u, wrap_v=wrap_v, fix_scale=fix_scale)
+    elif recipe == "mask":
+        _build_opaque_shader(
+            material,
+            base_color,
+            image,
+            alpha_threshold=alpha_ref,
+            blend_recipe="mask",
+            unlit=unlit,
+            wrap_u=wrap_u,
+            wrap_v=wrap_v,
+            use_vertex_alpha=use_vertex_alpha)
+    elif recipe == "blend":
+        _build_opaque_shader(
+            material,
+            base_color,
+            image,
+            blend_recipe="blend",
+            unlit=unlit,
+            wrap_u=wrap_u,
+            wrap_v=wrap_v,
+            constant_alpha=constant_alpha,
+            constant_alpha_ref=alpha_ref,
+            use_vertex_alpha=use_vertex_alpha)
+    else:
+        _build_opaque_shader(
+            material,
+            base_color,
+            image,
+            blend_recipe="opaque",
+            unlit=unlit,
+            wrap_u=wrap_u,
+            wrap_v=wrap_v,
+            use_vertex_alpha=use_vertex_alpha)
+
+
+def _maybe_synthesize_alpha_from_luminance(image):
+    """Many PS2 textures use a chroma-key convention where black RGB pixels are
+    meant to be transparent, but the PNG decoder records alpha=1.0 throughout
+    because the underlying GS pixel format had no alpha bits. Detect this case
+    (uniform alpha AND visible black areas) and synthesize alpha from luminance
+    so additive overlays, light textures, and decals render correctly in Blender.
+
+    Uses NumPy foreach for speed (purely-Python pixel iteration is too slow with
+    hundreds of textures).
+    """
+    if image is None or image.size[0] == 0 or image.size[1] == 0:
+        return
+    try:
+        import numpy as np
+    except ImportError:
+        return
+    n = image.size[0] * image.size[1]
+    if n == 0 or image.channels != 4:
+        return
+    pixels = np.empty(n * 4, dtype=np.float32)
+    try:
+        image.pixels.foreach_get(pixels)
+    except Exception:
+        return
+    alphas = pixels[3::4]
+    if alphas.size == 0:
+        return
+    if float(alphas.max() - alphas.min()) > 0.01:
+        return  # texture has real alpha variation; trust it
+    # Luminance in BT.601 weights (matches typical PS2/PSX conversions).
+    r = pixels[0::4]
+    g = pixels[1::4]
+    b = pixels[2::4]
+    lum = r * 0.299 + g * 0.587 + b * 0.114
+    if float(lum.min()) > 0.05:
+        return  # texture has no black pixels; alpha=1 is genuinely opaque
+    pixels[3::4] = np.clip(lum, 0.0, 1.0)
+    image.pixels.foreach_set(pixels)
+    image.update()
+
+
+def _load_rgba_image(name, width, height, data, synthesize_alpha=True):
+    if not data or width <= 0 or height <= 0:
+        return None
+    expected_len = width * height * 4
+    if len(data) < expected_len:
+        return None
+
+    image = bpy.data.images.new(name=name or "texture", width=width, height=height, alpha=True)
+    # Set the colorspace BEFORE writing pixel data. Setting
+    # colorspace_settings.name AFTER foreach_set causes Blender to re-read pixel
+    # data from the (non-existent) source file, zeroing out the in-memory
+    # pixels and making every imported texture render as RGBA(0,0,0,0).
+    try:
+        image.colorspace_settings.name = "sRGB"
+    except Exception:
+        pass
+
+    loaded = False
+    try:
+        import numpy as np
+
+        pixels = np.frombuffer(data[:expected_len], dtype=np.uint8).reshape((height, width, 4))
+        # ImageSharp writes PNG scanlines top-down. Blender pixel arrays are bottom-up,
+        # so reverse rows to match the orientation produced by bpy.data.images.load().
+        pixels = pixels[::-1, :, :].astype(np.float32) / 255.0
+        image.pixels.foreach_set(pixels.reshape(expected_len))
+        loaded = True
+    except Exception:
+        loaded = False
+
+    if not loaded:
+        values = [0.0] * expected_len
+        out = 0
+        for y in range(height - 1, -1, -1):
+            row = y * width * 4
+            for offset in range(row, row + width * 4, 4):
+                values[out] = data[offset] / 255.0
+                values[out + 1] = data[offset + 1] / 255.0
+                values[out + 2] = data[offset + 2] / 255.0
+                values[out + 3] = data[offset + 3] / 255.0
+                out += 4
+        image.pixels.foreach_set(values)
+    image.update()
+    # Run alpha-from-luminance synthesis BEFORE packing so any alpha rewrites
+    # are captured in the packed PNG.
+    if synthesize_alpha:
+        _maybe_synthesize_alpha_from_luminance(image)
+    # Force the in-memory pixel data to be encoded into a packed PNG so the
+    # data survives the .blend save/reload cycle. `image.pack()` on a freshly-
+    # created image (no source filepath) does NOT reliably preserve pixel data
+    # — the saved .blend ends up referencing an empty packed_file and every
+    # texture renders as RGBA(0,0,0,0), which makes the entire model invisible.
+    # Blender 4.4+ also tightened pack() so passing a filepath that has already
+    # been deleted produces "Unable to pack file" errors; read the PNG bytes
+    # back in and feed them to pack(data=...) so the source-file lifetime no
+    # longer matters.
+    import tempfile
+    fd, temp_path = tempfile.mkstemp(suffix=".png", prefix="nsmt_blend_tex_")
+    os.close(fd)
+    try:
+        image.filepath_raw = temp_path
+        image.file_format = "PNG"
+        image.save()
+        try:
+            with open(temp_path, "rb") as png_file:
+                png_bytes = png_file.read()
+            image.pack(data=png_bytes, data_len=len(png_bytes))
+        except (TypeError, AttributeError):
+            # Older Blender: pack() with no args reads from filepath_raw.
+            image.pack()
+    except Exception:
+        pass
+    finally:
+        try:
+            os.remove(temp_path)
+        except Exception:
+            pass
+    # Detach the now-stale filepath so Blender doesn't try to find the temp
+    # file later (it's been deleted, but the packed_file still has the data).
+    image.filepath = ""
+    image.filepath_raw = ""
+    return image
+
+
+def _load_image(package, package_dir, texture_entry, synthesize_alpha=True):
+    if not texture_entry:
+        return None
+
+    rgba_path = texture_entry.get("RgbaPath")
+    if rgba_path:
+        data = _read_package_bytes(package, package_dir, rgba_path)
+        # _load_rgba_image runs alpha synthesis and packs the image internally
+        # because Blender's pack() on a freshly-created image needs a real
+        # source file to encode pixel data — see comment there for details.
+        return _load_rgba_image(
+            texture_entry.get("Name"),
+            int(texture_entry.get("Width") or 0),
+            int(texture_entry.get("Height") or 0),
+            data,
+            synthesize_alpha=synthesize_alpha,
+        )
+
+    relative_path = texture_entry.get("PngPath")
+    if not relative_path or package is not None:
+        return None
+    path = os.path.join(package_dir, relative_path.replace("/", os.sep))
+    if not os.path.exists(path):
+        return None
+    image = bpy.data.images.load(path, check_existing=True)
+    if synthesize_alpha:
+        _maybe_synthesize_alpha_from_luminance(image)
+    # The package directory lives in the temp tree and is deleted after the
+    # Blender helper finishes, so pack the file into the .blend now. Otherwise
+    # the saved scene references a missing path and Blender can't display the
+    # texture.
+    try:
+        image.pack()
+    except Exception:
+        pass
+    return image
+
+
+def _texture_mean_alpha(image):
+    """Returns the mean alpha of the texture, or None if not computable.
+
+    Used to distinguish "mostly-opaque solid object" (high mean) from "sparse
+    decal/cutout" (low mean). Two materials with identical PS2 ALPHA=0x44 +
+    AREF=1 register state can be either kind — a semi-truck cutout (mean ~0.93)
+    versus a Skillz Inn sign with feathered text on transparent background
+    (mean ~0.29). The first wants MASK/DITHERED rendering for proper depth
+    write; the second wants BLEND so coplanar decal stacks composite cleanly.
+    """
+    if image is None or image.size[0] == 0 or image.size[1] == 0 or image.channels != 4:
+        return None
+    try:
+        import numpy as np
+        n = image.size[0] * image.size[1]
+        sample_step = max(1, n // 1000)
+        px = np.empty(n * 4, dtype=np.float32)
+        image.pixels.foreach_get(px)
+        alphas = px[3::4][::sample_step][:1000]
+        return float(alphas.mean())
+    except Exception:
+        return None
+
+
+def _texture_has_uniform_alpha(image):
+    """Returns True iff the image's alpha channel doesn't carry meaningful
+    per-pixel transparency information — used by blend / additive shader builders
+    to decide whether to drive alpha from the texture's alpha channel or from
+    luminance.
+
+    Two cases count as "uniform":
+    * Strictly uniform (alpha range < 0.01): the texture has no real alpha at all.
+    * Near-uniform compared to luminance variation (alpha range tiny while lum
+      varies widely): the alpha channel is just compression noise; the actual
+      shape information lives in the RGB. Many PS2 additive overlays (lamp glow,
+      litter, ground lights) have alpha ranges like 0.96..1.00 with black RGB
+      backgrounds — without this heuristic those backgrounds render solid black.
+    """
+    if image is None or image.size[0] == 0 or image.size[1] == 0 or image.channels != 4:
+        return True
+    try:
+        import numpy as np
+        n = image.size[0] * image.size[1]
+        if n == 0:
+            return True
+        sample_step = max(1, n // 1000)
+        px = np.empty(n * 4, dtype=np.float32)
+        image.pixels.foreach_get(px)
+        alphas = px[3::4][::sample_step][:1000]
+        alpha_range = float(alphas.max() - alphas.min())
+        if alpha_range < 0.01:
+            return True
+        r = px[0::4][::sample_step][:1000]
+        g = px[1::4][::sample_step][:1000]
+        b = px[2::4][::sample_step][:1000]
+        lum = r * 0.299 + g * 0.587 + b * 0.114
+        lum_range = float(lum.max() - lum.min())
+        # If luminance varies substantially (>2x alpha variation) AND alpha is
+        # nearly-uniform (< ~0.1 range), treat as uniform-alpha so the shader
+        # uses luminance for transparency instead of trusting the noisy alpha.
+        if alpha_range < 0.15 and lum_range > 2.0 * alpha_range:
+            return True
+        return False
+    except Exception:
+        return True
+
+
+def _make_materials(manifest, package, package_dir):
+    textures = manifest.get("Textures", [])
+    source_kind = str(manifest.get("SourceKind", ""))
+    is_psx = source_kind == "Psx"
+    is_xbx_scene = source_kind == "XbxScene"
+    synthesize_texture_alpha = not is_xbx_scene
+    materials = []
+    for index, entry in enumerate(manifest.get("Materials", [])):
+        material_name = entry.get("Name") or f"material_{index:04d}"
+        material = bpy.data.materials.new(material_name)
+        material.use_nodes = True
+
+        base_color = entry.get("BaseColor") or [1.0, 1.0, 1.0, 1.0]
+        base_color = tuple(float(v) for v in (base_color + [1.0, 1.0, 1.0, 1.0])[:4])
+        material.diffuse_color = base_color
+
+        image = None
+        wrap_u = "Repeat"
+        wrap_v = "Repeat"
+        texture_index = entry.get("TextureIndex")
+        if texture_index is not None and 0 <= texture_index < len(textures):
+            tex_entry = textures[texture_index]
+            image = _load_image(package, package_dir, tex_entry, synthesize_alpha=synthesize_texture_alpha)
+            wrap_u = tex_entry.get("WrapU", "Repeat") or "Repeat"
+            wrap_v = tex_entry.get("WrapV", "Repeat") or "Repeat"
+
+        metadata = entry.get("NativeMetadata", [])
+        hint, alpha_ref = _metadata_blend_hint(metadata)
+        psx_additive = _is_psx_additive_material(material_name) if is_psx else False
+        if psx_additive:
+            hint = "additive"
+            alpha_ref = None
+        alpha_mode = str(entry.get("AlphaMode", "")).lower()
+        ps2_alpha_fields = _ps2_material_alpha_fields(metadata)
+        # ModelDocument has texture and vertex-alpha context that the raw GS
+        # ALPHA register does not. If it downgraded a standard source-alpha
+        # blend to opaque/mask, trust that decision so fully-opaque 0x44 draws do
+        # not enter Blender's transparent sorting path.
+        if hint == "blend" and alpha_mode in ("opaque", "mask"):
+            hint = alpha_mode
+            if alpha_mode == "mask":
+                alpha_ref = entry.get("AlphaCutoff", alpha_ref)
+        elif hint == "opaque":
+            if alpha_mode == "mask":
+                hint = "mask"
+                alpha_ref = entry.get("AlphaCutoff", alpha_ref)
+            elif alpha_mode == "blend":
+                # ModelDocument decides whether C=Ad stays opaque, gets a baked
+                # synthetic alpha texture, or falls back to source-alpha blend via
+                # THAW_DEST_ALPHA=blend. Trust that document-level decision here.
+                hint = "blend"
+        # Downgrade hint=blend to mask only for mostly-opaque solid objects
+        # (e.g. semi-trucks, glass panels, foliage cards). Sparse cutout decals
+        # (signs, posters, shadows — mean alpha < ~0.6) stay in BLEND so they
+        # don't trigger Eevee Next's DITHERED depth pre-pass, which would
+        # occlude coplanar overlay decals (e.g. the Skillz Inn sign + star
+        # are coplanar at exactly the same Z; if the star renders DITHERED its
+        # depth pre-pass writes depth across the whole triangle even at
+        # alpha=0 areas, hiding the sign behind it).
+        if hint == "blend" and alpha_mode == "mask" and image is not None and not _texture_has_uniform_alpha(image):
+            mean_alpha = _texture_mean_alpha(image)
+            if mean_alpha is not None and mean_alpha > 0.6:
+                hint = "mask"
+                alpha_ref = entry.get("AlphaCutoff", alpha_ref)
+
+        # PS2 game textures bake their own lighting; the IR flags this with Unlit=true.
+        # Use Emission shader for unlit materials so Blender doesn't apply its own
+        # specular/roughness that would wash everything out with a hazy overlay.
+        unlit = bool(entry.get("Unlit", True))
+        _apply_recipe(
+            material,
+            hint,
+            base_color,
+            image,
+            alpha_ref,
+            unlit=unlit,
+            wrap_u=wrap_u,
+            wrap_v=wrap_v,
+            ps2_alpha_fields=ps2_alpha_fields,
+            additive_scale=1.0 if psx_additive else None,
+            additive_uses_texture_alpha=psx_additive,
+            use_vertex_alpha=not is_xbx_scene,
+        )
+
+        material["neversoft_native_metadata"] = _json(metadata)
+        material["neversoft_alpha_mode"] = entry.get("AlphaMode", "Opaque")
+        material["neversoft_alpha_cutoff"] = entry.get("AlphaCutoff", 0.5)
+        if texture_index is not None and 0 <= texture_index < len(textures):
+            tex = textures[texture_index]
+            material["neversoft_texture_name"] = tex.get("Name", "")
+            material["neversoft_texture_wrap_u"] = tex.get("WrapU", "")
+            material["neversoft_texture_wrap_v"] = tex.get("WrapV", "")
+            checksum = tex.get("NativeChecksum")
+            if checksum is not None:
+                # Blender custom properties only accept signed C int; uint32 checksums
+                # (e.g. 0xCCAA1B47) overflow. Store as hex string so callers can parse it.
+                material["neversoft_texture_checksum"] = f"0x{int(checksum) & 0xFFFFFFFF:08X}"
+
+        materials.append(material)
+    return materials
+
+
+def _read_vertices(package, package_dir, primitive):
+    data = _read_package_bytes(package, package_dir, primitive["VertexBuffer"])
+    if data is None:
+        data = b""
+
+    vertices = []
+    normals = []
+    colors = []
+    uvs = []
+    for offset in range(0, len(data), VERTEX_STRUCT.size):
+        px, py, pz, nx, ny, nz, r, g, b, a, u, v = VERTEX_STRUCT.unpack_from(data, offset)
+        vertices.append((px, py, pz))
+        normals.append((nx, ny, nz))
+        colors.append((r, g, b, a))
+        uvs.append((u, v))
+    return vertices, normals, colors, uvs
+
+
+def _read_faces(package, package_dir, primitive):
+    data = _read_package_bytes(package, package_dir, primitive["IndexBuffer"])
+    if data is None:
+        data = b""
+
+    raw_indices = [
+        INDEX_STRUCT.unpack_from(data, offset)[0]
+        for offset in range(0, len(data), INDEX_STRUCT.size)
+    ]
+    return [
+        tuple(raw_indices[i : i + 3])
+        for i in range(0, len(raw_indices) - 2, 3)
+    ]
+
+
+def _assign_uvs(mesh, uvs):
+    if not uvs:
+        return
+    uv_layer = mesh.uv_layers.new(name="UVMap")
+    for polygon in mesh.polygons:
+        for loop_index in polygon.loop_indices:
+            vertex_index = mesh.loops[loop_index].vertex_index
+            if 0 <= vertex_index < len(uvs):
+                u, v = uvs[vertex_index]
+                # The IR carries glTF-convention UVs (V=0 at top of texture). Blender's
+                # UV space has V=0 at the bottom, so counter-flip V here. Without this
+                # the texture renders upside down.
+                uv_layer.data[loop_index].uv = (u, 1.0 - v)
+
+
+_PSX_WIBBLE_ATTRIBUTE_NAMES = (
+    "neversoft_psx_u_velocity",
+    "neversoft_psx_v_velocity",
+    "neversoft_psx_frequency",
+    "neversoft_psx_wibble_enabled",
+    "neversoft_psx_u_cos_phase",
+    "neversoft_psx_u_sin_phase",
+    "neversoft_psx_v_cos_phase",
+    "neversoft_psx_v_sin_phase",
+    "neversoft_psx_texture_width",
+    "neversoft_psx_texture_height",
+)
+
+
+def _read_texture_wibbles(package, package_dir, primitive):
+    path = primitive.get("TextureWibbleBuffer")
+    data = _read_package_bytes(package, package_dir, path)
+    if not data:
+        return []
+    return [
+        WIBBLE_STRUCT.unpack_from(data, offset)
+        for offset in range(0, len(data) - WIBBLE_STRUCT.size + 1, WIBBLE_STRUCT.size)
+    ]
+
+
+def _assign_texture_wibble_attributes(mesh, values):
+    if not values or len(values) != len(mesh.vertices):
+        return False
+
+    import math
+
+    columns = [[] for _ in _PSX_WIBBLE_ATTRIBUTE_NAMES]
+    for (u_vel, v_vel, frequency, enabled,
+         u_amp, u_phase, v_amp, v_phase, width, height) in values:
+        u_angle = u_phase * math.tau / 16.0
+        v_angle = v_phase * math.tau / 16.0
+        converted = (
+            u_vel,
+            v_vel,
+            frequency,
+            enabled,
+            u_amp * math.cos(u_angle),
+            u_amp * math.sin(u_angle),
+            v_amp * math.cos(v_angle),
+            v_amp * math.sin(v_angle),
+            max(width, 1.0),
+            max(height, 1.0),
+        )
+        for column, value in zip(columns, converted):
+            column.append(value)
+
+    try:
+        for name, column in zip(_PSX_WIBBLE_ATTRIBUTE_NAMES, columns):
+            attribute = mesh.attributes.new(name=name, type="FLOAT", domain="POINT")
+            attribute.data.foreach_set("value", column)
+        return True
+    except Exception:
+        return False
+
+
+def _named_float(node_tree, name):
+    node = node_tree.nodes.new("ShaderNodeAttribute")
+    node.attribute_name = name
+    return node.outputs["Fac"]
+
+
+def _math_binary(node_tree, operation, left, right=None, constant=None):
+    node = node_tree.nodes.new("ShaderNodeMath")
+    node.operation = operation
+    node_tree.links.new(left, node.inputs[0])
+    if right is not None:
+        node_tree.links.new(right, node.inputs[1])
+    elif constant is not None:
+        node.inputs[1].default_value = constant
+    return node.outputs["Value"]
+
+
+def _math_unary(node_tree, operation, value):
+    node = node_tree.nodes.new("ShaderNodeMath")
+    node.operation = operation
+    node_tree.links.new(value, node.inputs[0])
+    return node.outputs["Value"]
+
+
+def _enable_psx_texture_wibble_material(material):
+    if material is None or not material.use_nodes or material.get("neversoft_psx_texture_wibble"):
+        return
+    node_tree = material.node_tree
+    image_nodes = [node for node in node_tree.nodes if node.bl_idname == "ShaderNodeTexImage"]
+    if not image_nodes:
+        return
+
+    # The driver converts Blender timeline frames to the PS1's 60 Hz Xblank
+    # counter while remaining independent of the scene's chosen frame rate.
+    scene_fps = max(float(bpy.context.scene.render.fps), 1.0)
+    time_node = node_tree.nodes.new("ShaderNodeValue")
+    time_node.label = "PS1 Xblanks"
+    driver = time_node.outputs[0].driver_add("default_value").driver
+    driver.expression = f"(frame - 1.0) * {60.0 / scene_fps:.12g}"
+    native_time = time_node.outputs[0]
+
+    u_velocity = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[0])
+    v_velocity = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[1])
+    frequency = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[2])
+    enabled = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[3])
+    u_cos_phase = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[4])
+    u_sin_phase = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[5])
+    v_cos_phase = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[6])
+    v_sin_phase = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[7])
+    texture_width = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[8])
+    texture_height = _named_float(node_tree, _PSX_WIBBLE_ATTRIBUTE_NAMES[9])
+
+    # baseAngle = Xblanks * Frequency * 2pi / (1024 * 64). Phase coefficients
+    # are stored as amp*cos(phase) and amp*sin(phase), so their interpolation
+    # reproduces interpolation of the per-vertex UV offsets across each face.
+    angle = _math_binary(node_tree, "MULTIPLY", native_time, frequency)
+    angle = _math_binary(node_tree, "MULTIPLY", angle, constant=6.283185307179586 / 65536.0)
+    sine = _math_unary(node_tree, "SINE", angle)
+    cosine = _math_unary(node_tree, "COSINE", angle)
+
+    def animated_axis(velocity, cos_phase, sin_phase, texture_size):
+        scroll = _math_binary(node_tree, "MULTIPLY", native_time, velocity)
+        scroll = _math_binary(node_tree, "MULTIPLY", scroll, constant=1.0 / 4096.0)
+        scroll = _math_binary(node_tree, "DIVIDE", scroll, texture_size)
+        wave_sine = _math_binary(node_tree, "MULTIPLY", sine, cos_phase)
+        wave_cosine = _math_binary(node_tree, "MULTIPLY", cosine, sin_phase)
+        wave = _math_binary(node_tree, "ADD", wave_sine, wave_cosine)
+        wave = _math_binary(node_tree, "DIVIDE", wave, texture_size)
+        offset = _math_binary(node_tree, "ADD", scroll, wave)
+        return _math_binary(node_tree, "MULTIPLY", offset, enabled)
+
+    u_offset = animated_axis(u_velocity, u_cos_phase, u_sin_phase, texture_width)
+    v_offset = animated_axis(v_velocity, v_cos_phase, v_sin_phase, texture_height)
+    v_offset = _math_binary(node_tree, "MULTIPLY", v_offset, constant=-1.0)
+
+    combine = node_tree.nodes.new("ShaderNodeCombineXYZ")
+    node_tree.links.new(u_offset, combine.inputs["X"])
+    node_tree.links.new(v_offset, combine.inputs["Y"])
+    uv_map = node_tree.nodes.new("ShaderNodeUVMap")
+    uv_map.uv_map = "UVMap"
+    add = node_tree.nodes.new("ShaderNodeVectorMath")
+    add.operation = "ADD"
+    node_tree.links.new(uv_map.outputs["UV"], add.inputs[0])
+    node_tree.links.new(combine.outputs["Vector"], add.inputs[1])
+    for image_node in image_nodes:
+        node_tree.links.new(add.outputs["Vector"], image_node.inputs["Vector"])
+
+    material["neversoft_psx_texture_wibble"] = True
+
+
+def _assign_colors(mesh, colors):
+    if not colors:
+        return
+    try:
+        # BYTE_COLOR is compact for ordinary normalized vertex colors but
+        # clips the PS1 GPU's overbright modulation values. Preserve those in
+        # Blender's float-backed color layer so the material node receives the
+        # same multiplier as the live and software renderers.
+        color_type = (
+            "FLOAT_COLOR"
+            if any(component < 0.0 or component > 1.0 for color in colors for component in color)
+            else "BYTE_COLOR"
+        )
+        color_layer = mesh.color_attributes.new(name="Color", type=color_type, domain="CORNER")
+    except Exception:
+        return
+    for polygon in mesh.polygons:
+        for loop_index in polygon.loop_indices:
+            vertex_index = mesh.loops[loop_index].vertex_index
+            if 0 <= vertex_index < len(colors):
+                color_layer.data[loop_index].color = colors[vertex_index]
+    try:
+        mesh.color_attributes.active_color = color_layer
+    except Exception:
+        pass
+
+
+def _matrix_from_manifest(values, root):
+    values = list(values or [])
+    if len(values) != 16:
+        return root.copy()
+    # Manifest transforms come from System.Numerics.Matrix4x4. Transpose from
+    # its row-vector layout so Blender receives translation in the final column,
+    # then pre-multiply by the root matrix (Y-up -> Z-up axis swap, plus the PSX
+    # downscale) so the model stands upright and metres-sized in Blender's Z-up
+    # viewport.
+    base = Matrix(
+        (
+            (values[0], values[4], values[8], values[12]),
+            (values[1], values[5], values[9], values[13]),
+            (values[2], values[6], values[10], values[14]),
+            (values[3], values[7], values[11], values[15]),
+        )
+    )
+    return root @ base
+
+
+def _worldzone_leaf_metadata(primitive):
+    for item in primitive.get("NativeMetadata", []):
+        if item.get("kind") == "ps2_worldzone_leaf":
+            return item
+    return None
+
+
+def _worldzone_billboard_metadata(primitive):
+    for item in primitive.get("NativeMetadata", []):
+        if item.get("kind") == "ps2_worldzone_billboard":
+            return item
+    return None
+
+
+def _get_or_create_billboard_target():
+    """Return the scene's active camera, creating a placeholder Empty if none
+    exists. Cached on the scene so subsequent billboards reuse the same target."""
+    scene = bpy.context.scene
+    stored = scene.get("neversoft_billboard_target_name")
+    if stored:
+        target = bpy.data.objects.get(stored)
+        if target is not None:
+            return target
+    if scene.camera is not None:
+        target = scene.camera
+    else:
+        target = bpy.data.objects.new("NeversoftBillboardTarget", None)
+        target.empty_display_type = 'PLAIN_AXES'
+        target.empty_display_size = 1.0
+        bpy.context.collection.objects.link(target)
+    scene["neversoft_billboard_target_name"] = target.name
+    return target
+
+
+def _get_or_create_billboard_collection():
+    """Return (and lazily create) a "NeversoftBillboards" collection so users
+    can hide/show all imported billboard quads in one click."""
+    scene = bpy.context.scene
+    coll = bpy.data.collections.get("NeversoftBillboards")
+    if coll is None:
+        coll = bpy.data.collections.new("NeversoftBillboards")
+        scene.collection.children.link(coll)
+    return coll
+
+
+def _apply_billboard_constraint(obj, mesh, billboard_meta):
+    """Attach a Track-To constraint so the quad faces the active camera while
+    staying upright. The mesh comes in already centered on the pivot AND
+    pre-scaled by the converter's coordinateScale (ModelDocumentGeometryAdapter
+    runs LocalizePs2Vertices on every primitive, including billboards). The
+    node transform set on the obj puts its origin at pivotCenter * scale in
+    Blender world space — exactly where the rotation pivot needs to be.
+
+    Track-To replaces the rotation part of obj.matrix_world, so we bake the
+    Y_UP_TO_Z_UP axis swap into the mesh vertices and strip it from
+    obj.matrix_world (keeping just the translation). That way the constraint
+    is free to orient the obj per-frame without disturbing the axis swap.
+
+    P1 diagnostic on z_sm found every Format-B billboard is axis-aligned with
+    axis=(0,1,0) in PS2 space, which becomes world Z up after Y_UP_TO_Z_UP.
+    After the bake, the quad's face normal is mesh-local -Y and its vertical
+    edge is mesh-local +Z, so track_axis='TRACK_NEGATIVE_Y' + up_axis='UP_Z'
+    keeps the quad facing the target with rotation locked to world Z."""
+    mesh.transform(Y_UP_TO_Z_UP)
+    # obj.matrix_world.translation == Y_UP_TO_Z_UP @ (pivotCenter_ps2 * scale)
+    # — the obj origin in Blender world. Replace matrix_world with just that
+    # translation so the constraint controls all rotation.
+    translation = obj.matrix_world.translation.copy()
+    obj.matrix_world = Matrix.Translation(translation)
+
+    target = _get_or_create_billboard_target()
+    constraint = obj.constraints.new(type='TRACK_TO')
+    constraint.target = target
+    constraint.track_axis = 'TRACK_NEGATIVE_Y'
+    constraint.up_axis = 'UP_Z'
+
+    obj["neversoft_billboard_kind"] = billboard_meta.get("billboardKind", "ScreenAligned")
+    obj["neversoft_billboard_anchor"] = list(billboard_meta.get("anchor", [0.0, 0.0, 0.0]))
+    obj["neversoft_billboard_size"] = list(billboard_meta.get("size", [0.0, 0.0]))
+    obj["neversoft_billboard_pivot"] = list(billboard_meta.get("pivot", [0.0, 0.0, 0.0]))
+    obj["neversoft_billboard_axis"] = list(billboard_meta.get("axis", [0.0, 0.0, 0.0]))
+
+
+def _object_build_items(manifest):
+    meshes = manifest.get("Meshes", [])
+    items = []
+    has_worldzone_order = False
+    for node_index, node in enumerate(manifest.get("Nodes", [])):
+        mesh_index = node.get("MeshIndex")
+        if mesh_index is None or mesh_index < 0 or mesh_index >= len(meshes):
+            continue
+        mesh_entry = meshes[mesh_index]
+        for prim_index, primitive in enumerate(mesh_entry.get("Primitives", [])):
+            leaf_meta = _worldzone_leaf_metadata(primitive)
+            if leaf_meta is not None and leaf_meta.get("renderOrder") is not None:
+                has_worldzone_order = True
+            items.append((node_index, node, mesh_entry, prim_index, primitive, leaf_meta))
+
+    if has_worldzone_order:
+        items.sort(
+            key=lambda item: (
+                int(item[5].get("renderOrder", 0x7FFFFFFF)) if item[5] else 0x7FFFFFFF,
+                int(item[5].get("leafIndex", item[0])) if item[5] else item[0],
+                item[0],
+                item[3],
+            )
+        )
+    return items
+
+
+def _flat_matrix(values):
+    """Convert a 16-float row-major System.Numerics.Matrix4x4 into a mathutils Matrix.
+    Transposes from row-vector to column-vector convention."""
+    if not values or len(values) != 16:
+        return Matrix.Identity(4)
+    return Matrix((
+        (values[0], values[4], values[8], values[12]),
+        (values[1], values[5], values[9], values[13]),
+        (values[2], values[6], values[10], values[14]),
+        (values[3], values[7], values[11], values[15]),
+    ))
+
+
+def _make_armatures(manifest, root):
+    """Create one Blender Armature object per ModelSkeleton in the manifest.
+
+    Returns a list of (armature_obj, [bone_name, ...]) tuples indexed by
+    skeleton index, with (None, []) for empty/missing entries. Bone names
+    in the returned list match the order of the IR's joint indices so a
+    primitive's per-vertex JOINTS_0 entries can resolve directly.
+
+    Each bone's rest position is derived by accumulating LocalTransform
+    matrices up the parent chain. Bones get a small +Y tail offset (their
+    visual length in armature-local space) since Blender requires
+    head != tail. Vertex group binding is by name, so the visual tail
+    direction doesn't affect skinning correctness."""
+    armatures = []
+    skeletons = manifest.get("Skeletons", [])
+    for skeleton_index, skeleton in enumerate(skeletons):
+        bones = skeleton.get("Bones", [])
+        if not bones:
+            armatures.append((None, []))
+            continue
+
+        armature_name = skeleton.get("Name") or f"skeleton_{skeleton_index:04d}"
+        armature_data = bpy.data.armatures.new(armature_name)
+        armature_obj = bpy.data.objects.new(armature_name, armature_data)
+        bpy.context.collection.objects.link(armature_obj)
+
+        # Chain local transforms up the parent to get world bind matrices.
+        world_binds = [None] * len(bones)
+        for i, bone in enumerate(bones):
+            local = _flat_matrix(bone.get("LocalTransform"))
+            parent_index = bone.get("ParentIndex", -1)
+            if 0 <= parent_index < i and world_binds[parent_index] is not None:
+                world_binds[i] = world_binds[parent_index] @ local
+            else:
+                world_binds[i] = local
+
+        bpy.context.view_layer.objects.active = armature_obj
+        bpy.ops.object.mode_set(mode='EDIT')
+        try:
+            edit_bones = armature_data.edit_bones
+            bone_names = []
+            for i, bone in enumerate(bones):
+                bone_name = bone.get("Name") or f"bone_{i:04d}"
+                # Blender requires unique bone names within an armature.
+                if bone_name in edit_bones:
+                    bone_name = f"{bone_name}_{i:04d}"
+                bone_names.append(bone_name)
+                eb = edit_bones.new(bone_name)
+                head = world_binds[i].translation
+                eb.head = head
+                eb.tail = head + Vector((0.0, 0.05, 0.0))
+
+            for i, bone in enumerate(bones):
+                parent_index = bone.get("ParentIndex", -1)
+                if 0 <= parent_index < len(bone_names):
+                    edit_bones[bone_names[i]].parent = edit_bones[bone_names[parent_index]]
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+        armature_obj.matrix_world = root
+        armatures.append((armature_obj, bone_names))
+
+    return armatures
+
+
+def _read_skin_influences(package, package_dir, skin):
+    """Read parallel-to-vertex influence buffer: (joint, weight) × 4 per vertex."""
+    data = _read_package_bytes(package, package_dir, skin.get("InfluenceBuffer", ""))
+    if not data:
+        return []
+    return [
+        SKIN_STRUCT.unpack_from(data, offset)
+        for offset in range(0, len(data), SKIN_STRUCT.size)
+    ]
+
+
+def _apply_skin(obj, primitive, armatures, package, package_dir):
+    """Attach a Blender Armature modifier + vertex groups so the mesh deforms
+    with bone pose changes. Called from _make_objects after the mesh object
+    exists. No-op when the primitive has no Skin or the referenced skeleton
+    is missing/empty."""
+    skin = primitive.get("Skin")
+    if skin is None:
+        return
+    skeleton_index = skin.get("SkeletonIndex", -1)
+    if not (0 <= skeleton_index < len(armatures)):
+        return
+    armature_obj, bone_names = armatures[skeleton_index]
+    if armature_obj is None or not bone_names:
+        return
+
+    influences = _read_skin_influences(package, package_dir, skin)
+    if not influences:
+        return
+
+    # Lazily create only the vertex groups that have at least one non-zero weight.
+    vgs = {}
+    for vertex_index, (j0, j1, j2, j3, w0, w1, w2, w3) in enumerate(influences):
+        for joint, weight in ((j0, w0), (j1, w1), (j2, w2), (j3, w3)):
+            if weight <= 0.0 or not (0 <= joint < len(bone_names)):
+                continue
+            vg = vgs.get(joint)
+            if vg is None:
+                vg = obj.vertex_groups.new(name=bone_names[joint])
+                vgs[joint] = vg
+            vg.add([vertex_index], weight, 'REPLACE')
+
+    # Parent + ARMATURE modifier. Both the mesh and the armature were already
+    # placed at Y_UP_TO_Z_UP in world space. Setting matrix_parent_inverse to
+    # the armature's inverse world matrix preserves the mesh's world position
+    # post-parenting; otherwise Blender composes parent.world @ child.basis
+    # and the Y_UP_TO_Z_UP axis swap ends up applied twice (mesh ~90° off).
+    obj.parent = armature_obj
+    obj.parent_type = 'OBJECT'
+    obj.matrix_parent_inverse = armature_obj.matrix_world.inverted()
+    mod = obj.modifiers.new(name="Armature", type='ARMATURE')
+    mod.object = armature_obj
+    mod.use_vertex_groups = True
+
+
+def _make_objects(manifest, package, package_dir, materials, root, armatures=None):
+    collection = bpy.context.collection
+    created = []
+
+    for node_index, node, mesh_entry, prim_index, primitive, leaf_meta in _object_build_items(manifest):
+        vertices, normals, colors, uvs = _read_vertices(package, package_dir, primitive)
+        faces = _read_faces(package, package_dir, primitive)
+        if not vertices or not faces:
+            continue
+
+        mesh_name = f"{mesh_entry.get('Name', 'mesh')}_{prim_index:03d}"
+        mesh = bpy.data.meshes.new(mesh_name)
+        mesh.from_pydata(vertices, [], faces)
+        mesh.update(calc_edges=True)
+
+        material = None
+        material_index = primitive.get("MaterialIndex", -1)
+        if 0 <= material_index < len(materials):
+            material = materials[material_index]
+            mesh.materials.append(material)
+            for polygon in mesh.polygons:
+                polygon.material_index = 0
+
+        _assign_uvs(mesh, uvs)
+        wibbles = _read_texture_wibbles(package, package_dir, primitive)
+        if _assign_texture_wibble_attributes(mesh, wibbles):
+            _enable_psx_texture_wibble_material(material)
+        _assign_colors(mesh, colors)
+        try:
+            mesh.normals_split_custom_set_from_vertices(normals)
+            mesh.use_auto_smooth = True
+        except Exception:
+            pass
+
+        object_name = node.get("Name") or f"node_{node_index:04d}"
+        if len(mesh_entry.get("Primitives", [])) > 1:
+            object_name = f"{object_name}_{prim_index:03d}"
+        obj = bpy.data.objects.new(object_name, mesh)
+        obj.matrix_world = _matrix_from_manifest(node.get("Transform"), root)
+        obj["neversoft_mesh_metadata"] = _json(mesh_entry.get("NativeMetadata", []))
+        obj["neversoft_primitive_metadata"] = _json(primitive.get("NativeMetadata", []))
+        obj["neversoft_node_metadata"] = _json(node.get("NativeMetadata", []))
+        if leaf_meta is not None:
+            if leaf_meta.get("renderOrder") is not None:
+                obj["neversoft_render_order"] = int(leaf_meta["renderOrder"])
+            if leaf_meta.get("leafIndex") is not None:
+                obj["neversoft_leaf_index"] = int(leaf_meta["leafIndex"])
+
+        billboard_meta = _worldzone_billboard_metadata(primitive)
+        if billboard_meta is not None:
+            _apply_billboard_constraint(obj, mesh, billboard_meta)
+            _get_or_create_billboard_collection().objects.link(obj)
+        else:
+            collection.objects.link(obj)
+        if armatures:
+            _apply_skin(obj, primitive, armatures, package, package_dir)
+        created.append(obj)
+
+    return created
+
+
+def _read_float_buffer(package, package_dir, path, count):
+    data = _read_package_bytes(package, package_dir, path)
+    if not data:
+        return []
+    if len(data) < count * ANIM_FLOAT_STRUCT.size:
+        return []
+    return [ANIM_FLOAT_STRUCT.unpack_from(data, i * ANIM_FLOAT_STRUCT.size)[0] for i in range(count)]
+
+
+def _bone_rest_local_translation(skeletons, skeleton_index, bone_index):
+    """The bone's rest parent-relative translation from its LocalTransform — the
+    same matrix _make_armatures uses to place the edit bone. Returns (x, y, z),
+    or zeros when out of range."""
+    if 0 <= skeleton_index < len(skeletons):
+        bones = skeletons[skeleton_index].get("Bones", [])
+        if 0 <= bone_index < len(bones):
+            t = _flat_matrix(bones[bone_index].get("LocalTransform")).translation
+            return (t.x, t.y, t.z)
+    return (0.0, 0.0, 0.0)
+
+
+def _bind_action_slot(animation_data, action):
+    """Blender 4.4+ needs the action's slot explicitly bound to the
+    animation_data or the assigned action plays nothing; older Blender has no
+    slots and this is a no-op."""
+    if hasattr(action, "slots") and len(action.slots) > 0:
+        try:
+            animation_data.action_slot = action.slots[0]
+        except (AttributeError, TypeError):
+            pass
+
+
+def _bind_strip_action_slot(strip, action):
+    if hasattr(strip, "action_slot") and hasattr(action, "slots") and len(action.slots) > 0:
+        try:
+            strip.action_slot = action.slots[0]
+        except (AttributeError, TypeError):
+            pass
+
+
+def _make_animations(manifest, armatures, package, package_dir):
+    """Build a Blender Action per ModelAnimation, with FCurves per channel.
+
+    PSX animation values are absolute local pose transforms (the same convention
+    SKA uses). PSX rest pose has identity rotation per bone, so setting
+    pose_bone.rotation_quaternion directly to the IR value yields the correct
+    pose. Times are converted from seconds to frames via scene.render.fps.
+
+    The IR stores rotation values as (X, Y, Z, W) per glTF spec; Blender's
+    rotation_quaternion is indexed as (W, X, Y, Z) so the components are
+    remapped when emitting FCurves.
+
+    Translation channels need a rest-frame correction for PSX. A glTF/IR
+    Translation value is the bone's FULL parent-relative local translation and
+    REPLACES the node's rest translation (that is how the GLB path renders). But
+    a Blender pose_bone.location is a DELTA layered on top of the rest bone,
+    whose parent-relative matrix already carries that same bind translation — so
+    writing the raw value applies the offset TWICE and stretches every limb (~2x
+    at distal joints). Since PSX rest rotation is identity, the exact fix is a
+    per-component subtraction of the bone's rest local translation; the result
+    matches the GLB bit-for-bit. Gated on SourceKind == "Psx" so THAW/PS2/RW
+    exports (which have real bind rotations needing the general matrix_basis
+    form, and are out of scope here) stay byte-identical."""
+    animations = manifest.get("Animations", [])
+    if not animations:
+        return
+
+    scene_fps = bpy.context.scene.render.fps
+    skeletons = manifest.get("Skeletons", [])
+    is_psx = manifest.get("SourceKind", "") == "Psx"
+    actions_per_armature = {}
+
+    for animation in animations:
+        action_name = animation.get("Name") or "animation"
+        action = bpy.data.actions.new(name=action_name)
+        fcurve_target = _get_action_fcurve_container(action)
+        action_used_by_armature = set()
+
+        for channel in animation.get("Channels", []):
+            skeleton_index = channel.get("SkeletonIndex", -1)
+            bone_index = channel.get("BoneIndex", -1)
+            if not (0 <= skeleton_index < len(armatures)):
+                continue
+            armature_obj, bone_names = armatures[skeleton_index]
+            if armature_obj is None or not (0 <= bone_index < len(bone_names)):
+                continue
+
+            key_count = channel.get("KeyCount", 0)
+            value_stride = channel.get("ValueStride", 0)
+            if key_count <= 0 or value_stride <= 0:
+                continue
+
+            times = _read_float_buffer(package, package_dir, channel.get("TimesBuffer", ""), key_count)
+            values = _read_float_buffer(
+                package, package_dir, channel.get("ValuesBuffer", ""), key_count * value_stride)
+            if not times or not values:
+                continue
+
+            bone_name = bone_names[bone_index]
+            property_name = channel.get("Property", "")
+            data_path, component_indices = _resolve_channel_data_path(bone_name, property_name, value_stride)
+            if data_path is None:
+                continue
+
+            # Cancel the double-applied bind translation for PSX (see docstring).
+            rest_offset = (0.0, 0.0, 0.0)
+            if is_psx and property_name == "Translation":
+                rest_offset = _bone_rest_local_translation(skeletons, skeleton_index, bone_index)
+
+            for component_index, value_offset in component_indices:
+                fcurve = fcurve_target.fcurves.new(data_path=data_path, index=component_index)
+                fcurve.keyframe_points.add(count=key_count)
+                bias = rest_offset[component_index] if property_name == "Translation" else 0.0
+                for key_i in range(key_count):
+                    frame = times[key_i] * scene_fps
+                    value = values[key_i * value_stride + value_offset] - bias
+                    fcurve.keyframe_points[key_i].co = (frame, value)
+                    fcurve.keyframe_points[key_i].interpolation = 'LINEAR'
+                fcurve.update()
+
+            action_used_by_armature.add(skeleton_index)
+
+        for skeleton_index in action_used_by_armature:
+            actions_per_armature.setdefault(skeleton_index, []).append(action)
+
+    for skeleton_index, actions in actions_per_armature.items():
+        armature_obj, _ = armatures[skeleton_index]
+        if armature_obj is None or not actions:
+            continue
+
+        # use_fake_user is the load-bearing persistence fix: bpy.data.actions.new
+        # yields 0-user datablocks, and wm.save_as_mainfile drops any that lack a
+        # (fake) user — which is why only the last-assigned action used to
+        # survive. Set it on EVERY action before anything can fail.
+        for action in actions:
+            action.use_fake_user = True
+
+        animation_data = armature_obj.animation_data_create()
+        # Stash each clip on its OWN muted NLA track, exactly like Blender's own
+        # glTF importer: one track per animation, all muted so they read as
+        # separate parked clips (an unmuted stack would blend every clip at once
+        # and read as "everything grouped under the first one"). The user solos
+        # a track, or picks a clip from the Action dropdown, to play it. Best-
+        # effort only: the NLA + slotted-action API churned across Blender 4.4.x
+        # and the helper runs under --python-exit-code 1, so a version quirk must
+        # degrade to fake-user-only persistence, never abort the whole export.
+        try:
+            for action in actions:
+                track = animation_data.nla_tracks.new()
+                track.name = action.name
+                track.mute = True
+                strip = track.strips.new(action.name, 1, action)
+                _bind_strip_action_slot(strip, action)
+        except (RuntimeError, AttributeError, TypeError):
+            pass
+
+        # Make the first clip the active action so the dope sheet / timeline
+        # shows one animation by default; the rest are reachable via the NLA
+        # editor and the Action dropdown.
+        first = actions[0]
+        animation_data.action = first
+        _bind_action_slot(animation_data, first)
+
+
+def _get_action_fcurve_container(action):
+    """Return the object exposing `.fcurves.new(data_path, index)` for this Action.
+
+    Blender 4.4+ moved FCurves under a Layer→Strip→Slot→Channelbag tree. The
+    legacy `Action.fcurves` accessor was removed for newly-created actions.
+    On 4.4+ we materialise a single OBJECT-typed slot + Keyframe strip and
+    return its channelbag. On older Blender the action itself still exposes
+    `fcurves` directly."""
+    if hasattr(action, "layers") and hasattr(action, "slots"):
+        layer = action.layers[0] if len(action.layers) else action.layers.new(name="Layer")
+        strip = layer.strips[0] if len(layer.strips) else layer.strips.new(type='KEYFRAME')
+        slot = action.slots[0] if len(action.slots) else action.slots.new(id_type='OBJECT', name="Default")
+        return strip.channelbag(slot, ensure=True)
+    return action
+
+
+def _resolve_channel_data_path(bone_name, property_name, value_stride):
+    """Return (fcurve_data_path, [(array_index, value_buffer_offset), ...]).
+
+    IR stores rotation as (X, Y, Z, W) per glTF; Blender's
+    rotation_quaternion array indexing is (W, X, Y, Z) — remap accordingly."""
+    if property_name == "Rotation" and value_stride == 4:
+        return (
+            f'pose.bones["{bone_name}"].rotation_quaternion',
+            [(0, 3), (1, 0), (2, 1), (3, 2)],
+        )
+    if property_name == "Translation" and value_stride == 3:
+        return (
+            f'pose.bones["{bone_name}"].location',
+            [(0, 0), (1, 1), (2, 2)],
+        )
+    if property_name == "Scale" and value_stride == 3:
+        return (
+            f'pose.bones["{bone_name}"].scale',
+            [(0, 0), (1, 1), (2, 2)],
+        )
+    return (None, None)
+
+
+def _apply_scene_metadata(manifest):
+    scene = bpy.context.scene
+    scene["neversoft_exporter"] = "NeversoftMultitool"
+    scene["neversoft_source_kind"] = manifest.get("SourceKind", "")
+    scene["neversoft_native_metadata"] = _json(manifest.get("NativeMetadata", []))
+
+
+def main():
+    manifest, package, package_dir = _load_package()
+    blend_path = manifest["BlendPath"]
+
+    _clear_scene()
+    _apply_scene_metadata(manifest)
+    root = _root_matrix(manifest)
+    materials = _make_materials(manifest, package, package_dir)
+    armatures = _make_armatures(manifest, root)
+    _make_objects(manifest, package, package_dir, materials, root, armatures)
+    _make_animations(manifest, armatures, package, package_dir)
+
+    output_dir = os.path.dirname(blend_path)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=blend_path, compress=True)
+
+
+if __name__ == "__main__":
+    main()

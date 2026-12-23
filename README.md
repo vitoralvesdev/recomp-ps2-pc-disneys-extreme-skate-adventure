@@ -132,6 +132,8 @@ Ao relatar um problema, informe a fase, o personagem, a ação e o resultado. **
 
 Quem quiser contribuir deve falar antes com o responsável pelo projeto. Toda a parte técnica fica na pasta [`docs/`](docs/): comece por [CONTRIBUINDO.md](docs/CONTRIBUINDO.md) (build, pacote e ferramentas), [progresso-do-projeto.md](docs/progresso-do-projeto.md) (o que já foi feito e o que falta) e [historico-tecnico.md](docs/historico-tecnico.md) (detalhe de cada correção e medição).
 
+**Ferramentas do projeto:** tudo o que o desenvolvimento usa (CMake, 7-Zip, Neversoft Multitool, JDK 25, Ghidra, REA e o checkout do PS2Recomp) fica na pasta `tools\`, e nada é baixado da internet. Em outro PC, instale só Git, PowerShell e o Visual Studio Build Tools, copie a pasta do projeto inteira (com `tools\`) e rode `scripts\Bootstrap-Tools.ps1` para conferir. Para Ghidra/JDK/CMake use sempre `scripts\Ghidra.Common.ps1` (`Initialize-Ghidra`, `Invoke-GhidraHeadless`, `Get-DisneyTool`), sem criar scripts novos para localizá-los.
+
 ## Aviso legal
 
 O jogo, seus personagens, marcas e a capa pertencem aos respectivos detentores de direitos. Este é um projeto não oficial, sem vínculo com eles. Não são distribuídos ISO, dados originais, saves ou binários prontos neste repositório.
