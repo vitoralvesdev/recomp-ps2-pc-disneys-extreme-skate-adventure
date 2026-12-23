@@ -135,3 +135,6 @@ __pycache__/
 /tools/*.zip
 /tools/neversoft-multitool-v1.3.4/*.zip
 /tools/extraindo-*/
+/tools/col8-converter/bin/
+/tools/col8-converter/obj/
+__pycache__/

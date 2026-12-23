@@ -4330,3 +4330,29 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 ### README: capturas do CJ em jogo (23/12/2026)
 
 - `docs/mod-cj-gameplay.png` reúne três capturas reais da janela do jogo com o CJ no quarto do Andy (Japan Air, kickflip e grind), tiradas pelo usuário jogando, com o mod ligado; um capturador em segundo plano tirou os prints da janela a cada 8 s (nenhuma partida foi aberta por mim). O README ganhou a seção "Jogue com o CJ". Da seleção de skatista só saiu a captura da Jessie (o CJ não foi enquadrado); nenhuma das capturas mostra a roleta com o CJ.
+
+
+## Geração de VU e IOP a partir da ISO (23/12/2026)
+
+Os geradores que produziram `native/original/vu/generated` e `native/original/iop/generated` não estavam no repositório.
+Foram trazidos para `tools/aot` (procedência em `tools/aot/PROVENANCE.md`, GPL-3.0), e `tools-src/col8-converter` foi
+movido para `tools/col8-converter`; a pasta `tools-src` deixou de existir.
+
+Uso:
+
+```powershell
+cmake -S tools/aot -B build/aot-tools -G "Visual Studio 17 2022" -A x64
+cmake --build build/aot-tools --config Release
+python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
+```
+
+- O microcódigo vem das tags MPG do `SLUS_206.07` (VU0: `0x1F73A4`, `0x1F7BAC`; VU1: `0x1F7D24` a `0x1FA54C`), com o
+  hash FNV-1a de cada imagem de 16 KB conferido. As capturas feitas em execução não são mais necessárias.
+- A VU1 usa blocos de 32 pares (mudança de 25/10/2026); a VU0, 128.
+- O gerador de VU mantém cópia própria de `ps2_vu1_impl.inl` e `ps2_vu1_core.cpp`: compilado contra o núcleo atual de
+  `native/original/vu`, ele abortava.
+- Os módulos IOP são relocados por `disney_prepare_iop` a partir de `IOP/*.IRX` do disco.
+- Medido: saída para pasta temporária idêntica (ignorando fim de linha) aos arquivos em uso, em Windows.
+  `scripts/Compilar-Launcher.ps1` saiu com código 0 após a mudança de caminho.
+- **Não** feito: compilar ou rodar os geradores no macOS; gerar o código do EE (`src/generated-ghidra` ainda depende de
+  correções manuais e de 16 corpos realocados que o pipeline não reproduz); compilar o jogo ou o instalador.

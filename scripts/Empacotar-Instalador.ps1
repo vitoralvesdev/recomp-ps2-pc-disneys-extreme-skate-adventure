@@ -98,7 +98,7 @@ try {
         Write-Output "[2/7] Publicando COL8 autocontido..."
         if (Test-Path -LiteralPath $col8Output) { Remove-Item -LiteralPath $col8Output -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $col8Output | Out-Null
-        Invoke-DisneyBuild 'dotnet' @('publish', (Join-Path $projectRoot 'tools-src/col8-converter/Col8Converter.csproj'),
+        Invoke-DisneyBuild 'dotnet' @('publish', (Join-Path $projectRoot 'tools/col8-converter/Col8Converter.csproj'),
             '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', "-p:RuntimeFrameworkVersion=$dotnetRuntimeVersion",
             '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
             '-p:UseSharedCompilation=false', '--source', 'https://api.nuget.org/v3/index.json',
@@ -172,7 +172,7 @@ try {
     Copy-Item -LiteralPath $neversoftExecutable -Destination (Join-Path $neversoftDestination 'NeversoftMultitool.exe') -Force
     Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/third-party-runtime/NeversoftMultitool-LICENSE') -Destination (Join-Path $payload 'tools/neversoft-multitool-v1.3.4/LICENSE.md') -Force
     Copy-Item -LiteralPath (Join-Path $col8Output 'Col8Converter.exe') -Destination (Join-Path $payload 'tools/col8-converter/Col8Converter.exe') -Force
-    Copy-Item -LiteralPath (Join-Path $projectRoot 'tools-src/col8-converter/UPSTREAM-LICENSE.md') -Destination (Join-Path $payload 'tools/col8-converter/UPSTREAM-LICENSE.md') -Force
+    Copy-Item -LiteralPath (Join-Path $projectRoot 'tools/col8-converter/UPSTREAM-LICENSE.md') -Destination (Join-Path $payload 'tools/col8-converter/UPSTREAM-LICENSE.md') -Force
     Copy-Item -LiteralPath $musicExecutable -Destination (Join-Path $payload 'tools/music-recovery/DisneyMusicRecover.exe') -Force
 
     Write-Output '[5/7] Validando runtime, procedência e assinatura do launcher...'
