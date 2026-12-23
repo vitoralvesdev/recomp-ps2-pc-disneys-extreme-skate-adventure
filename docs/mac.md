@@ -30,13 +30,15 @@ Não é preciso baixar o Git LFS: o que está nele é o JDK do Windows. O `scrip
 
 O `play.sh` e o launcher leem o mesmo `config.ini`, em `~/Library/Application Support/HighSky/DisneySkate/launcher`; os saves ficam em `~/Library/Application Support/HighSky/DisneysExtremeSkateAdventure/Saves`.
 
-## Launcher e .dmg
+## Launcher e instalador
 
 ```bash
-scripts/mac/package.sh   # gera dist/mac/DisneySkate.dmg
+scripts/mac/package.sh   # gera dist/mac/DisneySkateSetup.pkg e dist/mac/DisneySkate.dmg
 ```
 
-O aplicativo (SwiftUI, `src/platform/macos/launcher`) instala a partir da ISO, abre o jogo e guarda configurações, conta RetroAchievements e mods. O `.dmg` leva só o código do port: a instalação copia esse código para `~/Library/Application Support/HighSky/DisneySkate/source` e roda o `scripts/mac/build.sh` lá, então continua exigindo as ferramentas de linha de comando e o Homebrew. Os arquivos do mod do CJ não vão no `.dmg`.
+O `.pkg` é o instalador (coloca o launcher em Aplicativos); o `.dmg` leva o mesmo aplicativo para arrastar. Eles não são assinados com um certificado da Apple: num Mac que os baixou, o Gatekeeper pede autorização nos Ajustes do Sistema.
+
+O launcher (SwiftUI, `src/platform/macos/launcher`, macOS 14 ou mais novo) tem as páginas do launcher do Windows: Jogar (conquistas, saves, idioma), Atualizações, Instalação (confere a ISO, mostra as etapas, cancela e desinstala), Mods, Configurações e Logs. A instalação copia o código do port para `~/Library/Application Support/HighSky/DisneySkate/source` e roda o `scripts/mac/build.sh` lá, então exige as ferramentas de linha de comando e o Homebrew. Como no Windows, o pacote leva os arquivos do mod do CJ (modelo e falas vêm do GTA San Andreas, da Rockstar); nada do disco do jogo vai nele.
 
 **Nada do que sai da ISO pode ir para o git** (o repositório é público).
 
@@ -67,4 +69,5 @@ A lógica (`gs_hw_backend.cpp`) e os sombreadores GLSL são os mesmos do Windows
 Em 23/12/2026:
 
 - **Windows:** com o código separado por sistema, o jogo recompilou e os 4 testes automatizados passaram. Não foi testado jogando.
-- **macOS:** em 23/12/2026 o jogo compilou a partir da ISO num Mac Apple Silicon (8 GB, Xcode 26.6) e rodou pelo renderizador Metal. Uma sessão automática de 6.000 quadros passou pelos logotipos, menu e seleção de fase e entrou em Andy's Room, com o jogo a ~60 quadros por segundo. Não verificado: jogar à mão, som, controle, saves, as demais fases e abrir o `.dmg` (só foi gerado).
+- **macOS:** em 23/12/2026 o jogo compilou a partir da ISO num Mac Apple Silicon (8 GB, Xcode 26.6) e rodou pelo renderizador Metal. Uma sessão automática de 6.000 quadros passou pelos logotipos, menu e seleção de fase e entrou em Andy's Room, com o jogo a ~60 quadros por segundo. Não verificado: jogar à mão, som, controle, saves, as demais fases e o `.dmg`.
+- **Launcher do Mac:** compilou e o `.pkg` e o `.dmg` foram gerados; os comandos da instalação, rodados à mão na pasta do app, terminaram sem erros. As telas, o login, os botões Instalar, Cancelar e Desinstalar e o instalador `.pkg` ainda não foram conferidos.

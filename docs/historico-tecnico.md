@@ -4372,3 +4372,9 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 - Erros corrigidos: quatro referências sem `__strong` em `gs_gl_metal.mm` (ARC); `ps2_exp_trace.h` sem `<sys/stat.h>` para o `mkdir` fora do Windows; a etapa de áudio dependia do extrator de Windows, substituído no Mac por `scripts/mac/extract_vags.py` (741 VAGs, pacotes PRE com LZSS; catálogo com 1.285 entradas).
 - Sessão com `DISNEY_DIAG_MENU_INPUT=1 DISNEY_SESSION_FRAMES=6000`: capturas do menu, da seleção de fase e de Andy's Room corretas; `game_fps` entre 59,7 e 60,0; dentro da fase `flip_fps` entre 45 e 61; `vu0_runaway=0 vu1_truncated_jobs=0`.
 - **Não** medido: jogo à mão, som, controle, saves, outras fases e o `.dmg`.
+
+### Launcher e instalador do Mac (23/12/2026)
+
+- `DisneyLauncher.swift` (modelo) e `Views.swift` (telas) seguem as páginas e as chaves de `config.ini` do launcher do Windows; `package.sh` passou a gerar também o `.pkg` (não relocável, em `/Applications`) e a incluir os arquivos do mod do CJ.
+- Verificado: compilação, geração dos dois pacotes e a sequência da instalação (extrair `source.tar.gz` e `build.sh`) numa pasta com espaço no caminho. **Não** verificado: as telas, o login na RetroAchievements, cancelar, desinstalar e o assistente do `.pkg`.
+
