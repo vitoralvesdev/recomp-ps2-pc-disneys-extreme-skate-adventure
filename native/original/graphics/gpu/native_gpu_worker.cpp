@@ -11,7 +11,11 @@
 #include <thread>
 #include <type_traits>
 #include <vector>
+#if defined(USE_SSE2NEON)
+#include "sse2neon.h"
+#else
 #include <xmmintrin.h>
+#endif
 
 namespace {
 // Consecutive primitives almost always share the whole draw state, which is bigger than their vertices. A chunk

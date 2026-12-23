@@ -57,12 +57,17 @@ target_include_directories(runtime_flow_test PRIVATE
 target_compile_definitions(runtime_flow_test PRIVATE DISNEY_TEST_ORIGINAL_AOT)
 target_precompile_headers(runtime_flow_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/native/original/vu/include/ps2_runtime.h")
 set(DISNEY_ORIGINAL_IOP_LIBRARY "${CMAKE_SOURCE_DIR}/build/native/native/original/iop/Release/DisneyOriginalIop.lib" CACHE FILEPATH "Prebuilt Disney original IOP library")
-if(NOT EXISTS "${DISNEY_ORIGINAL_IOP_LIBRARY}")
- message(FATAL_ERROR "Missing DisneyOriginalIop library at '${DISNEY_ORIGINAL_IOP_LIBRARY}'. Build it with scripts/Testar-Inicializacao-Original.ps1 or set DISNEY_ORIGINAL_IOP_LIBRARY.")
+if(WIN32)
+ if(NOT EXISTS "${DISNEY_ORIGINAL_IOP_LIBRARY}")
+  message(FATAL_ERROR "Missing DisneyOriginalIop library at '${DISNEY_ORIGINAL_IOP_LIBRARY}'. Build it with scripts/Testar-Inicializacao-Original.ps1 or set DISNEY_ORIGINAL_IOP_LIBRARY.")
+ endif()
+ add_library(DisneyOriginalIop STATIC IMPORTED)
+ set_target_properties(DisneyOriginalIop PROPERTIES IMPORTED_LOCATION "${DISNEY_ORIGINAL_IOP_LIBRARY}"
+  INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/native/original/iop/runtime/include")
+else()
+ # Single-configuration generators build the IOP library as part of this tree.
+ add_subdirectory(native/original/iop "${CMAKE_BINARY_DIR}/original-iop" EXCLUDE_FROM_ALL)
 endif()
-add_library(DisneyOriginalIop STATIC IMPORTED)
-set_target_properties(DisneyOriginalIop PROPERTIES IMPORTED_LOCATION "${DISNEY_ORIGINAL_IOP_LIBRARY}"
- INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/native/original/iop/runtime/include")
 get_target_property(host_links ps2_runtime LINK_LIBRARIES)
 list(REMOVE_ITEM host_links ps2_iop ps2x::iop)
 set_property(TARGET ps2_runtime PROPERTY LINK_LIBRARIES "${host_links}")
@@ -143,17 +148,22 @@ set_target_properties(DisneyNativeLoadDecompressTest PROPERTIES
 add_test(NAME native_load_decompress COMMAND DisneyNativeLoadDecompressTest)
 
 # Disney native GPU qualification (offline replay only until validated).
-add_library(DisneyNativeGpu STATIC
- native/original/graphics/gpu/gs_hw_backend.cpp
- native/original/graphics/gpu/gs_gl.cpp
- native/original/graphics/gpu/gs_texture_store.cpp
- native/original/graphics/gpu/gs_swizzle.cpp
- native/original/graphics/gpu/native_gpu_worker.cpp)
-target_link_libraries(DisneyNativeGpu PRIVATE ps2_runtime opengl32)
-target_compile_definitions(DisneyNativeGpu PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(DisneyOriginalGraphicsReplay PRIVATE DisneyNativeGpu)
+# The renderer needs OpenGL 4.6, which macOS does not offer: other platforms use the software renderer.
+if(WIN32)
+ add_library(DisneyNativeGpu STATIC
+  native/original/graphics/gpu/gs_hw_backend.cpp
+  native/original/graphics/gpu/gs_gl.cpp
+  native/original/graphics/gpu/gs_texture_store.cpp
+  native/original/graphics/gpu/gs_swizzle.cpp
+  native/original/graphics/gpu/native_gpu_worker.cpp)
+ target_link_libraries(DisneyNativeGpu PRIVATE ps2_runtime opengl32)
+ target_compile_definitions(DisneyNativeGpu PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+ target_link_libraries(DisneyOriginalGraphicsReplay PRIVATE DisneyNativeGpu)
 
-target_link_libraries(ps2EntryRunner PRIVATE DisneyNativeGpu)
+ target_link_libraries(ps2EntryRunner PRIVATE DisneyNativeGpu)
+else()
+ target_compile_definitions(ps2EntryRunner PRIVATE DISNEY_NO_NATIVE_GPU)
+endif()
 
 # Original named sound events -> native Windows PCM output (no sound hardware interpreter).
 target_sources(ps2_runtime PRIVATE native/original/audio/native_audio.cpp)

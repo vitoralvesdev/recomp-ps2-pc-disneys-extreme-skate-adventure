@@ -10,7 +10,11 @@
 #include "ps2_runtime_macros.h"
 #include <cmath>
 #include <cstring>
+#if defined(USE_SSE2NEON)
+#include "sse2neon.h"
+#else
 #include <xmmintrin.h>
+#endif
 
 void FUN_001624c0_0x1624c0(uint8_t*,R5900Context*,PS2Runtime*);
 
