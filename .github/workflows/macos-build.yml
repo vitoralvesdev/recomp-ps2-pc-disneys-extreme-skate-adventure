@@ -1,0 +1,48 @@
+name: macOS build
+
+# Compiles everything that does not depend on the game disc. The game itself can only be built by
+# someone who owns it (scripts/build-mac.sh).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencies
+        run: brew install ninja pkg-config ffmpeg
+
+      - name: Disc tools (VU and IOP generators)
+        run: |
+          cmake -S tools/aot -B build/aot-tools -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/aot-tools -- -k 0
+
+      - name: EE recompiler
+        run: |
+          cmake -S tools/PS2Recomp -B build/recompiler -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DPS2X_BUILD_STUDIO=OFF -DPS2X_BUILD_TEST=OFF -DPS2X_BUILD_RUNTIME=OFF
+          cmake --build build/recompiler --target ps2_recomp -- -k 0
+
+      - name: Runtime without game code
+        run: |
+          # Empty stand-ins for what only the disc provides, so that CMake can configure.
+          mkdir -p src/generated-ghidra native/original/vu/generated
+          cmake -S . -B build/macos -G Ninja -DCMAKE_BUILD_TYPE=Release -DDISNEY_BUILD_ORIGINAL_AOT_CANDIDATE=ON
+          cmake --build build/macos --target ps2_runtime DisneyOriginalIop -- -k 0
+
+      - name: Host sources that need no game code
+        run: |
+          targets=$(ninja -C build/macos -t targets all | sed 's/: .*//' |
+            grep -E 'ps2EntryRunner\.dir/.*src/host/.*\.o$' |
+            grep -vE '/(guest_entries|recovered_functions|native_visibility)\.cpp\.o$')
+          ninja -C build/macos -k 0 $targets
