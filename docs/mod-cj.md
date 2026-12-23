@@ -13,10 +13,9 @@ tem corpo próprio (modelo do GTA San Andreas fornecido pelo usuário, convertid
   (`modEnabled("cj")`) liga o mod. Como os idiomas, ele só reconstrói em memória os pacotes servidos no lugar
   do `SKATE4.WAD`; a ISO e os arquivos extraídos não mudam.
 
-## Arquivos do corpo (locais, fora do git)
+## Arquivos do mod (versionados no repositório)
 
-`mods/disneys-extreme-skate-adventure-cj-skater/models/cj/cj.skin.ps2`, `cj.tex.ps2` e `cj.cas.ps2` (a pasta `mods/disneys-extreme-skate-adventure-cj-skater/` é ignorada pelo git: o modelo e as
-texturas são da Rockstar). O launcher aponta `DISNEY_MOD_CJ_DIR` para `mods\disneys-extreme-skate-adventure-cj-skater` ao lado do executável. Para gerar:
+`mods/disneys-extreme-skate-adventure-cj-skater/models/cj/cj.skin.ps2`, `cj.tex.ps2` e `cj.cas.ps2` (a pasta `mods/disneys-extreme-skate-adventure-cj-skater/` entra no repositório com o modelo, a textura, o vídeo, as vozes e a música, por decisão do dono do projeto; modelo, textura e falas vêm do GTA San Andreas, da Rockstar). O launcher aponta `DISNEY_MOD_CJ_DIR` para `mods\disneys-extreme-skate-adventure-cj-skater` ao lado do executável. Para gerar:
 
 1. `python -I mods/disneys-extreme-skate-adventure-cj-skater/ferramentas/extrair_boy.py <pasta-extraida> <trabalho>` (pesos de referência do Kid).
 2. Extrair o modelo `gta-sa-carl-johnson.rar` em `<trabalho>/../cj2_src/` (pasta `GTA SA - Carl Johnson` com `CarlJohnson-GTASA.obj` e os `.png`; caminho em `BASE` de `cjfit.py`).

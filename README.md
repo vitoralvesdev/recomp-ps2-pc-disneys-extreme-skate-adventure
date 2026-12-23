@@ -17,7 +17,7 @@
 
 <p align="center"><em>O CJ jogável no port, no quarto do Andy (captura real de 23/12/2026).</em></p>
 
-O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º skatista na seleção de personagem, com corpo próprio, vídeo, música e vozes. Ele depende de arquivos locais do usuário (ver [docs/mod-cj.md](docs/mod-cj.md)) e não vem no instalador.
+O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º skatista na seleção de personagem, com corpo próprio, vídeo, música e vozes. Os arquivos do mod (modelo, vídeo, vozes e música) ficam em `mods/disneys-extreme-skate-adventure-cj-skater` (ver [docs/mod-cj.md](docs/mod-cj.md)); o modelo e as falas vêm do GTA San Andreas, da Rockstar.
 
 ## O que é este projeto?
 
