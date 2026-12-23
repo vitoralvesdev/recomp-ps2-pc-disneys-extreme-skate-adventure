@@ -135,29 +135,38 @@ def script(name, *arguments):
     subprocess.run([sys.executable, ROOT / 'scripts' / name, *arguments], check=True, cwd=ROOT)
 
 
-def generate_ee(recompiler, elf, output, work):
-    """Recompile the game executable into `output` and apply the port's changes to it."""
+def recompile(recompiler, work, name, template, paths):
+    """Run ps2_recomp with a copy of recomp/<template> pointing at `paths`."""
     # The recompiler only takes paths relative to its working directory when the project path has accents.
-    relative = work.relative_to(ROOT).as_posix()
-    (work / ELF_NAME).write_bytes(elf)
-    (work / 'recompile.elf').write_bytes(mark_code(elf, KERNEL_BLOCK))
-    config = (ROOT / 'recomp/ghidra.toml').read_text(encoding='utf-8-sig')
-    for key, value in (('input', f'{relative}/recompile.elf'), ('output', f'{relative}/ee'),
-                       ('ghidra_output', 'recomp/functions.csv')):
+    config = (ROOT / 'recomp' / template).read_text(encoding='utf-8-sig')
+    for key, value in paths.items():
         config, count = re.subn(rf'(?m)^{key} = .*$', f'{key} = "{value}"', config)
         if count != 1:
-            raise SystemExit(f'recomp/ghidra.toml: "{key}" not found')
-    (work / 'ee.toml').write_text(config, encoding='utf-8', newline='\n')
-    log = work / 'recompile.log'
+            raise SystemExit(f'recomp/{template}: "{key}" not found')
+    (work / f'{name}.toml').write_text(config, encoding='utf-8', newline='\n')
+    log = work / f'{name}.log'
     with log.open('wb') as stream:
-        code = subprocess.run([recompiler, f'{relative}/ee.toml'], cwd=ROOT, stdout=stream,
-                              stderr=subprocess.STDOUT).returncode
+        code = subprocess.run([recompiler, (work / f'{name}.toml').relative_to(ROOT).as_posix()], cwd=ROOT,
+                              stdout=stream, stderr=subprocess.STDOUT).returncode
     if code:
         sys.stderr.write(log.read_text(encoding='utf-8', errors='replace')[-4000:])
         raise SystemExit(f'ps2_recomp failed with exit code {code}')
+
+
+def generate_ee(recompiler, elf, output, recovered_output, work):
+    """Recompile the game executable into `output` and apply the port's changes to it."""
+    relative = work.relative_to(ROOT).as_posix()
+    (work / ELF_NAME).write_bytes(elf)
+    (work / 'recompile.elf').write_bytes(mark_code(elf, KERNEL_BLOCK))
+    recompile(recompiler, work, 'ee', 'ghidra.toml', {'input': f'{relative}/recompile.elf', 'output': f'{relative}/ee',
+                                                      'ghidra_output': 'recomp/functions.csv'})
+    # A second pass without the function list provides the bodies the list does not cover.
+    recompile(recompiler, work, 'initial', 'initial.toml',
+              {'input': f'{relative}/{ELF_NAME}', 'output': f'{relative}/initial', 'ghidra_output': ''})
+    script('prepare_recovered_functions.py', '--generated-initial', work / 'initial', '--output', recovered_output)
     generated = work / 'ee'
     script('prepare_guest_entries.py', '--elf', work / ELF_NAME, '--functions-csv', ROOT / 'recomp/functions.csv',
-           '--generated-dir', generated, '--disjoint-functions', ROOT / 'recomp/disjoint-entries.json',
+           '--generated-dir', generated, '--disjoint-functions', ROOT / 'recomp/recovered-functions.json',
            '--guest-output', work / 'guest_entries.cpp', '--report', work / 'switch-targets.json')
     script('Corrigir-Recompilado.py', '--generated-dir', generated)
     print(f'[ee] {publish(generated, output)} files')
@@ -187,6 +196,7 @@ def main():
     parser.add_argument('--recompiler', type=Path, default=ROOT / 'build/recompiler/ps2xRecomp',
                         help='folder that holds the ps2_recomp executable')
     parser.add_argument('--ee-output', type=Path, default=ROOT / 'src/generated-ghidra')
+    parser.add_argument('--recovered-output', type=Path, default=ROOT / 'src/recovered')
     parser.add_argument('--force', action='store_true', help='replace an existing EE tree')
     args = parser.parse_args()
     ee_output = args.ee_output.resolve()
@@ -232,7 +242,7 @@ def main():
 
     if needs_ee:
         with tempfile.TemporaryDirectory(prefix='ee-', dir=ROOT / 'build') as temporary:
-            generate_ee(recompiler, elf, ee_output, Path(temporary).resolve())
+            generate_ee(recompiler, elf, ee_output, args.recovered_output.resolve(), Path(temporary).resolve())
     else:
         print(f'[ee] {ee_output} already has code; use --force to rebuild it')
     script('prepare_batches.py', '--generated-dir', ee_output, '--bridges', ROOT / 'recomp/host-bridges.json',
