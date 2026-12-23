@@ -146,7 +146,7 @@ Quem quiser contribuir deve falar antes com o responsável pelo projeto. Toda a 
 
 **Ferramentas do projeto:** tudo o que o desenvolvimento usa (CMake, 7-Zip, Neversoft Multitool, JDK 25, Ghidra, REA e o checkout do PS2Recomp) fica na pasta `tools\`, e nada é baixado da internet. Em outro PC, instale só Git, PowerShell e o Visual Studio Build Tools, copie a pasta do projeto inteira (com `tools\`) e rode `scripts\Bootstrap-Tools.ps1` para conferir. Para Ghidra/JDK/CMake use sempre `scripts\Ghidra.Common.ps1` (`Initialize-Ghidra`, `Invoke-GhidraHeadless`, `Get-DisneyTool`), sem criar scripts novos para localizá-los.
 
-**Código das VUs e do IOP a partir da ISO (23/12/2026):** os geradores estão em `tools/aot` e `scripts/Gerar-Codigo-Jogo.py` recria esse código do disco do jogador (saída igual à usada hoje, comparada offline); o código do EE ainda não é reproduzível e o Mac não foi testado. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md#geração-de-vu-e-iop-a-partir-da-iso-23122026).
+**Versão para Mac, ainda não testada (23/12/2026):** código separado por sistema, renderizador em Metal, launcher e geração do código a partir da ISO; o Windows recompilou e passou nos testes, o jogo nunca foi compilado num Mac. Veja [docs/mac.md](docs/mac.md) e o [detalhe](docs/historico-tecnico.md#versão-para-mac-23122026).
 
 ## Aviso legal
 

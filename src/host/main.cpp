@@ -1,5 +1,9 @@
 #include "ps2_runtime.h"
 void selectDisneyRenderer(PS2Runtime& runtime);
+#if defined(__APPLE__)
+#include <filesystem>
+void disneyApplyLaunchSettings(const std::filesystem::path& packageDir); // src/platform/macos
+#endif
 #include "games_database.h"
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
 #include "ps2_debug_panel.h"
@@ -365,6 +369,8 @@ namespace
         }
 #if defined(_WIN32)
         applyLauncherSettings(launcherDir);
+#elif defined(__APPLE__)
+        disneyApplyLaunchSettings(launcherDir);
 #endif
         return moved;
     }

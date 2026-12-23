@@ -71,7 +71,7 @@ std::vector<Bitmap> rasterizeGlyphs(Script script, int em, const std::vector<uin
         if (font) DeleteObject(font);
     return out;
 }
-#else
+#elif !defined(__APPLE__) // macOS: src/platform/macos/glyphs.cpp
 std::vector<Bitmap> rasterizeGlyphs(Script, int, const std::vector<uint32_t>& codepoints)
 {
     return std::vector<Bitmap>(codepoints.size());

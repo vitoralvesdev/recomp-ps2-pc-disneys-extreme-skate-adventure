@@ -4356,3 +4356,13 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
   `scripts/Compilar-Launcher.ps1` saiu com código 0 após a mudança de caminho.
 - **Não** feito: compilar ou rodar os geradores no macOS; gerar o código do EE (`src/generated-ghidra` ainda depende de
   correções manuais e de 16 corpos realocados que o pipeline não reproduz); compilar o jogo ou o instalador.
+
+## Versão para Mac (23/12/2026)
+
+**Separação por sistema.** `cmake/platform/{windows,macos}.cmake` e `src/platform/{windows,macos}/` guardam o que difere; os arquivos compartilhados só escolhem um dos dois. Comparação dos projetos do Visual Studio gerados pela `main` e pela branch: 45 nos dois, com as mesmas opções e bibliotecas; diferenças apenas em `ee_sampler.cpp` e `retroachievements.cpp` movidos, o novo `renderer.cpp` e aspas no comando que copia as DLLs do FFmpeg.
+
+**EE a partir da ISO.** `recomp/functions.csv`, `recomp/recovered-functions.json`, `scripts/Corrigir-Recompilado.py` e `scripts/Gerar-Codigo-Jogo.py`. Comparação com a árvore em uso: VU, IOP e a lista de `src/recovered` iguais; no EE sobraram diferenças de rastreios de depuração, comentários e a tabela de registro, e 14 arquivos recuperados têm a tradução de 64 bits mais nova.
+
+**Mac.** `launch_settings.cpp` (o `config.ini` vira ambiente), `retroachievements.cpp` (libcurl e CommonCrypto), `glyphs.cpp` (Core Text), launcher SwiftUI, `scripts/mac/`. Renderizador: `gs_gl_metal.mm` implementa a tabela `GSGL::Api` em Metal e `shader_translate.cpp` converte GLSL em MSL (glslang 15.1.0, SPIRV-Cross 1.3.296); `tests/metal_translate` confere a conversão em qualquer sistema.
+
+**Não medido:** nada disso foi compilado num Mac, salvo os geradores de VU/IOP e o recompilador do EE. Desempenho, imagem e comportamento em jogo no Mac são desconhecidos; no Windows não houve teste jogando.

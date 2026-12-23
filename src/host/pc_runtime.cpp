@@ -1,4 +1,7 @@
 #include "../../native/original/graphics/async_gfx.h"
+#if defined(__APPLE__)
+#include "../platform/macos/support_paths.h"
+#endif
 #include "../../native/original/diagnostic_flags.h"
 #include <raylib.h>
 #include <rlgl.h>
@@ -1426,6 +1429,8 @@ void PS2Runtime::configureIoPathsFromElf(const std::string &elfPath)
 #if defined(_WIN32)
     if(const wchar_t* local=_wgetenv(L"LOCALAPPDATA"))
         paths.mcRoot=std::filesystem::path(local)/L"HighSky"/L"DisneysExtremeSkateAdventure"/L"Saves"/L"profile-1";
+#elif defined(__APPLE__)
+    paths.mcRoot=disneyMacUserDir()/"Saves"/"profile-1";
 #else
     if(const char* home=std::getenv("XDG_DATA_HOME"))
         paths.mcRoot=std::filesystem::path(home)/"HighSky"/"DisneysExtremeSkateAdventure"/"Saves"/"profile-1";
