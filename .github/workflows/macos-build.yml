@@ -1,7 +1,7 @@
 name: macOS build
 
 # Compiles everything that does not depend on the game disc. The game itself can only be built by
-# someone who owns it (scripts/build-mac.sh).
+# someone who owns it (scripts/mac/build.sh).
 on:
   pull_request:
   workflow_dispatch:

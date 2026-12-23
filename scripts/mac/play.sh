@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Start the game built by scripts/build-mac.sh.
+# Start the game built by scripts/mac/build.sh.
 set -euo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
 runtime="$root/runtime/DisneySkateRuntime"
-[ -x "$runtime" ] || { echo "Build first: scripts/build-mac.sh <game .iso>" >&2; exit 2; }
+[ -x "$runtime" ] || { echo "Build first: scripts/mac/build.sh <game .iso>" >&2; exit 2; }
 
 # What the Windows launcher would set; a value already in the environment wins.
 export DISNEY_RENDERER="${DISNEY_RENDERER:-software}"

@@ -1,5 +1,5 @@
 // Plataformas sem a implementacao WinHTTP/BCrypt: o jogo roda sem RetroAchievements.
-#include "retroachievements.h"
+#include "../../host/retroachievements.h"
 
 #include <cstdio>
 

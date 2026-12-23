@@ -231,6 +231,8 @@ def main():
     parser.add_argument('--ee-output', type=Path, default=ROOT / 'src/generated-ghidra')
     parser.add_argument('--recovered-output', type=Path, default=ROOT / 'src/recovered')
     parser.add_argument('--extract-to', type=Path, help='also copy the disc files to this folder')
+    parser.add_argument('--batches-output', type=Path, help='unity batches folder (default: build/guest-batches,'
+                        ' written only for the default EE folder)')
     parser.add_argument('--force', action='store_true', help='replace an existing EE tree')
     args = parser.parse_args()
     ee_output = args.ee_output.resolve()
@@ -281,8 +283,10 @@ def main():
             generate_ee(recompiler, elf, ee_output, args.recovered_output.resolve(), Path(temporary).resolve())
     else:
         print(f'[ee] {ee_output} already has code; use --force to rebuild it')
-    script('prepare_batches.py', '--generated-dir', ee_output, '--bridges', ROOT / 'recomp/host-bridges.json',
-           '--output', ROOT / 'build/guest-batches')
+    # The batches include the EE tree by path: an EE tree elsewhere must not repoint the build's batches.
+    if ee_output == ROOT / 'src/generated-ghidra' or args.batches_output:
+        script('prepare_batches.py', '--generated-dir', ee_output, '--bridges', ROOT / 'recomp/host-bridges.json',
+               '--output', args.batches_output or ROOT / 'build/guest-batches')
     print('Done. These files are derived from your game: keep them local.')
 
 

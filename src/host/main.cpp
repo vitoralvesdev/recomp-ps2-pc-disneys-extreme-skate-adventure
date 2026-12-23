@@ -1,7 +1,5 @@
 #include "ps2_runtime.h"
-#if !defined(DISNEY_NO_NATIVE_GPU)
-std::unique_ptr<GSRasterBackend> makeDisneyNativeGpuBackend();
-#endif
+void selectDisneyRenderer(PS2Runtime& runtime);
 #include "games_database.h"
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
 #include "ps2_debug_panel.h"
@@ -540,15 +538,7 @@ int main(int argc, char *argv[])
             return 1;
         }
 
-#if !defined(DISNEY_NO_NATIVE_GPU)
-        if(const char* renderer=std::getenv("DISNEY_RENDERER");!renderer || std::strcmp(renderer,"software")!=0) {
-            runtime.gs().setDebugHistoryPaused(true);
-            runtime.gs().setRasterBackend(makeDisneyNativeGpuBackend());
-            std::cout<<"[native-renderer] ordered GPU worker thread (DISNEY_RENDERER=software disables)"<<std::endl;
-        }
-#else
-        std::cout<<"[native-renderer] not available on this platform; using the software renderer"<<std::endl;
-#endif
+        selectDisneyRenderer(runtime); // src/platform/<system>/renderer.cpp
         registerDisneyRecoveredFunctions(runtime);
         registerDisneyGuestEntries(runtime);
         registerDisneyDiagnostics(runtime);

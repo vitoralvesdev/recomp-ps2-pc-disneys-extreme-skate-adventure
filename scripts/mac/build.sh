@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Build and run the port on an Apple Silicon Mac from the player's own disc image.
 #
-#   scripts/build-mac.sh "/path/to/Disney's Extreme Skate Adventure (USA).iso"
-#   scripts/play-mac.sh
+#   scripts/mac/build.sh "/path/to/Disney's Extreme Skate Adventure (USA).iso"
+#   scripts/mac/play.sh
 #
 # Needs the Xcode command line tools and Homebrew. Everything generated from the disc stays on this machine.
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
 iso="${1:-}"
-[ -f "$iso" ] || { echo "usage: scripts/build-mac.sh <game .iso>" >&2; exit 2; }
+[ -f "$iso" ] || { echo "usage: scripts/mac/build.sh <game .iso>" >&2; exit 2; }
 xcode-select -p >/dev/null 2>&1 || { echo "Install the command line tools first: xcode-select --install" >&2; exit 2; }
 command -v brew >/dev/null || { echo "Install Homebrew first: https://brew.sh" >&2; exit 2; }
 for package in cmake ninja pkg-config ffmpeg python; do
@@ -44,4 +44,4 @@ echo "== 4/5 game"
 cmake -S . -B build/macos -G Ninja -DCMAKE_BUILD_TYPE=Release -DDISNEY_BUILD_ORIGINAL_AOT_CANDIDATE=ON
 cmake --build build/macos --target ps2EntryRunner
 
-echo "== 5/5 done: run scripts/play-mac.sh"
+echo "== 5/5 done: run scripts/mac/play.sh"

@@ -11,28 +11,7 @@
 #include <cerrno>
 #include <string>
 #include "runtime/ee_scheduler.h"
-#if defined(_WIN32)
-#include <direct.h>
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId(void);
-extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void *, char *, unsigned long);
-extern "C" __declspec(dllimport) void *__stdcall GetCurrentThread(void);
-struct DiagnosticFileTime {unsigned long low,high;};
-extern "C" __declspec(dllimport) int __stdcall GetThreadTimes(void *, DiagnosticFileTime *, DiagnosticFileTime *, DiagnosticFileTime *, DiagnosticFileTime *);
-#else
-// The same few calls for POSIX hosts.
-#include <sys/stat.h>
-#include <time.h>
-#include <pthread.h>
-struct DiagnosticFileTime {unsigned long low,high;};
-inline unsigned long GetCurrentThreadId(){return static_cast<unsigned long>(reinterpret_cast<uintptr_t>(pthread_self()));}
-inline void *GetCurrentThread(){return nullptr;}
-inline unsigned long GetModuleFileNameA(void *,char *,unsigned long){return 0;}
-inline int GetThreadTimes(void *,DiagnosticFileTime *,DiagnosticFileTime *,DiagnosticFileTime *kernel,DiagnosticFileTime *user){
- timespec t{};if(clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t)!=0)return 0;
- const unsigned long long ticks=static_cast<unsigned long long>(t.tv_sec)*10000000ull+static_cast<unsigned long long>(t.tv_nsec)/100ull;
- kernel->low=0;kernel->high=0;user->low=static_cast<uint32_t>(ticks);user->high=static_cast<uint32_t>(ticks>>32);return 1;}
-inline int _mkdir(const char *path){return ::mkdir(path,0755);}
-#endif
+#include "../platform/host_process.h"
 namespace DisneyHang {
 inline bool enabled(){static const bool value=std::getenv("DISNEY_HANG_DIAGNOSTICS")!=nullptr;return value;}
 // Copying 32 KB of VU1 code/data per MSCAL job distorts any timing profile,

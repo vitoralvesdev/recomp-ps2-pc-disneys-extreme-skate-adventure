@@ -1,5 +1,5 @@
 // The sampling profiler relies on Windows thread APIs; elsewhere it does nothing.
-#include "ee_sampler.h"
+#include "../../host/ee_sampler.h"
 
 namespace DisneyEeSampler
 {
