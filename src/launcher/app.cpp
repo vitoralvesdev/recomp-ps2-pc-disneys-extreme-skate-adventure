@@ -114,6 +114,7 @@ enum Action {
     ActScale1,
     ActScale2,
     ActScale3,
+    ActScale4k60,
     ActGpu,
     ActSoftware,
     ActVblankOn,
@@ -1669,7 +1670,9 @@ void App::Impl::drawPlayFooter(Gdiplus::Graphics& graphics, float x, float w, fl
     ui::drawText(graphics, L"AJUSTES DO JOGO", fonts_.smallBoldText, ui::color(kFaint),
                  R(x, footerTop + 10, fieldW, 16));
     const std::wstring renderer = std::wstring(settings_.gpuRenderer ? L"GPU" : L"Software") +
-                                  L"  ·  " + std::to_wstring(settings_.renderScale) + L"x";
+                                  L"  ·  " +
+                                  (settings_.renderScale == 6 ? std::wstring(L"4K")
+                                                             : std::to_wstring(settings_.renderScale) + L"x");
     auto field = [&](float fy, const std::wstring& label, const std::wstring& value, int slot) {
         const RectF rect = R(x, fy, fieldW, 26);
         const int id = addHit(rect, ActSettings, slot, !installing_ && !uninstalling_);
@@ -1980,12 +1983,13 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
     switch (settingsTab_) {
     case SettingsTabVideo: {
         pills(row(L"Qualidade de renderização",
-                  L"Resolução interna do GS: 1x é o mais leve; 2x e 3x deixam a imagem mais nítida "
-                  L"e pedem mais da placa de vídeo."),
+                  L"Resolução interna: quanto maior, mais nítida e pesada. 4K/60 usa 6x, limite "
+                  L"de 60 FPS e 16:9."),
               {{L"1x", draft_.renderScale == 1},
                {L"2x", draft_.renderScale == 2},
-               {L"3x", draft_.renderScale == 3}},
-              {ActScale1, ActScale2, ActScale3});
+               {L"3x", draft_.renderScale == 3},
+               {L"4K/60", draft_.renderScale == 6}},
+              {ActScale1, ActScale2, ActScale3, ActScale4k60});
         pills(row(L"Renderizador", L"GPU usa OpenGL 3.3; software é um fallback mais lento."),
               {{L"GPU", draft_.gpuRenderer}, {L"Software", !draft_.gpuRenderer}},
               {ActGpu, ActSoftware});
@@ -3312,6 +3316,11 @@ void App::Impl::onAction(int action, int value) {
     case ActScale1: draft_.renderScale = 1; break;
     case ActScale2: draft_.renderScale = 2; break;
     case ActScale3: draft_.renderScale = 3; break;
+    case ActScale4k60:
+        draft_.renderScale = 6; // 640 x 6 = 3840 de largura
+        draft_.fpsLimit = 60;
+        draft_.widescreen = true;
+        break;
     case ActGpu: draft_.gpuRenderer = true; break;
     case ActSoftware: draft_.gpuRenderer = false; break;
     case ActVblankOn: draft_.nativeVblank = true; break;

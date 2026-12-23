@@ -344,6 +344,12 @@ void testConfig() {
     CHECK(loaded.settings().language == L"pt-BR");
     CHECK(loaded.settings().closeLauncherOnPlay == true);
 
+    loaded.settings().renderScale = 6; // opcao 4K/60
+    CHECK(loaded.save(path, error));
+    ds::Config uhd;
+    CHECK(uhd.load(path, error));
+    CHECK(uhd.settings().renderScale == 6);
+
     const auto missing = temp.path / L"missing.ini";
     ds::Config defaults;
     CHECK(defaults.load(missing, error));
