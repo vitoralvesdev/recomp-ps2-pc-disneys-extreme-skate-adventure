@@ -245,7 +245,7 @@ def read_translation(path):
 
 
 # --------------------------------------------------------------------------- escritas nao latinas
-# Espelho de src/host/mod_idiomas_escrita.inl: o codigo do idioma (nome do .tsv) decide a codificacao.
+# Espelho de src/host/disc_overlay_escrita.inl: o codigo do idioma (nome do .tsv) decide a codificacao.
 # (letra, forma isolada, quantidade de formas: 1, 2 = +final, 4 = +inicial e medial)
 ARABIC = {c: (f, n) for c, f, n in (
     (0x621, 0xFE80, 1), (0x622, 0xFE81, 2), (0x623, 0xFE83, 2), (0x624, 0xFE85, 2), (0x625, 0xFE87, 2),
@@ -318,7 +318,7 @@ QUIT_GAME_STRINGS = ('Quit Game', 'QUIT?', 'Quit the game?', 'Cancel', 'Quit')
 
 
 def add_quit_game(data):
-    """Espelho de detail::addQuitGameOption (src/host/mod_idiomas.cpp): opcao do port no menu principal."""
+    """Espelho de detail::addQuitGameOption (src/host/disc_overlay.cpp): opcao do port no menu principal."""
     def name(n):
         return b'\x16' + struct.pack('<I', zlib.crc32(n.lower().encode()) ^ 0xFFFFFFFF)
 
@@ -931,7 +931,7 @@ def preview(font, glyphs, path):
 
 
 # --------------------------------------------------------------------------- simulacao do runtime
-# Espelha src/host/mod_idiomas.cpp para validar offline o que o runtime vai servir.
+# Espelha src/host/disc_overlay.cpp para validar offline o que o runtime vai servir.
 def lzss_encode(data):
     n_ring, f_max, max_dist = 4096, 18, 4096 - 18
     n = len(data)
@@ -1095,7 +1095,7 @@ HUB_PANEL_MID_HASH = 0xF083E7DA4398EB6F
 
 
 def align_panel_mid(data):
-    """Espelho de detail::alignPanelMidFrame (src/host/mod_idiomas.cpp): correcao de arte do port, sempre ligada."""
+    """Espelho de detail::alignPanelMidFrame (src/host/disc_overlay.cpp): correcao de arte do port, sempre ligada."""
     head, w, h = 0x20 + 0x200, 256, 32
     px = bytearray(data[head:])
     for y in range(h):
@@ -1105,7 +1105,7 @@ def align_panel_mid(data):
 
 
 def cmd_comparar(args):
-    """Compara os .pre gravados por tests/mod_idiomas_offline_test com a simulacao em Python."""
+    """Compara os .pre gravados por tests/disc_overlay_offline_test com a simulacao em Python."""
     game = Game(args.pasta)
     problems = 0
     table_for = translation_tables(args.traducao)

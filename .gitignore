@@ -118,3 +118,12 @@ analysis/
 # Bytecode das ferramentas Python dos mods.
 __pycache__/
 *.pyc
+
+# Mod do CJ: modelo, textura, foto e falas sao conteudo da Rockstar, so locais (o conversor em ferramentas/ e versionado).
+/mods/disneys-extreme-skate-adventure-cj-skater/models/
+/mods/disneys-extreme-skate-adventure-cj-skater/foto.bin
+/mods/disneys-extreme-skate-adventure-cj-skater/foto.png
+/mods/disneys-extreme-skate-adventure-cj-skater/vozes/
+/mods/disneys-extreme-skate-adventure-cj-skater/musica/
+/mods/disneys-extreme-skate-adventure-cj-skater/video/
+/mods/disneys-extreme-skate-adventure-cj-skater/fonte/

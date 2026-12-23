@@ -1,13 +1,13 @@
-// Teste offline dos idiomas (src/host/mod_idiomas.cpp), sem o runtime do jogo.
+// Teste offline dos idiomas (src/host/disc_overlay.cpp), sem o runtime do jogo.
 //
 // Simula as pontes sobre uma RAM falsa: sceOpen/sceRead do SKATE4.HED, sceCdSearchFile do
 // SKATE4.WAD e sceCdRead da area virtual, e grava em <saida> o que o runtime serviria
 // (qb.pre e .pre de fonte). A comparacao com a simulacao em Python e feita por
 // idiomas/ferramentas/idiomas.py comparar.
 //
-// Uso: mod_idiomas_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>
+// Uso: disc_overlay_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>
 // Compila sozinho (nao entra no CMake): inclui o .cpp e fornece PS2Runtime::getIoPaths.
-#include "../src/host/mod_idiomas.cpp"
+#include "../src/host/disc_overlay.cpp"
 #include "../src/host/idiomas_glifos.cpp"
 
 #include <cstdio>
@@ -23,7 +23,7 @@ const PS2Runtime::IoPaths& PS2Runtime::getIoPaths() { return g_paths; }
 int main(int argc, char** argv)
 {
     if (argc != 5) {
-        std::cerr << "uso: mod_idiomas_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>\n";
+        std::cerr << "uso: disc_overlay_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>\n";
         return 2;
     }
     using namespace DisneyMods;
@@ -80,5 +80,40 @@ int main(int argc, char** argv)
     // Leitura fora da area virtual nao pode ser atendida.
     if (serveCdRead(ram.data(), wadLsn + 10, 1, 0x400000)) { std::cerr << "leitura do WAD original foi atendida\n"; ++failures; }
     std::cout << "entradas servidas: " << served << "\n";
+
+    // Mod do CJ: STREAMS.HED ganha as vozes do CJ (o motor so toca `Playstream` de nomes que estao nessa lista).
+    {
+        std::vector<uint8_t> shed;
+        if (!readFile(g_paths.cdRoot / "STREAMS" / "STREAMS.HED", shed)) { std::cerr << "STREAMS.HED nao encontrado\n"; return 1; }
+        const char* cjOn = std::getenv("DISNEY_MODS_ATIVOS");
+        const auto listEntries = [](const uint8_t* b, size_t n, std::vector<std::string>& names) {
+            size_t p = 0;
+            while (p + 4 <= n && rd32(b + p) != 0xFFFFFFFFu) {
+                const char* nm = reinterpret_cast<const char*>(b + p + 8);
+                names.emplace_back(nm);
+                p += 8 + ((std::strlen(nm) + 4) & ~static_cast<size_t>(3));
+            }
+            return p;
+        };
+        std::vector<std::string> before;
+        const size_t endBefore = listEntries(shed.data(), shed.size(), before);
+        putString(0x5000, "cdrom0:\\STREAMS\\STREAMS.HED;1");
+        onOpen(ram.data(), 0x5000, 9);
+        const uint32_t sAddr = 0x600000;
+        std::fill(ram.begin() + sAddr, ram.begin() + sAddr + shed.size() + 4096, 0xCD);
+        std::memcpy(&ram[sAddr], shed.data(), shed.size());
+        onRead(ram.data(), 9, sAddr, static_cast<int32_t>(shed.size()));
+        onClose(9);
+        std::vector<std::string> after;
+        const size_t endAfter = listEntries(&ram[sAddr], shed.size() + 4096, after);
+        const size_t cap = (shed.size() + 0x7FF) & ~static_cast<size_t>(0x7FF);
+        const bool on = cjOn && std::string(cjOn).find("cj") != std::string::npos;
+        int added = 0;
+        for (const auto& n : after) if (n.rfind("\\Streams\\pros\\cj\\cj_", 0) == 0) ++added;
+        std::cout << "STREAMS.HED: " << before.size() << " -> " << after.size() << " entradas (" << added << " do CJ), fim em " << endAfter << " de " << cap << "\n";
+        if (on) {
+            if (added == 0 || after.size() != before.size() + added || endAfter + 4 > cap || !std::equal(before.begin(), before.end(), after.begin())) { std::cerr << "STREAMS.HED do CJ invalido\n"; ++failures; }
+        } else if (after.size() != before.size() || endBefore != endAfter) { std::cerr << "STREAMS.HED mudou com o mod desligado\n"; ++failures; }
+    }
     return failures || !served ? 1 : 0;
 }

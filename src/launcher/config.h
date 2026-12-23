@@ -17,6 +17,7 @@ struct Settings {
     bool performanceReport = false; // DISNEY_FRAME_PACING: uma linha [frame-pacing] a cada 10 s em game-session.log
     bool checkUpdatesOnStart = true;
     bool closeLauncherOnPlay = false; // fecha o launcher depois que o jogo abre
+    std::wstring mods; // ids dos mods ligados (DISNEY_MODS_ATIVOS), separados por vírgula; vazio = nenhum
     std::wstring language; // código do idioma (DISNEY_IDIOMA); vazio = inglês original
     std::wstring sourceRoot; // optional source checkout used for preparation/build steps
 };

@@ -10,8 +10,8 @@ Formatos, conferidos no disco do PS2 (docs/historico-tecnico.md, 08/12/2026):
 - HED: (offset u32, tamanho u32, nome ASCIIZ alinhado a 4), terminado por offset 0xFFFFFFFF.
 - PRE: tamanho u32, versao u16, magic u16, contagem u32; cada entrada: tamanho descomprimido u32,
   tamanho comprimido u32 (0 = sem compressao), tamanho do nome u32, nome, dados alinhados a 4. LZSS 4096/18
-  (o mesmo de detail::lzssDecode em src/host/mod_idiomas.cpp).
-- QB: tokens de 1 byte (os mesmos tamanhos de tokenizeQb em src/host/mod_idiomas.cpp), little-endian. Nomes sao
+  (o mesmo de detail::lzssDecode em src/host/disc_overlay.cpp).
+- QB: tokens de 1 byte (os mesmos tamanhos de tokenizeQb em src/host/disc_overlay.cpp), little-endian. Nomes sao
   checksums: CRC-32 do nome em minusculas sem a inversao final; o token 0x2B (checksum + nome) no fim de cada arquivo
   da os nomes originais. O comando `names` confere cada par recalculando o checksum.
 
@@ -127,7 +127,7 @@ INDENT_OUT = {0x21, 0x24, 0x26, 0x27, 0x28, 0x3D, 0x3E, 0x3F}
 
 
 def tokenize(d):
-    """Mesmos tamanhos de tokenizeQb (src/host/mod_idiomas.cpp). Devolve [(tipo, inicio, fim)]."""
+    """Mesmos tamanhos de tokenizeQb (src/host/disc_overlay.cpp). Devolve [(tipo, inicio, fim)]."""
     toks, p = [], 0
     while p < len(d):
         t, s = d[p], p

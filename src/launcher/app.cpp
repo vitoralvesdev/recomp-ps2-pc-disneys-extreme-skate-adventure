@@ -84,12 +84,12 @@ constexpr float kLogoSize = 56.0f;
 
 using Gdiplus::RectF;
 
-enum Page { PageHome, PageInstalling, PageReady, PageSettings, PageUpdates, PageLogs };
+enum Page { PageHome, PageInstalling, PageReady, PageSettings, PageUpdates, PageLogs, PageMods };
 enum NoticeKind { NoticeInfo, NoticeSuccess, NoticeWarning, NoticeError };
 enum UpdateModalState { UpdateModalNone, UpdateModalChecking, UpdateModalNoUpdates };
 enum SettingsTab { SettingsTabVideo, SettingsTabLanguage, SettingsTabLauncher, SettingsTabFolders,
                    SettingsTabCount };
-enum NavIcon { NavIconPlay, NavIconNotes, NavIconInstall, NavIconSettings, NavIconLogs };
+enum NavIcon { NavIconPlay, NavIconNotes, NavIconInstall, NavIconSettings, NavIconLogs, NavIconMods };
 
 enum Action {
     ActNone = 0,
@@ -104,6 +104,9 @@ enum Action {
     ActSettings,
     ActUpdates,
     ActLogs,
+    ActMods,
+    ActModOn,
+    ActModOff,
     ActOpenGameFolder,
     ActBack,
     ActSaveSettings,
@@ -370,6 +373,10 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     // O runtime lê a pasta idiomas e aplica o idioma escolhido (vazio = inglês original).
     SetEnvironmentVariableW(L"DISNEY_IDIOMAS_DIR",
                             languagesDirectory(layout.exeDir).wstring().c_str());
+    // Mods ligados na aba Mods (ids separados por vírgula).
+    SetEnvironmentVariableW(L"DISNEY_MODS_ATIVOS", settings.mods.empty() ? nullptr : settings.mods.c_str());
+    // Arquivos do mod do CJ (mods\disneys-extreme-skate-adventure-cj-skater\models\cj\cj.*.ps2), gerados localmente; não fazem parte do repositório.
+    SetEnvironmentVariableW(L"DISNEY_MOD_CJ_DIR", (layout.exeDir / L"mods" / L"disneys-extreme-skate-adventure-cj-skater").wstring().c_str());
     SetEnvironmentVariableW(L"DISNEY_IDIOMA",
                             settings.language.empty() ? nullptr : settings.language.c_str());
     // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI). Only override it
@@ -485,6 +492,7 @@ private:
     void drawSettings(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
     void drawUpdates(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
     void drawLogs(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
+    void drawMods(Gdiplus::Graphics& graphics, float x, float w, float height, float top);
     void drawUpdateModal(Gdiplus::Graphics& graphics, float width, float height);
 
     void drawCard(Gdiplus::Graphics& graphics, const RectF& rect);
@@ -938,7 +946,7 @@ LRESULT App::Impl::handleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             languageMenuOpen_ = false;
             InvalidateRect(hwnd_, nullptr, FALSE);
         } else if (wParam == VK_ESCAPE) {
-            if (page_ == PageSettings || page_ == PageUpdates || page_ == PageLogs)
+            if (page_ == PageSettings || page_ == PageUpdates || page_ == PageLogs || page_ == PageMods)
                 onAction(ActBack, 0);
             else if (page_ == PageInstalling && installFinished_)
                 onAction(ActBackHome, 0);
@@ -1072,6 +1080,7 @@ void App::Impl::paint(HDC target) {
         case PageSettings: drawSettings(graphics, x, w, logicalHeight, top); break;
         case PageUpdates: drawUpdates(graphics, x, w, logicalHeight, top); break;
         case PageLogs: drawLogs(graphics, x, w, logicalHeight, top); break;
+        case PageMods: drawMods(graphics, x, w, logicalHeight, top); break;
         default: break;
         }
         drawNotice(graphics, x, w);
@@ -1133,6 +1142,14 @@ void App::Impl::drawNavIcon(Gdiplus::Graphics& graphics, int kind, const RectF& 
             graphics.DrawLine(&pen, P(0.1f, rows[i]), P(0.9f, rows[i]));
             graphics.FillEllipse(&brush, RectF(box.X + (knobs[i] - 0.1f) * s,
                                                box.Y + (rows[i] - 0.1f) * s, 0.2f * s, 0.2f * s));
+        }
+        break;
+    }
+    case NavIconMods: {
+        // quatro quadrados, um deles deslocado: peças encaixáveis
+        for (int i = 0; i < 4; ++i) {
+            const float fx = (i % 2) ? 0.54f : 0.1f, fy = (i / 2) ? 0.54f : 0.1f;
+            graphics.DrawRectangle(&pen, RectF(box.X + fx * s, box.Y + fy * s, 0.36f * s, 0.36f * s));
         }
         break;
     }
@@ -1224,6 +1241,8 @@ void App::Impl::drawSidebar(Gdiplus::Graphics& graphics, float height) {
     y += 50;
     drawNavItem(graphics, y, NavIconInstall, L"INSTALAÇÃO", ActNavInstall, installPage,
                 !uninstalling_, false);
+    y += 50;
+    drawNavItem(graphics, y, NavIconMods, L"MODS", ActMods, page_ == PageMods, !locked, false);
     y += 50;
     drawNavItem(graphics, y, NavIconSettings, L"CONFIGURAÇÕES", ActSettings,
                 page_ == PageSettings, !locked, false);
@@ -2317,6 +2336,59 @@ void App::Impl::drawUpdateModal(Gdiplus::Graphics& graphics, float width, float 
                ActCloseUpdateModal);
 }
 
+namespace {
+struct ModInfo { const wchar_t* id; const wchar_t* name; const wchar_t* description; };
+// Catálogo dos mods que o runtime conhece (src/host/disc_overlay.cpp lê DISNEY_MODS_ATIVOS).
+constexpr ModInfo kMods[] = {
+    {L"cj", L"CJ (Carl Johnson)",
+     L"Adiciona o CJ como 15º skatista jogável, com corpo próprio sobre o esqueleto, as animações e os truques do Kid, "
+     L"cartão na roleta de seleção, vídeo e música próprios e vozes de queda e manobra. Precisa dos arquivos em "
+     L"mods\\disneys-extreme-skate-adventure-cj-skater (modelo em models\\cj, vozes\\, musica\\cj.wav e video\\cj.pss; ver docs/mod-cj.md)."},
+};
+constexpr int kModCount = static_cast<int>(sizeof(kMods) / sizeof(kMods[0]));
+
+bool isModEnabled(const std::wstring& list, const std::wstring& id) {
+    return (L"," + list + L",").find(L"," + id + L",") != std::wstring::npos;
+}
+
+std::wstring setModEnabled(const std::wstring& list, const std::wstring& id, bool on) {
+    std::wstring out;
+    size_t pos = 0;
+    while (pos <= list.size()) {
+        size_t comma = list.find(L',', pos);
+        if (comma == std::wstring::npos) comma = list.size();
+        const std::wstring item = list.substr(pos, comma - pos);
+        if (!item.empty() && item != id) out += (out.empty() ? L"" : L",") + item;
+        pos = comma + 1;
+    }
+    if (on) out += (out.empty() ? L"" : L",") + id;
+    return out;
+}
+} // namespace
+
+void App::Impl::drawMods(Gdiplus::Graphics& graphics, float left, float width, float height, float top) {
+    const float cardHeight = 118.0f + 112.0f * kModCount;
+    const RectF card = R(left, top, width, std::min(cardHeight, height - top - 24));
+    drawCard(graphics, card);
+    const float x = left + 26;
+    const float w = width - 52;
+    ui::drawText(graphics, L"Mods", *fonts_.heading, ui::color(kText), R(x, top + 20, w, 30));
+    ui::drawText(graphics,
+                 L"Mudanças opcionais no jogo. Elas não alteram a ISO nem os arquivos extraídos: o port "
+                 L"aplica o mod na memória ao abrir o jogo.",
+                 fonts_.smallText, ui::color(kFaint), R(x, top + 54, w, 32), ui::TextAlign::Left, true);
+    float y = top + 100;
+    for (int i = 0; i < kModCount; ++i) {
+        const bool on = isModEnabled(settings_.mods, kMods[i].id);
+        ui::drawText(graphics, kMods[i].name, *fonts_.subheading, ui::color(kText), R(x, y, w - 250, 24));
+        ui::drawText(graphics, kMods[i].description, fonts_.smallText, ui::color(kMuted),
+                     R(x, y + 28, w - 250, 64), ui::TextAlign::Left, true);
+        drawPill(graphics, R(x + w - 230, y, 108, 34), L"Ligado", on, ActModOn, i);
+        drawPill(graphics, R(x + w - 114, y, 108, 34), L"Desligado", !on, ActModOff, i);
+        y += 112;
+    }
+}
+
 void App::Impl::drawLogs(Gdiplus::Graphics& graphics, float left, float width, float height,
                          float top) {
     const float cardHeight = height - top - 24;
@@ -3196,6 +3268,21 @@ void App::Impl::onAction(int action, int value) {
     case ActLogs:
         setPage(PageLogs);
         break;
+    case ActMods:
+        setPage(PageMods);
+        break;
+    case ActModOn:
+    case ActModOff: {
+        // valem na hora (sem Salvar): o launcher grava a lista e o runtime a lê ao abrir o jogo
+        const std::wstring id = kMods[std::clamp(value, 0, kModCount - 1)].id;
+        settings_.mods = setModEnabled(settings_.mods, id, action == ActModOn);
+        if (saveSettings())
+            setNotice(action == ActModOn ? L"Mod ligado. Vale na próxima vez que o jogo abrir."
+                                         : L"Mod desligado. Vale na próxima vez que o jogo abrir.",
+                      NoticeSuccess);
+        InvalidateRect(hwnd_, nullptr, FALSE);
+        break;
+    }
     case ActOpenGameFolder:
         openPath(layout_.gameDir);
         break;

@@ -36,7 +36,7 @@ idiomas/
 
 O jogador escolhe o idioma em **Configurações → Idioma**; o launcher grava `language=` no
 `config.ini` e abre o runtime com `DISNEY_IDIOMAS_DIR` e `DISNEY_IDIOMA`. O runtime
-(`src/host/mod_idiomas.cpp`) reconstrói em memória o `qb.pre` com os textos traduzidos e os
+(`src/host/disc_overlay.cpp`) reconstrói em memória o `qb.pre` com os textos traduzidos e os
 pacotes de fonte com os glifos novos, e os serve no lugar dos originais quando o jogo lê o
 `SKATE4.HED`/`SKATE4.WAD`. Detalhes e evidência do Ghidra em `docs/mod-traducao.md`.
 

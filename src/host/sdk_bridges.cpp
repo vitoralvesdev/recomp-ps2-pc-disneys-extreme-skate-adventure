@@ -2,7 +2,7 @@
 #include "hang_diagnostics.h"
 #include "ps2_stubs.h"
 #include "ps2_recompiled_functions.h"
-#include "mod_idiomas.h"
+#include "disc_overlay.h"
 // USA SLUS_206.07: SDK signature match plus observed SIF boot wait at 0x2ced18.
 void FUN_002cebc0_0x2cebc0(uint8_t* rdram, R5900Context* ctx, PS2Runtime* runtime) {
     ps2_stubs::sceSifInitRpc(rdram, ctx, runtime);
