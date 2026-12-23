@@ -26,6 +26,7 @@ std::string serialize(const Settings& settings) {
     out << "check_updates=" << (settings.checkUpdatesOnStart ? 1 : 0) << "\r\n";
     out << "close_on_play=" << (settings.closeLauncherOnPlay ? 1 : 0) << "\r\n";
     out << "language=" <<toUtf8(settings.language) << "\r\n";
+    out << "mods=" << toUtf8(settings.mods) << "\r\n";
     out << "source_root=" << toUtf8(settings.sourceRoot) << "\r\n";
     return out.str();
 }
@@ -113,6 +114,8 @@ bool Config::load(const fs::path& path, std::wstring& error) {
             settings_.closeLauncherOnPlay = parseBool(value, false);
         } else if (key == "language") {
             settings_.language = toWide(value);
+        } else if (key == "mods") {
+            settings_.mods = toWide(value);
         } else if (key == "source_root") {
             settings_.sourceRoot = toWide(value);
         }

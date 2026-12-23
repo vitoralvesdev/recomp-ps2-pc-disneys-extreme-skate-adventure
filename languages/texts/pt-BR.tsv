@@ -795,3 +795,6 @@ Yes	Sim	scripts\MEMCARD.qb
 No	Não	scripts\MEMCARD.qb
 Yes	Sim	scripts\MEMCARDMESSAGES.qb
 No	Não	scripts\MEMCARDMESSAGES.qb
+You got $%i	Você pegou $%i	scripts\cash_icons.qb
+All cash cleared in this level!	Toda a grana desta fase foi coletada!	scripts\cash_icons.qb
+You got some cash	Você pegou uma grana	scripts\CPF_SCRIPTS.qb

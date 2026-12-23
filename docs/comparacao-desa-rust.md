@@ -37,7 +37,7 @@ Exceções que cabem no nosso `Present` (código nosso, matemática simples, sem
 O motor é o mesmo nas duas versões (Neversoft/THPS4, "Skate4"): os scripts QB, os nomes dos comandos e as constantes de
 física são da lógica do jogo, não do hardware. Conferido no nosso disco: o ELF `SLUS_206.07` traz `NodeArray`,
 `Obj_FollowPathLinked` e 62 ocorrências de `SetFogColor`, e os dados estão em `SKATE4.WAD`/`SKATE4.HED`, que o port já lê
-(`src/host/mod_idiomas.cpp`, `native/asset_converter.cpp`).
+(`src/host/disc_overlay.cpp`, `native/asset_converter.cpp`).
 
 | Item | O que o documento dele diz | Uso no nosso port | Valor |
 | --- | --- | --- | --- |

@@ -34,7 +34,7 @@ void disneyRelocatedExceptionReturn(uint8_t* ram,R5900Context* context,PS2Runtim
 }
 namespace {
 // Funcao de script GotoXboxDashboard: na versao de PS2 e um "return 1" vazio, referenciado so pela tabela
-// de funcoes de script (0x2ffff4). O item "Quit Game" do menu principal (mod_idiomas.cpp) a chama.
+// de funcoes de script (0x2ffff4). O item "Quit Game" do menu principal (disc_overlay.cpp) a chama.
 void disneyQuitGame(uint8_t*,R5900Context* context,PS2Runtime* runtime) {
     context->pc=getRegU32(context,31);
     SET_GPR_S32(context,2,1);

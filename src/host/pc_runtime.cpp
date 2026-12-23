@@ -219,7 +219,7 @@ static HostWindowMode hostWindowModeFromEnv()
     return HostWindowMode::Windowed;
 }
 
-// DISNEY_WIDESCREEN=1: the game renders its own 16:9 camera (mod_idiomas.cpp patches its scripts) into the same
+// DISNEY_WIDESCREEN=1: the game renders its own 16:9 camera (disc_overlay.cpp patches its scripts) into the same
 // framebuffer, anamorphic, so the window has to show that picture at 16:9.
 static bool hostWidescreenFromEnv()
 {

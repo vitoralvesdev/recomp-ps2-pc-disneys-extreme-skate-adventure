@@ -1,4 +1,4 @@
-// Escritas fora do cp1252 (arabe, japones e chines), incluido por mod_idiomas.cpp.
+// Escritas fora do cp1252 (arabe, japones e chines), incluido por disc_overlay.cpp.
 //
 // O motor desenha um byte por letra e cada fonte tem no maximo 255 glifos, entao:
 //   arabe    -> as formas ligadas (U+FE80..U+FEFC) viram bytes unicos 0x80..0xFF; o texto fica na ordem

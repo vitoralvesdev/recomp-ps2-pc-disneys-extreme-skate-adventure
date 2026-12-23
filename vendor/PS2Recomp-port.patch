@@ -1753,7 +1753,7 @@ index dd5bae9..b894322 100644
          bool imageSizeValid = false;
          std::filesystem::path cdRoot;
 diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/Helpers/Support.h b/ps2xRuntime/src/lib/Kernel/Stubs/Helpers/Support.h
-index b1bb6d8..4a3813e 100644
+index b1bb6d8..3ae95f7 100644
 --- a/ps2xRuntime/src/lib/Kernel/Stubs/Helpers/Support.h
 +++ b/ps2xRuntime/src/lib/Kernel/Stubs/Helpers/Support.h
 @@ -1,5 +1,6 @@
@@ -1807,7 +1807,7 @@ index b1bb6d8..4a3813e 100644
              return;
          }
  
-@@ -320,10 +344,19 @@ namespace
+@@ -320,10 +344,50 @@ namespace
                  }
              }
          }
@@ -1819,6 +1819,37 @@ index b1bb6d8..4a3813e 100644
 +                      << " loose_paths=" << g_cdLoosePathIndex.size()
 +                      << " root=" << root.string() << std::endl;
 +        }
++    }
++
++    // Mod do CJ: arquivos que o jogo pede ao disco mas que so existem na pasta do mod (hoje, video/cj.pss).
++    // Vale apenas quando o arquivo nao existe no disco extraido; nada e copiado para a pasta do jogo.
++    bool cdModOverlayLookup(const std::string &leafLower, std::filesystem::path &resolvedOut)
++    {
++        const char *active = std::getenv("DISNEY_MODS_ATIVOS");
++        const char *dir = std::getenv("DISNEY_MOD_CJ_DIR");
++        if (!active || !dir || !*dir || leafLower.empty())
++        {
++            return false;
++        }
++        const std::string list = "," + toLowerAscii(active) + ",";
++        if (list.find(",cj,") == std::string::npos)
++        {
++            return false;
++        }
++        std::error_code ec;
++        for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(dir) / "video", ec))
++        {
++            if (ec)
++            {
++                break;
++            }
++            if (entry.is_regular_file(ec) && toLowerAscii(entry.path().filename().string()) == leafLower)
++            {
++                resolvedOut = entry.path();
++                return true;
++            }
++        }
++        return false;
      }
  
      bool registerCdFile(const std::string &ps2Path, CdFileEntry &entryOut)
@@ -1827,7 +1858,7 @@ index b1bb6d8..4a3813e 100644
          const std::string key = cdPathKey(ps2Path);
          if (key.empty())
          {
-@@ -336,9 +369,16 @@ namespace
+@@ -336,9 +400,16 @@ namespace
          {
              entryOut = existing->second;
              g_lastCdError = 0;
@@ -1844,7 +1875,7 @@ index b1bb6d8..4a3813e 100644
          const std::filesystem::path root = getCdRootPath();
          std::filesystem::path path = cdHostPath(ps2Path);
          std::error_code ec;
-@@ -353,7 +393,9 @@ namespace
+@@ -353,7 +424,9 @@ namespace
              }
              else
              {
@@ -1854,8 +1885,12 @@ index b1bb6d8..4a3813e 100644
                  const std::string leaf = toLowerAscii(relative.filename().string());
                  auto it = g_cdLeafIndex.find(leaf);
                  if (it != g_cdLeafIndex.end())
-@@ -373,16 +415,32 @@ namespace
-                     else
+@@ -370,19 +443,39 @@ namespace
+                         path = looseIt->second;
+                         ec.clear();
+                     }
+-                    else
++                    else if (!cdModOverlayLookup(leaf, path))
                      {
                          g_lastCdError = -1;
 +                        if (cdLoadTraceEnabled())
@@ -1866,6 +1901,10 @@ index b1bb6d8..4a3813e 100644
 +                        }
                          return false;
                      }
++                    else
++                    {
++                        ec.clear();
++                    }
                  }
              }
          }
@@ -1887,7 +1926,7 @@ index b1bb6d8..4a3813e 100644
              return false;
          }
  
-@@ -396,6 +454,13 @@ namespace
+@@ -396,6 +489,13 @@ namespace
          g_cdFilesByKey.emplace(key, entry);
          entryOut = entry;
          g_lastCdError = 0;
@@ -1901,7 +1940,7 @@ index b1bb6d8..4a3813e 100644
          return true;
      }
  
-@@ -412,28 +477,60 @@ namespace
+@@ -412,28 +512,60 @@ namespace
              return true;
          }
  
@@ -1962,7 +2001,7 @@ index b1bb6d8..4a3813e 100644
          for (const auto &[key, entry] : g_cdFilesByKey)
          {
              const uint32_t endLbn = entry.baseLbn + entry.sectors;
-@@ -442,11 +539,21 @@ namespace
+@@ -442,11 +574,21 @@ namespace
                  continue;
              }
  
@@ -1985,7 +2024,7 @@ index b1bb6d8..4a3813e 100644
          const std::filesystem::path cdImage = getCdImagePath();
          if (!cdImage.empty())
          {
-@@ -463,7 +570,15 @@ namespace
+@@ -463,7 +605,15 @@ namespace
              }
  
              const uint64_t offset = static_cast<uint64_t>(lbn) * kCdSectorSize;

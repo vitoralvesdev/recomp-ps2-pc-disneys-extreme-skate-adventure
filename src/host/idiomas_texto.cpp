@@ -7,7 +7,7 @@
 // A funcao recompilada pode devolver o controle ao escalonador no meio de um laco e continuar depois por
 // outra entrada. Por isso o "depois" nao e o retorno do C++: o $ra do jogo e trocado por um endereco
 // proprio, que restaura a string e segue para o chamador verdadeiro.
-#include "mod_idiomas.h"
+#include "disc_overlay.h"
 
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"

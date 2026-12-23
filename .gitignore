@@ -117,6 +117,13 @@ analysis/
 __pycache__/
 *.pyc
 
+# Mod do CJ: o modelo, a textura, o video, as vozes e a musica sao versionados junto com o mod (decisao do dono do projeto).
+# Ficam fora so os backups das geracoes do modelo e a pasta de trabalho do video/falas (intermediarios grandes).
+!/mods/disneys-extreme-skate-adventure-cj-skater/**
+/mods/disneys-extreme-skate-adventure-cj-skater/models/cj/*.ps2.*
+/mods/disneys-extreme-skate-adventure-cj-skater/**/__pycache__/
+/mods/disneys-extreme-skate-adventure-cj-skater/fonte/
+
 # Ferramentas open source compativeis com o desenvolvimento: ficam versionadas em tools/ (os padroes acima, como *.zip,
 # *.bin e *.dll, nao valem aqui). Fora: lixo local e partes grandes que nao sao usadas. jdk-25/lib/modules vai por Git LFS.
 !/tools/**

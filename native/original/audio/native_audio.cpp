@@ -85,6 +85,25 @@ void catalog() {
   const auto alias=space+base;++counts[alias];aliases[alias]=key;
  }
  for(const auto&[key,count]:counts)if(count>1)aliases.erase(key);
+ // Mod do CJ: mods/disneys-extreme-skate-adventure-cj-skater/vozes/cj_*.wav (PCM 16 bits) viram vozes "stream/pros/cj/<nome>"; o script cj_voice_bail
+ // (disc_overlay.cpp) as toca quando o skatista e o CJ.
+ // O caminho vem em UTF-16 (a pasta do projeto pode ter acento): getenv devolveria bytes ANSI e u8path lancaria excecao.
+ if(const char*mods=std::getenv("DISNEY_MODS_ATIVOS");mods&&(","+std::string(mods)+",").find(",cj,")!=std::string::npos) try {
+  if(const wchar_t*wdir=_wgetenv(L"DISNEY_MOD_CJ_DIR")) {
+   const std::filesystem::path dir(wdir);
+   const auto utf8=[](const std::filesystem::path&p){const auto u=p.generic_u8string();return std::string(u.begin(),u.end());};
+   std::error_code ec;int n=0;
+   for(const auto&e:std::filesystem::directory_iterator(dir/"vozes",ec)) {
+    std::string stem=utf8(e.path().stem());for(char&c:stem)if(c>='A'&&c<='Z')c+=32;
+    if(e.path().extension()!=".wav"||stem.rfind("cj_",0)!=0)continue;
+    const auto key="stream/pros/cj/"+stem;assets[key]={utf8(e.path()),0,0,{},0,key};++n;
+   }
+   // Musica da tela de selecao: mods/.../musica/cj.wav vira "music/cj" (o mod troca a musica do Woody por ela).
+   const auto music=dir/"musica"/"cj.wav";
+   if(std::filesystem::is_regular_file(music,ec)){assets["music/cj"]={utf8(music),0,0,{},0,"music/cj"};++n;}
+   std::fprintf(stderr,"[mod-cj] %d vozes/musicas do CJ em %s\n",n,utf8(dir).c_str());
+  }
+ } catch(const std::exception&e){std::fprintf(stderr,"[mod-cj] audio do CJ ignorado: %s\n",e.what());}
  std::set<uint32_t> ambiguous;
  for(const auto&[key,asset]:assets)if(key.rfind("stream/",0)==0) {
   const uint32_t hash=originalHash(key.substr(key.find_last_of('/')+1));
@@ -130,7 +149,8 @@ std::shared_ptr<Sample> load(Asset* asset) {
  // STREAMS.WAD voices are 22050 Hz: EZPCM.IRX sets the SPU pitch of a stream to eePitch * 0x5622 / 48000
  // (FUN_000002f0 and command 0xd0). Installs before 08/12/2026 wrote these WAVs as 48000 Hz, which played every
  // line 2.18x too fast and high; the header is not trusted for stream/ keys.
- if(asset->name.rfind("stream/",0)==0)s->sampleRate=22050;
+ // Vozes do mod do CJ (stream/pros/cj/, WAVs do usuario) trazem a taxa certa no cabecalho: sem esta excecao tocavam a 22050 Hz, meia velocidade e uma oitava abaixo.
+ if(asset->name.rfind("stream/",0)==0&&asset->name.rfind("stream/pros/cj/",0)!=0)s->sampleRate=22050;
  asset->data=s;asset->id=nextId++;samples[asset->id]=s;
  return s;
 }

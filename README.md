@@ -9,6 +9,16 @@
 > **Estado: em desenvolvimento — atualizado em 12/12/2026.**
 > O jogo já está 100% jogável no PC e é compatível com o sistema de conquistas (RetroAchievements). Ainda não consegui terminar o jogo do início ao fim no port, e o projeto continua em desenvolvimento: o desempenho em algumas fases pesadas ainda está sendo melhorado.
 
+## Jogue com o CJ
+
+<p align="center">
+  <img src="docs/mod-cj-gameplay.png" alt="Três capturas de tela do port com o CJ (Carl Johnson) andando de skate no quarto do Andy: um Japan Air, um kickflip e um grind" width="100%">
+</p>
+
+<p align="center"><em>O CJ jogável no port, no quarto do Andy (captura real de 23/12/2026).</em></p>
+
+O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º skatista na seleção de personagem, com corpo próprio, vídeo, música e vozes. Os arquivos do mod (modelo, vídeo, vozes e música) ficam em `mods/disneys-extreme-skate-adventure-cj-skater` (ver [docs/mod-cj.md](docs/mod-cj.md)); o modelo e as falas vêm do GTA San Andreas, da Rockstar.
+
 ## O que é este projeto?
 
 É um projeto não oficial para transformar o código de **Disney's Extreme Skate Adventure**, de PlayStation 2, em um programa para **Windows x64**. Não é um emulador como o PCSX2.
@@ -104,6 +114,8 @@ O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.
 **Idiomas (12/12/2026):** nomes de manobra, nomes de fase e os atributos `Ollie`, `Speed`, `Spin`, `Trick` e `Balance` ficam em inglês em todos os idiomas; os textos de menu que citam "tricks" (como `VIEW TRICKS`) continuam traduzidos. No árabe, japonês e chinês a fonte reconstruída deixou de passar do tamanho original no disco (suspeita para botões do controle sumindo nas missões); não foi visto no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 
 **Novos idiomas (22/12/2026):** alemão, italiano, holandês, português de Portugal e catalão entram na lista do launcher (11 idiomas). Textos gerados com ajuda de IA; validados só offline (`conferir` e `simular`), nunca vistos no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md#novos-idiomas-alemão-italiano-holandês-português-de-portugal-e-catalão-22122026).
+
+**Mod do CJ (23/12/2026):** a página **MODS** do launcher liga o CJ como 15º skatista, com corpo próprio (modelo fornecido pelo usuário, só local) sobre o esqueleto e os truques do Kid, cartão na roleta, vídeo (com áudio) e música próprios e vozes de queda e manobra; roleta, vídeo e vozes confirmados pelo usuário em jogo. O corpo foi refeito sobre um modelo já em pose em T e ainda não foi visto no jogo. Detalhe em [docs/mod-cj.md](docs/mod-cj.md) e [docs/historico-tecnico.md](docs/historico-tecnico.md#mod-do-cj-tambor-de-fotos-com-15-cartões-22122026).
 
 **Pastas de idiomas em inglês (22/12/2026):** `idiomas/` virou `languages/`, com `texts/`, `fonts/` e `scripts/` (antes `textos/`, `fontes/` e `ferramentas/`); a tabela de `languages/README.md` perdeu a coluna Situação. Só caminhos mudaram, nenhum arquivo foi alterado; validado só por leitura e sintaxe (nada compilado nem rodado). Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 

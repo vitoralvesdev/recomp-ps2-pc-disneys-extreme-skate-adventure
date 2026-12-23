@@ -1,7 +1,7 @@
 #pragma once
 
 // Desenho das letras arabes, japonesas e chinesas com as fontes instaladas no Windows (idiomas_glifos.cpp).
-// Fica separado de mod_idiomas.cpp para o <windows.h> nao se misturar com os cabecalhos do runtime.
+// Fica separado de disc_overlay.cpp para o <windows.h> nao se misturar com os cabecalhos do runtime.
 
 #include <cstdint>
 #include <vector>

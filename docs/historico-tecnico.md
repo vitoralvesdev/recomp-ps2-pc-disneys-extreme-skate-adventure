@@ -28,6 +28,7 @@ port e deixar `mods/` vazia para conteúdo externo no futuro.
   `Testar-Pacote-Distribuicao.ps1` e o `.iss` foram ajustados. A ferramenta Python e o README da
   pasta deixaram de ir no pacote.
 - O arquivo e o namespace do runtime mantêm os nomes `mod_idiomas` / `DisneyMods`.
+  **Renomeado em 22/12/2026:** como o arquivo passou a servir também widescreen, "Sair do Jogo", correções de arte e o mod do CJ, `src/host/mod_idiomas.{h,cpp}`, `mod_idiomas_escrita.inl` e `tests/mod_idiomas_offline_test.cpp` viraram `src/host/disc_overlay.{h,cpp}`, `disc_overlay_escrita.inl` e `tests/disc_overlay_offline_test.cpp` (o namespace segue `DisneyMods`). Os registros abaixo mantêm os nomes antigos, que valiam na data de cada um.
 
 **Validação (10/12/2026):** launcher e runtime compilados, testes do launcher e CTest 5/5, manifesto
 atualizado e verificado (`analysis/build-native-languages-20261210.log`). Teste offline
@@ -3806,6 +3807,334 @@ apareciam (suspeita: também em outros idiomas); o português serve de referênc
   Polonês, tcheco, turco e russo (letras fora do cp1252) e coreano (sílabas demais) ficaram de fora:
   precisam de glifos novos ou de um modo de escrita novo no runtime.
 
+## Mod do CJ: primeira etapa (22/12/2026)
+
+- **Branch:** `feat/cj-character-mod`, num worktree separado a partir de `origin/main`, para não misturar com as
+  alterações sem commit de `perf/gl-draw-batching`.
+- **Levantamento (Ghidra não usado; só os QB já extraídos em `analysis/qb`):** a tela de seleção é a cena 3D da
+  `skateshop`: `skater_select_array` (`SkateShop_scripts.q`, 14 entradas: 2 CAK, 12 personagens) liga cada
+  personagem a um ped (`TRG_Ped_*`), um vídeo (`movies\*`) e uma música; a barra de pontos é uma `HMenu` com um
+  sprite por entrada (`select_skater_create_top_bar`), então uma entrada nova aparece sozinha. A "foto" é uma
+  faixa 3D girada de `360 * (disney_skater - 6) / array_size` graus (`skateshop_Setup`, `change_disney_skater`,
+  `manifest_cur_skater`). Os perfis vêm de `master_skater_list` (`disneytricks.q`, 13 elementos); corpo e prancha
+  são `desc_id` de `skaterparts.pre`.
+- **Código:** `src/host/mod_idiomas.cpp` (`addCjSkaterProfile`, `addCjSelectEntry`, `modEnabled`; chamadas em
+  `build`, antes da tradução), `src/host/mod_idiomas.h`; launcher: `Settings::mods` (`mods=` no `config.ini`),
+  página `PageMods` em `src/launcher/app.cpp` (ícone, `drawMods`, `ActMods`/`ActModOn`/`ActModOff`) e
+  `DISNEY_MODS_ATIVOS` em `applyGameEnvironment`.
+- **Formato QB usado:** elementos de array são `{ ... }` (tokens `0x03`/`0x04`); a chave `Name` tem checksum
+  `0xA1DC81F9`; as contas de ângulo têm os bytes `0F 0F 0C 2D 16 <checksum de array_size>` (3 ocorrências). A
+  troca por `cj_strip_size` tem o mesmo tamanho, então nenhum salto relativo (`0x2E`/`Random`) se move; a
+  definição `cj_strip_size = 14` entra antes do token final `0x00` e os elementos novos antes do `]` do array.
+- **Validação offline:** `tests/mod_idiomas_offline_test.cpp` compilado com `cl` (include de `ps2xRuntime`,
+  `native/original/iop/runtime` e `native/original/vu`) e rodado com `DISNEY_MODS_ATIVOS=cj` sobre
+  `original/extracted`: `qb.pre` 975.048 bytes e `skateshop.pre` 956.072 bytes, as duas linhas
+  `[mod-cj] personagem CJ cadastrado nos scripts`. Reabertos com um tokenizador em Python: `master_skater_list`
+  com 14 elementos, o último com `"CJ"`, `"cj"`, `"Grove Street"`, `Name = cj` e `is_locked = 0`;
+  `skater_select_array` com 15 elementos, o último com `Name = cj`; 0 contas de ângulo sobrando com
+  `array_size` e `cj_strip_size` com 4 usos (1 definição + 3 contas).
+- **Não medido:** nada foi visto no jogo (o jogo não foi aberto). Não se sabe se o jogo aceita o 14º perfil
+  (saves, `switch $Name` do menu de fases sem caso `cj`), se o ped do Woody compartilhado com a entrada dele
+  se comporta, nem como a posição 14 da faixa de fotos aparece (ela repete a foto do "custom girl").
+  O runtime completo (`DisneySkateRuntime.exe`) não foi recompilado nesta etapa.
+
+### Mod do CJ: modelo e foto, levantamento (22/12/2026)
+
+- **Fonte do modelo:** `C:\Users\vitor\Downloads\cj_3d_model.rar`, entregue pelo usuário (nada baixado pelo agente).
+  Conteúdo: `cj.obj` (1.721 vértices, 2.332 faces, 1.138 UVs, grupos `head`/`torso`/`legs`/`shoes`), `cj.smd`
+  (um único osso `root`, sem pesos), `cj.3ds`, `cj.mtl`, `cj.JPG` (prévia com frente, costas e perfil) e 4 texturas
+  (`head`, `torso`, `jeans`, `sneaker`) em BMP, PNG e TGA. Extraído em `$scratchpad\cj_src` e **não** copiado para o
+  repositório (conteúdo da Rockstar).
+- **Ferramentas em Low IL:** `7z.exe` e `NeversoftMultitool.exe` de `tools\` falham com "Acesso negado" ao gravar
+  fora do repositório. Contorno: copiar o multitool para o scratchpad (`nmt\`) e rodar a cópia; `.rar` extraído com
+  `System32\tar.exe`. Ver a nota em memória sobre a pasta de integridade baixa.
+- **Pacotes dos personagens:** `skateshopped.pre` (2,7 MB) guarda, por personagem, `models\<nome>\<nome>.skin.ps2`,
+  `.tex.ps2` e `.cas.ps2` (12 bytes: `02 00 00 00` + zeros) e o mesmo para `<nome>board.*`; `skateshop.pre` guarda
+  `anims\<nome>\Stage_Idle`, `Stage_FidgetA/B`, `StandIdle` e `default`. `skaterparts.pre` tem as peças do
+  personagem criado pelo jogador (`models\boy\*`, `girl\*`).
+- **Formato `.skin.ps2` (THPS4, versão `3,4,1`):** as docs do multitool (`NeversoftMultitool.xml`) citam o formato
+  do código do THUG (`scene.cpp`/`mesh.cpp`/`material.cpp`): posições `float` nos THPS4, tiras de triângulos com bit
+  ADC, até 3 influências de osso. Em `woody.skin.ps2` (220.940 bytes): cabeçalho `3, 4, 1`, `u32` = 14 materiais;
+  cada material tem 84 bytes (0x54) a partir de `0x10` — checksum do material, o checksum da textura (`0x5D02D18B`,
+  o mesmo que abre `woody.tex.ps2`: `4, 1, 14, 0x5D02D18B...`), `0x24`, `0x1A`, zeros; depois `1`, `14`, a textura de
+  novo e os blocos de vértices a partir de `0x4A8`, de 64 bytes cada (posição em 3 floats, índices de osso,
+  normal, cor `0x80808080`, UV, pesos). **Isto é o que foi lido; o resto (contagens por malha, tiras, esfera
+  delimitadora, mapa de ossos) ainda não foi decifrado.**
+- **Oráculo:** `NeversoftMultitool mesh woody.skin.ps2 --tex woody.tex.ps2` converte o Woody em `.glb` (2.682
+  triângulos). O decodificador do conversor do CJ deve reproduzir essa contagem e as posições antes de gerar o
+  `cj.skin.ps2`.
+- **Foto:** `ps2tex` sobre `SkateShop.tex.ps2` (dicionário com 79 texturas por checksum) só decodificou 2
+  (`9924D0D8`: aliens do Toy Story; `D7286160`: tela "NOT AVAILABLE"), ou seja, os quadros de vídeo da seleção. Os
+  nomes `customGirl.png`, `movie.png` etc. (CRC-32 dos nomes em minúsculas) não aparecem no arquivo, então a
+  textura da foto de cada skatista ainda não foi localizada.
+- **Não feito nesta seção (feito na seguinte):** o conversor, o registro nos `.pre` e a ligação do perfil ao corpo.
+
+### Mod do CJ: formato decifrado, conversor e registro (22/12/2026)
+
+- **`.skin.ps2` (THPS4, `3,4,1`), decifrado em `woody.skin.ps2` e conferido contra o multitool:** cabeçalho `3, 4, 1,
+  nmat`; `nmat` materiais de 0x54 bytes a partir de `0x10` (`checksum do material, flag, checksum da textura,
+  checksum do dicionário .tex, 36 (0x24), 26 (0x1A), 12 zeros, 1, 4, 0xC1000000`); depois `1, nmat, checksum do
+  dicionário, nmat`; depois `nmat` malhas, **uma por material**. Cada malha: 22 palavras (0x58) — `0x485B2EED`
+  (Woody; o Kid usa outro valor), `0, 0x4B189680, 0, 0`, esfera do modelo (centro xyz + raio), checksum do material,
+  `0x80002097`, meia-extensão do modelo (3 floats), meia-extensão da malha (3), centro e raio da malha (4), nº de
+  vértices — seguida de N vértices de 64 bytes: `u, v, cor 0x80808080, nx, ny, nz, w0, w1, w2, osso0..2, x, y, z,
+  flags` (`0x8000` = ADC). Cauda de 4 bytes zero. O Woody parseia até o último byte (14 malhas) e dá 2.684
+  triângulos contra os 2.682 do multitool (que descarta 2 degenerados); o `.skin` do CJ gerado aqui é lido pelo
+  multitool com 2.332 triângulos, igual às faces do OBJ.
+- **Tiras:** a malha é uma lista de tiras; os dois primeiros vértices de cada tira levam ADC e o terceiro não. A
+  conta de paridade do GS (inverte nos índices ímpares) vale a partir do 1º vértice da tira; o triângulo
+  `(i-2, i-1, i)` com `i - início` par tem o produto vetorial **para dentro** (contra a normal do vértice). O
+  conversor emite triângulos soltos (3 vértices, ADC nos dois primeiros) na ordem horária vista de fora. Tamanho
+  máximo de malha nos arquivos do jogo: 870 vértices (Kid); o conversor corta em 780 e cria um material por pedaço
+  (materiais podem dividir a mesma textura, como no `boy.skin`).
+- **`.tex.ps2`:** `4, 1, n, checksum do dicionário, 0, 0, n` (28 bytes), depois n registros: `checksum, log2(largura),
+  log2(altura), 0x13 (PSMT8), cf, zeros` (36 bytes no primeiro, 32 nos demais), CLUT de 256 cores (`cf` 2 = RGBA5551
+  de 16 bits, `cf` 0 = RGBA8 de 32 bits com alfa `0x80`) e `largura*altura` índices de 8 bits, de cima para baixo
+  (UV `v` direto, sem inverter). Conferido: o render das 14 texturas do Woody bate com o multitool. O CJ usa `cf` 0
+  e 4 texturas quantizadas para 256 cores (cabeça 128x128, tronco 256x256, calça 128x256, tênis 64x64).
+- **Esqueleto:** o CJ é humano, então joga com o esqueleto, as animações e os truques do **Kid** (`skeleton = kid`,
+  `anim_checksum = animload_kid`), não os do Woody. O corpo ajustado à pose-base do `boy.skin.ps2` (T com pernas
+  abertas ~23°, braços a 90°, cabeça grande): braços girados de ~71° em torno do ombro e esticados (comprimento
+  42,5), pernas giradas ~23° em torno do quadril e comprimidas (x0,94), pés só transladados, tronco remapeado em
+  y, cabeça ampliada 2,5x. Pesos: 3 vértices mais próximos do corpo do `boy.skin` (inverso da distância), até 3 ossos.
+  Sobreposição com o Kid conferida em vista frontal e lateral; nenhuma animação foi vista no jogo.
+- **Código novo (`src/host/mod_idiomas.cpp`):** `addCjSkaterProfile` agora clona o **Kid** (último elemento), com
+  `appearance_cj`; `addCjAppearance` (entrada `CJBody` → `models/cj/cj.skin` na tabela `body = [...]` e
+  `appearance_cj`); `addCjStagePed` (nó `TRG_Ped_CJ` em `SkateShop.qb`, esqueleto e animações do Kid); `addCjSelectEntry`
+  passa a usar `TRG_Ped_CJ`; os 3 arquivos `models\cj\cj.{skin,tex,cas}.ps2` são acrescentados a `anims_kid.pre`
+  (carregado por `load_pro_skater` com `first_name`) e a `skateshopped.pre` (peds do palco). Os arquivos vêm de
+  `mods/disneys-extreme-skate-adventure-cj-skater/models/cj/` (pasta ignorada pelo git), apontada pelo launcher em `DISNEY_MOD_CJ_DIR`. O mod só liga se
+  os 3 arquivos, o perfil, o corpo, a entrada e o ped forem todos aplicáveis.
+- **Gerador:** `mods/disneys-extreme-skate-adventure-cj-skater/ferramentas/` (`extrair_boy.py`, `cjbuild.py`, `cjfit.py`, `skinlib.py`, `texlib.py`, `render.py`);
+  o OBJ e as texturas do CJ (Rockstar) ficam só na máquina do usuário.
+- **Validação offline:** teste offline recompilado (`cl`, exit 0) e rodado com `DISNEY_MODS_ATIVOS=cj` e
+  `DISNEY_MOD_CJ_DIR`: `anims_kid.pre` 978.676 bytes e `skateshopped.pre` 3.349.356 bytes, com os 3 arquivos
+  idênticos aos gerados; `qb.pre` com 14 perfis (o último `'CJ'`, `Name = cj`, `skeleton = kid`,
+  `anim_checksum = animload_kid`, `default_appearance = appearance_cj`), `appearance_cj` e `CJBody` presentes;
+  `skateshop.pre` com `TRG_Ped_CJ` (`SkeletonName = kid`, `AnimName = animload_kid`, `profile = appearance_cj`) e a
+  entrada da seleção apontando para ele. Launcher recompilado (exit 0, sem `warning C`).
+- **Não medido:** o runtime completo não foi recompilado (o worktree não tem a árvore de build) e **o jogo não foi
+  aberto**. Não se sabe se: o jogo carrega `cj.skin` com materiais divididos em vários pedaços e 780 vértices por
+  malha; o mapa de ossos do Kid vale para os índices copiados; `animload_kid` já está carregado no palco (o ped depende
+  disso); a cabeça 2,5x e o pescoço ficam aceitáveis em movimento; a posição 14 da faixa de fotos ainda mostra a
+  foto do "custom girl"; o vídeo e a música da seleção ainda são os do Woody; faltam as falas.
+- **Foto (mesmo dia):** `SkateShop.tex.ps2` (`skateshopscn.pre`, 1.600.320 bytes) tem 4 imagens 32 bits de 256x256 (quadros
+  de vídeo), 13 fotos 64x64 PSMT8 a partir de `0x1449D0` (Tarzan, Zurg, Buzz, Jessie, Nala, Timon, Rafiki, Simba, kid
+  menina, kid menino, Terk, Tantor, Jane) e a do **Woody** em `0x185720` (checksum `0x44240C56`); registros de 32 bytes
+  de cabeçalho + CLUT RGBA8 (1.024) + 4.096 índices, linhas de baixo para cima. Os nomes (`customGirl.png` etc.) não
+  batem com nenhum CRC testado, então não dá para usar `Obj_ReplaceTexture`: a foto é gravada nos bytes da face do
+  Woody. Como a faixa gira `360*(i-6)/14`, o CJ passou a ocupar o índice 6 e o Woody foi para o 14 (mostra a
+  face da kid menina). Verificado offline: ordem dos `id` com `TRG_Ped_CJ` no 7º lugar e `TRG_Ped_Woody` no último;
+  os 5.120 bytes da foto idênticos aos de `foto.bin`. Falta ver no jogo.
+
+### Mod do CJ: falas (22/12/2026)
+
+- **Como o motor toca voz:** `PlaySkaterStream Type = "bail" chance = 50` (`bails.q`, `GeneralBail`) é nativo; ele monta o nome
+  da voz do skatista (`kidm_bail05` etc. para o Kid, `<nome>_bailNN` para os outros). `Playstream <nome>` (QB) chega a
+  `0x11a398` com o CRC do nome (`native_audio.cpp`, `streamHashes` = CRC do nome-base do que está no catálogo).
+  `ProfileEquals is_named = <nome>` já é usado em `SKATER_SFX.q`.
+- **Bytecode:** `0x23 nome` abre script, `0x25` é `if`, `0x26` `else`, `0x28` `endif`, `0x24` `endscript`, sem
+  deslocamentos (só `Random`: `0x2F n` + n offsets relativos ao fim de cada campo, ramos `nome + 0x2E off`, o último sem salto).
+- **Código:** `detail::addCjBailVoice` (`mod_idiomas.cpp`) troca os 26 bytes da chamada original por uma chamada a
+  `cj_voice_bail` e acrescenta o script antes do `0x00` final (só se existir ao menos um `cj_bailNN.wav` em
+  `mods/disneys-extreme-skate-adventure-cj-skater/vozes`); `native_audio.cpp` registra os `cj_*.wav` como `stream/pros/cj/<nome>`. Sem relocação de saltos:
+  a chamada fica dentro de `if NOT GotParam NoScuff`, que não usa offsets.
+- **Validação:** teste offline com 3 arquivos fantasmas: `bails.qb` tokeniza até o fim, o script tem 6 ramos
+  (3 vozes + 3 `nostream`) com offsets coerentes e só resta 1 chamada a `PlaySkaterStream` (dentro do `else`);
+  `native_audio.cpp` passa em `cl /Zs`. **Não medido:** nada rodou; os WAVs do CJ não existem na máquina; as falas de
+  manobra (`trickStream`) e as de pulo não foram ligadas.
+- **Manobras (22/12/2026):** `addCjTrickVoice` troca o checksum de `PlaySkaterStream` por `cj_voice_trick` nas 9 chamadas
+  `Type = $ trickStream` (airtricks 4, grindscripts 2, liptricks 2, manualtricks 2) e define o script em `airtricks.qb`: se o
+  perfil é o CJ toca `cj_trickNN` (N vozes + N `nostream`), senão repassa `Type`/`chance` à chamada original. Offline com 2
+  arquivos fantasmas: os 4 `.qb` tokenizam até o fim, 1 chamada original restante (dentro do `else`). Diferença: no CJ o
+  `chance` do original é ignorado (sempre 50%). Falas de pulo e `kidm_special` não ligadas; nada rodou no jogo.
+
+### Mod do CJ: foto real e música da seleção (22/12/2026)
+
+- **Foto:** `ferramentas/fotopng.py` converte uma imagem (PNG/JPG) em `foto.bin` (imagem inteira reduzida para 64x64,
+  256 cores, CLUT RGBA8 + índices de baixo para cima); a foto do CJ passou a ser a imagem fornecida pelo usuário
+  (`foto.png`, local). Offline: `foto.bin` idêntico à região gravada em `skateshop.tex.ps2`.
+- **Música:** se existir `musica/cj.wav`, `addCjSelectEntry(qb, true)` troca a string `music\Woody` do clone do CJ por
+  `music\CJ` e o `native_audio` registra o arquivo como `music/cj`. Offline: o `.qb` fica com 1 `music\CJ` (CJ) e 1
+  `music\Woody` (a entrada do Woody, no fim). O arquivo de áudio **não** é baixado pelo agente (o usuário indicou um
+  vídeo do YouTube; o recorte a partir de 0:20 precisa ser feito por ele). O vídeo (`movies\woody`) continua o do Woody.
+- **Diagnóstico da primeira abertura:** `analysis/launcher/config.ini` tinha `mods=` vazio e o `game-session.log` não
+  tinha linhas `[mod-cj]`: o mod não estava ligado na aba Mods, por isso o CJ não apareceu.
+
+### Mod do CJ: falas recortadas e correção do travamento (22/12/2026)
+
+- **Travamento ao ligar o mod:** o `native_audio.cpp` lia `DISNEY_MOD_CJ_DIR` com `getenv` (bytes ANSI) e `u8path` lançava
+  "Não existe mapeamento para o caractere Unicode..." por causa do acento em "Área de Trabalho"; a exceção derrubava o jogo ao
+  entrar no menu (`game-session.log`). Agora o caminho vem de `_wgetenv` (UTF-16) e o bloco tem `try/catch`.
+- **Falas:** do MP3 fornecido pelo usuário (`fonte/falas.mp3`, local), transcrito com `faster-whisper` (modelo `small`, inglês;
+  o áudio é o original em inglês). Recortes por tempo de palavra e conferidos transcrevendo cada WAV: `cj_bail01..05`
+  ("Ah, shit. Here we go again." / "At least it was before I fucked everything up" / "It's my constitutional right, bitch!" /
+  "Ain't that a surprise?" / "I'm just a fat bitch, huh?") e `cj_trick01..06` ("What's up, player?..." / "Hey, let me show you
+  this." / "You think I ain't a player?" / "Yes, I'm a maniac with a gun." / "I'm a businessman and this is my business" /
+  "You think I'm just a well-dressed clown?"). Mono, 44,1 kHz, volume normalizado, fade de 20/60 ms. Offline: `bails.qb` e os 4
+  scripts de manobra com os 5 + 6 ramos tokenizam até o fim. **Não medido:** nada rodou no jogo; a escolha queda/manobra é
+  por sentido da frase, sem teste de jogo.
+
+### Mod do CJ: travamento ao entrar no menu, segunda correção (22/12/2026)
+
+- **Sintoma:** com o mod ligado o jogo congelava ao entrar no menu e o log terminava em `window close requested`, logo depois
+  da busca de `SKATE4.WAD`/`MUSIC.WAD`/`STREAMS.WAD`, sem exceção (a de acento já estava corrigida: `[native-audio] 1286 named PCM`).
+- **Falha de projeto encontrada:** o ped do palco (`TRG_Ped_CJ`) apontava `AnimName = animload_kid`, mas a tela de seleção
+  carrega as animações dos peds por `load_level_anims` (`animload_<nome>ped`, arquivos dentro de `SkateShopPed.pre`) e
+  `animload_kid` não é chamado ali (o `anims_kid.pre` só é carregado temporariamente por `load_pro_skater`); sem `default.ska`
+  e `Stage_*` o ped ficava sem animações. Agora `addCjPedAnims` define `animload_cjped` em `SkateShop.qb` (5 `LoadAnim` com
+  `anims\cjped\*.ska`), `load_level_anims` o chama logo depois de `animload_woodyped` e o build copia as 5 animações do Kid
+  (`default`, `StandIdle`, `Stage_Idle`, `Stage_FidgetA/B`) de `anims_kid.pre` para `SkateShopPed.pre`.
+- **Scripts de fala:** `cj_voice_bail` e `cj_voice_trick` não tinham tokens de fim de linha (`0x01`), que todo script do jogo
+  tem entre comandos; passaram a ter.
+- **Validação:** offline, `skateshop.qb` tokeniza até o fim com 1 definição, 1 chamada e 1 referência do ped; as 5 cópias
+  `anims\cjped\*.ska.ps2` estão no `skateshopped.pre`. **Não medido:** nada rodou no jogo; a causa do congelamento ainda não
+  está confirmada (corpo com 10 malhas de até 780 vértices e memória do palco continuam como hipóteses).
+
+### Mod do CJ: etapas de diagnóstico e validador offline (22/12/2026)
+
+- **Por que o menu congela:** `skateshop_Setup` define `disney_skater = 6` ao entrar na loja; `manifest_cur_skater` cria logo o ped do
+  índice 6 (agora `TRG_Ped_CJ`), toca `music\CJ` e o filme dele. Qualquer falha na criação do ped (corpo, animações, esqueleto) aparece
+  como congelamento ao entrar no menu. O índice 14 (Woody, no fim) só é usado se o jogador girar até ele.
+- **Etapas:** `DISNEY_MOD_CJ_ETAPA` ou `mods/<mod>/etapa.txt`: 1 = perfil com corpo do Kid; 2 = + roleta/palco com ped copiado do Woody
+  (testa a estrutura sem corpo novo); 3 = completo. O resultado de cada etapa no jogo diz qual camada trava.
+- **Validador:** `mods/<mod>/ferramentas/validar_saida.py`; as três etapas passam offline (todos os `.qb` tokenizam, perfil, aparência,
+  array, ped, script de animações, corpo idêntico ao gerado, foto idêntica ao `foto.bin`). **Não medido:** o jogo.
+
+### Ghidra nos scripts e onde o jogo travou com o mod do CJ (22/12/2026)
+
+- **Ghidra/REA:** `scripts/Ghidra.Common.ps1` só procurava `tools\ghidra-12.1.4` dentro do repositório (ignorado pelo git e ausente). Agora usa a
+  instalação existente do REA (`Documentos\ChatGPT\REA\tools\ghidra-12.1.4\ghidra_12.1.4_PUBLIC`) com o JDK do sistema. Validado: o
+  `ps2_function_report.java` decompilou `0x16b6a8`. O MCP do REA não abre o ELF MIPS no Windows (o provedor Ghidra aceita só PE), então a
+  análise do ELF vai pelo Ghidra em modo headless.
+- **Local do travamento:** `game-session.log` termina com `PC=0x16be98 RA=0x16b64c`. `0x16b4b0` é o carregador de **texturas** (`.tex.ps2`)
+  e `0x16b6a8` trata cada textura (cabeçalho `hash, log2 larg, log2 alt, psm, ?, mips`; psm `0x13` = PSMT8 com paleta de 0x400 bytes), não
+  o personagem. O laço em `0x16be98` roda `mips` vezes (pulado se `mips < 1`); com `mips` lixo vira laço quase infinito.
+- **Verificado offline:** as 4 texturas de `cj.tex.ps2` têm cabeçalho igual ao do Kid (mips = 0) e o tamanho calculado pela fórmula do motor
+  fecha exatamente no fim do arquivo (123040). **Não medido:** qual textura desalinha de fato no jogo; falta teste no jogo (etapas 1–3).
+
+### Mod do CJ: roleta sem substituir ninguém (22/12/2026)
+
+- **Limite do tambor:** a faixa de fotos (`movie_strip`, em `SkateShop.geom.ps2`) tem 14 faces com pacotes VIF prontos e `TEX0` com o
+  endereço de VRAM de cada textura gravado (`TBP0` desce 0x10 por face). Uma 15ª face exigiria geometria nova e uma textura nova fora
+  desses endereços; não foi feito.
+- **Como o jogo acha texturas:** `Obj_ReplaceTexture` (handler em `0x1ea764`, `0x19bd20` → `0x1a3ba0`) procura a chave
+  `crc(nome em minúsculas) * m`, com `m` da lista `2,3,4,6,12,8` (`0x2fd618`). Os `.png` do `SkateShop.tex.ps2` usam `m = 2`
+  (conferido com as 11 `Crew_*.png`, `Crew_blank.png`, `customGirl/Boy(.png/_orig.png)`).
+- **Solução dinâmica (sem efeito colateral):** o CJ é acrescentado no índice 14 e o Woody fica no 6. Como `cj_strip_size = 14`, o 14 cai na face
+  do índice 0 (textura `customGirl.png`). Com o mod ligado, os pixels de `customGirl.png` (chave `0x16a07976`) são regravados com a foto do CJ;
+  só a faixa usa essa textura, e o jogo sempre a substitui por `$mug_shot` (`customGirl_orig.png`, byte a byte igual ao original). O script novo
+  `cj_strip_face`, chamado no começo de `manifest_cur_skater`, põe `customGirl.png` na face quando `disney_skater > 13` e devolve a foto da
+  menina nos outros índices. Nenhuma outra textura é alterada (uma versão anterior usava `Crew_blank.png` e mudava a tela de CAK em branco).
+- **Verificado offline:** `validar_saida.py` passa nas etapas 1–3 (script definido/chamado, foto idêntica ao `foto.bin`).
+  **Não medido:** o comportamento no jogo (troca de personagem na roleta, ped do CJ).
+
+## Mod do CJ: estado de 22/12/2026
+
+- **Roleta:** o CJ é o 15º elemento de `skater_select_array` (índice 14), clone do Woody com ped `TRG_Ped_CJ`, música `music\CJ` e vídeo `movies\cj`.
+  As três contas de ângulo recebem `$ array_size = 14` (variável local, inserida antes de cada conta), então o CJ cai no ângulo do índice 0, a face
+  da menina da criação de personagem: a faixa tem 14 faces fixas em `SkateShop.geom.ps2`. Uma face só dele exige reconstruir essa geometria para 15 faces; não iniciado.
+- **Duas chamadas a `addCjSelectEntry`** em `src/host/mod_idiomas.cpp`: a primeira é só uma pré-checagem e a segunda monta o script de fato. Durante horas só a
+  primeira recebia as mudanças (foto/vídeo), por isso elas não apareciam no jogo; as duas passam agora `cjPhoto` e `cjVideo`.
+- **Foto própria (experimental, desligada por padrão):** `cj.tex.ps2.foto` traz `cj_photo.png` (64x64) como 5ª textura e um bloco em `manifest_cur_skater`
+  troca a face da faixa para ela. Com esse conjunto o CJ deixou de ser selecionável (rodadas sem jogador: Woody → Timon → Mallie → Ryan, sem CJ, e nenhum
+  `music/cj` no log). Sem ele (`cj.tex.ps2` de 4 texturas) o CJ aparece com modelo, estatísticas e música. Não se sabe qual das duas partes (textura de 5 itens ou bloco de script) causa a falha;
+  `DISNEY_MOD_CJ_FOTO=tex` liga só a textura e `DISNEY_MOD_CJ_FOTO=tudo` (ou o arquivo `foto_na_faixa.txt`) liga as duas. Não testado.
+- **Vídeo:** o jogo procura `\MOVIES\CJ.PSS` direto no disco quando o nome não está na lista de 26 vídeos (`FUN_00116bd8`, mensagem "Didn't find in cache!").
+  O PS2Recomp local (`Support.h`, `cdModOverlayLookup`, também em `vendor/PS2Recomp-port.patch`) serve esse arquivo de `mods/.../video/cj.pss` quando ele não existe no disco extraído.
+  A primeira versão (`ffmpeg -f mpeg`, MPEG-1) foi encontrada pelo jogo (`lsn=0x200a53`, 14129152 bytes) mas a tela ficou preta: o demuxer do runtime espera MPEG-2 (pack `0x44`, PES `0x80`). Convertido com `-c:v copy -f vob`; **não testado em jogo**.
+- **Não reproduzido:** o travamento ao confirmar o CJ. As rodadas sem jogador fecharam a janela (`window close requested`) antes dos botões de confirmar.
+- **Geometria da faixa (leitura offline de `SkateShop.geom.ps2`, 134224 bytes, 22/12/2026):** o nome `movie_strip` (`0xaeffa246`) aparece em 16 entradas de 96 bytes:
+  uma de raio 124 (`0x1d780`, provável pivô do objeto), 14 em `0x1fac0..0x1ff40` (esfera de corte x,y,z,r nos 16 primeiros bytes; ponteiro do pacote VIF em `+0x10`;
+  nome em `+0x20`) e duas repetições em `0x20600`/`0x20660`. Cada pacote tem 224 bytes (`0xE0`), um `UNPACK V4-16` (`09 80 04 6d`) com 4 vértices `s16` (x,y,z,flag) e a
+  escala `1/16`. **Decodificado depois (offline):** os vértices `s16/16` de cada pacote são pares (±x, 0..29, ±z) em torno da origem do tambor, ou seja, cada face é um
+  retângulo **diametral** (largura 39 = 2 × raio 19,5) que passa pelo eixo. As 14 entradas são 7 planos a 25,7° um do outro (12,9°, 38,6°, 64,3°, 90°, 115,7°, 141,4°, 167,1°),
+  cada um com duas entradas de enrolamento oposto (frente e verso). O tambor é, portanto, uma "agenda de cartões" de 7 planos × 2 lados = 14 faces. Para o CJ ter face
+  própria é preciso um 8º plano (16 lados, 22,5°), o que obriga a girar os 7 planos existentes (recalcular os vértices e as esferas de corte), acrescentar 2 entradas de 96 bytes
+  e um pacote VIF de 224 bytes (com o TBP/TEX0 de uma textura residente), e trocar `$ array_size` de 14 para 16 nas três contas de ângulo. **Não feito:** a tabela de entradas tem
+  tamanho/contagem no cabeçalho e ponteiros (`0x1fa..`) que precisam ser conferidos no carregador do `.geom.ps2` (Ghidra) antes de crescer o arquivo; o campo de textura de cada
+  pacote também ainda não foi lido.
+- **Carregador do `.geom.ps2` (Ghidra headless, 22/12/2026):** o REA (`mcp__rea__*`) não abre ELF MIPS no Windows ("Windows Ghidra P0 accepts PE targets only"); o que funciona é
+  `scripts/Ghidra.Common.ps1` (`Initialize-Ghidra`) com `analyzeHeadless analysis DisneySkate -process SLUS_206.07 -noanalysis -readOnly -postScript <script.java>`.
+  O formato `"levels\%s\%s.geom.%s"` está em `0x312478` e só é usado em `FUN_00192808` (`0x192814`), que monta o nome e chama `FUN_00171b88`
+  → `FUN_001549b8(hash, 1)` (carrega o arquivo) e guarda o ponteiro em `cena+0x294` (`FUN_00183a08`). `FUN_001549b8` trata o arquivo **no lugar**:
+  `raiz = base + *base; no = raiz + *raiz` (para este arquivo: cabeçalho `16`, e `no = base + 0x10 + 117504 = 0x1cb10`), chama `FUN_001529c0` (soma `base`
+  aos ponteiros relativos do nó: `+0x20` filho, `+0x24`, `+0x28` irmão, `+0x34`, `+0x38`, `+0x4c`, recursivo; `-1` vira 0; a lista em `+0x38` é
+  `[n, (ptr, m, m ponteiros)...]`) e `FUN_00152bf8` (encadeia o nó na lista de cenas). Conclusão: os ponteiros do `.geom.ps2` são deslocamentos relativos ao início do
+  arquivo e **nenhuma contagem global** precisa mudar, mas um nó novo deve entrar na árvore (irmão/filho) e na lista `+0x38`, e as 96 bytes que li
+  como "entradas" (nome em `+0x20`, ponteiro de pacote em `+0x10`) são folhas de malha, não esses nós. Falta decompilar a rotina de desenho/`+0x38` para ligar a 15ª face.
+- **Criação dos objetos da cena (Ghidra, `FUN_00183b10`, chamada por `FUN_00183cc8`):** a partir de `cena+0x294` (raiz do `.geom.ps2`), percorre a árvore de nós
+  (`FUN_001545b0` = filho em `+0x20`, só se `flags & 2 == 0`; `FUN_00154660` = irmão em `+0x28`; `FUN_00154510` = nome em `+0x30`; `FUN_001540b8` = bit 2 de `+0x1c`). Para
+  cada nó com o bit 2 cria **um objeto de jogo** (`FUN_00183eb0`, 0x90 bytes) com o nome `+0x30` e o modelo desse nó. Ou seja, `movie_strip` é um único objeto cujos 14 retângulos
+  são a malha do nó; a rotação (`Obj_Rotate`) gira o objeto inteiro. Dos nós, o raiz (`0x1cb10`) lido offline tem flags `0xff000001`, filho em `0x1cb60`; o nó de `movie_strip` e o
+  formato exato da lista de malhas (`+0x38`) ainda precisam ser decompilados (consumidor do `+0x38`, rotina de desenho) para saber onde acrescentar o 8º cartão.
+- **Árvore do `SkateShop.geom.ps2` decodificada (22/12/2026):** os ponteiros são relativos a `R = 0x10` (`raiz = R + *R = 0x1cb10`; `FUN_001529c0` soma `R`). Nó = 0x60 bytes: esfera de corte
+  `+0x00` (x,y,z,r), flags `+0x1c` (bit 2 = grupo com filhos, `0xff000003` = malha), filho/pacote `+0x20`, irmão `+0x28`, nome `+0x30`. O grupo `movie_strip` (`0xaeffa246`) é o nó `0x1d770`
+  (filhos a partir de `0x1fab0`) com **14 malhas-cartão** (nós `0x1fab0..0x1ff30`, passo `0x60`, mais o nó `0x20650` fora da sequência), ligadas por `+0x28`; o nó `0x205f0` do mesmo nome é outra malha
+  (fundo, sem retângulo de 4 vértices) e não é cartão. Cada cartão tem pacote VIF de 224 bytes em `R + *(nó+0x20)`: `UNPACK V4-16` com 4 vértices `s16` (x,y,z,flag) em coordenadas
+  centradas no eixo (por exemplo `(244,232,-194)`, `(-245,232,193)`, `(244,-231,-194)`, `(-245,-231,193)`, unidade 1/16) e `TEX0` em `pacote+0x40` (TBP0 desce de `0x3760` a `0x35e0`, com saltos; o
+  14º cartão usa `0x2c30`). O ângulo de cada cartão (atan2(z,x) do primeiro vértice) é −38,5°, −64,2°, −89,8°, −115,5°, −141,3°, −167°, 167,4°, 141,5°, 115,8°, 90,2° (nó `0x20650`), 64,5°, 38,7°, 13°, −12,6°:
+  14 cartões a 25,7°, cada um um retângulo largo (39) pelo eixo. Para 15 cartões a 24° basta reescrever os vértices (rotação em torno do eixo vertical), acrescentar um nó de 0x60 bytes e um pacote
+  de 224 bytes no fim do arquivo (`+0x28` do último irmão aponta para ele; ponteiros novos = deslocamento − 0x10) e usar `array_size = 15`. **Falta** saber, sem rodar o jogo, qual nó é o
+  cartão do índice 6 (o que fica de frente com a roleta em repouso) e o sentido da rotação (`Obj_Rotate axis_angle` sobre `(0,0,-1)`), para atribuir o ângulo certo a cada índice, e qual textura
+  (TBP0) o cartão novo usa sem deslocar as demais.
+- **Ordem dos cartões resolvida offline (22/12/2026):** a ordem dos nós (`0x1fab0`, passo `0x60`, depois `0x20650`) é a ordem dos índices: o ângulo de cada nó cai exatamente em
+  `−38,5° − 25,714° × k` (k = 0..13; o nó `0x20650`, 90,2°, é k = 9, só está no fim da cadeia). Confirmado por dois indícios: o TBP0 de k = 0 (`0x3760`) e k = 1 (`0x3750`) são vizinhos e
+  a ordem do arquivo coloca `customBoy.png` (k = 1) antes de `customGirl.png` (k = 0) com TBP crescente. Logo, com o script `ângulo = 360·(índice−6)/array_size`, o layout de 15 cartões é
+  `θ'_k = θ_6 − 24°·(k−6)` para k = 0..13 e `θ'_14 = θ_6 − 192°` (CJ), sem depender do sentido da rotação nem da câmera (θ_6 = −38,5° − 154,3° = 167,2°, nó `0x1fcf0`).
+  **Pendente:** a textura do cartão novo. Os `.png` do `skateshop.tex.ps2` não trazem o TBP no registro; o TBP gravado nos pacotes é fixo e não deriva da posição no arquivo
+  (pares de cartões a `0x10` separados por `0x20`), então uma textura nova no fim do arquivo não tem endereço previsível sem decifrar a alocação de VRAM (`FUN_0016b6a8`, 780 linhas).
+  As 11 `Crew_*.png` são usadas como foto das predefinições da tela de criação (`info_esc`), por isso sobrescrever uma delas teria efeito colateral visível.
+- **Alocação de VRAM das fotos (Ghidra, tentativa de 22/12/2026, sem conclusão):** `Obj_ReplaceTexture` → `FUN_0019bd20(obj, nome_do_modelo, src, dest)` percorre o vetor de modelos do objeto
+  (`obj+0x64`, hash do nome em `+0x14`; `-0x3b1871de` = todos) e chama `FUN_001a3cc0(modelo, src, dest)`, que acha a textura `src` no dicionário do modelo (`modelo+8`; chave `crc*m`, `FUN_001a3ba0` →
+  `FUN_001a3da8` → `FUN_001a4348`, tabela hash de nós de 12 bytes) e despacha por método virtual (`FUN_001a3458`, vtable `+0x1c`) a troca para a textura `dest`. O carregador `FUN_0016b6a8` lê, por
+  textura do `.tex.ps2`, `hash, flags(−1 = sem dados), log2 larg, log2 alt, psm, mips` e usa dois buffers de 0xa20 bytes alternados (`DAT_00346be8 ^= 0x1e20`) — **não** há endereço de VRAM no registro.
+  Os TBP0 fixos do `.geom` (`0x3760`, `0x3750`, `0x3720`...) vêm de um layout calculado fora do arquivo; os 14 TBP não seguem a ordem dos índices (o índice 9 usa `0x2c30`, longe dos demais). Sem
+  decifrar o método virtual que liga a textura ao endereço, não dá para prever o TBP de uma textura nova; **não resolvido**.
+
+## Mod do CJ: tambor de fotos com 15 cartões (22/12/2026)
+
+- **O que foi feito:** `detail::addCjDrum15` (`src/host/mod_idiomas.cpp`) reescreve, só em memória e com o mod ligado, `levels\skateshop\skateshop.geom.ps2` dentro de `\pre\skateshopscn.pre`.
+  Os 14 cartões do `movie_strip` passam de 25,71° para 24° (mesmo raio do anel, largura de cada cartão `2·R·tan(π/15)`, 7 % mais estreita), e um 15º cartão
+  (cópia do índice 0, mesma textura e mesmo banco de texturas) entra no fim do arquivo e da cadeia de irmãos. Com a lista de 15 personagens a conta
+  de ângulo do jogo (`360·(índice−6)/array_size`) já usa o tamanho real, então os três `$ array_size = 14` locais não são mais inseridos quando o tambor é aplicado.
+- **Correção da ordem dos cartões:** o cartão do índice 6 (Woody, o que fica de frente em repouso) é o único de outro banco de texturas (chave `0x81eaf44d` em `+0x2c`, TBP `0x2c30`, nó `0x20650`,
+  ψ = 0,2°). As 11 texturas desconhecidas + `customBoy`/`customGirl` são 13 registros consecutivos do `skateshop.tex.ps2`, com TBP crescente na ordem do arquivo; isso põe
+  `customGirl` (índice 0) no nó `0x1fbd0` e `customBoy` (índice 1) no vizinho `0x1fc30`. Logo o índice `j` está no cartão de ângulo `ψ_frente − 25,714°·(j−6)`.
+  Uma leitura anterior desta página (índice = ordem dos nós, `θ_6 = 77°`) estava deslocada 3 posições e foi corrigida.
+- **Verificação offline:** o modelo do cartão (centro em `R` do eixo, vértice 0 a +90° do centro, `v1 = −v0`) reproduz os 14 originais com erro máximo de 1/16 de unidade;
+  a saída C++ é idêntica byte a byte à de um protótipo Python independente; `validar_saida.py` confere 15 cartões na cadeia, ψ a 24,00° entre vizinhos, simetria de vértices,
+  largura, o cartão da frente em ψ ≈ 0,2° e o cartão novo no fim do arquivo (`tudo certo`).
+- **Não medido:** o jogo. O anel de fundo (nó `0x205f0`, 56 vértices, polígono de 14 lados em raio ~88,5) **não** foi alterado; foto própria do CJ ainda não existe (o cartão novo mostra a mesma
+  foto do cartão da menina); a alocação de VRAM das fotos continua sem decifrar. Para voltar à roleta antiga: `DISNEY_MOD_CJ_TAMBOR15=0`.
+
+### Mod do CJ: primeira rodada em jogo com o tambor de 15 cartões (22/12/2026)
+
+Rodada única autorizada (`run-d1`, save de teste, 5600 quadros, entradas sintéticas). Observado nas capturas e nos logs:
+
+- `[mod-cj] tambor de fotos com 15 cartoes: aplicado`; a seleção do CJ abre, o modelo aparece no palco, a música `music/cj` toca (`Start PCM music/cj`).
+- A faixa de fotos **não mostra a foto do CJ**: o cartão novo copia o nó do índice 0, então exibe a textura CAK (um rosto de criança). Confirma que a foto própria depende de uma textura residente com TBP próprio (ainda não resolvido).
+- O relato do usuário de roleta "dessincronizada" não foi isolado nas capturas: os vizinhos do cartão do CJ mostram terk (13) de um lado e rostos CAK do outro, coerente com 15 cartões a 24°, mas o cartão da frente repete a foto CAK. Falta uma sequência de capturas índice a índice para separar "cartão repetido" de "ângulo deslocado".
+- Vídeo: `\MOVIES\CJ.PSS;1` é encontrado 54 vezes (`sceCdSearchFile:ok`, 0xd95000 bytes), mas nenhuma captura mostra o vídeo; reprodução ainda não confirmada.
+- Voz: nenhum `Start PCM stream` apareceu na rodada inteira, nem para manobras e quedas do CJ; os scripts `cj_voice_trick`/`cj_voice_bail` não geraram evento de voz. Causa não identificada (hash do nome confere com `originalHash`; falta rastrear se `ProfileEquals is_named = cj` é verdadeiro em jogo).
+- Gameplay: na rodada sintética a fase carregou e correu normalmente (pontuação subindo até a pausa); o travamento relatado pelo usuário não foi reproduzido.
+
+Segunda rodada (`run-d2`, capturas a cada 30 quadros, 22/12/2026): a janela fechou logo após o CJ aparecer na seleção (antes das entradas de confirmação), então a confirmação continua sem teste. Com o CJ selecionado a faixa mostra, da esquerda para a direita: Terk (13), um cartão com **rosto de menino** (o cartão novo), outro rosto de menino e o restante; com Mallie Ann (0) selecionada o cartão da frente é a menina e o vizinho da esquerda é o menino. Ou seja, o cartão novo (cópia do nó 0x1fbd0, TBP 0x3710) aparece com a foto de menino, não com a da menina, e a menina (índice 0) não aparece ao lado do CJ onde a ordem 13, 14, 0 prevê. A associação nó↔textura dos dois cartões CAK (0 e 1) precisa ser reavaliada: possivelmente os dois estão trocados em relação ao previsto pelas TBPs. Pendente: mapear TBP 0x3710/0x36e0 contra as imagens exibidas (rodar com o CAK 0 e 1 selecionados e comparar).
+
+Nota (22/12/2026): o diagnóstico por etapas (`DISNEY_MOD_CJ_ETAPA`, `etapa.txt`) descrito acima foi removido; com o mod ligado no launcher o CJ é sempre aplicado por inteiro. Também saíram os botões de depuração `DISNEY_MOD_CJ_PEDWOODY` e `DISNEY_MOD_CJ_BODYKID`. O validador agora recebe `<saida> <pasta-do-jogo>`.
+
+Nota (22/12/2026): a variável `DISNEY_MOD_CJ_TAMBOR15` foi removida; com o mod ligado o tambor de 15 cartões (o 15º é o CJ) é sempre aplicado. A foto própria do CJ no cartão continua pendente.
+
+### Mod do CJ: textura própria do cartão novo (22/12/2026)
+
+**Como o jogo guarda as fotos (Ghidra + análise do arquivo):** `skateshop.tex.ps2` (1.600.320 bytes) é `4, 7 seções, 79 texturas` seguido de 7 seções `[id, p3, float, n]` + `n` registros (cabeçalho de 32 bytes `hash, log2 larg, log2 alt, psm, cf, mips`, CLUT, pixels; dados alinhados a 16). A seção `0x18e3a5f7` (prioridade 750,0, 28 texturas) é a dos cartões; a `0x81eaf44d` (1500,0, 4 texturas) é a do Woody e do fundo. Os pacotes do `.geom` guardam TBP0/CBP **fixos** no TEX0 (`+0x40`); a ordem do arquivo bate exatamente com eles: foto `j` (0..12) tem CBP `0x3ffc − 4j` e TBP `0x35e0 + 0x20j (+0x10 se j ímpar)`, e o cartão da cadeia `k` mostra a foto `12 − k`, que é o índice de personagem `10, 9, 8, 7, 5, 4, 3, 2, 1, 0, 13, 12, 11`. A alocação sequencial das texturas seguintes (CBP descendo 4 por 64x64/256 cores, 1 por 16 cores) também bate com os TEX0 de todos os meshes do banco.
+O VRAM não dá para estender acrescentando um registro (o alocador intercala a seção da UI `0xf18000c2` nos mesmos endereços), então o cartão novo reutiliza o slot de uma textura 64x64 PSMT8 que nenhum cartão usa: `0x5e53c668` (bola de basquete, TBP `0x3a20`, CBP `0x3fb1`, mesmo formato dos cartões: `tbw 2, psm 0x13, tw=th=6, cpsm 0`). `patchCjPhotoTexture` regrava o registro com `foto.bin` (CLUT RGBA8 + 4096 índices de baixo para cima, o mesmo formato dos registros) e `addCjDrum15` aponta o TEX0 do cartão novo para `0x3a20/0x3fb1`. Efeito colateral: o mesh que usa a bola (nó `0x20170`, plano de 14,5 unidades na origem; não aparece nas capturas da seleção) passa a mostrar a foto do CJ.
+**Validado:** `validar_saida.py` (TEX0 do cartão novo e bytes do registro) passa com o runtime construído (`build=0`). **Não visto em jogo:** a captura do cartão do CJ continua pendente de uma rodada do jogo.
+
+### Mod do CJ: anel de fundo com 15 painéis (22/12/2026)
+
+O nó `0x205f0` do `movie_strip` (flags `0xff000003`, TBP `0x2bc0`, textura de 128x128 4 bits) não é parede: é o anel das **bordas de filme**, 14 painéis de 4 vértices (56), um por cartão, a raio ~88,46 e altura ±14,62. Com os cartões a 24°, os 14 painéis (25,71°) deixavam de acompanhá-los. `addCjDrum15` agora regenera esse pacote com 15 painéis (60 vértices): os três `UNPACK` (`0x65388007` ST V2-16, `0x6e38c008` cores V4-8, `0x6d388009` posições V4-16 com `w = 0xc000` no topo e 0 embaixo; há um `STCYCL 0x05000001` entre cores e posições) passam a 60 elementos, o tag GIF `[0x34c08038, 0x302e403c, 0x512, 0xa8]` vira NLOOP 60 e `w = 0xb4` (= 3 × vértices, a mesma regra dos cartões de 4 vértices: `0x...8004` e `0xc`), as cores copiam o painel antigo mais próximo e os cantos ficam em `ψ_frente + 12° + 24°·m`, com o mesmo apótema do anel original (raio novo 88,16). O pacote novo (+1056 + 64 bytes) é anexado ao fim do arquivo e o nó passa a apontar para ele (o antigo fica órfão). `validar_saida.py` confere contagens, tag GIF, raio, 15 cantos a 24° e a continuidade dos painéis. **Não visto em jogo**: se o VU1 aceitar a contagem 60 é a hipótese, a validação é só estrutural.
+
 
 ### Menos custo por desenho na thread de OpenGL (22/12/2026)
 
@@ -3912,3 +4241,81 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 - Verificado: `Bootstrap-Tools.ps1` ok nas seis ferramentas e `Invoke-GhidraHeadless -Script Dec.java -ScriptArgs 16b6a8` decompilou `FUN_0016b6a8` com o JDK 25 local. Nenhum commit nem push feito; a primeira subida precisa de `git lfs install`. Licenças: o `.gitignore` não resolve a atribuição; os `LICENSE` das ferramentas vão junto nas próprias pastas.
 
 **REA em `tools\rea\` (22/12/2026):** o REA é o pacote npm `rea-agents` 6.4.0 (licença MIT, `github.com/morluto/rea`), servidor MCP que rodava por `npx` a partir do cache do npm. Foi copiado com as dependências (`package.json`, `package-lock.json`, `node_modules`, 6.560 arquivos, ~100 MB) para `tools\rea\`; `node tools\rea\node_modules\rea-agents\scripts\rea.mjs --version` devolveu 6.4.0. Para o MCP usar a cópia local, troque o comando da configuração do servidor `rea` de `npx rea-agents mcp` para `node <projeto>\tools\rea\node_modules\rea-agents\scripts\rea.mjs mcp` (a configuração do usuário não foi alterada). O Node.js 22+ continua fora de `tools\` (pré-requisito). Os `LICENSE` das dependências estão em `node_modules`; não foram auditados um a um. O REA continua sem abrir o ELF MIPS do jogo nesta máquina; o Ghidra é o caminho de decompilação.
+
+### Mod do CJ: travamento do anel de fundo (etiqueta DMA) e vídeo sem código de fim (22/12/2026)
+
+- **Sintoma (rodada do usuário, `analysis/game-session.log`):** a janela parou com o aviso "Carregando. Não remova o memory card…" sobre a seleção de skatista; o log traz `[vu-budget] VU1 MSCAL entry=40 left mid-program after 65536 cycles` seguido de `[async-gfx] job failed: Native VU code reached an unsupported state`. O aviso é o carregamento do save no começo da cena (o save foi lido e gravado normalmente, `[mc-req]`); o que parou foi o renderizador, que morreu no primeiro job de VU1 inválido, então a tela ficou congelada com o aviso e a roleta já desenhada (parcialmente) por trás.
+- **Causa:** o primeiro quadword de cada pacote da `movie_strip` é uma etiqueta DMA (`0x60af0041` no anel; `QWC` = 16 bits baixos = quadwords que seguem o cabeçalho, 65 no original; nos cartões `0x6013000d`, 13). O anel regenerado por `addCjDrum15` cresceu 4 quadwords (60 em vez de 56 vértices) mas manteve `QWC = 0x41`: o DMA cortava o fim do pacote (último `STMOD`/`MSCAL 8`, que dá a entrada `0x40` do microprograma), e o VU1 rodava com dados incompletos e nunca chegava ao `E-bit`. O orçamento de 65.536 ciclos denunciou o laço. A contagem 60 em si não é limite do microprograma (60 é múltiplo de 4, como os 56 e os 4 dos cartões); isso **não** foi medido no VU1, só deduzido do pacote.
+- **Correção:** `addCjDrum15` (`src/host/disc_overlay.cpp`) grava `QWC = (tamanho − 16) / 16` (69 = `0x45`) na etiqueta do pacote novo e recusa o anel se a etiqueta original não for `0x60af0041`. `validar_saida.py` ganhou a checagem "etiqueta DMA com QWC=69 … MSCAL 8 no último quadword" (falhava antes da correção; agora `RESULTADO: tudo certo`).
+- **Vídeo (`video\cj.pss`):** comparado com `MOVIES\WOODY.PSS`: mesmo perfil de MPEG-2 (cabeçalho de sequência `000001b3 100100 2405b8a380`, ES de vídeo parseável). Diferenças: o original termina com o código de fim `00 00 01 b9` (tamanho ≡ 4 mod 2048) e o `cj.pss` não tinha; o original tem faixa de áudio (private stream 1, `0xbd`) e o `cj.pss` não. Foi anexado o `b9` ao arquivo local (14.241.796 bytes). **Não medido:** se o jogo exige a faixa de áudio para iniciar o filme; o demuxer do runtime (`MPEG.cpp`) tolera vídeo sem áudio, mas o guest não foi observado tocando o `cj.pss`.
+- **Não reproduzido nesta sessão:** a roleta com o anel corrigido e o vídeo; o jogo não foi aberto.
+
+### Mod do CJ: anel de fundo em dois pacotes (22/12/2026)
+
+- **Medido em jogo:** com o QWC corrigido o anel de 60 vértices em um pacote **continuou** estourando o VU1 (`[vu-budget] VU1 MSCAL entry=40`, logo no começo da cena); a etiqueta DMA não era a única causa, e a causa real (limite do microprograma na contagem) não foi lida. Voltando ao anel original (14 painéis, 56 vértices) a seleção abriu, com a foto do CJ no cartão novo.
+- **Hipótese de trabalho (não medida):** o VU1 aceita 4 vértices (cartões) e 56 (anel original), mas não 60 em um só pacote. `addCjDrum15` agora gera o anel de 15 painéis (24° cada, mesmo apótema do original) em **dois nós/pacotes**: 8 painéis (32 vértices) e 7 (28), copiando o nó do anel (mesma esfera de corte e textura) e com QWC, `UNPACK`, tag GIF (NLOOP = n, w = 3n) e `MSCAL 8` coerentes. `validar_saida.py` confere os dois pacotes, o raio, os 15 cantos a 24° e a continuidade dos painéis; `RESULTADO: tudo certo`.
+- **Build:** `run-build-video.ps1` continua falhando com `LNK1104` ao criar `runtime\DisneySkateRuntime.exe` (causa não achada); o executável foi gerado com `MSBuild ps2EntryRunner.vcxproj /p:BuildProjectReferences=false /p:OutDir=<pasta temporária>` e copiado para `runtime\`. **Não visto em jogo:** os dois pacotes do anel.
+
+### Mod do CJ: anel de fundo com dois pacotes de 56 vértices (23/12/2026)
+
+- **Medido em jogo:** o anel em dois pacotes de 32 e 28 vértices também travou (`[vu-budget] VU1 MSCAL entry=40`). O que funcionou até agora: o anel original (56 vértices) e os cartões (4 vértices, formato de pacote diferente). Pacotes do formato do anel com 60, 32 e 28 vértices falharam; o motivo (lido no microprograma ou não) continua desconhecido.
+- **Abordagem:** `addCjDrum15` mantém o formato do anel com exatamente 56 vértices e só troca posições: um nó com os painéis 0..13 a 24° e um nó novo (cópia do anel) com o painel 14 e 13 painéis degenerados (4 vértices no mesmo ponto). `validar_saida.py` confere os dois pacotes, os 15 cantos a 24° e a degeneração. **Não visto em jogo.**
+
+### Mod do CJ: vídeo com faixa de áudio (23/12/2026)
+
+- **Resultado em jogo:** com o anel em dois nós de 56 vértices a roleta ficou alinhada (cartões e bordas de filme). O vídeo do CJ seguia sem aparecer; o log só mostra `sceCdSearchFile` de `\MOVIES\CJ.PSS;1` repetido (72 vezes, `lsn=0x200a53`, `sectors=0x1b2b`) e nada de MPEG.
+- **Comparação com `WOODY.PSS`:** `ffprobe`/`ffmpeg` decodificam o `cj.pss` sem erro (MPEG-2 Main 256x256 29,97 fps, igual ao Woody), e a abertura do arquivo no guest (`FUN_00116bd8`: cópia do `CdlFILE` pela busca em disco) equivale à dos 26 filmes da tabela. A diferença estrutural que sobra é a **faixa de áudio** (private stream 1: `FF A0 00 00` + `SShd` (tipo 1, 48000 Hz, 2 canais, bloco 512) + `SSbd` + PCM16) que os originais têm e o `cj.pss` não tinha.
+- **Ferramenta nova:** `mods/.../ferramentas/mux_audio_pss.py` acrescenta essa faixa (silêncio, ou um WAV PCM16 48 kHz) a um `.pss` só de vídeo, com os mesmos bytes de cabeçalho do `WOODY.PSS` (conferidos lado a lado), 8 setores iniciais só de vídeo e código de fim `00 00 01 b9`. `video/cj.pss` agora tem 31.598.596 bytes (6.954 setores de vídeo + 8.475 de áudio); o original só de vídeo ficou em `fonte/cj_video_only.pss`. O arquivo é lido em tempo de execução, sem recompilar.
+- **Não medido:** se o jogo passa a tocar o filme. Hipótese não confirmada: o player do guest espera o áudio para sincronizar. Se não tocar, o próximo passo é rodar com `PS2X_MOVIE_TRACE=1` e ler o `[MPEG:PKT]`.
+
+### Mod do CJ: braços e mãos do próprio Kid, pele recolorida (23/12/2026)
+
+- **Defeito visto em jogo:** braços do CJ tortos/finos; remapear a malha do modelo da internet (pose A, malha grande, comprimida) e depois um tubo novo também ficaram ruins (sem deltoide nem dedos, fragmentos sob a axila) e o pescoço saiu largo (era ampliado 2,5x junto com a cabeça).
+- **Correção (`ferramentas/cjbuild.py`, `cjfit.py`):** os triângulos do braço do modelo (grupo `torso`, |x| > 9) e as pontas de pele do topo do ombro (|x| > 6,6 e y > 55 depois do ajuste) são descartados. Os braços vêm das **malhas do `boy.skin`** (nº 1 e 7 = mangas/braços, nº 6 = antebraços e mãos), copiadas como estão (tiras, UV, normais, ossos e pesos), deslocadas -2,8 em y e 2,0 para dentro em x para saírem na cava da regata do CJ. As texturas de pele delas (`0x40068258` e `0xf87a0f18` do `boy.tex`, PSMT4) viram duas texturas novas de 8 bits em `cj.tex.ps2`, com a paleta recolorida para a pele do CJ (cor média 88, 56, 40, escalada pela luminância de cada entrada). O pescoço só amplia a cabeça (`smooth(60, 64, y)` sobre o fator 2,5x).
+- **Instalado:** `models/cj/cj.skin.ps2` (386.696 bytes) e `cj.tex.ps2` (133.344 bytes, 6 texturas); os anteriores ficaram como `.tubo`, `.bracoantigo` e `.4tex`. O `validar_saida.py` agora espera 6 texturas. A variante experimental `cj.tex.ps2.foto` não foi regenerada (continua com as 4 antigas + foto; desligada por padrão). Teste offline do overlay `exit=0` e validador `tudo certo`. Sem recompilar.
+- **Não medido:** o visual em jogo e os braços animados; os braços ficam 2,8 abaixo do eixo dos ossos do Kid, o que pode aparecer na remada e nas quedas. A pele do braço (cor da paleta) pode não casar exatamente com a do rosto na iluminação do jogo.
+
+
+- **Proporção da cabeça (23/12/2026, ajuste posterior):** a cabeça do CJ passou de 2,5x para 2,05x (`head_s`) e o alvo da base da cabeça de y 64,5 para 62,6 (`head_y`), o que encurta o pescoço; só `cjfit.py` mudou. `cj.skin.ps2` regenerado (o anterior ficou como `.cabeca25`); teste offline `exit=0` e validador `tudo certo`. Não medido: o visual em jogo.
+
+### Mod do CJ: vozes de queda e manobra na lista de streams (23/12/2026)
+
+- **Relato:** as vozes do CJ (`mods/.../vozes/cj_bail01..05`, `cj_trick01..06`, WAV PCM 16 bits mono 44,1 kHz, válidos) não tocavam em jogo.
+- **Causa (Ghidra, `0x11b510`/`0x11ad30`/`0x26db48`/`0x26dbb0`):** `Playstream <nome>` recebe o CRC do nome e `0x11b510` só segue para o mixer (`0x11af98` → `0x11a398`, onde o `native_audio` toca por CRC) se esse CRC existir no cabeçalho de streams que o jogo monta a partir de `\STREAMS\STREAMS.HED` (855 registros: deslocamento, tamanho e nome `\Streams\pros\<pasta>\<nome>`). `cj_bail01` etc. não estão lá, então a chamada morria antes de chegar ao áudio (nenhum `Start PCM stream` na rodada de 22/12, como já registrado acima). A música da seleção funcionava porque `music\CJ` é pedida por nome (`0x11a220`), sem essa lista.
+- **Correção (`src/host/disc_overlay.cpp`, `detail::appendCjStreamEntries`):** depois que o jogo lê o `STREAMS.HED` (mesmo `onOpen`/`onRead` do `SKATE4.HED`), as vozes presentes na pasta do mod entram no fim da lista, em memória, como `\Streams\pros\cj\<nome>` (deslocamento 0 e tamanho 2048, campos que o `native_audio` não lê), antes do terminador `-1`. Cabe na folga que o jogo reserva (arquivo de 39.896 bytes arredondado para 40.960). Com o mod desligado nada muda.
+- **Validação:** `tests/disc_overlay_offline_test.cpp` lê o `STREAMS.HED` real: 855 → 866 entradas (11 do CJ), as originais intactas, fim em 40.288 de 40.960 bytes; com o mod desligado, a lista fica idêntica. Teste offline `exit=0`, `validar_saida.py` `tudo certo`.
+- **Não medido:** em jogo. Se ainda ficar mudo, o próximo ponto é `ProfileEquals is_named = cj` (se é verdadeiro para o perfil clonado) e a trilha `DISNEY_AUDIO_TRACE=1` (`Voice event <crc> -> stream/pros/cj/...`).
+
+
+- **Voz grossa (23/12/2026, ajuste posterior):** na primeira rodada as vozes do CJ tocaram, mas uma oitava abaixo. Causa: `native_audio.cpp` (carga do WAV) força 22.050 Hz para toda chave `stream/` (as vozes do `STREAMS.WAD` são 22.050 Hz e o cabeçalho delas não é confiável), e os WAVs do CJ são 44.100 Hz mono, então tocavam a meia velocidade. Correção: a chave `stream/pros/cj/` (vozes do mod) mantém a taxa do cabeçalho do WAV; as vozes originais seguem em 22.050 Hz. Não medido: o timbre em jogo.
+
+### Idiomas: mensagem da moeda (23/12/2026)
+
+- **Relato:** ao pegar uma moeda (ícone de dinheiro) aparece "Default panel message" em vez da mensagem traduzida.
+- **O que o script faz** (`scripts\cash_icons.qb`, decompilado com `scripts/qb_tool.py`): `FormatText TextName = message "You got $%i" i = $ amount` e depois `Create_Panel_Message text = $ message style = goal_message_got_money`. "Default panel message" é o valor padrão do parâmetro `text` de `Create_Panel_Message` (`scripts\PANELMESSAGE.qb`), ou seja, só aparece se o texto não chegar ao painel.
+- **Achado:** as três mensagens de dinheiro não estavam no `idiomas/textos/pt-BR.tsv` ("You got $%i", "All cash cleared in this level!" em `cash_icons.qb` e "You got some cash" em `CPF_SCRIPTS.qb`), e `cash_icons.qb`/`PANELMESSAGE.qb` saíam idênticos ao original no `qb.pre` de pt-BR. Ou seja, nada do idioma toca esse caminho; a causa de o texto padrão aparecer não foi isolada.
+- **Mudança:** as três mensagens foram traduzidas em `pt-BR.tsv` ("Você pegou $%i", "Toda a grana desta fase foi coletada!", "Você pegou uma grana"); `idiomas.py conferir` ok e o `cash_icons.qb` de pt-BR agora traz o texto novo (4.845 → 4.854 bytes), decompila sem erro. O tsv é lido em tempo de execução: sem recompilar.
+- **Não medido:** em jogo. Se "Default panel message" continuar aparecendo, o problema não é a tradução, e o próximo passo é uma sessão com trilha em `FormatText`/`Create_Panel_Message` (e conferir se também ocorre com o idioma em inglês e sem o mod do CJ).
+
+### CJ: braço próprio girado (23/12/2026)
+
+- **Motivo:** o braço do Kid (malhas 1, 7 e 6) deixava o braço do CJ "flutuando" e a cabeça/ombro desproporcionais. Decisão do usuário: o CJ é um personagem próprio, não se compara com o Kid.
+- **Mudança (`ferramentas/cjbuild.py` e `cjfit.py`):** os braços voltam a ser os do próprio modelo do CJ (pose em A, ~30° para baixo na folha `cj.JPG`), girados em torno do ombro até a horizontal da pose em T (skinning suave: peso sobe de 0 a 1 em ~6,5 unidades ao longo do eixo, cai fora da faixa do braço) e esticados 10% (mão e dedos dele). A regata fica no tronco e a pele perto dela acompanha aos poucos (KD-tree, 0,3 a 3,5). O primeiro desenho, rígido, deixou degrau no ombro. Cabeça com escala 1,65 (y 61,4). Backups: `cj.skin.ps2.bracorigido`. `cj.tex.ps2` volta a 4 texturas (validador atualizado).
+- **Backups:** `cj.skin.ps2.bracokid`, `cj.tex.ps2.6tex` (versão com braços do Kid).
+- **Validado:** teste offline (`offline-cj-20261223g.log`) e `validar_saida.py` sem falhas. **Não medido:** em jogo (ombro/pescoço/cabeça).
+
+### CJ: nova base "GTA SA - Carl Johnson" (23/12/2026)
+
+- **Motivo:** o modelo anterior (pose em A, 6.996 vértices) exigia girar o braço e deixava ombro/pescoço/cabeça fora de proporção mesmo com skinning suave. O usuário forneceu `gta-sa-carl-johnson.rar` (OBJ/FBX, 1.734 vértices), que já está em **pose em T**, com tronco, braços e mãos numa só malha (`upper body.png`).
+- **Ajuste (`ferramentas/cjfit.py`, `cjbuild.py`):** nada é girado. Braço: estica de 35,6 para 43,4 (comprimento do esqueleto) e fica no eixo y 58,9, espessura ×1,22. Pernas e sapatos: cada perna gira como bloco em torno do quadril (~18,8°) até o eixo das pernas do esqueleto do Kid (abertas no repouso); perto do pé a rotação vira só deslocamento (sapato reto), com transições longas (a 1ª versão, um deslocamento em x por altura, deixou quinas nas laterais da calça; backup `cj.skin.ps2.pernascisalha`). Cabeça ×1,4 em torno de (0; 62,6; 0,8), com o pescoço misturado. Altura: y 0→2,5 e 44→44,4. Texturas: `head.png`, `upper body.png`, `legs.png`, `shoes.png` (4, como antes). Pesos: vizinho mais próximo no skin do Kid.
+- **Backups:** `cj.skin.ps2.modelo1` (modelo anterior), `.bracorigido`, `.bracokid`.
+- **Validado:** render offline com textura e teste offline (`offline-cj-20261223i.log`) + `validar_saida.py`. **Não medido:** em jogo (animações, queda, roleta). Arquivos de terceiros (Rockstar) ficam fora do git.
+
+### Launcher: novidades do mod do CJ (23/12/2026)
+
+- `docs/releases/0.9.0.md` (versão ainda não publicada, embutida no launcher) ganhou a seção "Mod do CJ (Carl Johnson)" e três verbetes no topo do histórico (os tópicos do cartão NOVIDADES da home e da tela Atualizações); a descrição do mod na página Mods (`kMods` em `app.cpp`) deixou de dizer que o vídeo é o do Woody. README e `docs/mod-cj.md` atualizados.
+- Compilado com `scripts/Compilar-Launcher.ps1` (saída 0, testes do launcher passando, incluindo o histórico embutido; log em `analysis/build-launcher-20261223b.log`). O primeiro build falhou com `LNK1104` no exe do launcher; renomear o exe antigo antes de recompilar resolveu. **Não visto:** a tela do launcher aberta.
+
+### README: capturas do CJ em jogo (23/12/2026)
+
+- `docs/mod-cj-gameplay.png` reúne três capturas reais da janela do jogo com o CJ no quarto do Andy (Japan Air, kickflip e grind), tiradas pelo usuário jogando, com o mod ligado; um capturador em segundo plano tirou os prints da janela a cada 8 s (nenhuma partida foi aberta por mim). O README ganhou a seção "Jogue com o CJ". Da seleção de skatista só saiu a captura da Jessie (o CJ não foi enquadrado); nenhuma das capturas mostra a roleta com o CJ.

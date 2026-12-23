@@ -1,7 +1,7 @@
 #include "ps2_runtime.h"
 #include "ps2_stubs.h"
 #include "ps2_recompiled_functions.h"
-#include "mod_idiomas.h"
+#include "disc_overlay.h"
 void FUN_002c4628_0x2c4628(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::scePadInit(ram,ctx,rt); }
 void FUN_002c4768_0x2c4768(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::scePadInit2(ram,ctx,rt); }
 void FUN_002c4808_0x2c4808(uint8_t* ram, R5900Context* ctx, PS2Runtime* rt) { ctx->pc=getRegU32(ctx,31); ps2_stubs::scePadEnd(ram,ctx,rt); }
