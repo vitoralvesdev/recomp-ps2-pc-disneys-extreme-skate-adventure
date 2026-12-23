@@ -46,3 +46,8 @@ jobs:
             grep -E 'ps2EntryRunner\.dir/.*src/host/.*\.o$' |
             grep -vE '/(guest_entries|recovered_functions|native_visibility)\.cpp\.o$')
           ninja -C build/macos -k 0 $targets
+
+      # Compiles the launcher and checks the packaging; the image is not published.
+      - name: Launcher and disk image
+        if: always()
+        run: scripts/mac/package.sh

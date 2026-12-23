@@ -23,8 +23,15 @@ macro(disney_platform_runtime)
  target_sources(ps2_runtime PRIVATE ${disney_platform_sources})
  set_source_files_properties(${disney_platform_sources}
   PROPERTIES SKIP_PRECOMPILE_HEADERS ON SKIP_UNITY_BUILD_INCLUSION ON)
- target_link_libraries(ps2_runtime PRIVATE DisneyRcheevos)
- target_sources(ps2EntryRunner PRIVATE "${DISNEY_PLATFORM_DIR}/renderer.cpp")
+ find_package(CURL REQUIRED)
+ target_link_libraries(ps2_runtime PRIVATE DisneyRcheevos CURL::libcurl)
+ target_sources(ps2EntryRunner PRIVATE
+  "${DISNEY_PLATFORM_DIR}/renderer.cpp"
+  "${DISNEY_PLATFORM_DIR}/launch_settings.cpp"
+  "${DISNEY_PLATFORM_DIR}/glyphs.cpp")
+ set_source_files_properties("${DISNEY_PLATFORM_DIR}/launch_settings.cpp" "${DISNEY_PLATFORM_DIR}/glyphs.cpp"
+  PROPERTIES SKIP_PRECOMPILE_HEADERS ON SKIP_UNITY_BUILD_INCLUSION ON)
+ target_link_libraries(ps2EntryRunner PRIVATE "-framework CoreText" "-framework CoreGraphics" "-framework CoreFoundation")
 endmacro()
 
 # Single-configuration generators build the IOP library as part of this tree.
