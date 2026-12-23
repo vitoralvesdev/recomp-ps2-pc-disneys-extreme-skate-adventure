@@ -252,7 +252,7 @@ arquivo `docs\releases\<versão>.md` é embutido no executável como recurso `ID
 (`src\launcher\launcher.rc`) e só a seção **`## Histórico de versões`** é lida (`localHistory` em
 `src\launcher\update.cpp`). Cada subseção `### 0.9.0 (10/12/2026)` vira uma linha, da versão mais
 nova para a mais antiga, com a data do cabeçalho (opcional), o marcador **instalada** / **anterior**
-e até quatro tópicos tirados dos bullets. Marcadores `**`, crases e bullets vazios não viram
+e até oito tópicos tirados dos bullets (um por atualização). Marcadores `**`, crases e bullets vazios não viram
 tópico, e cada linha é cortada com reticências para manter a altura estável. Cada linha abre a
 página do release (`github.com/<dono>/<repo>/releases/tag/<versão>`) só quando clicada; abrir a
 tela não acessa a rede. A rolagem funciona com a roda do mouse e com as setas, Página+ e Página−.
