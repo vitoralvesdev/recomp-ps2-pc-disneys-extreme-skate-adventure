@@ -80,6 +80,7 @@ analysis/render-vu1-*.bin
 *.ppm
 !/docs/capa-jogo.png
 !/docs/mosaico-fases.png
+!/docs/mod-cj-gameplay.png
 *.log
 boot-*.png
 /*.ppm
