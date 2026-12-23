@@ -86,6 +86,39 @@ def read_iso_file(iso, path):
     return iso.read(size)
 
 
+def extract_disc(iso_path, target):
+    """Copy every file of the disc into `target`, the game folder the port reads at run time."""
+    with iso_path.open('rb') as iso:
+        iso.seek(16 * SECTOR)
+        volume = iso.read(SECTOR)
+        if volume[1:6] != b'CD001':
+            raise SystemExit('The file is not an ISO 9660 image.')
+        pending = [(target, struct.unpack_from('<I', volume, 158)[0], struct.unpack_from('<I', volume, 166)[0])]
+        count = 0
+        while pending:
+            folder, extent, length = pending.pop()
+            folder.mkdir(parents=True, exist_ok=True)
+            for name, is_dir, child, size in list(iso_entries(iso, extent, length)):
+                if name in ('.', '..') or '/' in name or '\\' in name:
+                    raise SystemExit(f'Unexpected name on the disc: {name!r}')
+                if is_dir:
+                    pending.append((folder / name, child, size))
+                    continue
+                output = folder / name
+                count += 1
+                if output.is_file() and output.stat().st_size == size:
+                    continue
+                iso.seek(child * SECTOR)
+                with output.open('wb') as stream:
+                    while size:
+                        block = iso.read(min(size, 1 << 22))
+                        if not block:
+                            raise SystemExit(f'The image ends inside {name}.')
+                        stream.write(block)
+                        size -= len(block)
+    return count
+
+
 def vu_image(elf, unit):
     expected, tags = VU_IMAGES[unit]
     image = bytearray(16384)
@@ -197,9 +230,12 @@ def main():
                         help='folder that holds the ps2_recomp executable')
     parser.add_argument('--ee-output', type=Path, default=ROOT / 'src/generated-ghidra')
     parser.add_argument('--recovered-output', type=Path, default=ROOT / 'src/recovered')
+    parser.add_argument('--extract-to', type=Path, help='also copy the disc files to this folder')
     parser.add_argument('--force', action='store_true', help='replace an existing EE tree')
     args = parser.parse_args()
     ee_output = args.ee_output.resolve()
+    if args.extract_to:
+        print(f'[disc] {extract_disc(args.iso, args.extract_to.resolve())} files in {args.extract_to}')
     needs_ee = args.force or not any(ee_output.glob('*.cpp'))
     recompiler = tool(args.recompiler.resolve(), 'ps2_recomp') if needs_ee else None
     vu_tool = tool(args.tools.resolve(), 'disney_vu_aot')

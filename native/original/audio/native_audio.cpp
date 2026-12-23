@@ -89,7 +89,12 @@ void catalog() {
  // (disc_overlay.cpp) as toca quando o skatista e o CJ.
  // O caminho vem em UTF-16 (a pasta do projeto pode ter acento): getenv devolveria bytes ANSI e u8path lancaria excecao.
  if(const char*mods=std::getenv("DISNEY_MODS_ATIVOS");mods&&(","+std::string(mods)+",").find(",cj,")!=std::string::npos) try {
-  if(const wchar_t*wdir=_wgetenv(L"DISNEY_MOD_CJ_DIR")) {
+#if defined(_WIN32)
+  const wchar_t*wdir=_wgetenv(L"DISNEY_MOD_CJ_DIR");
+#else
+  const char*wdir=std::getenv("DISNEY_MOD_CJ_DIR");
+#endif
+  if(wdir) {
    const std::filesystem::path dir(wdir);
    const auto utf8=[](const std::filesystem::path&p){const auto u=p.generic_u8string();return std::string(u.begin(),u.end());};
    std::error_code ec;int n=0;
