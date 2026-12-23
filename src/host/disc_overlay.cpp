@@ -561,14 +561,14 @@ void configure(State& s)
     // o codigo vira nome de arquivo: so letras, digitos e hifen
     const bool valid = std::all_of(code.begin(), code.end(),
                                    [](unsigned char c) { return std::isalnum(c) || c == '-'; });
-    const fs::path texts = dir / "textos" / fromUtf8(code + ".tsv");
+    const fs::path texts = dir / "texts" / fromUtf8(code + ".tsv");
     std::error_code ec;
     if (!valid || !fs::is_regular_file(texts, ec)) {
         logf("idioma %s sem textos em %s", code.c_str(), utf8(dir).c_str());
         return;
     }
     s.textsPath = texts;
-    s.recipesDir = dir / "fontes";
+    s.recipesDir = dir / "fonts";
     s.script = scriptFor(code);
     s.enabled = true;
     logf("idioma %s, textos %s", code.c_str(), utf8(s.textsPath).c_str());
@@ -591,7 +591,7 @@ std::string unescapeTsv(const std::string& in)
     return out;
 }
 
-// textos/nao-traduzir.txt: originais que o jogo grava nas preferencias (memory card) ou
+// texts/nao-traduzir.txt: originais que o jogo grava nas preferencias (memory card) ou
 // compara em scripts. Qualquer traducao deles (global ou por arquivo) e ignorada.
 std::unordered_map<std::string, bool> loadBlocklist(const fs::path& path)
 {

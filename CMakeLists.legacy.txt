@@ -45,7 +45,7 @@ list(FILTER kernel_sources EXCLUDE REGEX "/Kernel/Syscalls/System[.]cpp$")
 set_property(TARGET ps2_runtime PROPERTY SOURCES "${kernel_sources}")
 target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/kernel_system.cpp")
 target_sources(ps2EntryRunner PRIVATE src/host/platform_bridges.cpp)
-# Idiomas (pasta idiomas/): textos traduzidos e glifos novos servidos pelas pontes de CD/arquivo.
+# Idiomas (pasta languages/): textos traduzidos e glifos novos servidos pelas pontes de CD/arquivo.
 target_sources(ps2EntryRunner PRIVATE src/host/disc_overlay.cpp)
 # Arabe, japones e chines: ganchos nas funcoes de texto e letras desenhadas pela GDI.
 target_sources(ps2EntryRunner PRIVATE src/host/idiomas_texto.cpp src/host/idiomas_glifos.cpp)

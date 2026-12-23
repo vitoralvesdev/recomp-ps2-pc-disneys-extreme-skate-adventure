@@ -94,9 +94,13 @@ namespace
     // validation even when nothing changes, and on this thread (the GPU worker) that CPU time is what limits the frame
     // rate, not the graphics card. The wrappers below remember the last value set per thread and skip repeats.
     //
-    // Only state private to the GS context is filtered. Texture parameters and bindings are not: texture objects are shared
-    // with the window's context, which may change them behind this thread's back. Every place that can make another
-    // context current (Create, MakeWorkerCurrent) bumps the epoch, which drops all remembered values.
+    // Only state private to the GS context is filtered. Texture parameters are not: texture objects are shared with the
+    // window's context, which may change them behind this thread's back (draw() keeps its own record for the textures that
+    // only the renderer touches). Bindings (framebuffer, vertex array, array buffer, the 2D texture of each unit, the
+    // program and the active unit) ARE context state: no other context can change them, and this Api is only used by the
+    // thread that has the GS context current (the window thread has its own Api). Every Delete* of a name that may be bound
+    // updates the record, because deleting a bound object unbinds it. Every place that can make another context current
+    // (Create, MakeWorkerCurrent) bumps the epoch, which drops all remembered values.
     // DISNEY_GL_STATE_FILTER=0 turns the filter off.
     namespace StateFilter
     {
@@ -125,8 +129,21 @@ namespace
             void (*Uniform1ui)(GLint, GLuint) = nullptr;
             void (*Uniform4ui)(GLint, GLuint, GLuint, GLuint, GLuint) = nullptr;
             void (*Uniform1uiv)(GLint, GLsizei, const GLuint *) = nullptr;
+            void (*ActiveTexture)(GLenum) = nullptr;
+            void (*BindTexture)(GLenum, GLuint) = nullptr;
+            void (*DeleteTextures)(GLsizei, const GLuint *) = nullptr;
+            void (*BindFramebuffer)(GLenum, GLuint) = nullptr;
+            void (*DeleteFramebuffers)(GLsizei, const GLuint *) = nullptr;
+            void (*BindVertexArray)(GLuint) = nullptr;
+            void (*DeleteVertexArrays)(GLsizei, const GLuint *) = nullptr;
+            void (*BindBuffer)(GLenum, GLuint) = nullptr;
+            void (*DeleteBuffers)(GLsizei, const GLuint *) = nullptr;
         };
         Original orig;
+        constexpr GLenum kFirstTextureUnit = 0x84C0; // GL_TEXTURE0
+        constexpr GLenum kArrayBufferTarget = 0x8892; // GL_ARRAY_BUFFER
+        constexpr int kTrackedUnits = 16;
+        constexpr GLuint kUnknownName = 0xFFFFFFFFu;
         std::atomic<uint32_t> epoch{1};
 
         struct Slot
@@ -156,11 +173,20 @@ namespace
             int32_t scissor[4] = {};
             bool scissorSet = false;
             GLuint program = 0;
+            bool programSet = false;
+            GLenum activeUnit = 0; // 0 = unknown
+            GLuint tex2D[kTrackedUnits];
+            GLuint fbo = kUnknownName, vao = kUnknownName, arrayBuffer = kUnknownName;
             std::vector<Slot> *slots = nullptr;
             std::unordered_map<GLuint, std::vector<Slot>> uniforms;
 
             void reset()
             {
+                programSet = false;
+                activeUnit = 0;
+                for (GLuint &name : tex2D)
+                    name = kUnknownName;
+                fbo = vao = arrayBuffer = kUnknownName;
                 capCount = 0;
                 depthFunc = 0;
                 depthMask = -1;
@@ -297,15 +323,21 @@ namespace
         void fUseProgram(GLuint program)
         {
             Thread &t = state();
+            const bool same = t.programSet && t.program == program;
             t.program = program;
-            t.slots = program ? &t.uniforms[program] : nullptr;
-            orig.UseProgram(program); // cheap and not filtered: the program also decides which uniforms the cache holds
+            t.programSet = true;
+            t.slots = program ? &t.uniforms[program] : nullptr; // the program decides which uniforms the cache holds
+            if (!same)
+                orig.UseProgram(program);
         }
         void forgetProgram(GLuint program)
         {
             Thread &t = state();
             if (t.program == program)
+            {
                 t.slots = nullptr;
+                t.programSet = false; // relinked or deleted while current: the next UseProgram is a real call
+            }
             t.uniforms.erase(program);
             if (t.program == program && program)
                 t.slots = &t.uniforms[program];
@@ -402,6 +434,99 @@ namespace
             orig.Uniform1uiv(l, count, values);
         }
 
+        // ---- bindings -----------------------------------------------------------------------------------------------
+        int unitIndex(const Thread &t)
+        {
+            if (t.activeUnit < kFirstTextureUnit || t.activeUnit - kFirstTextureUnit >= static_cast<GLenum>(kTrackedUnits))
+                return -1;
+            return static_cast<int>(t.activeUnit - kFirstTextureUnit);
+        }
+        void fActiveTexture(GLenum unit)
+        {
+            Thread &t = state();
+            if (t.activeUnit == unit)
+                return;
+            t.activeUnit = unit;
+            orig.ActiveTexture(unit);
+        }
+        void fBindTexture(GLenum target, GLuint texture)
+        {
+            Thread &t = state();
+            const int unit = unitIndex(t);
+            if (target == kTexture2D && unit >= 0)
+            {
+                if (t.tex2D[unit] == texture)
+                    return;
+                t.tex2D[unit] = texture;
+            }
+            orig.BindTexture(target, texture);
+        }
+        void fDeleteTextures(GLsizei count, const GLuint *names)
+        {
+            Thread &t = state();
+            for (GLsizei i = 0; i < count; ++i)
+                for (GLuint &bound : t.tex2D)
+                    if (bound == names[i])
+                        bound = 0; // deleting a bound texture binds texture 0 in its place
+            orig.DeleteTextures(count, names);
+        }
+        void fBindFramebuffer(GLenum target, GLuint framebuffer)
+        {
+            Thread &t = state();
+            if (target == kFramebuffer)
+            {
+                if (t.fbo == framebuffer)
+                    return;
+                t.fbo = framebuffer;
+            }
+            else
+                t.fbo = kUnknownName; // a READ or DRAW only binding leaves the combined one unknown
+            orig.BindFramebuffer(target, framebuffer);
+        }
+        void fDeleteFramebuffers(GLsizei count, const GLuint *names)
+        {
+            Thread &t = state();
+            for (GLsizei i = 0; i < count; ++i)
+                if (t.fbo == names[i])
+                    t.fbo = 0;
+            orig.DeleteFramebuffers(count, names);
+        }
+        void fBindVertexArray(GLuint array)
+        {
+            Thread &t = state();
+            if (t.vao == array)
+                return;
+            t.vao = array;
+            orig.BindVertexArray(array);
+        }
+        void fDeleteVertexArrays(GLsizei count, const GLuint *names)
+        {
+            Thread &t = state();
+            for (GLsizei i = 0; i < count; ++i)
+                if (t.vao == names[i])
+                    t.vao = 0;
+            orig.DeleteVertexArrays(count, names);
+        }
+        void fBindBuffer(GLenum target, GLuint buffer)
+        {
+            Thread &t = state();
+            if (target == kArrayBufferTarget)
+            {
+                if (t.arrayBuffer == buffer)
+                    return;
+                t.arrayBuffer = buffer;
+            }
+            orig.BindBuffer(target, buffer);
+        }
+        void fDeleteBuffers(GLsizei count, const GLuint *names)
+        {
+            Thread &t = state();
+            for (GLsizei i = 0; i < count; ++i)
+                if (t.arrayBuffer == names[i])
+                    t.arrayBuffer = 0;
+            orig.DeleteBuffers(count, names);
+        }
+
         void install(Api &a)
         {
             invalidate();
@@ -431,11 +556,22 @@ namespace
                 orig.Uniform1ui = a.Uniform1ui;
                 orig.Uniform4ui = a.Uniform4ui;
                 orig.Uniform1uiv = a.Uniform1uiv;
+                orig.ActiveTexture = a.ActiveTexture;
+                orig.BindTexture = a.BindTexture;
+                orig.DeleteTextures = a.DeleteTextures;
+                orig.BindFramebuffer = a.BindFramebuffer;
+                orig.DeleteFramebuffers = a.DeleteFramebuffers;
+                orig.BindVertexArray = a.BindVertexArray;
+                orig.DeleteVertexArrays = a.DeleteVertexArrays;
+                orig.BindBuffer = a.BindBuffer;
+                orig.DeleteBuffers = a.DeleteBuffers;
             }
             // not installed when the classic raster entry points are incomplete (the filter needs all of them)
             if (!orig.Disable || !orig.DepthFunc || !orig.DepthMask || !orig.ColorMask || !orig.BlendEquationSeparate ||
                 !orig.BlendFuncSeparate || !orig.BlendColor || !orig.Viewport || !orig.Scissor || !orig.Uniform1f ||
-                !orig.Uniform2f || !orig.Uniform4f || !orig.Uniform4i)
+                !orig.Uniform2f || !orig.Uniform4f || !orig.Uniform4i || !orig.ActiveTexture || !orig.BindTexture || !orig.DeleteTextures ||
+                !orig.BindFramebuffer || !orig.DeleteFramebuffers || !orig.BindVertexArray || !orig.DeleteVertexArrays || !orig.BindBuffer ||
+                !orig.DeleteBuffers)
                 return;
             a.Enable = fEnable;
             a.Disable = fDisable;
@@ -459,6 +595,15 @@ namespace
             a.Uniform1ui = fUniform1ui;
             a.Uniform4ui = fUniform4ui;
             a.Uniform1uiv = fUniform1uiv;
+            a.ActiveTexture = fActiveTexture;
+            a.BindTexture = fBindTexture;
+            a.DeleteTextures = fDeleteTextures;
+            a.BindFramebuffer = fBindFramebuffer;
+            a.DeleteFramebuffers = fDeleteFramebuffers;
+            a.BindVertexArray = fBindVertexArray;
+            a.DeleteVertexArrays = fDeleteVertexArrays;
+            a.BindBuffer = fBindBuffer;
+            a.DeleteBuffers = fDeleteBuffers;
         }
     }
 

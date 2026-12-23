@@ -3,7 +3,7 @@
 // Simula as pontes sobre uma RAM falsa: sceOpen/sceRead do SKATE4.HED, sceCdSearchFile do
 // SKATE4.WAD e sceCdRead da area virtual, e grava em <saida> o que o runtime serviria
 // (qb.pre e .pre de fonte). A comparacao com a simulacao em Python e feita por
-// idiomas/ferramentas/idiomas.py comparar.
+// languages/scripts/idiomas.py comparar.
 //
 // Uso: disc_overlay_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>
 // Compila sozinho (nao entra no CMake): inclui o .cpp e fornece PS2Runtime::getIoPaths.

@@ -370,7 +370,7 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     SetEnvironmentVariableW(L"DISNEY_TEXTURES", settings.hdTextures ? L"1" : L"0");
     SetEnvironmentVariableW(L"PS2X_GS_HW_SCALE", std::to_wstring(settings.renderScale).c_str());
     SetEnvironmentVariableW(L"PS2X_GS_DIRECT_PRESENT", L"1");
-    // O runtime lê a pasta idiomas e aplica o idioma escolhido (vazio = inglês original).
+    // O runtime lê a pasta languages e aplica o idioma escolhido (vazio = inglês original).
     SetEnvironmentVariableW(L"DISNEY_IDIOMAS_DIR",
                             languagesDirectory(layout.exeDir).wstring().c_str());
     // Mods ligados na aba Mods (ids separados por vírgula).

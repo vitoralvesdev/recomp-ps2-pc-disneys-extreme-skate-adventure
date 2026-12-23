@@ -61,8 +61,6 @@ id_ed25519
 *.lib
 *.exp
 
-# Ferramentas de terceiros obtidas/geradas localmente.
-tools/
 
 # Diagnósticos e saídas de ferramentas que não pertencem ao código-fonte.
 analysis/*.gpr
@@ -127,3 +125,14 @@ __pycache__/
 /mods/disneys-extreme-skate-adventure-cj-skater/musica/
 /mods/disneys-extreme-skate-adventure-cj-skater/video/
 /mods/disneys-extreme-skate-adventure-cj-skater/fonte/
+
+# Ferramentas open source compativeis com o desenvolvimento: ficam versionadas em tools/ (os padroes acima, como *.zip,
+# *.bin e *.dll, nao valem aqui). Fora: lixo local e partes grandes que nao sao usadas. jdk-25/lib/modules vai por Git LFS.
+!/tools/**
+/tools/ghidra-user/
+/tools/PS2Recomp/.git-upstream/
+/tools/jdk-25/lib/src.zip
+/tools/ghidra-12.1.4/docs/GhidraAPI_javadoc.zip
+/tools/*.zip
+/tools/neversoft-multitool-v1.3.4/*.zip
+/tools/extraindo-*/

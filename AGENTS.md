@@ -21,6 +21,11 @@
   - **Não invente** endereços virtuais (`0x...`), offsets de estrutura ou comportamentos de hardware/jogo.
   - Indique exatamente o que deve ser verificado ou exportado no **Ghidra** (nome/endereço da função, XREFs, decompilação C do Ghidra, offsets de struct ou constantes).
 
+## Ferramentas do projeto (`tools\`) — usar sempre os scripts existentes
+
+- Todas as ferramentas vivem em `tools\` (**versionada no git**: são ferramentas open source compatíveis com o desenvolvimento, e quem clona o projeto já as recebe; `jdk-25/lib/modules` vai por Git LFS; **nada é baixado da internet**): CMake, 7-Zip, Neversoft Multitool, JDK 25, Ghidra 12.1.4, o REA (servidor MCP `rea-agents` 6.4.0, MIT, em `tools\rea\`; roda com `node tools\rea\node_modules\rea-agents\scripts\rea.mjs mcp`, exige Node 22+ instalado no PC) e o checkout do PS2Recomp. **Não dependa de nada instalado fora da pasta do projeto** (nem da pasta do REA); `scripts\Bootstrap-Tools.ps1` só confere se tudo está em `tools\` (em outro PC basta clonar o projeto com Git LFS ou copiar a pasta inteira). Ao atualizar uma ferramenta, troque a pasta em `tools\` e os caminhos em `Ghidra.Common.ps1`/`Bootstrap-Tools.ps1`.
+- **Ghidra/JDK:** quando o usuário pedir REA, Ghidra ou qualquer ferramenta de `tools\`, use **sempre** `scripts\Ghidra.Common.ps1` (`. .\scripts\Ghidra.Common.ps1`): `Initialize-Ghidra` devolve o `analyzeHeadless.bat` e ajusta `JAVA_HOME`/`PATH`; `Invoke-GhidraHeadless -Script Dec.java -ScriptArgs 0x1a3ba0` roda um script Java do Ghidra (os scripts ficam em `ghidra-scripts\`, gravados sem BOM) no projeto `analysis\DisneySkate`; `Get-DisneyTool cmake|7z|multitool|rea` devolve o caminho das demais. **Nunca crie outro script para localizar ou iniciar essas ferramentas**; se faltar um recurso, estenda `Ghidra.Common.ps1`.
+
 ## Estrutura e Áreas Críticas do Projeto
 
 - `README.md`: fachada do projeto para jogador e colaborador; reflete o estado real, mas em **resumo** (regra 4).

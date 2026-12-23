@@ -1,4 +1,7 @@
 function Get-DisneyCMake {
+    # 1) CMake do proprio projeto (tools\, incluido no projeto)
+    $local = Join-Path (Split-Path $PSScriptRoot -Parent) 'tools\cmake\cmake-4.4.4-windows-x86_64\bin\cmake.exe'
+    if (Test-Path -LiteralPath $local -PathType Leaf) { return $local }
     $command = Get-Command cmake.exe -ErrorAction SilentlyContinue
     if ($command) { return $command.Source }
 

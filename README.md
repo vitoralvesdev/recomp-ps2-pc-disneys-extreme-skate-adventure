@@ -107,6 +107,8 @@ Conclusão: a thread principal do jogo é a que chega ao limite; o VU1 e a GPU n
 
 **Correção (12/12/2026):** essa tabela foi medida com diagnóstico ligado, que infla a thread principal. Na sessão sem diagnóstico, a thread de OpenGL ficou **94–99% ocupada** nas cenas pesadas e a fila de desenho encheu 72 mil vezes: o limite está nessa thread (CPU), não na placa de vídeo. O filtro de estado do OpenGL desta versão ataca isso, sem ganho medido ainda; a linha `[frame-pacing]` no log (a cada 10 s) só existe com `DISNEY_FRAME_PACING` definido: o jogo aberto pelo launcher não liga nenhum contador de diagnóstico. Detalhes no [histórico técnico](docs/historico-tecnico.md).
 
+**Menos custo por desenho na thread de OpenGL (22/12/2026):** mais primitivas passam a ser agrupadas no mesmo desenho, os vértices vão para um buffer circular em vez de um novo buffer por desenho e os filtros de textura só são reenviados quando mudam, o `TEXFLUSH` deixou de fechar o desenho, a verificação de texturas ficou mais rápida e o filtro de estado do GL passou a pular também as ligações repetidas (framebuffer, VAO, buffer, textura, programa). Compilado e com os 5 testes do `ctest` passando; sem sessão de jogo e sem ganho de FPS medido. Detalhes no [histórico técnico](docs/historico-tecnico.md#menos-custo-por-desenho-na-thread-de-opengl-22122026).
+
 O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.
 
 **Idiomas (12/12/2026):** nomes de manobra, nomes de fase e os atributos `Ollie`, `Speed`, `Spin`, `Trick` e `Balance` ficam em inglês em todos os idiomas; os textos de menu que citam "tricks" (como `VIEW TRICKS`) continuam traduzidos. No árabe, japonês e chinês a fonte reconstruída deixou de passar do tamanho original no disco (suspeita para botões do controle sumindo nas missões); não foi visto no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
@@ -114,6 +116,8 @@ O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.
 **Novos idiomas (22/12/2026):** alemão, italiano, holandês, português de Portugal e catalão entram na lista do launcher (11 idiomas). Textos gerados com ajuda de IA; validados só offline (`conferir` e `simular`), nunca vistos no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md#novos-idiomas-alemão-italiano-holandês-português-de-portugal-e-catalão-22122026).
 
 **Mod do CJ (23/12/2026):** a página **MODS** do launcher liga o CJ como 15º skatista, com corpo próprio (modelo fornecido pelo usuário, só local) sobre o esqueleto e os truques do Kid, cartão na roleta, vídeo (com áudio) e música próprios e vozes de queda e manobra; roleta, vídeo e vozes confirmados pelo usuário em jogo. O corpo foi refeito sobre um modelo já em pose em T e ainda não foi visto no jogo. Detalhe em [docs/mod-cj.md](docs/mod-cj.md) e [docs/historico-tecnico.md](docs/historico-tecnico.md#mod-do-cj-tambor-de-fotos-com-15-cartões-22122026).
+
+**Pastas de idiomas em inglês (22/12/2026):** `idiomas/` virou `languages/`, com `texts/`, `fonts/` e `scripts/` (antes `textos/`, `fontes/` e `ferramentas/`); a tabela de `languages/README.md` perdeu a coluna Situação. Só caminhos mudaram, nenhum arquivo foi alterado; validado só por leitura e sintaxe (nada compilado nem rodado). Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).
 
 ### Medição de 23/11/2026 — quarto do Andy
 
