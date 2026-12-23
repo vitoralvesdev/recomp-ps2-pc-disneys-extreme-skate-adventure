@@ -3439,6 +3439,17 @@ depois, em outra tarefa, porque a versão ainda vai receber ajustes.
 
 Nenhum pacote ou instalador 0.9.0 foi gerado, e a tela Atualizações não foi conferida visualmente.
 
+**Histórico revisto para a release (23/12/2026):** o verbete `### 0.9.0` passou a ter um tópico por atualização
+(os três do mod do CJ e os três de idiomas viraram um cada) e ganhou o que já estava na `main` e faltava: os
+cinco idiomas do PR 28, os ganhos de desempenho dos PRs 27 e 29 (sem FPS medido), a opção Relatório de
+desempenho e o cursor oculto. A tela Atualizações passou de 4 para 8 tópicos por versão
+(`kHistoryTopicsPerRelease` em `src/launcher/app.cpp`), o mesmo teto do leitor (`kMaxHistoryTopics`); com isso
+as versões 0.6.0 e 0.5.0 também mostram todos os seus tópicos.
+
+**CJ no pacote (23/12/2026):** por decisão do responsável, o instalador e o ZIP passam a levar os arquivos do mod
+(`Get-DisneyModFileNames` em `scripts/Package.Common.psm1`: corpo, prancha, `foto.bin`, música, vídeo e 11 vozes),
+com a mesma lista exigida e liberada por `Testar-Pacote-Distribuicao.ps1`. Ferramentas, fontes e backups ficam fora.
+
 ## Medição no Mundo do Zurg e o que ela mudou (12/12/2026)
 
 Sessão jogada pelo responsável com o save de `Saves\profile-1` (a primeira tentativa apontou `DISNEY_SAVE_ROOT` para

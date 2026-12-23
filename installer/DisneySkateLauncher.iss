@@ -82,6 +82,7 @@ Source: "{#PackageRoot}\tools\music-recovery\DisneyMusicRecover.exe"; DestDir: "
 Source: "{#PackageRoot}\tools\neversoft-multitool-v1.3.4\cli\NeversoftMultitool.exe"; DestDir: "{app}\tools\neversoft-multitool-v1.3.4\cli"; Flags: ignoreversion
 Source: "{#PackageRoot}\tools\neversoft-multitool-v1.3.4\LICENSE.md"; DestDir: "{app}\tools\neversoft-multitool-v1.3.4"; Flags: ignoreversion
 Source: "{#PackageRoot}\languages\*"; DestDir: "{app}\languages"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PackageRoot}\mods\*"; DestDir: "{app}\mods"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PackageRoot}\third-party-notices\*"; DestDir: "{app}\third-party-notices"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 #ifndef LAUNCHER_TEST_INSTALL

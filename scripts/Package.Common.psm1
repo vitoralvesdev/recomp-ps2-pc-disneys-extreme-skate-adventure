@@ -9,6 +9,20 @@ $script:RuntimeFileNames = @(
     'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
 )
 
+# Arquivos do mod do CJ que o runtime le (lista explicita: backups, fontes e ferramentas ficam fora do pacote).
+$script:ModFileNames = @(
+    @('models/cj/cj.cas.ps2', 'models/cj/cj.skin.ps2', 'models/cj/cj.tex.ps2',
+      'models/cj/cjboard.cas.ps2', 'models/cj/cjboard.skin.ps2', 'models/cj/cjboard.tex.ps2',
+      'foto.bin', 'musica/cj.wav', 'video/cj.pss') +
+    (1..5 | ForEach-Object { 'vozes/cj_bail{0:d2}.wav' -f $_ }) +
+    (1..6 | ForEach-Object { 'vozes/cj_trick{0:d2}.wav' -f $_ }) |
+    ForEach-Object { "mods/disneys-extreme-skate-adventure-cj-skater/$_" }
+)
+
+function Get-DisneyModFileNames {
+    return $script:ModFileNames
+}
+
 function Get-DisneyRuntimeFileNames {
     return $script:RuntimeFileNames
 }
@@ -254,6 +268,6 @@ function Compress-DisneyPortable {
     } finally { $archive.Dispose() }
 }
 
-Export-ModuleMember -Function Get-DisneyRuntimeFileNames, Get-DisneyPackageVersion, Get-DisneySourceState, Get-DisneyFileHash, Assert-DisneyFileHash, Invoke-DisneyExecutable,
+Export-ModuleMember -Function Get-DisneyRuntimeFileNames, Get-DisneyModFileNames, Get-DisneyPackageVersion, Get-DisneySourceState, Get-DisneyFileHash, Assert-DisneyFileHash, Invoke-DisneyExecutable,
     Expand-DisneyZip, Get-DisneyRedistDirectory, Copy-DisneyRuntime, Find-DisneyNeversoft,
     Test-DisneyPeX64, Write-DisneyPayloadHashes, Compress-DisneyPortable

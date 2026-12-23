@@ -158,7 +158,7 @@ enum Action {
 
 // Rows the update page keeps in memory; the hit id encodes the row in four bits.
 constexpr int kMaxHistoryReleases = 12;
-constexpr int kHistoryTopicsPerRelease = 4;
+constexpr int kHistoryTopicsPerRelease = 8;
 
 struct HitTarget {
     RectF rect;

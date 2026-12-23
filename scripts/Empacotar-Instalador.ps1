@@ -151,6 +151,13 @@ try {
         Copy-Item -LiteralPath (Join-Path $projectRoot "languages/$folder") -Destination (Join-Path $payload "languages/$folder") -Recurse -Force
     }
 
+    # Mods ficam ao lado do launcher (DISNEY_MOD_CJ_DIR=<app>\mods\...), para o pacote ja vir jogavel com o CJ.
+    foreach ($relative in (Get-DisneyModFileNames)) {
+        $destination = Join-Path $payload $relative
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $projectRoot $relative) -Destination $destination -Force
+    }
+
     $pythonExtract = Join-Path $work 'python'
     Expand-DisneyZip -Source $PythonZip -Destination $pythonExtract -ExpectedSha256 $PythonSha256 -ProjectRoot $projectRoot | Out-Null
     $pythonDestination = Join-Path $payload 'tools/python'
