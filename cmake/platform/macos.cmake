@@ -2,6 +2,7 @@
 set(DISNEY_PLATFORM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/macos")
 
 macro(disney_platform_before_upstream)
+ enable_language(OBJCXX)
  # The PS2 has no fused multiply-add, and guest memory is reinterpreted freely.
  add_compile_options(-ffp-contract=off -fno-strict-aliasing)
 endmacro()
@@ -39,6 +40,34 @@ macro(disney_platform_iop)
  add_subdirectory(native/original/iop "${CMAKE_BINARY_DIR}/original-iop" EXCLUDE_FROM_ALL)
 endmacro()
 
-# Resources, the GPU renderer and the flow test are Windows-only for now.
+# GPU renderer: the Windows sources, with OpenGL implemented on Metal (src/platform/macos/metal). The window
+# resources and the flow test are Windows-only.
 macro(disney_platform_original_aot)
+ include(FetchContent)
+ set(ENABLE_OPT OFF CACHE BOOL "" FORCE)
+ set(ENABLE_HLSL OFF CACHE BOOL "" FORCE)
+ set(ENABLE_GLSLANG_BINARIES OFF CACHE BOOL "" FORCE)
+ set(GLSLANG_TESTS OFF CACHE BOOL "" FORCE)
+ set(SPIRV_CROSS_CLI OFF CACHE BOOL "" FORCE)
+ set(SPIRV_CROSS_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
+ FetchContent_Declare(disney_glslang GIT_REPOSITORY https://github.com/KhronosGroup/glslang.git
+  GIT_TAG 15.1.0 GIT_SHALLOW TRUE)
+ FetchContent_Declare(disney_spirv_cross GIT_REPOSITORY https://github.com/KhronosGroup/SPIRV-Cross.git
+  GIT_TAG vulkan-sdk-1.3.296.0 GIT_SHALLOW TRUE)
+ FetchContent_MakeAvailable(disney_glslang disney_spirv_cross)
+
+ set(disney_gpu "${CMAKE_CURRENT_SOURCE_DIR}/native/original/graphics/gpu")
+ add_library(DisneyNativeGpu STATIC
+  "${disney_gpu}/gs_hw_backend.cpp"
+  "${disney_gpu}/gs_texture_store.cpp"
+  "${disney_gpu}/gs_swizzle.cpp"
+  "${disney_gpu}/native_gpu_worker.cpp"
+  "${DISNEY_PLATFORM_DIR}/metal/gs_gl_metal.mm"
+  "${DISNEY_PLATFORM_DIR}/metal/shader_translate.cpp")
+ target_include_directories(DisneyNativeGpu PRIVATE "${disney_gpu}" "${DISNEY_PLATFORM_DIR}/metal")
+ set_source_files_properties("${DISNEY_PLATFORM_DIR}/metal/gs_gl_metal.mm"
+  PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
+ target_link_libraries(DisneyNativeGpu PRIVATE ps2_runtime glslang SPIRV glslang-default-resource-limits
+  spirv-cross-msl "-framework Metal" "-framework Foundation")
+ target_link_libraries(ps2EntryRunner PRIVATE DisneyNativeGpu)
 endmacro()

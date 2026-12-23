@@ -60,6 +60,9 @@ final class Model: ObservableObject {
     @Published var windowMode = "windowed" { didSet { store("window_mode", windowMode) } }
     @Published var fpsLimit = "60" { didSet { store("fps_limit", fpsLimit) } }
     @Published var widescreen = true { didSet { store("widescreen", widescreen ? "1" : "0") } }
+    @Published var gpu = true { didSet { store("renderer", gpu ? "gpu" : "software") } }
+    @Published var renderScale = "1" { didSet { store("render_scale", renderScale) } }
+    @Published var hdTextures = true { didSet { store("textures", hdTextures ? "hd" : "original") } }
     @Published var language = "" { didSet { store("language", language) } }
     @Published var cjMod = false { didSet { store("mods", cjMod ? "cj" : "") } }
     @Published var performanceReport = false { didSet { store("performance_report", performanceReport ? "1" : "0") } }
@@ -86,6 +89,9 @@ final class Model: ObservableObject {
         if !config["fps_limit"].isEmpty { fpsLimit = config["fps_limit"] }
         widescreen = config["widescreen"] != "0"
         language = config["language"]
+        gpu = config["renderer"] != "software"
+        if !config["render_scale"].isEmpty { renderScale = config["render_scale"] }
+        hdTextures = config["textures"] != "original"
         cjMod = config["mods"].split(separator: ",").contains("cj")
         performanceReport = config["performance_report"] == "1"
         diagnostics = config["hang_diagnostics"] == "1"
@@ -263,8 +269,14 @@ struct LauncherView: View {
                     }
                     Toggle("Relatório de desempenho no log", isOn: $model.performanceReport)
                     Toggle("Diagnóstico de travamentos", isOn: $model.diagnostics)
-                    Text("Resolução interna e texturas HD dependem do renderizador de GPU, que ainda não existe no Mac.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    Toggle("Renderizador de GPU (Metal)", isOn: $model.gpu)
+                    Picker("Resolução interna", selection: $model.renderScale) {
+                        Text("1x (640 x 448)").tag("1")
+                        Text("2x (1280 x 896)").tag("2")
+                        Text("3x (1920 x 1344)").tag("3")
+                    }
+                    .disabled(!model.gpu)
+                    Toggle("Texturas HD", isOn: $model.hdTextures).disabled(!model.gpu)
                 }
                 .padding()
                 .tabItem { Text("Configurações") }

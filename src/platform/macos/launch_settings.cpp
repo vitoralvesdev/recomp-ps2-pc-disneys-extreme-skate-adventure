@@ -46,8 +46,8 @@ void disneyApplyLaunchSettings(const std::filesystem::path& packageDir)
         return text == "1" || text == "true" || text == "yes";
     };
 
-    // The GPU renderer needs OpenGL 4.6, so config.ini's renderer and render_scale do not apply here.
-    setDefault("DISNEY_RENDERER", "software");
+    setDefault("DISNEY_RENDERER", value("renderer", "gpu") == "software" ? "software" : "gpu");
+    setDefault("PS2X_GS_HW_SCALE", value("render_scale", "1"));
     setDefault("DISNEY_NATIVE_VBLANK", on("native_vblank", true) ? "1" : "0");
     setDefault("DISNEY_WINDOW_MODE", value("window_mode", "windowed"));
     setDefault("DISNEY_FPS_LIMIT", value("fps_limit", "60"));

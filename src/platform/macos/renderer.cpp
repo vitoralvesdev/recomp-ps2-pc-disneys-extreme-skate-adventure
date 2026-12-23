@@ -1,8 +1,17 @@
-// macOS stops at OpenGL 4.1, so the GPU renderer is not built yet: the runtime keeps its software renderer.
+// macOS: the port's GPU renderer on Metal (src/platform/macos/metal), unless DISNEY_RENDERER=software.
 #include "ps2_runtime.h"
+#include <cstdlib>
+#include <cstring>
 #include <iostream>
 
-void selectDisneyRenderer(PS2Runtime&)
+std::unique_ptr<GSRasterBackend> makeDisneyNativeGpuBackend();
+
+void selectDisneyRenderer(PS2Runtime& runtime)
 {
-    std::cout << "[native-renderer] not available on macOS yet; using the software renderer" << std::endl;
+    if (const char* renderer = std::getenv("DISNEY_RENDERER"); !renderer || std::strcmp(renderer, "software") != 0)
+    {
+        runtime.gs().setDebugHistoryPaused(true);
+        runtime.gs().setRasterBackend(makeDisneyNativeGpuBackend());
+        std::cout << "[native-renderer] Metal GPU renderer (DISNEY_RENDERER=software disables)" << std::endl;
+    }
 }
