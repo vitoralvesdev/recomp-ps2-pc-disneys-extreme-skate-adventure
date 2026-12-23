@@ -6,7 +6,7 @@ namespace ds {
 
 struct Settings {
     std::wstring lastIsoPath;
-    int renderScale = 1; // PS2X_GS_HW_SCALE: 1x, 2x or 3x
+    int renderScale = 1; // PS2X_GS_HW_SCALE: 1x, 2x, 3x ou 6x (4K)
     bool gpuRenderer = true;
     bool nativeVblank = true;
     int windowMode = 0; // DISNEY_WINDOW_MODE: 0 janela, 1 sem borda, 2 tela cheia

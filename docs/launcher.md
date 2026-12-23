@@ -186,7 +186,7 @@ A tela é dividida em quatro abas; **Salvar** e **Cancelar** valem para todas, e
 
 | Aba | Opção | Efeito | Chave em `config.ini` / variável aplicada ao runtime |
 | --- | --- | --- | --- |
-| Vídeo | Qualidade de renderização 1x/2x/3x | Resolução interna do GS | `render_scale` / `PS2X_GS_HW_SCALE` |
+| Vídeo | Qualidade de renderização 1x/2x/3x/4K-60 | Resolução interna do GS | `render_scale` / `PS2X_GS_HW_SCALE` |
 | Vídeo | Renderizador GPU/Software | Backend de renderização | `renderer` / `DISNEY_RENDERER` |
 | Vídeo | V-Sync nativo | Sincronização com o refresh | `native_vblank` / `DISNEY_NATIVE_VBLANK` |
 | Vídeo | Modo de janela: janela, sem borda ou tela cheia | Janela redimensionável; janela sem borda do tamanho do monitor; tela cheia na resolução atual do monitor | `window_mode` (`windowed`, `borderless`, `fullscreen`) / `DISNEY_WINDOW_MODE` |

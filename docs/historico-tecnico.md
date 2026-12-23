@@ -4330,3 +4330,11 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 ### README: capturas do CJ em jogo (23/12/2026)
 
 - `docs/mod-cj-gameplay.png` reúne três capturas reais da janela do jogo com o CJ no quarto do Andy (Japan Air, kickflip e grind), tiradas pelo usuário jogando, com o mod ligado; um capturador em segundo plano tirou os prints da janela a cada 8 s (nenhuma partida foi aberta por mim). O README ganhou a seção "Jogue com o CJ". Da seleção de skatista só saiu a captura da Jessie (o CJ não foi enquadrado); nenhuma das capturas mostra a roleta com o CJ.
+
+### Opção 4K/60 no launcher (23/12/2026)
+
+- Pílula `4K/60` na linha "Qualidade de renderização" (`src/launcher/app.cpp`, `ActScale4k60`): grava `render_scale=6`, `fps_limit=60` e `widescreen=1`. `config.cpp` e `src/host/main.cpp` passam a aceitar 6 (4 e 5 continuam caindo em 3). Caso novo em `launcher_tests.cpp`.
+- O backend já lia `PS2X_GS_HW_SCALE` sem teto. Em 6x a largura é 640 × 6 = 3840; a altura interna é 448 × 6 = 2688, reduzida para a janela. Cada render target de 640 px de largura tem 3840 × 6144 (~90 MB de cor, e a profundidade do mesmo tamanho).
+- Referência consultada: [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (só a documentação). O 4K dele também é um multiplicador do quadro do PS2; o renderizador Vulkan é de outro runtime e não foi portado.
+- **Não medido:** nada em jogo (FPS, uso de memória de vídeo, defeitos visuais em 6x). Nas fases pesadas o port já fica abaixo de 60 FPS em resolução menor.
+- Build de gravação do PGO (23/12/2026, `build/run-build-pgo-record-4k60.ps1`, `analysis/build-pgo-record-4k60.log`): configuração, alvos de teste e CTest 5/5 com o CMake de `tools\`; a ligação falhou com `LNK1104` porque esse CMake roda em integridade baixa (rótulo da pasta) e não grava em `runtime\`. A religação com o CMake do Build Tools e o manifesto terminaram com código 0. A gravação foi dispensada a pedido do usuário antes da partida, e foi iniciada a religação do runtime com `DISNEY_PGO=off`. O PGO segue sem uso.
