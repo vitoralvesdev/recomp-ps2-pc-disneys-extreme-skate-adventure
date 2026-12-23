@@ -26,7 +26,8 @@ $required = @(
     'tools/neversoft-multitool-v1.3.4/LICENSE.md',
     'third-party-notices/PROVENANCE.md', 'third-party-notices/MSVC-REDIST.txt',
     'third-party-notices/DOTNET-LICENSE.txt', 'third-party-notices/DOTNET-THIRD-PARTY.txt'
-) + @((Get-DisneyRuntimeFileNames) | ForEach-Object { "runtime/$_" })
+) + @((Get-DisneyRuntimeFileNames) | ForEach-Object { "runtime/$_" }) + @(Get-DisneyModFileNames)
+$modFiles = @(Get-DisneyModFileNames)
 foreach ($relative in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $PackageRoot $relative) -PathType Leaf)) {
         throw "Arquivo obrigatorio ausente: $relative"
@@ -58,7 +59,7 @@ foreach ($file in $files) {
     if ($parts | Where-Object { $forbiddenDirectories -contains $_ }) {
         throw "Diretorio proibido no pacote: $relative"
     }
-    if ($forbiddenExtensions -contains $file.Extension.ToLowerInvariant()) {
+    if ($forbiddenExtensions -contains $file.Extension.ToLowerInvariant() -and $modFiles -notcontains $relative) {
         throw "Extensao proibida no pacote: $relative"
     }
     if ($relative -match '(?i)(cover\.jpg|capa-jogo\.png|launcher-probe-result|install-state|package-manifest)') {
@@ -66,7 +67,7 @@ foreach ($file in $files) {
     }
     if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Link no pacote: $relative" }
     if ($relative -eq 'launcher.portable' -and $file.Length -ne 0) { throw 'launcher.portable deve ser um marcador vazio.' }
-    $allowed = $allowedRoot -contains $relative -or $allowedScripts -contains $relative -or
+    $allowed = $modFiles -contains $relative -or $allowedRoot -contains $relative -or $allowedScripts -contains $relative -or
         $allowedDocs -contains $relative -or $allowedTools -contains $relative -or
         $relative.StartsWith('tools/python/') -or $relative.StartsWith('third-party-notices/') -or
         ($relative -match '^languages/(texts|fonts)/' -and $file.Extension.ToLowerInvariant() -in @('.tsv', '.txt', '.receita')) -or
