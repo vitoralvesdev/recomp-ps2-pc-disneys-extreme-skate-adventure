@@ -38,12 +38,12 @@ jobs:
           # Empty stand-ins for what only the disc provides, so that CMake can configure.
           mkdir -p src/generated-ghidra native/original/vu/generated
           cmake -S . -B build/macos -G Ninja -DCMAKE_BUILD_TYPE=Release -DDISNEY_BUILD_ORIGINAL_AOT_CANDIDATE=ON
-          cmake --build build/macos --target ps2_runtime DisneyOriginalIop -- -k 0
+          cmake --build build/macos --target ps2_runtime DisneyOriginalIop DisneyNativeGpu -- -k 0
 
       - name: Host sources that need no game code
         run: |
           targets=$(ninja -C build/macos -t targets all | sed 's/: .*//' |
-            grep -E 'ps2EntryRunner\.dir/.*src/host/.*\.o$' |
+            grep -E 'ps2EntryRunner\.dir/.*src/(host|platform)/.*\.o$' |
             grep -vE '/(guest_entries|recovered_functions|native_visibility)\.cpp\.o$')
           ninja -C build/macos -k 0 $targets
 

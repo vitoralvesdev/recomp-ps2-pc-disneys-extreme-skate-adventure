@@ -2,7 +2,8 @@
 set(DISNEY_PLATFORM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/macos")
 
 macro(disney_platform_before_upstream)
- enable_language(OBJCXX)
+ # Both: with OBJCXX alone, CMake would compile the .m files of GLFW (raylib) as C++.
+ enable_language(OBJC OBJCXX)
  # The PS2 has no fused multiply-add, and guest memory is reinterpreted freely.
  add_compile_options(-ffp-contract=off -fno-strict-aliasing)
 endmacro()
