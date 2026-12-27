@@ -792,3 +792,18 @@ Yes	はい	scripts\MEMCARD.qb
 No	いいえ	scripts\MEMCARD.qb
 Yes	はい	scripts\MEMCARDMESSAGES.qb
 No	いいえ	scripts\MEMCARDMESSAGES.qb
+%c of %n %t	%c / %n %t
+Collect 25 %i	%i を 25こ あつめよう	scripts\GOAL_UTILITIES.qb
+Collect %i	%i を あつめよう	scripts\GOAL_UTILITIES.qb
+Badges	バッジ	scripts\GOAL_UTILITIES.qb
+PowerCells	でんち	scripts\GOAL_UTILITIES.qb
+Cowgirl Boots	カウガールブーツ	scripts\GOAL_UTILITIES.qb
+RayGuns	レイガン	scripts\GOAL_UTILITIES.qb
+Spearheads	やりの ほさき	scripts\GOAL_UTILITIES.qb
+Sketchbooks	スケッチブック	scripts\GOAL_UTILITIES.qb
+Bananas	バナナ	scripts\GOAL_UTILITIES.qb
+Peanuts	ピーナッツ	scripts\GOAL_UTILITIES.qb
+Haunches	ほねつきにく	scripts\GOAL_UTILITIES.qb
+Spirit Guides	せいれいの みちびき	scripts\GOAL_UTILITIES.qb
+Tasty Grubs	おいしい むし	scripts\GOAL_UTILITIES.qb
+Medals	メダル	scripts\GOAL_UTILITIES.qb

@@ -4314,7 +4314,7 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 - **Mesmo defeito, mesma correção:** `AddGoal_Super`, os botões dos três especiais em `goal_get_special_trick_display_text`.
 - **Correção (`src/host/disc_overlay.cpp`, `detail::addCjNameCases`):** em memória, cada `case kid` de `GOAL_UTILITIES.qb` ganha uma cópia como `case cj` (5 blocos). Sem o mod nada muda. O `gamemenu.qb` fica de fora de propósito: a primeira versão também copiava o caso da faixa de fases e o CJ passou a ver só Olliewood na carreira (relatado em jogo em 27/12/2026); sem `case cj` ele volta a ver todas as fases.
 - **Validação:** teste offline (`analysis/offline-cj-names.log`, pt-BR e en, `exit=0`) e decompilação do `qb.pre` servido: os 6 blocos `case cj` presentes. **Não medido:** em jogo.
-- **Pendente, vale para todos os personagens:** os nomes dos itens (`Medals`, `Badges`, ...) e `Collect 25 %i` não estão nos `.tsv`, então aparecem em inglês.
+- **Nomes dos itens (corrigido depois, 27/12/2026):** os 12 nomes (`Medals`, `Badges`, ...), `Collect 25 %i`, `Collect %i` e a frase `%c of %n %t` de `GOAL_COLLECT.qb`/`CPF_SCRIPTS.qb` (só havia a de `strings.qb`) não estavam nos `.tsv`, então saíam em inglês com qualquer personagem. Entraram nos 11 idiomas; os nomes ficam restritos a `GOAL_UTILITIES.qb`. Lido em tempo de execução, sem recompilar. `idiomas.py conferir` ok nos 11 e teste offline pt-BR/en com `exit=0` (1.081 → 1.099 strings trocadas). Traduções geradas por IA, não vistas em jogo.
 
 ### CJ: falava demais nas manobras (27/12/2026)
 

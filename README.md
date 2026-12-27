@@ -119,6 +119,7 @@ Conclusão: a thread principal do jogo é a que chega ao limite; o VU1 e a GPU n
 - **4K mais leve (27/12/2026):** o preset agora renderiza no máximo o que o monitor mostra (até 5x numa tela 4K, 3x em 1080p), mantendo a nitidez das letras. Medido em jogo: 40–56 FPS nas fases pesadas, ainda sem 60 constantes.
 - **Menos trabalho por passo do jogo (27/12/2026):** o controle de threads deixou de repetir buscas e alocações. Compilado; sem medição isolada de FPS.
 - **Medição do VU1 (27/12/2026):** com o relatório de desempenho ligado, o jogo guarda amostras para otimizar o gargalo das fases pesadas. Ainda não está no executável compilado.
+- **Coleta das 25 moedas traduzida (27/12/2026):** o nome do item e a frase "1 de 25…" saem no idioma escolhido, para todos os personagens. Conferido em jogo.
 - **Letras e menu em 4K (27/12/2026):** o contorno das letras e ícones agora é traçado em curvas, em todos os idiomas. Compilado e simulado fora do jogo; falta conferir jogando.
 
 O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.

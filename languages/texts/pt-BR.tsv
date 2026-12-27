@@ -798,3 +798,18 @@ No	Não	scripts\MEMCARDMESSAGES.qb
 You got $%i	Você pegou $%i	scripts\cash_icons.qb
 All cash cleared in this level!	Toda a grana desta fase foi coletada!	scripts\cash_icons.qb
 You got some cash	Você pegou uma grana	scripts\CPF_SCRIPTS.qb
+%c of %n %t	%c de %n %t
+Collect 25 %i	Pegue 25 %i	scripts\GOAL_UTILITIES.qb
+Collect %i	Pegue %i	scripts\GOAL_UTILITIES.qb
+Badges	Distintivos	scripts\GOAL_UTILITIES.qb
+PowerCells	Baterias	scripts\GOAL_UTILITIES.qb
+Cowgirl Boots	Botas de Vaqueira	scripts\GOAL_UTILITIES.qb
+RayGuns	Armas de Raio	scripts\GOAL_UTILITIES.qb
+Spearheads	Pontas de Lança	scripts\GOAL_UTILITIES.qb
+Sketchbooks	Cadernos de Desenho	scripts\GOAL_UTILITIES.qb
+Bananas	Bananas	scripts\GOAL_UTILITIES.qb
+Peanuts	Amendoins	scripts\GOAL_UTILITIES.qb
+Haunches	Pernis	scripts\GOAL_UTILITIES.qb
+Spirit Guides	Guias Espirituais	scripts\GOAL_UTILITIES.qb
+Tasty Grubs	Larvas Gostosas	scripts\GOAL_UTILITIES.qb
+Medals	Medalhas	scripts\GOAL_UTILITIES.qb
