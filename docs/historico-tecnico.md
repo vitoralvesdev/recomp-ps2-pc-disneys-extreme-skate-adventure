@@ -4322,6 +4322,18 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 - **Correção (`addCjTrickVoice`):** `chance = 100` sempre fala; o resto sorteia 1 voz a cada 20 (5%).
 - **Validação:** teste offline e decompilação do script servido. **Não medido:** em jogo.
 
+### CJ: vídeo sem barras pretas (27/12/2026)
+
+- **Causa:** o `cj.pss` era 256x256 com o conteúdo em 256x188 (barras de 34 linhas em cima e embaixo); os filmes do jogo (`WOODY.PSS`) preenchem as 256 linhas e são exibidos em 4:3.
+- **Correção:** recodificado a partir de `fonte/cj_video_only.pss` com `crop=256:188:0:34,scale=256:256` (MPEG-2, `-f vob`, 2000 kb/s) e a faixa de áudio muda refeita com `mux_audio_pss.py`. Lido em tempo de execução, sem recompilar.
+- **Validação:** `ffmpeg` decodifica sem erro e os quadros foram conferidos. Não visto em jogo.
+
+### CJ: pernas arqueadas (27/12/2026)
+
+- **Causa:** a conversão (`cjfit.fit`) misturava rotação e deslocamento ao longo da perna; na pose de repouso as duas ficavam arqueadas e isso aparecia nas animações.
+- **Correção (`ferramentas/endireitar_pernas.py`):** desfaz essa rotação por inversa numérica (o OBJ original não está no projeto), inclina cada perna em reta até o eixo da perna do Kid. Segunda passada, depois de a perna ainda parecer estranha em jogo: a seção entre o tornozelo e a coxa virou um tubo liso centrado nos ossos (a canela tinha metade da profundidade da do Kid e a barra abria sobre o sapato), os pesos da perna passaram a seguir o perfil por altura do Kid (o vizinho mais próximo dava transições irregulares) e as normais dessa região foram recalculadas. Textura e UV mantidas; só `models/cj/cj.skin.ps2` mudou.
+- **Validação:** render das malhas lado a lado com o Kid, numa pose parada simulada (rotação no quadril, sem as animações do jogo), teste offline do overlay e `validar_saida.py`. Não visto em jogo.
+
 ### CJ: mais falas de queda, sem sobreposição nem repetição (27/12/2026)
 
 - **Falas novas:** `cj_bail06`..`cj_bail16`, cortadas do áudio de https://www.youtube.com/watch?v=qkDWk1HAIIw ("CJ's Falling quotes", 13 s), a pedido do dono do projeto; WAV PCM 16 bits mono 44100 Hz, pico em -4,4 dB (o mesmo do `cj_bail01`). Cortes pelos tempos de palavra do `faster-whisper` (modelo `small`), não conferidos de ouvido.
