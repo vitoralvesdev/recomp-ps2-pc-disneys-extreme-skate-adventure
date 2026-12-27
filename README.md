@@ -109,6 +109,9 @@ Conclusão: a thread principal do jogo é a que chega ao limite; o VU1 e a GPU n
 
 **Menos custo por desenho na thread de OpenGL (22/12/2026):** mais primitivas passam a ser agrupadas no mesmo desenho, os vértices vão para um buffer circular em vez de um novo buffer por desenho e os filtros de textura só são reenviados quando mudam, o `TEXFLUSH` deixou de fechar o desenho, a verificação de texturas ficou mais rápida e o filtro de estado do GL passou a pular também as ligações repetidas (framebuffer, VAO, buffer, textura, programa). Compilado e com os 5 testes do `ctest` passando; sem sessão de jogo e sem ganho de FPS medido. Detalhes no [histórico técnico](docs/historico-tecnico.md#menos-custo-por-desenho-na-thread-de-opengl-22122026).
 
+**Opção 4K/60 (23/12/2026):** qualidade `4K/60` em Configurações → Vídeo (6x, 60 FPS, 16:9). A imagem saiu certa em jogo, mas pesada demais; em 27/12 a imagem passou a ir direto para a janela: no menu foi de ~27 para ~34 FPS em 4K. Ainda não chega a 60. Depois, o filtro de textura em 4K ficou mais leve (falta jogar). [Detalhe](docs/historico-tecnico.md#opção-4k60-no-launcher-23122026).
+- **Letras e menu em 4K (27/12/2026):** o contorno das letras e ícones agora é traçado em curvas, em todos os idiomas. Compilado e simulado fora do jogo; falta conferir jogando.
+
 O cursor do mouse some depois de 3 s parado e volta ao mexer o mouse.
 
 **Idiomas (12/12/2026):** nomes de manobra, nomes de fase e os atributos `Ollie`, `Speed`, `Spin`, `Trick` e `Balance` ficam em inglês em todos os idiomas; os textos de menu que citam "tricks" (como `VIEW TRICKS`) continuam traduzidos. No árabe, japonês e chinês a fonte reconstruída deixou de passar do tamanho original no disco (suspeita para botões do controle sumindo nas missões); não foi visto no jogo. Detalhe em [docs/historico-tecnico.md](docs/historico-tecnico.md).

@@ -45,6 +45,7 @@ const wchar_t* renderScaleLabel(int scale) {
     case 1: return L"1x (640 x 448)";
     case 2: return L"2x (1280 x 896)";
     case 3: return L"3x (1920 x 1344)";
+    case 6: return L"4K (3840 x 2688)";
     default: return L"1x (640 x 448)";
     }
 }
@@ -83,7 +84,8 @@ bool Config::load(const fs::path& path, std::wstring& error) {
             settings_.lastIsoPath = toWide(value);
         } else if (key == "render_scale") {
             try {
-                settings_.renderScale = std::clamp(std::stoi(value), 1, 3);
+                const int scale = std::stoi(value);
+                settings_.renderScale = scale == 6 ? 6 : std::clamp(scale, 1, 3);
             } catch (...) {
                 settings_.renderScale = 1;
             }
