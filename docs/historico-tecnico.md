@@ -4308,6 +4308,20 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 - **Mudança:** as três mensagens foram traduzidas em `pt-BR.tsv` ("Você pegou $%i", "Toda a grana desta fase foi coletada!", "Você pegou uma grana"); `idiomas.py conferir` ok e o `cash_icons.qb` de pt-BR agora traz o texto novo (4.845 → 4.854 bytes), decompila sem erro. O tsv é lido em tempo de execução: sem recompilar.
 - **Não medido:** em jogo. Se "Default panel message" continuar aparecendo, o problema não é a tradução, e o próximo passo é uma sessão com trilha em `FormatText`/`Create_Panel_Message` (e conferir se também ocorre com o idioma em inglês e sem o mod do CJ).
 
+### CJ: falava demais nas manobras (27/12/2026)
+
+- **Causa:** as manobras chamam `PlaySkaterStream ... chance = genericTrickStreamChance` (= 5, `scripts\disneytricks.qb`), e o `cj_voice_trick` ignorava o `chance`: o CJ falava em 50% das manobras, 10 vezes mais que os outros. A quantidade de falas não era a causa (poucas falas só aumentam a repetição). As quedas já seguiam o original (50%).
+- **Correção (`addCjTrickVoice`):** `chance = 100` sempre fala; o resto sorteia 1 voz a cada 20 (5%).
+- **Validação:** teste offline e decompilação do script servido. **Não medido:** em jogo.
+
+### CJ: mais falas de queda, sem sobreposição nem repetição (27/12/2026)
+
+- **Falas novas:** `cj_bail06`..`cj_bail16`, cortadas do áudio de https://www.youtube.com/watch?v=qkDWk1HAIIw ("CJ's Falling quotes", 13 s), a pedido do dono do projeto; WAV PCM 16 bits mono 44100 Hz, pico em -4,4 dB (o mesmo do `cj_bail01`). Cortes pelos tempos de palavra do `faster-whisper` (modelo `small`), não conferidos de ouvido.
+- **Sobreposição:** o jogo tem dois canais de voz (`0x11a398`, `b < 2`) e uma fala nova tocava por cima da anterior. `native_audio.cpp` agora recusa (retorno 0) uma fala `stream/pros/cj/` enquanto outra ainda toca; a fala recusada é descartada, não enfileirada.
+- **Repetição:** `cj_line_bail`/`cj_line_trick` sorteiam com `RandomNoRepeat` (token `0x40`) só entre as vozes; a chance de falar (1/2 nas quedas, 1/20 nas manobras sem `chance = 100`) fica num `Random` separado.
+- **Limite:** o `STREAMS.HED` tem 40960 bytes de buffer e cada voz do CJ ocupa 36: cabem 29 vozes ao todo (hoje 22). Acima disso o mod não acrescenta nenhuma.
+- **Validação:** teste offline do overlay em pt-BR e inglês e os dois scripts decompilados. Não compilado no runtime nem ouvido em jogo.
+
 ### CJ: braço próprio girado (23/12/2026)
 
 - **Motivo:** o braço do Kid (malhas 1, 7 e 6) deixava o braço do CJ "flutuando" e a cabeça/ombro desproporcionais. Decisão do usuário: o CJ é um personagem próprio, não se compara com o Kid.

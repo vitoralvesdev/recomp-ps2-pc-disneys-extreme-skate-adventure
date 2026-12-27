@@ -69,6 +69,8 @@ bool patchCjPhotoTexture(std::vector<uint8_t>& skateshopTex, const std::vector<u
 // customBody = false: o ped e uma copia exata do Woody (diagnostico, etapa 2); true: esqueleto/animacoes do Kid + animload_cjped.
 bool addCjStagePed(std::vector<uint8_t>& skateshopQb, bool customBody = true);
 bool addCjPedAnims(std::vector<uint8_t>& skateshopQb);
+// Maximo de falas por tipo (cj_bail01.. e cj_trick01..).
+constexpr size_t kCjMaxVoices = 32;
 // Falas: troca a fala de queda do GeneralBail (scripts\\bails.qb) pelo script cj_voice_bail, que toca `voices` quando o perfil e o CJ.
 bool addCjBailVoice(std::vector<uint8_t>& bailsQb, const std::vector<std::string>& voices);
 // Falas de manobra: troca `PlaySkaterStream Type = $ trickStream` por cj_voice_trick (definido quando `define`). Devolve quantas trocou.

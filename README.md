@@ -19,6 +19,9 @@
 
 O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º skatista na seleção de personagem, com corpo próprio, vídeo, música e vozes. Os arquivos do mod (modelo, vídeo, vozes e música) ficam em `mods/disneys-extreme-skate-adventure-cj-skater` (ver [docs/mod-cj.md](docs/mod-cj.md)); o modelo e as falas vêm do GTA San Andreas, da Rockstar.
 
+- **Falas do CJ:** nas manobras ele falava 10 vezes mais que os outros (50% em vez dos 5% do jogo); corrigido. Validado offline, falta confirmar em jogo.
+- **Mais falas de queda, sem atropelo:** o CJ passou de 5 para 16 falas de queda, não repete a última e não fala por cima de si mesmo. Falta compilar e ouvir em jogo.
+
 ## O que é este projeto?
 
 É um projeto não oficial para transformar o código de **Disney's Extreme Skate Adventure**, de PlayStation 2, em um programa para **Windows x64**. Não é um emulador como o PCSX2.
