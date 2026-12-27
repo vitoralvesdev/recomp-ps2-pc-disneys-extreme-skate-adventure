@@ -183,24 +183,83 @@ vec4 indexedTexel(ivec2 p)
 // Disney HD textures (launcher option): instead of the GS's bilinear filter, a Catmull-Rom filter over 4x4 texels
 // plus a light sharpening, so enlarged textures keep their edges. The result is held between the four nearest texels,
 // which stops the halos sharpening would draw. Works on every game texture as it is drawn; nothing is stored.
-// uHd == 2 (internal scale 4x and up): the 16 taps cost too much over that many pixels (up to 32 fetches each). A
-// bilinear sample with the weight pulled towards the nearest texel keeps the edges sharp with the GS filter's cost on
-// paletted textures and one fetch on the rest.
+// uHd == 2 (internal scale 4x and up): on paletted textures the 16 taps cost too much over that many pixels (up to 32
+// fetches each), so those take the GS's four texels and sharpen only the hard edges. Direct-colour ones (movies, menu
+// pictures) keep the 16 taps: one fetch each.
 uniform int uHd;
 vec4 sharpTexel(vec2 uv)
 {
     vec2 f = uv - 0.5;
     vec2 base = floor(f);
     vec2 t = f - base;
-    t = t * t * (3.0 - 2.0 * t);
     vec2 first = floor(vUVClamp.xy) + 0.5, last = floor(vUVClamp.zw) + 0.5;
-    vec2 low = clamp(base + 0.5, first, last), high = clamp(base + 1.5, first, last);
-    if (uIndexed == 0)
-        return textureLod(uTex, mix(low, high, t) / uTexSize, 0.0);
-    ivec2 p = ivec2(floor(low)), q = ivec2(floor(high));
-    return mix(mix(indexedTexel(p), indexedTexel(ivec2(q.x, p.y)), t.x),
-               mix(indexedTexel(ivec2(p.x, q.y)), indexedTexel(q), t.x), t.y);
+    ivec2 p = ivec2(floor(clamp(base + 0.5, first, last))), q = ivec2(floor(clamp(base + 1.5, first, last)));
+    vec4 c0 = indexedTexel(p), c1 = indexedTexel(ivec2(q.x, p.y)), c2 = indexedTexel(ivec2(p.x, q.y)), c3 = indexedTexel(q);
+    vec4 v = mix(mix(c0, c1, t.x), mix(c2, c3, t.x), t.y);
+    vec4 low = min(min(c0, c1), min(c2, c3)), high = max(max(c0, c1), max(c2, c3));
+    vec4 range = high - low;
+    // Letters and menu art are hard edges (GS alpha is 0..128, hence the doubling): there the bilinear ramp is
+    // narrowed to about a screen pixel or two around its middle, which keeps the outline crisp and continuous.
+    // Soft gradients keep the plain bilinear result.
+    float edge = smoothstep(0.15, 0.45, max(max(range.r, range.g), max(range.b, range.a * 2.0)));
+    float magnification = 1.0 / max(max(fwidth(uv).x, fwidth(uv).y), 0.001); // screen pixels per texel
+    float gain = mix(1.0, clamp(magnification * 0.6, 1.0, 4.0), edge);
+    vec4 mid = (low + high) * 0.5;
+    return clamp(mid + (v - mid) * gain, low, high);
 }
+)" R"(
+// Letters and icons drawn flat on the screen and enlarged: their outlines are traced instead of interpolated. The
+// coverage of the 4x4 texels around the sample is smoothed and cut at one half, once for the shape and once for its
+// light fill, with a one-pixel soft edge; this gives continuous curves at any size. `cut` is false, and nothing else
+// is done, unless those texels have both empty and solid ones.
+vec4 vectorTexel(vec2 uv, float magnification, out bool cut)
+{
+    vec2 f = uv - 0.5;
+    vec2 base = floor(f);
+    vec2 t = f - base;
+    vec2 first = floor(vUVClamp.xy) + 0.5, last = floor(vUVClamp.zw) + 0.5;
+    vec4 c[16];
+    float low = 2.0, high = -1.0;
+    vec3 dark = vec3(0.0), light = vec3(0.0);
+    bool empty = false;
+    for (int k = 0; k < 16; ++k)
+    {
+        vec2 offset = vec2(float(k & 3), float(k >> 2)) - 1.0;
+        c[k] = indexedTexel(ivec2(floor(clamp(base + offset + 0.5, first, last))));
+        float cover = c[k].a * 255.0 / 128.0;
+        float lum = dot(c[k].rgb, vec3(1.0 / 3.0));
+        if (cover < 0.05)
+            empty = true;
+        else if (cover > 0.6)
+        {
+            if (lum < low) { low = lum; dark = c[k].rgb; }
+            if (lum > high) { high = lum; light = c[k].rgb; }
+        }
+    }
+    cut = empty && high >= 0.0;
+    if (!cut)
+        return vec4(0.0);
+    float range = max(high - low, 0.0001);
+    float shape = 0.0, shapeWeight = 0.0, fill = 0.0, fillWeight = 0.0, alpha = 0.0;
+    for (int k = 0; k < 16; ++k)
+    {
+        vec2 d = vec2(float(k & 3), float(k >> 2)) - 1.0 - t;
+        float w = exp(-dot(d, d) * 1.30), v = exp(-dot(d, d) * 2.17);
+        float cover = min(c[k].a * 255.0 / 128.0, 1.0);
+        float lum = dot(c[k].rgb, vec3(1.0 / 3.0));
+        shape += w * cover;
+        shapeWeight += w;
+        alpha += w * cover * c[k].a;
+        fill += v * cover * clamp((lum - low) / range, 0.0, 1.0);
+        fillWeight += v;
+    }
+    float sharpness = magnification * 0.95;
+    float inside = clamp((shape / shapeWeight - 0.5) * sharpness + 0.5, 0.0, 1.0);
+    float filled = clamp((fill / fillWeight - 0.55) * sharpness + 0.5, 0.0, 1.0);
+    vec3 rgb = (high - low > 0.3) ? mix(dark, light, filled) : light;
+    return vec4(rgb, inside * alpha / max(shape, 0.0001));
+}
+)" R"(
 vec4 hdTexel(vec2 uv)
 {
     vec2 f = uv - 0.5;
@@ -303,8 +362,17 @@ void main()
             ip = ivec2(clamp(ip.x, 0, uTex0.z - 1), clamp(ip.y, 0, uTex0.w - 1));
             t = reinterpretTexel(ip) * 255.0;
         }
-        else if (uHd == 2)
-            t = sharpTexel(uv) * 255.0;
+        else if (uHd == 2 && uIndexed != 0)
+        {
+            // flat on screen (menus, HUD, text): no perspective across the pixel
+            bool flatDraw = uFst != 0 || fwidth(vSTQ.z) <= abs(vSTQ.z) * 1e-5;
+            float magnification = 1.0 / max(max(fwidth(uv).x, fwidth(uv).y), 0.001);
+            bool cut = false;
+            vec4 traced = vec4(0.0);
+            if (flatDraw && uLinear != 0 && magnification > 2.0)
+                traced = vectorTexel(uv, magnification, cut);
+            t = (cut ? traced : sharpTexel(uv)) * 255.0;
+        }
         else if (uHd != 0)
             t = hdTexel(uv) * 255.0;
         else if (uIndexed != 0)

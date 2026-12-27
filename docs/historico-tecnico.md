@@ -4383,3 +4383,30 @@ desempenho desligado).
   trilinear antes de ser desenhada, em vez de uma única amostra bilinear.
 - Memória (`gs_gl.cpp`): 8 → 4 texturas compartilhadas de apresentação (cada uma ~41 MB em 6x).
 - O que **não** foi medido: FPS e aparência em jogo com estas três mudanças.
+
+Teste do jogador (27/12/2026, runtime das 14:20): 4K com texturas, iluminação e sombras visíveis. Relatos abertos:
+travada ao pular o vídeo da Activision (os da Disney e da Toys for Bob não travam), menus e vídeos de demonstração
+sem aparência de 4K e personagens sem fala. Depois do teste, `sharpTexel` ficou restrito às texturas de paleta: as de
+cor direta (vídeos, imagens de menu) voltaram ao Catmull-Rom de 16 amostras. No log dessa sessão o bridge de voz
+(`0x11a398`) e o de canal livre (`0x11a8c8`) não foram chamados nenhuma vez; causa não identificada. Suspeita a testar:
+o mod do CJ troca as chamadas de fala dos skatistas nos scripts (`addCjBailVoice`/`addCjTrickVoice`).
+
+#### Travada no vídeo da Activision (27/12/2026): aberta
+
+- Depois do primeiro vídeo o motor fica cerca de 5 s sem desenhar, com o último quadro na tela.
+- Tentativas desfeitas no mesmo dia: montar os mods numa thread (a montagem leva 0,5 s, não era a causa); tela de
+  carregamento na janela (recusada pelo jogador); soltar o relógio do EE durante a carga (o log do teste mostrou
+  paradas de 5.545 e 5.030 ms, sem ganho). Nos testes com as duas últimas versões o jogador não viu os vídeos da
+  Disney e da Toys for Bob, que tocavam na versão das 14:20; o código voltou a ela, exceto pelo ajuste de textura. Causa da parada: não identificada.
+
+#### Letras e menu borrados em 4K (27/12/2026)
+
+- O jogador enviou capturas com contorno borrado nas letras do menu. `sharpTexel` (`gs_hw_backend.cpp`, texturas de
+  paleta em escala 4x ou maior) agora estreita a transição bilinear só onde os quatro texels têm contraste alto, na
+  proporção da ampliação; gradientes suaves ficam como antes. Mesmas quatro amostras.
+- Limite: não cria detalhe que a arte original não tem.
+- **Não verificado:** aparência em jogo.
+- Depois, a pedido do jogador, letras e ícones desenhados de frente na tela passaram a ser traçados (`vectorTexel`):
+  cobertura dos 4x4 texels suavizada e cortada em 0,5, uma vez para a forma e outra para o miolo claro. Vale para
+  texturas de paleta com texels vazios e sólidos, ampliadas mais de 2x, sem perspectiva. Conferido antes em simulação
+  Python com as letras do jogo e do mod; árabe, japonês e chinês por aproximação com fontes do Windows.
