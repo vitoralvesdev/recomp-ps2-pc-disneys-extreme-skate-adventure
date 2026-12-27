@@ -16,6 +16,7 @@ std::unique_ptr<GSRasterBackend> makeDisneyNativeGpuBackend();
 #include <cstring>
 #include <raylib.h>
 #include <rlgl.h>
+#include "../../native/original/graphics/gpu/gs_shared_present.h"
 #include <runtime/ee_scheduler.h>
 #include <string>
 #include <filesystem>
@@ -545,7 +546,11 @@ int main(int argc, char *argv[])
 
         if(const char* renderer=std::getenv("DISNEY_RENDERER");!renderer || std::strcmp(renderer,"software")!=0) {
             runtime.gs().setDebugHistoryPaused(true);
+            // The GS context can only share textures with the window's context if that one is released while the
+            // backend creates it (on the worker, inside setRasterBackend).
+            GSSharedPresent::CaptureHostContext();
             runtime.gs().setRasterBackend(makeDisneyNativeGpuBackend());
+            GSSharedPresent::RestoreHostContext();
             std::cout<<"[native-renderer] ordered GPU worker thread (DISNEY_RENDERER=software disables)"<<std::endl;
         }
         registerDisneyRecoveredFunctions(runtime);

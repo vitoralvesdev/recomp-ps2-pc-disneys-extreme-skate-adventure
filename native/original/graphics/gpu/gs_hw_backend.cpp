@@ -183,7 +183,24 @@ vec4 indexedTexel(ivec2 p)
 // Disney HD textures (launcher option): instead of the GS's bilinear filter, a Catmull-Rom filter over 4x4 texels
 // plus a light sharpening, so enlarged textures keep their edges. The result is held between the four nearest texels,
 // which stops the halos sharpening would draw. Works on every game texture as it is drawn; nothing is stored.
+// uHd == 2 (internal scale 4x and up): the 16 taps cost too much over that many pixels (up to 32 fetches each). A
+// bilinear sample with the weight pulled towards the nearest texel keeps the edges sharp with the GS filter's cost on
+// paletted textures and one fetch on the rest.
 uniform int uHd;
+vec4 sharpTexel(vec2 uv)
+{
+    vec2 f = uv - 0.5;
+    vec2 base = floor(f);
+    vec2 t = f - base;
+    t = t * t * (3.0 - 2.0 * t);
+    vec2 first = floor(vUVClamp.xy) + 0.5, last = floor(vUVClamp.zw) + 0.5;
+    vec2 low = clamp(base + 0.5, first, last), high = clamp(base + 1.5, first, last);
+    if (uIndexed == 0)
+        return textureLod(uTex, mix(low, high, t) / uTexSize, 0.0);
+    ivec2 p = ivec2(floor(low)), q = ivec2(floor(high));
+    return mix(mix(indexedTexel(p), indexedTexel(ivec2(q.x, p.y)), t.x),
+               mix(indexedTexel(ivec2(p.x, q.y)), indexedTexel(q), t.x), t.y);
+}
 vec4 hdTexel(vec2 uv)
 {
     vec2 f = uv - 0.5;
@@ -286,6 +303,8 @@ void main()
             ip = ivec2(clamp(ip.x, 0, uTex0.z - 1), clamp(ip.y, 0, uTex0.w - 1));
             t = reinterpretTexel(ip) * 255.0;
         }
+        else if (uHd == 2)
+            t = sharpTexel(uv) * 255.0;
         else if (uHd != 0)
             t = hdTexel(uv) * 255.0;
         else if (uIndexed != 0)
@@ -2591,7 +2610,7 @@ struct GSHwBackend::Impl
                 const char *value = std::getenv("DISNEY_TEXTURES");
                 return value && std::strcmp(value, "1") == 0;
             }();
-            g.Uniform1i(locHd, (hdTextures && s.linearFilter && !(src || rsrc || zsrc)) ? 1 : 0);
+            g.Uniform1i(locHd, (hdTextures && s.linearFilter && !(src || rsrc || zsrc)) ? (scale >= 4.0f ? 2 : 1) : 0);
             if (indexed)
             {
                 g.ActiveTexture(kTexture0 + 5);
@@ -3320,7 +3339,9 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
                          (unsigned long long)request.pmode, (unsigned long long)request.smode2);
         }
     }
-    const bool shared = false /* readback qualification; shared host integration is separate */;
+    // Disney: with a shared context the picture reaches the window as a GPU texture, never through RAM (4K is 41 MB per
+    // present). PS2X_GS_DIRECT_PRESENT=0 keeps the readback.
+    const bool shared = UsesSharedPresentation() && d.gl().CopyImageSubData && d.presentProgram;
     if (!ok1 && !ok2)
     {
         d.dropReadbacks(); // the next picture must not be one from before this gap

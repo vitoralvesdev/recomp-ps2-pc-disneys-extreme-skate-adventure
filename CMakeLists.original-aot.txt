@@ -151,6 +151,9 @@ add_library(DisneyNativeGpu STATIC
  native/original/graphics/gpu/native_gpu_worker.cpp)
 target_link_libraries(DisneyNativeGpu PRIVATE ps2_runtime opengl32)
 target_compile_definitions(DisneyNativeGpu PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+# The host loop in ps2_runtime draws the backend's shared textures (GSSharedPresent), so every program that
+# links ps2_runtime needs this library too (a static-library cycle, which CMake resolves).
+target_link_libraries(ps2_runtime PUBLIC DisneyNativeGpu)
 target_link_libraries(DisneyOriginalGraphicsReplay PRIVATE DisneyNativeGpu)
 
 target_link_libraries(ps2EntryRunner PRIVATE DisneyNativeGpu)

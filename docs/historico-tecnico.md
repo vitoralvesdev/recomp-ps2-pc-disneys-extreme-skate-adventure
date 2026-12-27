@@ -4337,4 +4337,49 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 - O backend já lia `PS2X_GS_HW_SCALE` sem teto. Em 6x a largura é 640 × 6 = 3840; a altura interna é 448 × 6 = 2688, reduzida para a janela. Cada render target de 640 px de largura tem 3840 × 6144 (~90 MB de cor, e a profundidade do mesmo tamanho).
 - Referência consultada: [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (só a documentação). O 4K dele também é um multiplicador do quadro do PS2; o renderizador Vulkan é de outro runtime e não foi portado.
 - **Não medido:** nada em jogo (FPS, uso de memória de vídeo, defeitos visuais em 6x). Nas fases pesadas o port já fica abaixo de 60 FPS em resolução menor.
-- Build de gravação do PGO (23/12/2026, `build/run-build-pgo-record-4k60.ps1`, `analysis/build-pgo-record-4k60.log`): configuração, alvos de teste e CTest 5/5 com o CMake de `tools\`; a ligação falhou com `LNK1104` porque esse CMake roda em integridade baixa (rótulo da pasta) e não grava em `runtime\`. A religação com o CMake do Build Tools e o manifesto terminaram com código 0. A gravação foi dispensada a pedido do usuário antes da partida, e foi iniciada a religação do runtime com `DISNEY_PGO=off`. O PGO segue sem uso.
+- Build de gravação do PGO (23/12/2026, `build/run-build-pgo-record-4k60.ps1`, `analysis/build-pgo-record-4k60.log`): configuração, alvos de teste e CTest 5/5 com o CMake de `tools\`; a ligação falhou com `LNK1104` porque esse CMake roda em integridade baixa (rótulo da pasta) e não grava em `runtime\`. A religação com o CMake do Build Tools e o manifesto terminaram com código 0. A gravação foi dispensada a pedido do usuário antes da partida, e o runtime foi religado com `DISNEY_PGO=off` (`analysis/build-4k60.log`: tudo com código 0, manifesto atualizado e verificado). O PGO segue sem uso.
+
+#### Teste em jogo e apresentação direta ligada (27/12/2026)
+
+Relato do jogador: o `4K/60` mostra a imagem certa, mas o jogo fica lento e travado, sem condição de jogar. A sessão
+(`analysis/game-session.log`, `scale 6.00 x 12.00`, render targets 3840×6144) não tem medição de FPS (relatório de
+desempenho desligado).
+
+- Causa lida no código: a apresentação direta nunca foi ligada. `GSSharedPresent::CaptureHostContext()` e `Acquire()`
+  não tinham chamador (achado já registrado em 08/12) e `GSHwBackend::Present` fixava `shared = false`. Todo quadro
+  saía por `glReadPixels`, era copiado na RAM e reenviado à janela; em 6x são 3840×2688×4 ≈ 41 MB por quadro.
+- Correção: `src/host/main.cpp` solta o contexto da janela enquanto o worker cria o contexto compartilhado;
+  `src/host/pc_runtime.cpp` (`UploadFrame`) desenha a textura compartilhada; `gs_hw_backend.cpp` publica a textura em
+  vez de ler de volta. `PS2X_GS_DIRECT_PRESENT=0` volta à cópia pela RAM. Vale para todas as qualidades.
+- Build (`build/run-build-4k-present.ps1`, `analysis/build-4k-present.log`): a primeira tentativa falhou na ligação dos
+  testes, porque `gs_gl.cpp` só entrava no executável do jogo; `CMakeLists.original-aot.txt` passou a ligar
+  `DisneyNativeGpu` também a `ps2_runtime`. Depois: CTest 5/5, runtime religado, manifesto atualizado e verificado.
+- Medição em jogo (27/12/2026), mesmo executável, `PS2X_GS_HW_SCALE=6`, roteiro `DISNEY_DIAG_MENU_INPUT=1` com
+  `DISNEY_FRAME_PACING=1`, cópia do save e sem conta de conquistas; `PS2X_GS_DIRECT_PRESENT=0` contra `=1`:
+
+| Cena | pela RAM | direta |
+|---|---|---|
+| Menu (~93 desenhos e ~4.870 primitivas por quadro) | 26,9–27,6 FPS (36,1–37,0 ms) | 33,7 FPS (29,6 ms) |
+| Menu, quadros acima de 33,5 ms por janela de 10 s | 229–262 | 4 |
+| Quarto do Andy, janelas de 10 s | 15,9–26,1 FPS | 23,1–42,5 FPS |
+| `present_us` (amostras dos quadros 2700–5400) | 24.656–28.633 | 9.124–11.692 |
+
+- Limites da medição: só o menu é comparável cena a cena (uma janela na rodada direta). Na fase o jogador também
+  controlou o personagem, então as cenas diferem; a faixa é indicativa. A rodada pela RAM foi encerrada a pedido do
+  usuário e suas capturas foram sobrescritas pelas da segunda.
+- O 4K ainda não chega a 60 FPS: nas janelas pesadas a thread de OpenGL segue em 92–99% de ocupação. Não foi medido
+  quanto disso depende da resolução.
+- Rodada em `3x` (27/12/2026, apresentação direta, mesmo roteiro até o quadro 3600): nas janelas de fase com
+  13.000–17.000 primitivas, 54,5–59,5 FPS (16,8–18,3 ms), contra 23–26 FPS nas janelas de carga parecida em 6x. O
+  custo que sobra depende da resolução. Cenas não idênticas (indicativo). Se a GPU satura ou se a espera é do
+  driver na thread de OpenGL, ainda não foi medido.
+
+#### Textura em 4K (27/12/2026)
+
+- Filtro HD a partir de 4x (`gs_hw_backend.cpp`, `sharpTexel`, `uHd == 2`): o Catmull-Rom de 16 amostras fazia até
+  32 leituras por pixel nas texturas de paleta. Passa a ser uma amostra bilinear com o peso puxado para o texel mais
+  próximo: 8 leituras na paleta, 1 nas demais. Não é idêntico ao filtro antigo; em 1x–3x nada muda.
+- Chiado ao reduzir (`pc_runtime.cpp`): imagem com altura acima de 1,25× a da janela ganha mipmaps e filtro
+  trilinear antes de ser desenhada, em vez de uma única amostra bilinear.
+- Memória (`gs_gl.cpp`): 8 → 4 texturas compartilhadas de apresentação (cada uma ~41 MB em 6x).
+- O que **não** foi medido: FPS e aparência em jogo com estas três mudanças.
