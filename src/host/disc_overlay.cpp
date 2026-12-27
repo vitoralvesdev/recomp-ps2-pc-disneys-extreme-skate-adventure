@@ -847,8 +847,8 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 const bool cjTrick = s.cjMod && cjReady && globalScripts && !cjTrickVoices.empty() &&
                                      (low == "scripts\\airtricks.qb" || low == "scripts\\grindscripts.qb" ||
                                       low == "scripts\\liptricks.qb" || low == "scripts\\manualtricks.qb");
-                const bool cjNames = s.cjMod && cjReady && globalScripts &&
-                                     (low == "scripts\\goal_utilities.qb" || low == "scripts\\gamemenu.qb");
+                // gamemenu.qb fica de fora: sem `case cj` o menu de fases mostra ao CJ todas as fases; com ele, so a faixa do Kid.
+                const bool cjNames = s.cjMod && cjReady && globalScripts && low == "scripts\\goal_utilities.qb";
                 const bool cjSelect = s.cjMod && cjReady && menu;
                 const bool cjStage = s.cjMod && cjReady && mainMenu && low == "levels\\skateshop\\skateshop.qb";
                 if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !cjVoice && !cjTrick && !cjNames) continue;
