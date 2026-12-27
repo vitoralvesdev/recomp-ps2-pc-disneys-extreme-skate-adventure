@@ -847,9 +847,11 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 const bool cjTrick = s.cjMod && cjReady && globalScripts && !cjTrickVoices.empty() &&
                                      (low == "scripts\\airtricks.qb" || low == "scripts\\grindscripts.qb" ||
                                       low == "scripts\\liptricks.qb" || low == "scripts\\manualtricks.qb");
+                const bool cjNames = s.cjMod && cjReady && globalScripts &&
+                                     (low == "scripts\\goal_utilities.qb" || low == "scripts\\gamemenu.qb");
                 const bool cjSelect = s.cjMod && cjReady && menu;
                 const bool cjStage = s.cjMod && cjReady && mainMenu && low == "levels\\skateshop\\skateshop.qb";
-                if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !cjVoice && !cjTrick) continue;
+                if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !cjVoice && !cjTrick && !cjNames) continue;
                 if (!loadData(pe)) { ok = false; break; }
                 // antes da traducao, para os textos novos tambem serem traduzidos
                 if (menu && detail::addQuitGameOption(pe.data)) {
@@ -858,7 +860,8 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 }
                 if ((cjProfiles && detail::addCjSkaterProfile(pe.data) && detail::addCjAppearance(pe.data, true)) || (cjSelect && detail::addCjSelectEntry(pe.data, cjMusic, cjPhoto, cjVideo, cjDrum)) ||
                     (cjStage && detail::addCjStagePed(pe.data, true)) || (cjVoice && detail::addCjBailVoice(pe.data, cjVoices)) ||
-                    (cjTrick && detail::addCjTrickVoice(pe.data, cjTrickVoices, low == "scripts\\airtricks.qb") > 0)) {
+                    (cjTrick && detail::addCjTrickVoice(pe.data, cjTrickVoices, low == "scripts\\airtricks.qb") > 0) ||
+                    (cjNames && detail::addCjNameCases(pe.data) > 0)) {
                     pe.modified = true;
                     cj = true;
                 }
@@ -1266,6 +1269,36 @@ bool addCjSkaterProfile(std::vector<uint8_t>& qb)
                        {{QbWriter::checksum("is_pro"), 1}, {QbWriter::checksum("is_head_locked"), 1}, {QbWriter::checksum("is_locked"), 1}});
     qb.insert(qb.begin() + toks[close].start, clone.begin(), clone.end());
     return true;
+}
+
+// Mod do CJ, parte 1c: o perfil novo tem `Name = cj`, e alguns scripts escolhem valores com `switch <Name>` /
+// `case kid` (tipo das moedas das 25, texto do "Super", botoes dos especiais, fases liberadas na loja). Sem um
+// `case cj` a variavel fica sem valor: na coleta das moedas o painel mostrava "Default panel message". Cada
+// `case kid` ganha antes dele uma copia do bloco como `case cj`. Devolve quantos blocos foram copiados.
+int addCjNameCases(std::vector<uint8_t>& qb)
+{
+    std::vector<QbToken> toks;
+    if (!tokenizeQb(qb, toks)) return 0;
+    const uint32_t kid = QbWriter::checksum("kid"), cj = QbWriter::checksum("cj");
+    std::vector<std::pair<size_t, std::vector<uint8_t>>> inserts;  // posicao no original, bloco novo
+    for (size_t i = 0; i + 1 < toks.size(); ++i) {
+        if (toks[i].type != 0x3E || !qbIsName(qb, toks[i + 1], kid)) continue;
+        // o bloco vai ate o proximo case/default/endswitch do mesmo switch
+        size_t end = i + 2;
+        for (int depth = 0; end < toks.size(); ++end) {
+            const uint8_t t = toks[end].type;
+            if (depth == 0 && (t == 0x3D || t == 0x3E || t == 0x3F)) break;
+            if (t == 0x3C) ++depth;
+            else if (t == 0x3D) --depth;
+        }
+        if (end >= toks.size()) return 0;
+        std::vector<uint8_t> block(qb.begin() + toks[i].start, qb.begin() + toks[end].start);
+        put32(&block[toks[i + 1].start - toks[i].start + 1], cj);
+        inserts.emplace_back(toks[i].start, std::move(block));
+    }
+    for (auto it = inserts.rbegin(); it != inserts.rend(); ++it)
+        qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(it->first), it->second.begin(), it->second.end());
+    return static_cast<int>(inserts.size());
 }
 
 // Mod do CJ, parte 1b: "appearance_cj" (corpo CJBody + prancha do Kid, escala do Kid) e a entrada CJBody na tabela de

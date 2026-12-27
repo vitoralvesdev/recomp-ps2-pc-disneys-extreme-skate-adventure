@@ -4308,6 +4308,14 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 - **Mudança:** as três mensagens foram traduzidas em `pt-BR.tsv` ("Você pegou $%i", "Toda a grana desta fase foi coletada!", "Você pegou uma grana"); `idiomas.py conferir` ok e o `cash_icons.qb` de pt-BR agora traz o texto novo (4.845 → 4.854 bytes), decompila sem erro. O tsv é lido em tempo de execução: sem recompilar.
 - **Não medido:** em jogo. Se "Default panel message" continuar aparecendo, o problema não é a tradução, e o próximo passo é uma sessão com trilha em `FormatText`/`Create_Panel_Message` (e conferir se também ocorre com o idioma em inglês e sem o mod do CJ).
 
+### CJ: "Default panel message" ao pegar moeda (27/12/2026)
+
+- **Causa (isolada ao mod do CJ):** o perfil clonado tem `Name = cj`. `AddGoal_Collect25` (`scripts\GOAL_UTILITIES.qb`) escolhe o nome do item com `switch` sobre `Name`, só com os 13 originais; sem `case cj`, `type_text`/`collect_type` ficava sem valor, o `FormatText "%c of %n %t"` de `goal_collect_got_object` não gerava o texto e `Create_Panel_Message` usava o padrão. O item são as 25 moedas da fase (`Goal_Collect25`), não o `cash_icons.qb` apontado em 23/12, cujo diagnóstico estava errado (as traduções acrescentadas lá são inofensivas).
+- **Mesmo defeito, mesma correção:** `AddGoal_Super`, os botões dos três especiais em `goal_get_special_trick_display_text` e a faixa de fases de `gamemenu.qb`.
+- **Correção (`src/host/disc_overlay.cpp`, `detail::addCjNameCases`):** em memória, cada `case kid` de `GOAL_UTILITIES.qb` e `gamemenu.qb` ganha uma cópia como `case cj` (5 + 1 blocos). Sem o mod nada muda.
+- **Validação:** teste offline (`analysis/offline-cj-names.log`, pt-BR e en, `exit=0`) e decompilação do `qb.pre` servido: os 6 blocos `case cj` presentes. **Não medido:** em jogo.
+- **Pendente, vale para todos os personagens:** os nomes dos itens (`Medals`, `Badges`, ...) e `Collect 25 %i` não estão nos `.tsv`, então aparecem em inglês.
+
 ### CJ: falava demais nas manobras (27/12/2026)
 
 - **Causa:** as manobras chamam `PlaySkaterStream ... chance = genericTrickStreamChance` (= 5, `scripts\disneytricks.qb`), e o `cj_voice_trick` ignorava o `chance`: o CJ falava em 50% das manobras, 10 vezes mais que os outros. A quantidade de falas não era a causa (poucas falas só aumentam a repetição). As quedas já seguiam o original (50%).

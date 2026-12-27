@@ -55,6 +55,8 @@ bool addQuitGameOption(std::vector<uint8_t>& skateshopQb);
 // Mod do CJ (DISNEY_MODS_ATIVOS contem "cj"; docs/mod-cj.md). addCjSkaterProfile: perfil em master_skater_list
 // (scripts\disneytricks.qb). addCjSelectEntry: entrada em skater_select_array (SkateShop_scripts.qb).
 bool addCjSkaterProfile(std::vector<uint8_t>& disneytricksQb);
+// addCjNameCases: copia cada `case kid` como `case cj` (GOAL_UTILITIES.qb e gamemenu.qb); devolve a quantidade.
+int addCjNameCases(std::vector<uint8_t>& qb);
 // appearance_cj e a entrada CJBody na tabela de corpos (tambem em scripts\disneytricks.qb).
 // customBody = false: CJBody continua com o corpo do Kid (diagnostico, etapas 1 e 2).
 bool addCjAppearance(std::vector<uint8_t>& disneytricksQb, bool customBody = true);
