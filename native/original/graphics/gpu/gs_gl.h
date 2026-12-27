@@ -210,6 +210,8 @@ namespace GSGL
     // source == 0 publishes a blank frame (PMODE off).
     bool PublishSharedTexture(const Api &gl, GLuint source, uint32_t width, uint32_t height, uint64_t renderSequence,
                               uint32_t displayFbp, uint32_t sourceFbp, uint64_t vsyncTick);
+    // Lines of the primary monitor's current mode (physical pixels); 0 when unknown.
+    uint32_t DisplayLines();
     bool SharedAvailable(const Api &gl);
     void DestroyShared(const Api &gl);
 }

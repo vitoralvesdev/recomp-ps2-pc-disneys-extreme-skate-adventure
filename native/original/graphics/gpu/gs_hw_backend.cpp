@@ -183,7 +183,7 @@ vec4 indexedTexel(ivec2 p)
 // Disney HD textures (launcher option): instead of the GS's bilinear filter, a Catmull-Rom filter over 4x4 texels
 // plus a light sharpening, so enlarged textures keep their edges. The result is held between the four nearest texels,
 // which stops the halos sharpening would draw. Works on every game texture as it is drawn; nothing is stored.
-// uHd == 2 (internal scale 4x and up): on paletted textures the 16 taps cost too much over that many pixels (up to 32
+// uHd == 2 (4K preset): on paletted textures the 16 taps cost too much over that many pixels (up to 32
 // fetches each), so those take the GS's four texels and sharpen only the hard edges. Direct-colour ones (movies, menu
 // pictures) keep the 16 taps: one fetch each.
 uniform int uHd;
@@ -654,6 +654,7 @@ struct GSHwBackend::Impl
     static constexpr float kVerticalLines = 2.0f;
     float scale = 1.0f;
     float scaleY = kVerticalLines;
+    bool sharpFilters = false; // the 4K preset's cheaper, sharper filters, kept when the scale is capped to the monitor
     GLuint program = 0, vao = 0, vbo = 0;
     // `vbo` is a ring that only draw() writes (the shuffle pass has its own buffer): every batch goes behind the previous
     // one with BufferSubData and is drawn from its first vertex, so the driver does not allocate a new buffer per draw call
@@ -991,6 +992,11 @@ struct GSHwBackend::Impl
         }
         if (const char *s = std::getenv("PS2X_GS_HW_SCALE"))
             scale = std::max(1.0f, static_cast<float>(std::atof(s)));
+        sharpFilters = scale >= 4.0f;
+        // Above 3x, never draw more than the monitor can show: 6x on a 1080-line monitor is over five times the pixels
+        // of the screen and cost more than half of the frame rate.
+        if (const uint32_t lines = GSGL::DisplayLines(); scale > 3.0f && lines != 0u)
+            scale = std::min(scale, std::max(3.0f, std::ceil(static_cast<float>(lines) / 448.0f)));
         scaleY = scale * kVerticalLines;
         std::fprintf(stderr, "[gs-hw] render-target renderer ready, scale %.2f x %.2f (%s)\n", scale, scaleY,
                      reinterpret_cast<const char *>(g.GetString(kRenderer)));
@@ -2678,7 +2684,7 @@ struct GSHwBackend::Impl
                 const char *value = std::getenv("DISNEY_TEXTURES");
                 return value && std::strcmp(value, "1") == 0;
             }();
-            g.Uniform1i(locHd, (hdTextures && s.linearFilter && !(src || rsrc || zsrc)) ? (scale >= 4.0f ? 2 : 1) : 0);
+            g.Uniform1i(locHd, (hdTextures && s.linearFilter && !(src || rsrc || zsrc)) ? (sharpFilters ? 2 : 1) : 0);
             if (indexed)
             {
                 g.ActiveTexture(kTexture0 + 5);

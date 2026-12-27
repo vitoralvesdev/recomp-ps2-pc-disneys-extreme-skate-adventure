@@ -55,6 +55,8 @@ bool addQuitGameOption(std::vector<uint8_t>& skateshopQb);
 // Mod do CJ (DISNEY_MODS_ATIVOS contem "cj"; docs/mod-cj.md). addCjSkaterProfile: perfil em master_skater_list
 // (scripts\disneytricks.qb). addCjSelectEntry: entrada em skater_select_array (SkateShop_scripts.qb).
 bool addCjSkaterProfile(std::vector<uint8_t>& disneytricksQb);
+// addCjNameCases: copia cada `case kid` como `case cj` (GOAL_UTILITIES.qb); devolve a quantidade.
+int addCjNameCases(std::vector<uint8_t>& qb);
 // appearance_cj e a entrada CJBody na tabela de corpos (tambem em scripts\disneytricks.qb).
 // customBody = false: CJBody continua com o corpo do Kid (diagnostico, etapas 1 e 2).
 bool addCjAppearance(std::vector<uint8_t>& disneytricksQb, bool customBody = true);
@@ -69,6 +71,8 @@ bool patchCjPhotoTexture(std::vector<uint8_t>& skateshopTex, const std::vector<u
 // customBody = false: o ped e uma copia exata do Woody (diagnostico, etapa 2); true: esqueleto/animacoes do Kid + animload_cjped.
 bool addCjStagePed(std::vector<uint8_t>& skateshopQb, bool customBody = true);
 bool addCjPedAnims(std::vector<uint8_t>& skateshopQb);
+// Maximo de falas por tipo (cj_bail01.. e cj_trick01..).
+constexpr size_t kCjMaxVoices = 32;
 // Falas: troca a fala de queda do GeneralBail (scripts\\bails.qb) pelo script cj_voice_bail, que toca `voices` quando o perfil e o CJ.
 bool addCjBailVoice(std::vector<uint8_t>& bailsQb, const std::vector<std::string>& voices);
 // Falas de manobra: troca `PlaySkaterStream Type = $ trickStream` por cj_voice_trick (definido quando `define`). Devolve quantas trocou.

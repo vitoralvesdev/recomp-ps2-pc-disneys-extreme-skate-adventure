@@ -4308,6 +4308,40 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 - **Mudança:** as três mensagens foram traduzidas em `pt-BR.tsv` ("Você pegou $%i", "Toda a grana desta fase foi coletada!", "Você pegou uma grana"); `idiomas.py conferir` ok e o `cash_icons.qb` de pt-BR agora traz o texto novo (4.845 → 4.854 bytes), decompila sem erro. O tsv é lido em tempo de execução: sem recompilar.
 - **Não medido:** em jogo. Se "Default panel message" continuar aparecendo, o problema não é a tradução, e o próximo passo é uma sessão com trilha em `FormatText`/`Create_Panel_Message` (e conferir se também ocorre com o idioma em inglês e sem o mod do CJ).
 
+### CJ: "Default panel message" ao pegar moeda (27/12/2026)
+
+- **Causa (isolada ao mod do CJ):** o perfil clonado tem `Name = cj`. `AddGoal_Collect25` (`scripts\GOAL_UTILITIES.qb`) escolhe o nome do item com `switch` sobre `Name`, só com os 13 originais; sem `case cj`, `type_text`/`collect_type` ficava sem valor, o `FormatText "%c of %n %t"` de `goal_collect_got_object` não gerava o texto e `Create_Panel_Message` usava o padrão. O item são as 25 moedas da fase (`Goal_Collect25`), não o `cash_icons.qb` apontado em 23/12, cujo diagnóstico estava errado (as traduções acrescentadas lá são inofensivas).
+- **Mesmo defeito, mesma correção:** `AddGoal_Super`, os botões dos três especiais em `goal_get_special_trick_display_text`.
+- **Correção (`src/host/disc_overlay.cpp`, `detail::addCjNameCases`):** em memória, cada `case kid` de `GOAL_UTILITIES.qb` ganha uma cópia como `case cj` (5 blocos). Sem o mod nada muda. O `gamemenu.qb` fica de fora de propósito: a primeira versão também copiava o caso da faixa de fases e o CJ passou a ver só Olliewood na carreira (relatado em jogo em 27/12/2026); sem `case cj` ele volta a ver todas as fases.
+- **Validação:** teste offline (`analysis/offline-cj-names.log`, pt-BR e en, `exit=0`) e decompilação do `qb.pre` servido: os 6 blocos `case cj` presentes. **Não medido:** em jogo.
+- **Nomes dos itens (corrigido depois, 27/12/2026):** os 12 nomes (`Medals`, `Badges`, ...), `Collect 25 %i`, `Collect %i` e a frase `%c of %n %t` de `GOAL_COLLECT.qb`/`CPF_SCRIPTS.qb` (só havia a de `strings.qb`) não estavam nos `.tsv`, então saíam em inglês com qualquer personagem. Entraram nos 11 idiomas; os nomes ficam restritos a `GOAL_UTILITIES.qb`. Lido em tempo de execução, sem recompilar. `idiomas.py conferir` ok nos 11 e teste offline pt-BR/en com `exit=0` (1.081 → 1.099 strings trocadas). Traduções geradas por IA, não vistas em jogo.
+
+### CJ: falava demais nas manobras (27/12/2026)
+
+- **Causa:** as manobras chamam `PlaySkaterStream ... chance = genericTrickStreamChance` (= 5, `scripts\disneytricks.qb`), e o `cj_voice_trick` ignorava o `chance`: o CJ falava em 50% das manobras, 10 vezes mais que os outros. A quantidade de falas não era a causa (poucas falas só aumentam a repetição). As quedas já seguiam o original (50%).
+- **Correção (`addCjTrickVoice`):** `chance = 100` sempre fala; o resto sorteia 1 voz a cada 20 (5%).
+- **Validação:** teste offline e decompilação do script servido. **Não medido:** em jogo.
+
+### CJ: vídeo sem barras pretas (27/12/2026)
+
+- **Causa:** o `cj.pss` era 256x256 com o conteúdo em 256x188 (barras de 34 linhas em cima e embaixo); os filmes do jogo (`WOODY.PSS`) preenchem as 256 linhas e são exibidos em 4:3.
+- **Correção:** recodificado a partir de `fonte/cj_video_only.pss` com `crop=256:188:0:34,scale=256:256` (MPEG-2, `-f vob`, 2000 kb/s) e a faixa de áudio muda refeita com `mux_audio_pss.py`. Lido em tempo de execução, sem recompilar.
+- **Validação:** `ffmpeg` decodifica sem erro e os quadros foram conferidos. Não visto em jogo.
+
+### CJ: pernas arqueadas (27/12/2026)
+
+- **Causa:** a conversão (`cjfit.fit`) misturava rotação e deslocamento ao longo da perna; na pose de repouso as duas ficavam arqueadas e isso aparecia nas animações.
+- **Correção (`ferramentas/endireitar_pernas.py`):** desfaz essa rotação por inversa numérica (o OBJ original não está no projeto), inclina cada perna em reta até o eixo da perna do Kid. Segunda passada, depois de a perna ainda parecer estranha em jogo: a seção entre o tornozelo e a coxa virou um tubo liso centrado nos ossos (a canela tinha metade da profundidade da do Kid e a barra abria sobre o sapato), os pesos da perna passaram a seguir o perfil por altura do Kid (o vizinho mais próximo dava transições irregulares) e as normais dessa região foram recalculadas. Textura e UV mantidas; só `models/cj/cj.skin.ps2` mudou.
+- **Validação:** render das malhas lado a lado com o Kid, numa pose parada simulada (rotação no quadril, sem as animações do jogo), teste offline do overlay e `validar_saida.py`. Não visto em jogo.
+
+### CJ: mais falas de queda, sem sobreposição nem repetição (27/12/2026)
+
+- **Falas novas:** `cj_bail06`..`cj_bail16`, cortadas do áudio de https://www.youtube.com/watch?v=qkDWk1HAIIw ("CJ's Falling quotes", 13 s), a pedido do dono do projeto; WAV PCM 16 bits mono 44100 Hz, pico em -4,4 dB (o mesmo do `cj_bail01`). Cortes pelos tempos de palavra do `faster-whisper` (modelo `small`), não conferidos de ouvido.
+- **Sobreposição:** o jogo tem dois canais de voz (`0x11a398`, `b < 2`) e uma fala nova tocava por cima da anterior. `native_audio.cpp` agora recusa (retorno 0) uma fala `stream/pros/cj/` enquanto outra ainda toca; a fala recusada é descartada, não enfileirada.
+- **Repetição:** `cj_line_bail`/`cj_line_trick` sorteiam com `RandomNoRepeat` (token `0x40`) só entre as vozes; a chance de falar (1/2 nas quedas, 1/20 nas manobras sem `chance = 100`) fica num `Random` separado.
+- **Limite:** o `STREAMS.HED` tem 40960 bytes de buffer e cada voz do CJ ocupa 36: cabem 29 vozes ao todo (hoje 22). Acima disso o mod não acrescenta nenhuma.
+- **Validação:** teste offline do overlay em pt-BR e inglês e os dois scripts decompilados. Não compilado no runtime nem ouvido em jogo.
+
 ### CJ: braço próprio girado (23/12/2026)
 
 - **Motivo:** o braço do Kid (malhas 1, 7 e 6) deixava o braço do CJ "flutuando" e a cabeça/ombro desproporcionais. Decisão do usuário: o CJ é um personagem próprio, não se compara com o Kid.
@@ -4373,6 +4407,28 @@ desempenho desligado).
   13.000–17.000 primitivas, 54,5–59,5 FPS (16,8–18,3 ms), contra 23–26 FPS nas janelas de carga parecida em 6x. O
   custo que sobra depende da resolução. Cenas não idênticas (indicativo). Se a GPU satura ou se a espera é do
   driver na thread de OpenGL, ainda não foi medido.
+
+#### 4K limitado à resolução do monitor (27/12/2026)
+
+- **Base:** nas medições acima, janelas de fase com carga parecida ficam em 23–26 FPS em 6x e 54,5–59,5 FPS em 3x. O preset renderizava 3840×2688 em qualquer monitor, e cada render target tinha 3840×6144.
+- **Mudança (`gs_hw_backend.cpp`, `gs_gl.cpp`):** acima de 3x a escala passa a ser `min(pedida, max(3, ceil(linhas_do_monitor / 448)))`, lida do modo atual do monitor principal (`GSGL::DisplayLines`). Os filtros do 4K (`uHd == 2`, letras traçadas) continuam ligados pelo preset, não pela escala efetiva. O log mostra a escala usada em `[gs-hw] ... ready, scale`.
+- **Referência pesquisada:** o port de PC do P.T. (LoreanXavier/pt-pc) é um motor reescrito em C++ com renderizador Vulkan próprio e DLSS; a arquitetura não se transfere para a emulação do GS e não achei detalhes sobre memória ou travadas.
+- **Limites:** não medido em jogo. Num monitor 4K a escala cai só de 6x para 5x, então o ganho lá é menor. Travadas de carga (vídeo da Activision) não foram tocadas.
+
+#### FPS em fase pesada e controle de threads (27/12/2026)
+
+- **Medido em jogo** (4K já limitado a 3x, `[frame-pacing]`): 40–56 FPS nas janelas pesadas, `glThread` 54–71%, `vu1` 79–84%, pior quadro 23–34 ms.
+- **Gravação de PGO:** o executável instrumentado ficou lento demais para jogar. Uma sessão curta chegou a gravar `.pgc`, mas cobre quase só vídeo e menu (27 quadros de vídeo), e por isso **não** foi usada para otimizar.
+- **Mudança (`src/host/pc_scheduler.cpp`):** a contagem daquela gravação mostrou o controle de threads entre os maiores gastos de instruções. `EeScheduler::thread` reaproveita a última resposta (invalidada quando uma thread é removida) e `processPendingEvents` só cria a fila local quando há evento.
+- **Limite:** o gargalo medido nas fases é o VU1; esta mudança alivia a thread do jogo e o ganho em FPS não foi medido.
+
+#### Amostras de jobs do VU1 (27/12/2026)
+
+- **Motivo:** o gargalo das fases pesadas é o VU1 (`vu1` 79–84%), e não havia captura utilizável: os `last-vu-job.bin` antigos em `analysis/` têm código, dados e registradores zerados.
+- **Coleta (`src/host/pc_runtime.cpp`, `sampleVu1Job`):** só com o relatório de desempenho (`DISNEY_FRAME_PACING`), um job em cada 997 vai para `analysis/vu-sample-NN.bin` (anel de 64).
+- **Medidor:** `tests/vu1_replay_bench.cpp` (alvo `DisneyVu1Bench`, fora do build padrão) repete os jobs sem encaminhar o XGKICK e imprime ciclos, tempo por job e um hash do resultado, para comparar antes e depois. Compilado; ainda não rodou com jobs válidos. Ele não mede o custo do GS depois do XGKICK.
+- **Pendente:** nenhuma mudança no VU1 foi feita. O `ps2EntryRunner` não foi recompilado com a coleta (o jogo estava aberto).
+- **Testes:** 4 de 5 passaram; `graphics_driver` (só raylib) não conseguiu criar o contexto de vídeo (`GLFW 65544`) nessa máquina naquele momento, e tinha passado nas compilações anteriores do dia.
 
 #### Textura em 4K (27/12/2026)
 

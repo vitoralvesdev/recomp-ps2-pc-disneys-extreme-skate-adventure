@@ -792,3 +792,18 @@ Yes	Ja	scripts\MEMCARD.qb
 No	Nee	scripts\MEMCARD.qb
 Yes	Ja	scripts\MEMCARDMESSAGES.qb
 No	Nee	scripts\MEMCARDMESSAGES.qb
+%c of %n %t	%c van %n %t
+Collect 25 %i	Verzamel 25 %i	scripts\GOAL_UTILITIES.qb
+Collect %i	Verzamel %i	scripts\GOAL_UTILITIES.qb
+Badges	Insignes	scripts\GOAL_UTILITIES.qb
+PowerCells	Batterijen	scripts\GOAL_UTILITIES.qb
+Cowgirl Boots	Cowgirllaarzen	scripts\GOAL_UTILITIES.qb
+RayGuns	Straalpistolen	scripts\GOAL_UTILITIES.qb
+Spearheads	Speerpunten	scripts\GOAL_UTILITIES.qb
+Sketchbooks	Schetsboeken	scripts\GOAL_UTILITIES.qb
+Bananas	Bananen	scripts\GOAL_UTILITIES.qb
+Peanuts	Pinda's	scripts\GOAL_UTILITIES.qb
+Haunches	Bouten	scripts\GOAL_UTILITIES.qb
+Spirit Guides	Geestgidsen	scripts\GOAL_UTILITIES.qb
+Tasty Grubs	Lekkere Larven	scripts\GOAL_UTILITIES.qb
+Medals	Medailles	scripts\GOAL_UTILITIES.qb

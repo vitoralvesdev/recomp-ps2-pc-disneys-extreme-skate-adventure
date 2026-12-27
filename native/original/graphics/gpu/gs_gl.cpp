@@ -812,6 +812,13 @@ namespace GSSharedPresent
 
 namespace GSGL
 {
+    uint32_t DisplayLines()
+    {
+        DEVMODEW mode{};
+        mode.dmSize = sizeof(mode);
+        return EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode) ? mode.dmPelsHeight : 0u;
+    }
+
     bool Context::Create(std::string &error)
     {
         Destroy();
@@ -1005,6 +1012,12 @@ namespace GSSharedPresent
 
 namespace GSGL
 {
+    uint32_t DisplayLines()
+    {
+        const GLFWvidmode *mode = glfwInit() ? glfwGetVideoMode(glfwGetPrimaryMonitor()) : nullptr;
+        return mode ? static_cast<uint32_t>(mode->height) : 0u;
+    }
+
     bool Context::Create(std::string &error)
     {
         Destroy();

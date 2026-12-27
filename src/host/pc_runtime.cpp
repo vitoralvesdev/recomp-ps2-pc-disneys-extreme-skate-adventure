@@ -76,7 +76,21 @@ struct LastVuDiagnostic {
  VU1State before{},after{};std::array<uint8_t,0x4000> code{},data{};
  uint32_t pc=0,top=0,itop=0;
 } lastVuDiagnostic;
+// Performance report only: one VU1 job in 997 is saved to analysis/vu-sample-NN.bin (a ring of 64, about 2 MB), the
+// input of tests/vu1_replay_bench.cpp. Same layout as last-vu-job.bin. Cheap enough to leave on while playing.
+void sampleVu1Job(PS2Runtime& rt,uint32_t pc,uint32_t top,uint32_t itop) {
+ static const bool enabled=std::getenv("DISNEY_FRAME_PACING")!=nullptr;
+ if(!enabled)return;
+ static unsigned jobs=0,slot=0;
+ if(++jobs%997u!=0u)return;
+ char path[64];std::snprintf(path,sizeof(path),"analysis/vu-sample-%02u.bin",slot++%64u);
+ if(FILE* f=std::fopen(path,"wb")){
+  const uint32_t header[]={pc,top,itop,(uint32_t)sizeof(VU1State)};
+  std::fwrite(header,sizeof(header),1,f);std::fwrite(&rt.vu1().state(),sizeof(VU1State),1,f);
+  std::fwrite(rt.memory().getVU1Code(),1,0x4000,f);std::fwrite(rt.memory().getVU1Data(),1,0x4000,f);std::fclose(f);}
+}
 void captureVuBefore(PS2Runtime& rt,uint32_t pc,uint32_t top,uint32_t itop) {
+ sampleVu1Job(rt,pc,top,itop);
  if(!DisneyHang::vuCapture())return;std::lock_guard lock(lastVuDiagnostic.mutex);
  lastVuDiagnostic.active=true;lastVuDiagnostic.pc=pc;lastVuDiagnostic.top=top;lastVuDiagnostic.itop=itop;
  lastVuDiagnostic.before=rt.vu1().state();std::memcpy(lastVuDiagnostic.code.data(),rt.memory().getVU1Code(),0x4000);std::memcpy(lastVuDiagnostic.data.data(),rt.memory().getVU1Data(),0x4000);++lastVuDiagnostic.jobs;

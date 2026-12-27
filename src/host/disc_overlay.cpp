@@ -731,7 +731,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
             cjMusic = fs::is_regular_file(s.cjDir / "musica" / "cj.wav", mec);
             cjVideo = fs::is_regular_file(s.cjDir / "video" / "cj.pss", mec);
         }
-        for (int k = 1; k <= 10; ++k) {
+        for (int k = 1; k <= static_cast<int>(detail::kCjMaxVoices); ++k) {
             for (const char* kind : {"bail", "trick"}) {
                 char leaf[32];
                 std::snprintf(leaf, sizeof leaf, "cj_%s%02d", kind, k);
@@ -847,9 +847,11 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 const bool cjTrick = s.cjMod && cjReady && globalScripts && !cjTrickVoices.empty() &&
                                      (low == "scripts\\airtricks.qb" || low == "scripts\\grindscripts.qb" ||
                                       low == "scripts\\liptricks.qb" || low == "scripts\\manualtricks.qb");
+                // gamemenu.qb fica de fora: sem `case cj` o menu de fases mostra ao CJ todas as fases; com ele, so a faixa do Kid.
+                const bool cjNames = s.cjMod && cjReady && globalScripts && low == "scripts\\goal_utilities.qb";
                 const bool cjSelect = s.cjMod && cjReady && menu;
                 const bool cjStage = s.cjMod && cjReady && mainMenu && low == "levels\\skateshop\\skateshop.qb";
-                if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !cjVoice && !cjTrick) continue;
+                if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !cjVoice && !cjTrick && !cjNames) continue;
                 if (!loadData(pe)) { ok = false; break; }
                 // antes da traducao, para os textos novos tambem serem traduzidos
                 if (menu && detail::addQuitGameOption(pe.data)) {
@@ -858,7 +860,8 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 }
                 if ((cjProfiles && detail::addCjSkaterProfile(pe.data) && detail::addCjAppearance(pe.data, true)) || (cjSelect && detail::addCjSelectEntry(pe.data, cjMusic, cjPhoto, cjVideo, cjDrum)) ||
                     (cjStage && detail::addCjStagePed(pe.data, true)) || (cjVoice && detail::addCjBailVoice(pe.data, cjVoices)) ||
-                    (cjTrick && detail::addCjTrickVoice(pe.data, cjTrickVoices, low == "scripts\\airtricks.qb") > 0)) {
+                    (cjTrick && detail::addCjTrickVoice(pe.data, cjTrickVoices, low == "scripts\\airtricks.qb") > 0) ||
+                    (cjNames && detail::addCjNameCases(pe.data) > 0)) {
                     pe.modified = true;
                     cj = true;
                 }
@@ -1266,6 +1269,36 @@ bool addCjSkaterProfile(std::vector<uint8_t>& qb)
                        {{QbWriter::checksum("is_pro"), 1}, {QbWriter::checksum("is_head_locked"), 1}, {QbWriter::checksum("is_locked"), 1}});
     qb.insert(qb.begin() + toks[close].start, clone.begin(), clone.end());
     return true;
+}
+
+// Mod do CJ, parte 1c: o perfil novo tem `Name = cj`, e alguns scripts escolhem valores com `switch <Name>` /
+// `case kid` (tipo das moedas das 25, texto do "Super", botoes dos especiais, fases liberadas na loja). Sem um
+// `case cj` a variavel fica sem valor: na coleta das moedas o painel mostrava "Default panel message". Cada
+// `case kid` ganha antes dele uma copia do bloco como `case cj`. Devolve quantos blocos foram copiados.
+int addCjNameCases(std::vector<uint8_t>& qb)
+{
+    std::vector<QbToken> toks;
+    if (!tokenizeQb(qb, toks)) return 0;
+    const uint32_t kid = QbWriter::checksum("kid"), cj = QbWriter::checksum("cj");
+    std::vector<std::pair<size_t, std::vector<uint8_t>>> inserts;  // posicao no original, bloco novo
+    for (size_t i = 0; i + 1 < toks.size(); ++i) {
+        if (toks[i].type != 0x3E || !qbIsName(qb, toks[i + 1], kid)) continue;
+        // o bloco vai ate o proximo case/default/endswitch do mesmo switch
+        size_t end = i + 2;
+        for (int depth = 0; end < toks.size(); ++end) {
+            const uint8_t t = toks[end].type;
+            if (depth == 0 && (t == 0x3D || t == 0x3E || t == 0x3F)) break;
+            if (t == 0x3C) ++depth;
+            else if (t == 0x3D) --depth;
+        }
+        if (end >= toks.size()) return 0;
+        std::vector<uint8_t> block(qb.begin() + toks[i].start, qb.begin() + toks[end].start);
+        put32(&block[toks[i + 1].start - toks[i].start + 1], cj);
+        inserts.emplace_back(toks[i].start, std::move(block));
+    }
+    for (auto it = inserts.rbegin(); it != inserts.rend(); ++it)
+        qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(it->first), it->second.begin(), it->second.end());
+    return static_cast<int>(inserts.size());
 }
 
 // Mod do CJ, parte 1b: "appearance_cj" (corpo CJBody + prancha do Kid, escala do Kid) e a entrada CJBody na tabela de
@@ -1721,30 +1754,51 @@ bool addCjStagePed(std::vector<uint8_t>& qb, bool customBody)
     return customBody ? addCjPedAnims(qb) : true;
 }
 
-// "Playstream Random<n> ... Vol = 400": N vozes e N silencios (`nostream`). Os ramos sao `nome + 0x2E salto`, o ultimo sem salto.
-void cjPlayRandomVoice(QbWriter& s, const std::vector<std::string>& voices)
+// Sorteio de `items` (0x2F Random, 0x40 RandomNoRepeat). Os ramos sao `nome + 0x2E salto`, o ultimo sem salto.
+void cjRandom(QbWriter& s, uint8_t op, const std::vector<std::string>& items)
 {
-    const size_t n = voices.size() * 2;
-    s.name("Playstream").op(0x2F);
+    const size_t n = items.size();
+    s.op(op);
     wr32(s.bytes, static_cast<uint32_t>(n));
     for (size_t k = 0; k < n; ++k) wr32(s.bytes, static_cast<uint32_t>(4 * n - 4 + 6 * k));
     for (size_t k = 0; k < n; ++k) {
-        s.name(k < voices.size() ? voices[k].c_str() : "nostream");
+        s.name(items[k].c_str());
         if (k + 1 < n) {
             s.op(0x2E);
             wr32(s.bytes, static_cast<uint32_t>((n - 2 - k) * 10 + 5));
         }
     }
+}
+
+// Scripts auxiliares das falas: cj_line_<kind> toca uma voz sem repetir a anterior (RandomNoRepeat) e cj_quiet_<kind>
+// nao faz nada. A chance de falar fica num `Random` separado, para os silencios nao entrarem na conta das repeticoes.
+void cjVoiceHelpers(QbWriter& s, const std::string& kind, const std::vector<std::string>& voices)
+{
+    s.op(0x23).name(("cj_line_" + kind).c_str()).eol();
+    s.name("Playstream");
+    cjRandom(s, 0x40, voices);
     s.name("Vol").op(0x07).integer(400).eol();
+    s.op(0x24).eol();
+    s.op(0x23).name(("cj_quiet_" + kind).c_str()).eol();
+    s.op(0x24).eol();
+}
+
+// Fala em 1 a cada `oneIn` chamadas.
+void cjSometimes(QbWriter& s, const std::string& kind, size_t oneIn)
+{
+    std::vector<std::string> items(oneIn, "cj_quiet_" + kind);
+    items[0] = "cj_line_" + kind;
+    cjRandom(s, 0x2F, items);
+    s.eol();
 }
 
 // Mod do CJ, parte 4: falas. O "bail" do GeneralBail (bails.qb) chama `PlaySkaterStream Type = "bail" chance = 50`, que o
 // motor resolve para as vozes do Kid. A chamada passa a ser `cj_voice_bail`, script novo (fim do arquivo): se o perfil
 // e o CJ, toca uma de `voices` (cj_bail01.. etc., servidas pelo native_audio a partir de mods/disneys-extreme-skate-adventure-cj-skater/vozes); senao, a chamada
-// original. `Random` e 2*N ramos: N vozes e N silencios (as vozes tocam em metade das quedas, como o original).
+// original. Fala em metade das quedas, como o original.
 bool addCjBailVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& voices)
 {
-    if (voices.empty() || voices.size() > 10) return false;
+    if (voices.empty() || voices.size() > kCjMaxVoices) return false;
     QbWriter call;
     call.name("PlaySkaterStream").name("Type").op(0x07).text("bail").name("chance").op(0x07).integer(50);
     const auto site = std::search(qb.begin(), qb.end(), call.bytes.begin(), call.bytes.end());
@@ -1755,11 +1809,11 @@ bool addCjBailVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& vo
         std::vector<QbToken> toks;
         if (!tokenizeQb(qb, toks) || toks.empty() || toks.back().type != 0x00) return false;
         // o fim do arquivo e o 0x00; o script novo entra antes
-        const size_t n = voices.size() * 2;
         QbWriter s;
+        cjVoiceHelpers(s, "bail", voices);
         s.op(0x23).name("cj_voice_bail").eol();
         s.op(0x25).name("ProfileEquals").name("is_named").op(0x07).name("cj").eol();
-        cjPlayRandomVoice(s, voices);
+        cjSometimes(s, "bail", 2);  // o chance = 50 original
         s.op(0x26).eol();
         s.bytes.insert(s.bytes.end(), call.bytes.begin(), call.bytes.end());
         s.eol().op(0x28).eol().op(0x24);
@@ -1776,10 +1830,11 @@ bool addCjBailVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& vo
 // Mod do CJ, parte 4b: falas de manobra. As chamadas `PlaySkaterStream Type = $ trickStream chance = ...` (airtricks,
 // grindscripts, liptricks, manualtricks) passam a chamar `cj_voice_trick Type = ... chance = ...`: mesmo tamanho, so o
 // checksum do nome muda. O script (so definido quando `define`) toca uma de `voices` se o perfil e o CJ e, senao, repassa
-// a chamada original. Devolve quantas chamadas foram trocadas.
+// a chamada original. O `chance` do jogo vale para o CJ: 100 sempre fala; o das manobras
+// (genericTrickStreamChance = 5) e 1 voz a cada 20. Devolve quantas chamadas foram trocadas.
 int addCjTrickVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& voices, bool define)
 {
-    if (voices.empty() || voices.size() > 10) return 0;
+    if (voices.empty() || voices.size() > kCjMaxVoices) return 0;
     QbWriter site;
     site.name("PlaySkaterStream").name("Type").op(0x07).op(0x2D).name("trickStream");
     const uint32_t from = QbWriter::checksum("PlaySkaterStream"), to = QbWriter::checksum("cj_voice_trick");
@@ -1793,9 +1848,15 @@ int addCjTrickVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& vo
         std::vector<QbToken> toks;
         if (!tokenizeQb(qb, toks) || toks.empty() || toks.back().type != 0x00) return 0;
         QbWriter s;
+        cjVoiceHelpers(s, "trick", voices);
         s.op(0x23).name("cj_voice_trick").name("Type").op(0x07).text("trick").name("chance").op(0x07).integer(100).eol();
         s.op(0x25).name("ProfileEquals").name("is_named").op(0x07).name("cj").eol();
-        cjPlayRandomVoice(s, voices);
+        // if (<chance> = 100)
+        s.op(0x25).op(0x0E).op(0x2D).name("chance").op(0x07).integer(100).op(0x0F).eol();
+        s.name("cj_line_trick").eol();
+        s.op(0x26).eol();
+        cjSometimes(s, "trick", 20);
+        s.op(0x28).eol();
         s.op(0x26).eol();
         s.name("PlaySkaterStream").name("Type").op(0x07).op(0x2D).name("Type").name("chance").op(0x07).op(0x2D).name("chance").eol();
         s.op(0x28).eol().op(0x24);
@@ -1996,7 +2057,7 @@ void onRead(uint8_t* ram, int32_t fd, uint32_t buffer, int32_t bytesRead)
         // O motor so toca `Playstream <nome>` se o CRC do nome estiver no STREAMS.HED: as vozes do CJ entram no fim da lista (em memoria).
         const uint32_t haddr = buffer & kRamMask;
         std::vector<std::string> names;
-        for (int k = 1; k <= 10; ++k)
+        for (int k = 1; k <= static_cast<int>(detail::kCjMaxVoices); ++k)
             for (const char* kind : {"bail", "trick"}) {
                 char leaf[32];
                 std::snprintf(leaf, sizeof leaf, "cj_%s%02d", kind, k);
