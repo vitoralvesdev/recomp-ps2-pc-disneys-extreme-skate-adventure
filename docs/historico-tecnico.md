@@ -4408,6 +4408,28 @@ desempenho desligado).
   custo que sobra depende da resolução. Cenas não idênticas (indicativo). Se a GPU satura ou se a espera é do
   driver na thread de OpenGL, ainda não foi medido.
 
+#### 4K limitado à resolução do monitor (27/12/2026)
+
+- **Base:** nas medições acima, janelas de fase com carga parecida ficam em 23–26 FPS em 6x e 54,5–59,5 FPS em 3x. O preset renderizava 3840×2688 em qualquer monitor, e cada render target tinha 3840×6144.
+- **Mudança (`gs_hw_backend.cpp`, `gs_gl.cpp`):** acima de 3x a escala passa a ser `min(pedida, max(3, ceil(linhas_do_monitor / 448)))`, lida do modo atual do monitor principal (`GSGL::DisplayLines`). Os filtros do 4K (`uHd == 2`, letras traçadas) continuam ligados pelo preset, não pela escala efetiva. O log mostra a escala usada em `[gs-hw] ... ready, scale`.
+- **Referência pesquisada:** o port de PC do P.T. (LoreanXavier/pt-pc) é um motor reescrito em C++ com renderizador Vulkan próprio e DLSS; a arquitetura não se transfere para a emulação do GS e não achei detalhes sobre memória ou travadas.
+- **Limites:** não medido em jogo. Num monitor 4K a escala cai só de 6x para 5x, então o ganho lá é menor. Travadas de carga (vídeo da Activision) não foram tocadas.
+
+#### FPS em fase pesada e controle de threads (27/12/2026)
+
+- **Medido em jogo** (4K já limitado a 3x, `[frame-pacing]`): 40–56 FPS nas janelas pesadas, `glThread` 54–71%, `vu1` 79–84%, pior quadro 23–34 ms.
+- **Gravação de PGO:** o executável instrumentado ficou lento demais para jogar. Uma sessão curta chegou a gravar `.pgc`, mas cobre quase só vídeo e menu (27 quadros de vídeo), e por isso **não** foi usada para otimizar.
+- **Mudança (`src/host/pc_scheduler.cpp`):** a contagem daquela gravação mostrou o controle de threads entre os maiores gastos de instruções. `EeScheduler::thread` reaproveita a última resposta (invalidada quando uma thread é removida) e `processPendingEvents` só cria a fila local quando há evento.
+- **Limite:** o gargalo medido nas fases é o VU1; esta mudança alivia a thread do jogo e o ganho em FPS não foi medido.
+
+#### Amostras de jobs do VU1 (27/12/2026)
+
+- **Motivo:** o gargalo das fases pesadas é o VU1 (`vu1` 79–84%), e não havia captura utilizável: os `last-vu-job.bin` antigos em `analysis/` têm código, dados e registradores zerados.
+- **Coleta (`src/host/pc_runtime.cpp`, `sampleVu1Job`):** só com o relatório de desempenho (`DISNEY_FRAME_PACING`), um job em cada 997 vai para `analysis/vu-sample-NN.bin` (anel de 64).
+- **Medidor:** `tests/vu1_replay_bench.cpp` (alvo `DisneyVu1Bench`, fora do build padrão) repete os jobs sem encaminhar o XGKICK e imprime ciclos, tempo por job e um hash do resultado, para comparar antes e depois. Compilado; ainda não rodou com jobs válidos. Ele não mede o custo do GS depois do XGKICK.
+- **Pendente:** nenhuma mudança no VU1 foi feita. O `ps2EntryRunner` não foi recompilado com a coleta (o jogo estava aberto).
+- **Testes:** 4 de 5 passaram; `graphics_driver` (só raylib) não conseguiu criar o contexto de vídeo (`GLFW 65544`) nessa máquina naquele momento, e tinha passado nas compilações anteriores do dia.
+
 #### Textura em 4K (27/12/2026)
 
 - Filtro HD a partir de 4x (`gs_hw_backend.cpp`, `sharpTexel`, `uHd == 2`): o Catmull-Rom de 16 amostras fazia até

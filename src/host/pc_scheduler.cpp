@@ -5,6 +5,7 @@
 #include "ps2_log.h"
 #include "ps2_runtime_macros.h"
 
+#include <optional>
 #include <algorithm>
 #include <cassert>
 #include <cstring>
@@ -115,6 +116,9 @@ namespace
     }
 }
 
+// Bumped whenever a guest thread is removed: invalidates the pointer EeScheduler::thread remembers.
+static std::atomic<uint64_t> g_threadRemovals{0};
+
 EeScheduler::EeScheduler(PS2Runtime &runtime)
     : m_runtime(runtime)
 {
@@ -131,6 +135,7 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
     m_rdram = rdram;
     m_readyQueues = {};
     m_threads.clear();
+    g_threadRemovals.fetch_add(1, std::memory_order_relaxed);
     m_semaphores.clear();
     m_eventFlags.clear();
     m_alarms.clear();
@@ -554,6 +559,7 @@ int EeScheduler::deleteThread(int id, uint32_t &ownedStack)
         ownedStack = it->second.stack;
     }
     m_threads.erase(it);
+    g_threadRemovals.fetch_add(1, std::memory_order_relaxed);
     publishSnapshot();
     return KE_OK;
 }
@@ -602,6 +608,7 @@ int EeScheduler::startThread(int id, uint32_t arg, const R5900Context &caller, b
     if (deleteThreadRecord && id != kMainThreadId)
     {
         m_threads.erase(id);
+        g_threadRemovals.fetch_add(1, std::memory_order_relaxed);
     }
     if (ownedStack != 0u)
     {
@@ -1541,8 +1548,25 @@ void EeScheduler::completeExternalWait(uint32_t type, uint64_t token, int result
 
 GuestThread *EeScheduler::thread(int id)
 {
+    // Almost every call asks for the thread of the call before (the running one). unordered_map keeps the address
+    // of an element until it is erased, so the last answer is reused until a thread is removed.
+    struct Last
+    {
+        const EeScheduler *owner = nullptr;
+        uint64_t generation = 0;
+        int id = 0;
+        GuestThread *thread = nullptr;
+    };
+    static thread_local Last last;
+    const uint64_t generation = g_threadRemovals.load(std::memory_order_relaxed);
+    if (last.thread && last.owner == this && last.id == id && last.generation == generation)
+    {
+        return last.thread;
+    }
     auto it = m_threads.find(id);
-    return it == m_threads.end() ? nullptr : &it->second;
+    GuestThread *found = it == m_threads.end() ? nullptr : &it->second;
+    last = {this, generation, id, found};
+    return found;
 }
 
 const GuestThread *EeScheduler::thread(int id) const
@@ -1927,14 +1951,22 @@ void EeScheduler::processPendingEvents()
             dispatchIrq(false, 9u + timer);
         }
     }
-    std::deque<EeEvent> pending;
+    // Built only when there is something to take: constructing and destroying an empty deque allocates, and this
+    // runs millions of times a minute.
+    std::optional<std::deque<EeEvent>> pending;
     {
         std::lock_guard lock(m_eventMutex);
-        pending.swap(m_events);
+        if (!m_events.empty())
+        {
+            pending.emplace().swap(m_events);
+        }
     }
-    for (const EeEvent &event : pending)
+    if (pending)
     {
-        processEvent(event);
+        for (const EeEvent &event : *pending)
+        {
+            processEvent(event);
+        }
     }
 
     {

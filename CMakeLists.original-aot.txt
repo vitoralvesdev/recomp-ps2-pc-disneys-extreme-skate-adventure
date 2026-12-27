@@ -166,6 +166,12 @@ target_link_libraries(DisneyNativeAudioTest PRIVATE ps2_runtime)
 target_include_directories(DisneyNativeAudioTest PRIVATE "${CMAKE_SOURCE_DIR}/native/original/audio")
 set_target_properties(DisneyNativeAudioTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/native-tools")
 
+# Offline VU1 benchmark (not a test, built only on request): tests/vu1_replay_bench.cpp.
+add_executable(DisneyVu1Bench EXCLUDE_FROM_ALL tests/vu1_replay_bench.cpp)
+target_link_libraries(DisneyVu1Bench PRIVATE ps2_runtime)
+target_include_directories(DisneyVu1Bench PRIVATE "${CMAKE_SOURCE_DIR}/native/original/vu")
+set_target_properties(DisneyVu1Bench PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/native-tools")
+
 add_executable(DisneyNativeAsyncGfxTest tests/native_async_gfx_test.cpp)
 target_link_libraries(DisneyNativeAsyncGfxTest PRIVATE ps2_runtime)
 set_target_properties(DisneyNativeAsyncGfxTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/native-tools")
