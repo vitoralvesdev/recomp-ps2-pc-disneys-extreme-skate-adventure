@@ -6,7 +6,10 @@ public class Dec extends GhidraScript {
         DecompInterface d = new DecompInterface();
         d.openProgram(currentProgram);
         for (String a : getScriptArgs()) {
-            Function f = getFunctionContaining(toAddr(Long.parseLong(a, 16)));
+            ghidra.program.model.address.Address at = toAddr(Long.parseLong(a, 16));
+            Function f = getFunctionContaining(at);
+            // ponteiros de script do QB nem sempre viraram funcao na analise: cria na hora (projeto somente leitura)
+            if (f == null) { disassemble(at); f = createFunction(at, null); }
             if (f == null) { println("NOFUNC " + a); continue; }
             DecompileResults r = d.decompileFunction(f, 120, monitor);
             println("=== " + f.getName() + " " + f.getEntryPoint());

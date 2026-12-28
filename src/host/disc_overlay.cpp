@@ -502,9 +502,11 @@ struct State {
     bool configured = false, enabled = false, built = false;  // enabled: idioma diferente do ingles
     bool artFixes = false;  // correcoes de arte do port: ligadas sempre, em qualquer idioma
     bool widescreen = false;  // DISNEY_WIDESCREEN=1: camera 16:9, em qualquer idioma
+    bool portMenu = true;     // "Quit Game" so existe no port; o instalador de ISO (src/iso_mods) desliga
     bool cjMod = false;       // DISNEY_MODS_ATIVOS contem "cj": personagem CJ (docs/mod-cj.md)
     bool danteMod = false;    // idem "dante" (docs/mod-dante.md)
     fs::path danteDir;        // DISNEY_MOD_DANTE_DIR
+    int coopScore = 0;        // mod "players-co-op" (docs/mod-players-co-op.md): meta de pontos; 0 = desligado
     fs::path textsPath, recipesDir, cjDir;  // cjDir: pasta com models/cj/cj.{skin,tex,cas}.ps2 (DISNEY_MOD_CJ_DIR)
     Script script = Script::Latin;
     Charset charset;                                    // letras usadas pelos textos (escritas nao latinas)
@@ -587,6 +589,23 @@ bool modEnabled(const char* id)
     return all.find("," + std::string(id) + ",") != std::string::npos;
 }
 
+// Como os outros mods: ligado na lista de mods e com os arquivos na pasta dele (DISNEY_MOD_COOP_DIR\mod.cfg).
+// Devolve a meta de pontos da disputa de dois jogadores, ou 0.
+int readCoopScore()
+{
+    if (!modEnabled("players-co-op")) return 0;
+    const fs::path dir = envPath("DISNEY_MOD_COOP_DIR");
+    std::ifstream f(dir / "mod.cfg");
+    std::string line;
+    while (!dir.empty() && std::getline(f, line)) {
+        if (line.rfind("meta=", 0) != 0) continue;
+        const int score = std::atoi(line.c_str() + 5);
+        if (score == 25000 || score == 50000 || score == 100000) return score;  // metas que o modo do jogo conhece
+    }
+    std::fprintf(stderr, "[mod-coop] pasta sem mod.cfg valido em %s; o mod nao foi aplicado\n", utf8(dir).c_str());
+    return 0;
+}
+
 void configure(State& s)
 {
     if (s.configured) return;
@@ -604,6 +623,8 @@ void configure(State& s)
         s.danteDir = envPath("DISNEY_MOD_DANTE_DIR");
         logf("mod Dante ligado");
     }
+    s.coopScore = readCoopScore();
+    if (s.coopScore) logf("mod players-co-op ligado, meta de %d pontos", s.coopScore);
     const char* lang = std::getenv("DISNEY_IDIOMA");
     const fs::path dir = envPath("DISNEY_IDIOMAS_DIR");
     if (!lang || !*lang || lower(lang) == "en" || dir.empty()) return;
@@ -913,7 +934,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
             Pre pre;
             if (!readRange(wad, e.offset, e.size, raw) || !parsePre(raw, pre)) continue;
             int replaced = 0, files = 0, wide = 0;
-            bool quit = false, cj = false, cjFallback = false;
+            bool quit = false, cj = false, cjFallback = false, coop = false;
             bool ok = true;
             for (auto& pe : pre.entries) {
                 const std::string low = lower(pe.name);
@@ -922,6 +943,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 const bool gameflow = s.widescreen && globalScripts && low == "scripts\\gameflow.qb";
                 const bool menu = mainMenu && low == "levels\\skateshop\\skateshop_scripts.qb";
                 const bool cjProfiles = !extras.empty() && globalScripts && low == "scripts\\disneytricks.qb";
+                const bool coopMenu = s.coopScore && globalScripts && low == "scripts\\gamemenu.qb";
                 const bool voiceQb = !extras.empty() && globalScripts && low == "scripts\\bails.qb";
                 const bool trickQb = !extras.empty() && globalScripts &&
                                      (low == "scripts\\airtricks.qb" || low == "scripts\\grindscripts.qb" ||
@@ -935,12 +957,17 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 const bool fallbackProfile = !missing.empty() && globalScripts && low == "scripts\\disneytricks.qb";
                 const bool fallbackNames = !missing.empty() && globalScripts && low == "scripts\\goal_utilities.qb";
                 if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !voiceQb && !trickQb && !cjNames &&
-                    !fallbackProfile && !fallbackNames) continue;
+                    !fallbackProfile && !fallbackNames && !coopMenu) continue;
                 if (!loadData(pe)) { ok = false; break; }
                 // antes da traducao, para os textos novos tambem serem traduzidos
-                if (menu && detail::addQuitGameOption(pe.data)) {
+                if (menu && s.portMenu && detail::addQuitGameOption(pe.data)) {
                     pe.modified = true;
                     quit = true;
+                }
+                if (menu && s.coopScore && detail::renameCoopMainMenu(pe.data)) pe.modified = true;
+                if (coopMenu && detail::addCoopMenuOption(pe.data, s.coopScore)) {
+                    pe.modified = true;
+                    coop = true;
                 }
                 bool touched = false;
                 for (const auto& x : extras) {
@@ -951,6 +978,9 @@ void build(State& s, const std::vector<HedEntry>& hed)
                     if (voiceQb && !x.bail.empty() && detail::addCjBailVoice(pe.data, x.bail, x.sk)) touched = true;
                     if (trickQb && !x.trick.empty() && detail::addCjTrickVoice(pe.data, x.trick, low == "scripts\\airtricks.qb", x.sk) > 0) touched = true;
                 }
+                // depois dos personagens de mod: libera a escolha deles na tela dividida
+                if (cjSelect && touched && detail::unlockModSkatersInSplitScreen(pe.data))
+                    std::fputs("[mods] personagens de mod liberados na tela dividida\n", stderr);
                 if (touched) {
                     pe.modified = true;
                     cj = true;
@@ -981,13 +1011,16 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 if (wide == 2) std::fputs("[widescreen] 16:9 aplicado aos scripts de camera\n", stderr);
                 else std::fprintf(stderr, "[widescreen] so %d de 2 scripts reconhecidos; a camera pode ficar em 4:3\n", wide);
             }
-            if (mainMenu) {
+            if (mainMenu && s.portMenu) {
                 if (quit) std::fputs("[sair-do-jogo] opcao adicionada ao menu principal\n", stderr);
                 else std::fputs("[sair-do-jogo] menu principal nao reconhecido; fica sem a opcao\n", stderr);
             }
             if (cj) std::fputs("[mods] personagens de mod cadastrados nos scripts\n", stderr);
             if (cjFallback) std::fputs("[mods] mod desligado: perfil mantido com o corpo do Kid para saves que o usam\n", stderr);
-            if (!files && !wide && !quit && !cj && !cjFallback) continue;
+            if (s.coopScore && globalScripts)
+                std::fputs(coop ? "[mod-coop] opcao da disputa de pontos adicionada ao menu de dois jogadores\n"
+                                : "[mod-coop] gamemenu.qb nao reconhecido; o menu fica sem a opcao\n", stderr);
+            if (!files && !wide && !quit && !cj && !cjFallback && !coop) continue;
             add(e, buildPre(pre));
             if (files) {
                 logf("%s: %d strings trocadas em %d arquivos (%zu bytes, original %u)", n.c_str(), replaced, files,
@@ -2204,6 +2237,110 @@ size_t appendCjStreamEntries(uint8_t* hed, size_t size, size_t capacity, const s
     std::memcpy(hed + p, add.data(), add.size());
     put32(hed + p + add.size(), 0xFFFFFFFFu);
     return p + add.size() + 4;
+}
+
+// Troca um texto do QB (0x1B, tamanho, texto com zero) por outro; devolve quantas vezes.
+static int renameQbText(std::vector<uint8_t>& qb, const char* from, const char* to)
+{
+    const auto old = QbWriter().text(from).bytes, fresh = QbWriter().text(to).bytes;
+    int count = 0;
+    for (auto it = std::search(qb.begin(), qb.end(), old.begin(), old.end()); it != qb.end();
+         it = std::search(it, qb.end(), old.begin(), old.end())) {
+        const auto at = it - qb.begin();
+        qb.erase(it, it + static_cast<std::ptrdiff_t>(old.size()));
+        qb.insert(qb.begin() + at, fresh.begin(), fresh.end());
+        it = qb.begin() + at + static_cast<std::ptrdiff_t>(fresh.size());
+        ++count;
+    }
+    return count;
+}
+
+bool renameCoopMainMenu(std::vector<uint8_t>& qb)
+{
+    // SkateShop_scripts.qb: "text = main_menu_option_2_player_string" passa a ser o texto "Multiplayer".
+    const auto old = QbWriter().assign("text").name("main_menu_option_2_player_string").bytes;
+    const auto fresh = QbWriter().assign("text").text("Multiplayer").bytes;
+    int count = 0;
+    for (auto it = std::search(qb.begin(), qb.end(), old.begin(), old.end()); it != qb.end();
+         it = std::search(it, qb.end(), old.begin(), old.end())) {
+        const auto at = it - qb.begin();
+        qb.erase(it, it + static_cast<std::ptrdiff_t>(old.size()));
+        qb.insert(qb.begin() + at, fresh.begin(), fresh.end());
+        it = qb.begin() + at + static_cast<std::ptrdiff_t>(fresh.size());
+        ++count;
+    }
+    return count != 0;
+}
+
+bool unlockModSkatersInSplitScreen(std::vector<uint8_t>& qb)
+{
+    // create_select_skater_menu: na tela dividida so ficam livres os criados (ate LAST_CAK) e os quatro do mundo da fase.
+    // Os personagens de mod entram depois dos 14 originais, fora de todas as faixas: "( $ index > ( LAST_CAK ) )" passa a
+    // ser "( ( $ index > ( LAST_CAK ) ) AND ( $ index < 14 ) )".
+    const auto head = QbWriter().op(0x0E).op(0x0E).op(0x2D).name("index").op(0x14).op(0x0E).name("LAST_CAK").op(0x0F)
+                          .op(0x0F).op(0x33).bytes;
+    const auto it = std::search(qb.begin(), qb.end(), head.begin(), head.end());
+    if (it == qb.end()) return false;
+    const auto at = (it - qb.begin()) + 1;                            // o primeiro 0x0E continua sendo o do "AND" de fora
+    const auto comparison = static_cast<std::ptrdiff_t>(head.size()) - 2;  // "( $ index > ( LAST_CAK ) )"
+    const auto tail = QbWriter().op(0x33).op(0x0E).op(0x2D).name("index").op(0x12).integer(14).op(0x0F).op(0x0F).bytes;
+    qb.insert(qb.begin() + at + comparison, tail.begin(), tail.end());
+    qb.insert(qb.begin() + at, static_cast<uint8_t>(0x0E));
+    return true;
+}
+
+bool addCoopMenuOption(std::vector<uint8_t>& qb, int score)
+{
+    // scripts\gamemenu.qb, create_end_run_menu (menu "TWO PLAYERS" que abre depois de carregar a fase): um item antes de
+    // START GAME. O script novo abre as opcoes da partida do proprio jogo ja em "Score Challenge": la a meta e escolhida
+    // em TARGET SCORE e READY comeca a disputa. `score` (mod.cfg) e so a meta inicial.
+    std::vector<QbToken> toks;
+    if (!tokenizeQb(qb, toks) || toks.empty() || toks.back().type != 0x00) return false;
+    const auto menu = QbWriter().op(0x23).name("create_end_run_menu").bytes;
+    const auto start = QbWriter().name("main_menu_add_item").op(0x03).assign("text").text("START GAME").bytes;
+    const auto script = std::search(qb.begin(), qb.end(), menu.begin(), menu.end());
+    const auto item = std::search(script, qb.end(), start.begin(), start.end());
+    if (item == qb.end()) return false;
+
+    renameQbText(qb, "TWO PLAYERS", "MULTIPLAYER");
+    // as posicoes mudaram: localiza de novo
+    const auto script2 = std::search(qb.begin(), qb.end(), menu.begin(), menu.end());
+    const auto item2 = std::search(script2, qb.end(), start.begin(), start.end());
+    // "create_menu_bg ... num_items = 4": a moldura passa a ter 5 linhas (troca no mesmo tamanho).
+    const auto four = QbWriter().assign("num_items").integer(4).bytes;
+    const auto five = QbWriter().assign("num_items").integer(5).bytes;
+    const auto frame = std::search(script2, item2, four.begin(), four.end());
+    if (frame != item2) std::copy(five.begin(), five.end(), frame);
+
+    const std::string digits = std::to_string(score);
+    const std::string points = digits.substr(0, digits.size() - 3) + "," + digits.substr(digits.size() - 3);
+    const std::string preset = "score_" + digits, caption = points + " points";
+
+    QbWriter body;
+    body.op(0x23).name("coop_start_score").eol();
+    // so troca a meta quando o tipo ainda nao era Score Challenge, para manter a que o jogador escolheu antes
+    const auto line = [&body]() -> QbWriter& { body.op(0x02); wr32(body.bytes, 0); return body; };
+    body.name("GetPreferenceChecksum").assign("pref_type").name("splitscreen").name("game_type").eol();
+    line().op(0x25).op(0x0E).op(0x2D).name("checksum").op(0x07).name("scorechallenge").op(0x0F);
+    line().op(0x26);
+    line().name("set_preferences_from_ui").assign("prefs").name("splitscreen").assign("field").text("target_score")
+        .assign("checksum").name(preset.c_str()).assign("score").integer(score).assign("string").text(caption.c_str()).eol();
+    line().op(0x28);
+    line().name("set_preferences_from_ui").assign("prefs").name("splitscreen").assign("field").text("game_type")
+        .assign("checksum").name("scorechallenge").assign("string").text("Score Challenge").eol();
+    body.name("create_network_game_options_menu").name("end_run").eol();
+    body.op(0x24).eol();
+
+    QbWriter button;
+    button.name("main_menu_add_item").op(0x03).assign("text").text("CO-OP").assign("id").name("menu_end_run_coop")
+        .assign("pad_choose_script").name("coop_start_score").op(0x04).eol();
+
+    // o script novo vai para o fim (antes do 0x00 final); o item, para dentro do menu
+    qb.insert(qb.end() - 1, body.bytes.begin(), body.bytes.end());
+    const auto where = std::search(std::search(qb.begin(), qb.end(), menu.begin(), menu.end()), qb.end(), start.begin(),
+                                   start.end());
+    qb.insert(where, button.bytes.begin(), button.bytes.end());
+    return true;
 }
 
 } // namespace detail

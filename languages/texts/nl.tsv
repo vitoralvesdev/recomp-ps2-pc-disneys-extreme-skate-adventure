@@ -807,3 +807,202 @@ Haunches	Bouten	scripts\GOAL_UTILITIES.qb
 Spirit Guides	Geestgidsen	scripts\GOAL_UTILITIES.qb
 Tasty Grubs	Lekkere Larven	scripts\GOAL_UTILITIES.qb
 Medals	Medailles	scripts\GOAL_UTILITIES.qb
+# Multiplayer e tela dividida
+Multiplayer	Multiplayer
+MULTIPLAYER	MULTIPLAYER
+GAME OPTIONS	SPELOPTIES	scripts\NET.qb
+Game options	Spelopties
+GAME TYPE:	SPELTYPE:	scripts\NET.qb
+GAME TYPE	SPELTYPE	scripts\NET.qb
+CHOOSE GOALS	DOELEN KIEZEN	scripts\NET.qb
+READY	KLAAR	scripts\NET.qb
+TIME LIMIT:	TIJDSLIMIET:	scripts\NET.qb
+TIME LIMIT	TIJDSLIMIET	scripts\NET.qb
+Time Limit	Tijdslimiet	scripts\HORSE.qb
+Time Limit	Tijdslimiet	scripts\gameoptions.qb
+HORSE WORD:	HORSE-WOORD:	scripts\NET.qb
+Horse Word	Horse-woord	scripts\gameoptions.qb
+CHOOSE WORD	KIES HET WOORD	scripts\NET.qb
+Enter horse word:	Voer het woord in:
+TARGET SCORE:	DOELSCORE:	scripts\NET.qb
+TARGET SCORE	DOELSCORE	scripts\NET.qb
+CAPTURES:	VEROVERINGEN:	scripts\NET.qb
+2 Player Setup	Instellingen 2 Spelers	scripts\gameoptions.qb
+Game Type	Speltype	scripts\gameoptions.qb
+Current Game	Huidig Spel	scripts\gameoptions.qb
+Start Game	Spel Starten	scripts\gameoptions.qb
+Screen Mode	Schermmodus	scripts\gameoptions.qb
+Vertical	Verticaal	scripts\gameoptions.qb
+Horizontal	Horizontaal	scripts\gameoptions.qb
+Player 1 Handicap	Handicap Speler 1	scripts\gameoptions.qb
+Player 2 Handicap	Handicap Speler 2	scripts\gameoptions.qb
+No change to stats	Stats ongewijzigd	scripts\gameoptions.qb
+Free skate	Vrij skaten	scripts\gameoptions.qb
+2 Player Free Skate	Vrij skaten met 2
+Single Session	Losse Sessie
+Trick Attack	Trickduel	scripts\GAMEMODE.qb
+Trick Attack	Trickduel	scripts\NET.qb
+Trick Attack	Trickduel	scripts\gameoptions.qb
+Score Challenge	Score-uitdaging	scripts\GAMEMODE.qb
+Score Challenge	Score-uitdaging	scripts\NET.qb
+Score Challenge	Score-uitdaging	scripts\gamemenu.qb
+Combo Mambo	Combomambo	scripts\GAMEMODE.qb
+Combo Mambo	Combomambo	scripts\NET.qb
+Graffiti	Graffiti	scripts\GAMEMODE.qb
+Graffiti	Graffiti	scripts\NET.qb
+Graffiti	Graffiti	scripts\gameoptions.qb
+Slap!	Mep!	scripts\GAMEMODE.qb
+Slap!	Mep!	scripts\NET.qb
+Slap!	Mep!	scripts\gameoptions.qb
+King of the Hill	Koning van de Heuvel	scripts\GAMEMODE.qb
+King of the Hill	Koning van de Heuvel	scripts\NET.qb
+King of the Hill	Koning van de Heuvel	scripts\gameoptions.qb
+Horse	Horse	scripts\GAMEMODE.qb
+Horse	Horse	scripts\NET.qb
+Horse	Horse	scripts\gameoptions.qb
+Goal Attack	Doelenjacht	scripts\GAMEMODE.qb
+Goal Attack	Doelenjacht	scripts\NET.qb
+Capture the Flag	Verover de Vlag	scripts\GAMEMODE.qb
+Capture the Flag	Verover de Vlag	scripts\NET.qb
+Low score gets a letter. First skater to spell Horse word loses!	De laagste score krijgt een letter. Wie het woord eerst compleet heeft, verliest!	scripts\NET.qb
+Player who holds the star for the set time, wins!	Wie de ster de ingestelde tijd vasthoudt, wint!	scripts\NET.qb
+Player who holds the crown for the set time wins	Wie de kroon de ingestelde tijd vasthoudt, wint	scripts\NET.qb
+The player who holds the crown\\nfor the set time wins	Wie de kroon de ingestelde\\ntijd vasthoudt, wint	scripts\NET.qb
+First one to reach set score wins!	Wie het eerst de doelscore haalt, wint!	scripts\NET.qb
+The first player to reach the\\nset score wins	Wie het eerst de doelscore\\nhaalt, wint	scripts\NET.qb
+Player with the highest score at the end of the time limit wins	De hoogste score na afloop van de tijd wint	scripts\NET.qb
+The player who busts the biggest combo during the time limit, wins	De grootste combo binnen de tijd wint	scripts\NET.qb
+The player who slaps their opponents the most times, wins	Wie de meeste meppen uitdeelt, wint	scripts\NET.qb
+Player who slaps their opponent the most times within the time limit wins	Wie binnen de tijd het vaakst mept, wint	scripts\NET.qb
+The player who tags the most objects wins	Wie de meeste objecten tagt, wint	scripts\NET.qb
+Player who tags the most objects wins	Wie de meeste objecten tagt, wint	scripts\NET.qb
+First one to finish all the \\nselected goals wins	Wie het eerst alle gekozen\\ndoelen haalt, wint	scripts\NET.qb
+Capture another team's flag and return it to your base	Pak de vlag van het andere team en breng hem naar je basis	scripts\NET.qb
+You must score the most points to win!	Scoor de meeste punten om te winnen!
+You must slap the most players to win!	Deel de meeste meppen uit om te winnen!
+You must tag more objects to win!	Tag meer objecten om te winnen!
+Capture the crown and keep it away from others!	Pak de kroon en houd de anderen uit de buurt!
+Complete the other players' tricks!	Doe de tricks van de ander na!
+Press \\m0 to continue	Druk op \\m0 om door te gaan
+\\c3Score \\n\\c3Challenge:\\n\\c0%s \\nto win	\\c3Score-\\n\\c3uitdaging:\\n\\c0%s \\nom te winnen
+\\c2Trick Attack:\\c0\\nMost points wins	\\c2Trickduel:\\c0\\nMeeste punten wint
+\\c4Combo Mambo:\\n\\c0Highest-scoring combo wins.	\\c4Combomambo:\\n\\c0De beste combo wint.
+\\c4Graffiti:\\n\\c0The team with the most tags wins.	\\c4Graffiti:\\n\\c0Het team met de meeste tags wint.
+\\c4Graffiti:\\n\\c0The player with the most tags wins.	\\c4Graffiti:\\n\\c0De speler met de meeste tags wint.
+\\c2Slap! \\n\\c0The team with the most slaps wins.	\\c2Mep! \\n\\c0Het team met de meeste meppen wint.
+\\c2Slap! \\n\\c0The player with the most slaps wins.	\\c2Mep! \\n\\c0De speler met de meeste meppen wint.
+\\c3King of the Hill:\\n\\c0Hold the crown for \\n%s to win.	\\c3Koning van de Heuvel:\\n\\c0Houd de kroon \\n%s vast om te winnen.
+BEST COMBO	BESTE COMBO
+TIME	TIJD
+TAGS	TAGS
+SLAPS	MEPPEN
+SCORE	SCORE
+RANKINGS	RANGLIJST
+PLAYER	SPELER
+Restart Comp	Wedstrijd herstarten
+Watch Replay	Herhaling bekijken
+View Goal Movies	Doelfilmpjes bekijken
+Save game	Spel opslaan
+Cheats	Cheats
+You have taken the lead!	Je neemt de leiding!	scripts\NETMESSAGES.qb
+%s has taken the lead!	%s neemt de leiding!	scripts\NETMESSAGES.qb
+%s is king of the hill!	%s is koning van de heuvel!	scripts\NETMESSAGES.qb
+%s0 is king of the hill!	%s0 is koning van de heuvel!	scripts\NETMESSAGES.qb
+You are king of the hill!	Jij bent koning van de heuvel!	scripts\NETMESSAGES.qb
+Your team has taken the lead!	Je team neemt de leiding!	scripts\NETMESSAGES.qb
+Team %s has taken the lead!	Team %s neemt de leiding!	scripts\NETMESSAGES.qb
+You stole from %s!	Je hebt van %s gestolen!	scripts\NETMESSAGES.qb
+%s stole from you!	%s heeft van je gestolen!	scripts\NETMESSAGES.qb
+Head Smack	Tik op het hoofd	scripts\NETMESSAGES.qb
+You got smacked by %s	%s heeft je gemept	scripts\NETMESSAGES.qb
+%s just dropped the hammer on you	%s heeft je vol geraakt	scripts\NETMESSAGES.qb
+%s is taking all comers	%s neemt het tegen iedereen op	scripts\NETMESSAGES.qb
+%s caught you wankin'	%s betrapte je op dromen	scripts\NETMESSAGES.qb
+%s shows you to the kiddie park 	%s stuurt je naar de speeltuin 	scripts\NETMESSAGES.qb
+%s says this is THPS4, not THP YOU SUCK	%s zegt dat je moet oefenen	scripts\NETMESSAGES.qb
+Sorry, %s meant to kick your face	Sorry, %s deed het expres	scripts\NETMESSAGES.qb
+Another classic neck breaker by %s	Weer een klassieker van %s	scripts\NETMESSAGES.qb
+%s is SO much better than you, it's sick	%s is VEEL beter dan jij	scripts\NETMESSAGES.qb
+%s says stick to scooters	%s zegt: ga maar steppen	scripts\NETMESSAGES.qb
+You gonna let %s treat you like that?	Laat je dat door %s gebeuren?	scripts\NETMESSAGES.qb
+Hint, stay away from %s	Tip: blijf uit de buurt van %s	scripts\NETMESSAGES.qb
+Face plant, courtesy of %s	Op je gezicht, dankzij %s	scripts\NETMESSAGES.qb
+%s set you up the bomb	%s heeft je erin geluisd	scripts\NETMESSAGES.qb
+All your base are belong to %s	Alles is nu van %s	scripts\NETMESSAGES.qb
+%s wipes you off his shoe	%s veegt je van tafel	scripts\NETMESSAGES.qb
+%s rejected you like a baboon heart	%s heeft je afgepoeierd	scripts\NETMESSAGES.qb
+%s offers you some inline skates	%s biedt je skeelers aan	scripts\NETMESSAGES.qb
+%s served you up a backhand	%s gaf je een backhand	scripts\NETMESSAGES.qb
+%s shanked you coldblooded	%s heeft je ijskoud gevloerd	scripts\NETMESSAGES.qb
+You are %s's prison boy	Je bent overgeleverd aan %s	scripts\NETMESSAGES.qb
+%s 1, you 0	%s 1, jij 0	scripts\NETMESSAGES.qb
+Head slap, compliments of %s	Een tik, met dank aan %s	scripts\NETMESSAGES.qb
+%s kicked your ass. Plain and simple	%s heeft je ingemaakt. Zo simpel	scripts\NETMESSAGES.qb
+%s is never soft	%s is nooit zachtzinnig	scripts\NETMESSAGES.qb
+You force pushed %s	Je duwde %s met de Kracht	scripts\NETMESSAGES.qb
+Lightsaber attack on %s	Lichtzwaardaanval op %s	scripts\NETMESSAGES.qb
+You smacked %s	Je hebt %s gemept	scripts\NETMESSAGES.qb
+You punked %s	Je hebt %s voor gek gezet	scripts\NETMESSAGES.qb
+You shanked %s	Je hebt %s gevloerd	scripts\NETMESSAGES.qb
+You slapped %s silly	Je hebt %s suf gemept	scripts\NETMESSAGES.qb
+You showed the door to %s	Je hebt %s de deur gewezen	scripts\NETMESSAGES.qb
+You dropped %s like a bad habit	Je hebt %s tegen de vlakte geslagen	scripts\NETMESSAGES.qb
+You made %s lick the floor	Je liet %s in het stof bijten	scripts\NETMESSAGES.qb
+You are %s's daddy	Jij bent de baas over %s	scripts\NETMESSAGES.qb
+Airborne face smack to %s!	Vliegende mep voor %s!	scripts\NETMESSAGES.qb
+Face smack to %s!	Mep in het gezicht van %s!	scripts\NETMESSAGES.qb
+25,000 pts	25.000 ptn	scripts\gameoptions.qb
+25,000 pts	25.000 ptn	scripts\scorechallenge.qb
+50,000 pts	50.000 ptn	scripts\gameoptions.qb
+50,000 pts	50.000 ptn	scripts\scorechallenge.qb
+75,000 pts	75.000 ptn	scripts\gameoptions.qb
+75,000 pts	75.000 ptn	scripts\scorechallenge.qb
+100,000 pts	100.000 ptn	scripts\gameoptions.qb
+100,000 pts	100.000 ptn	scripts\scorechallenge.qb
+250,000 pts	250.000 ptn	scripts\gameoptions.qb
+250,000 pts	250.000 ptn	scripts\scorechallenge.qb
+500,000 pts	500.000 ptn	scripts\gameoptions.qb
+500,000 pts	500.000 ptn	scripts\scorechallenge.qb
+1,000,000 pts	1.000.000 ptn	scripts\gameoptions.qb
+1,000,000 pts	1.000.000 ptn	scripts\scorechallenge.qb
+2,000,000 pts	2.000.000 ptn	scripts\gameoptions.qb
+2,000,000 pts	2.000.000 ptn	scripts\scorechallenge.qb
+5,000,000 pts	5.000.000 ptn	scripts\gameoptions.qb
+5,000,000 pts	5.000.000 ptn	scripts\scorechallenge.qb
+10,000,000 pts	10.000.000 ptn
+50,000,000 pts	50.000.000 ptn
+100,000,000 pts	100.000.000 ptn
+25,000 points	25.000 punten
+50,000 points	50.000 punten	scripts\NET.qb
+50,000 points	50.000 punten	scripts\gamemenu.qb
+50,000 points	50.000 punten	scripts\gameoptions.qb
+100,000 points	100.000 punten
+10 seconds	10 seconden	scripts\gameoptions.qb
+20 seconds	20 seconden	scripts\gameoptions.qb
+30 seconds	30 seconden	scripts\KING.qb
+30 seconds	30 seconden	scripts\gameoptions.qb
+1 minute	1 minuut	scripts\KING.qb
+1 minute	1 minuut	scripts\gameoptions.qb
+2 minutes	2 minuten	scripts\KING.qb
+2 minutes	2 minuten	scripts\NET.qb
+2 minutes	2 minuten	scripts\gameoptions.qb
+5 minutes	5 minuten	scripts\KING.qb
+5 minutes	5 minuten	scripts\gameoptions.qb
+10 minutes	10 minuten	scripts\KING.qb
+10 minutes	10 minuten	scripts\gameoptions.qb
+1 capture	1 verovering	scripts\gameoptions.qb
+2 captures	2 veroveringen	scripts\gameoptions.qb
+5 captures	5 veroveringen	scripts\NET.qb
+5 captures	5 veroveringen	scripts\gameoptions.qb
+10 captures	10 veroveringen	scripts\gameoptions.qb
+25 captures	25 veroveringen	scripts\gameoptions.qb
++1 to stats	+1 op stats	scripts\gameoptions.qb
+-1 to stats	-1 op stats	scripts\gameoptions.qb
++2 to stats	+2 op stats	scripts\gameoptions.qb
+-2 to stats	-2 op stats	scripts\gameoptions.qb
++3 to stats	+3 op stats	scripts\gameoptions.qb
+-3 to stats	-3 op stats	scripts\gameoptions.qb
++4 to stats	+4 op stats	scripts\gameoptions.qb
+-4 to stats	-4 op stats	scripts\gameoptions.qb
++5 to stats	+5 op stats	scripts\gameoptions.qb
+-5 to stats	-5 op stats	scripts\gameoptions.qb

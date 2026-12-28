@@ -27,7 +27,7 @@ Scripts QB reescritos (`src/host/disc_overlay.cpp`):
 
 1. `scripts\disneytricks.qb` (`qb.pre`): `master_skater_list` ganha uma cópia do Kid (`display_name = "CJ"`,
    `Name = cj`, `hometown = "Grove Street"`, `default_appearance = appearance_cj`, `is_locked = 0`);
-   `appearance_cj` (corpo `CJBody`, prancha do Kid) e a entrada `CJBody` → `models/cj/cj.skin` na tabela `body`.
+   `appearance_cj` (corpo `CJBody`, prancha própria `CJBoard`) e a entrada `CJBody` → `models/cj/cj.skin` na tabela `body`.
 2. `Levels\SkateShop\SkateShop_scripts.qb` (`skateshop.pre`): `skater_select_array` ganha a entrada do CJ
    (ped `TRG_Ped_CJ`, vídeo e música do Woody por enquanto, `Name = cj`). As três contas de ângulo da faixa de
    fotos passam a dividir por `cj_strip_size` (= 14), para as fotos existentes não saírem do lugar.
@@ -37,6 +37,9 @@ Scripts QB reescritos (`src/host/disc_overlay.cpp`):
    (peds do palco).
 
 O mod só é aplicado se tudo acima for aplicável; senão o log diz `[mod-cj] ... nao foi aplicado` e o jogo fica original.
+
+**Prancha própria (28/12/2026):** `models/cj/cjboard.*` vem de `ferramentas/pranchabuild.py`: forma da prancha do Kid, com
+lixa e rodas verdes, checksums de textura próprios e, por baixo, a arte de `prancha.png` (fornecida pelo usuário) em 128x256. Ainda não vista em jogo.
 
 Com o mod desligado, o perfil `cj` continua cadastrado com o corpo e a prancha do Kid, fora da seleção, para que um save feito com o CJ não carregue sem personagem ([histórico](historico-tecnico.md#save-com-o-cj-ou-o-dante-e-mod-desligado-28122026)).
 

@@ -4663,6 +4663,34 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 
 **Validação.** `tests/disc_overlay_offline_test.cpp` sobre o disco real (idioma `en`), com `DISNEY_MODS_ATIVOS` vazio, `cj`, `dante` e `cj,dante`: `exit=0` nas quatro, com o perfil reserva de cada mod ausente conferido. **Não medido:** o build completo e o `ctest` após juntar a `main`, e o carregamento desse save em jogo.
 
+## Mod players-co-op: disputa de pontos para 2 jogadores (28/12/2026)
+
+A prova de 4 telas travou no primeiro teste (sem memória para o 3º skatista) e, a pedido, foi removida. O mod passou a acrescentar ao menu de dois jogadores a disputa por meta de pontos, usando o "Score Challenge" do jogo. Detalhe e o que se aprendeu sobre 4 jogadores em [mod-players-co-op.md](mod-players-co-op.md). `ghidra-scripts/Dec.java` passou a criar a função quando o endereço ainda não era uma.
+
+**Validação:** jogo e launcher compilados; testes do launcher, `ctest` 7/7 e manifesto conferidos. Nenhum teste automatizado cobre a alteração do `gamemenu.qb`.
+
+**Depois do primeiro teste em jogo:** o menu com o item apareceu e o usuário considerou jogável. Pedidos corrigidos no código, compilados (testes do launcher, `ctest` 7/7 e manifesto) e ainda não vistos em jogo: nome "Multiplayer", meta regulável pelo menu de opções do jogo e CJ/Dante travados na escolha em tela dividida.
+
+**Pranchas próprias do CJ e do Dante (28/12/2026).** Antes as duas eram cópia da prancha do Kid, com o mesmo checksum de dicionário e de texturas entre si e com a original. `mods/disneys-extreme-skate-adventure-cj-skater/ferramentas/pranchabuild.py` desenha lixa, desenho e rodas e troca os cinco checksums no `.tex` e no `.skin` (mesmos tamanhos de arquivo). O usuário relatou o CJ sem prancha na tela de escolha; a causa não foi identificada e os checksums repetidos são só uma hipótese.
+
+Depois o usuário forneceu a arte de baixo das duas (`prancha.png` em cada mod); ela entra em 128x256 (o dobro da original), e o `.tex` passa de 23.712 para 48.288 bytes.
+
+**Validação:** prévia das texturas em imagem e formato dos registros conferido. **Não medido:** o jogo, inclusive a memória com a textura maior.
+
+**Limpeza e nova validação (28/12/2026).** Saíram cinco scripts sem uso e cópias antigas do modelo no mod do CJ, caches e restos de compilação do Ghidra em `tools/`. Depois: jogo e launcher compilados, testes do launcher, `ctest` 7/7, manifesto, e o teste offline do overlay com `cj,dante,players-co-op` (en) com todas as alterações aplicadas e `validar.py` sem falhas. **Não medido:** o jogo.
+
+**Ferramentas separadas por mod (28/12/2026).** A pasta do Dante ganhou cópia própria de `prelib`, `qbx`, `skinlib`, `extrair_boy`, `fotopng`, `mux_audio_pss` e `pranchabuild`; nenhum dos dois mods lê mais a pasta do outro. A duplicação é proposital, para cada pasta poder ser distribuída sozinha.
+
+**Validação:** com cada pasta de ferramentas copiada para um local isolado, as pranchas dos dois e a conversão completa do Dante saíram idênticas, byte a byte, às instaladas. **Não medido:** o conversor completo do CJ. Os mods continuam valendo só no port: o runtime aplica as alterações em memória.
+
+**Instalador dos mods em ISO (28/12/2026).** Novo `src/iso_mods/` (`disney-mods-iso`, projeto CMake à parte): inclui o `disc_overlay.cpp`, chama o `build()` sobre o `SKATE4.WAD` extraído da ISO e grava os pacotes no fim do WAD; converte falas (PS-ADPCM mono 22.050 Hz, `STREAMS`) e música (estéreo 48 kHz, intercalada em 0x18000, `MUSIC`), copia o vídeo para `\MOVIES` e atualiza o ISO9660. No `disc_overlay.cpp`, o campo `portMenu` deixa o instalador sem o "Quit Game". Análise e limites em [mod-iso-ps2.md](mod-iso-ps2.md).
+
+**Validação:** compilado (MSVC x64, Release) e executado com `cj,dante`; ISO conferida por leitura independente (números em [mod-iso-ps2.md](mod-iso-ps2.md#conferido-offline-28122026)). **Não feito:** um mod só, teste em emulador.
+
+**Multiplayer traduzido (28/12/2026).** As opções da partida ficavam em inglês porque os textos estão em `languages/texts/nao-traduzir.txt` (o jogo os grava nas preferências): o runtime ignora traduções globais deles. Os 11 `.tsv` ganharam 198 linhas cada, restritas por arquivo QB aos scripts que exibem os textos (`net`, `gameoptions`, `gamemode`, `gamemenu`, `scorechallenge`, `king`, `netmessages`, `game`, `horse`): modos e descrições, opções (tempo, meta, vantagem, divisão de tela), mensagens da disputa, placar, menu de pausa e os itens criados pelo mod co-op. As palavras do modo Horse (PIG, HORSE etc.) continuam no original, pois são soletradas letra a letra. `idiomas.py conferir` passou a aceitar os textos que o mod co-op cria em memória.
+
+**Validação:** `conferir` sem problemas nos 11 idiomas; teste offline (executável já compilado) aplica cada idioma com os três mods, e os textos aparecem no `qb.pre` em pt-BR. **Não medido:** nada em jogo, inclusive o encaixe dos textos longos nos menus. A lógica do jogo compara checksums, não esses textos; um save antigo pode mostrar o valor em inglês até a opção ser escolhida de novo. Textos gerados pelo executável, se houver, continuam em inglês.
+
 ## Registro movido do README (28/12/2026)
 
 Texto integral das seções retiradas quando o `README.md` foi resumido; as datas e ressalvas são as da época.

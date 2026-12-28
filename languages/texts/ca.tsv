@@ -807,3 +807,202 @@ Haunches	Pernils	scripts\GOAL_UTILITIES.qb
 Spirit Guides	Guies Espirituals	scripts\GOAL_UTILITIES.qb
 Tasty Grubs	Larves Saboroses	scripts\GOAL_UTILITIES.qb
 Medals	Medalles	scripts\GOAL_UTILITIES.qb
+# Multiplayer e tela dividida
+Multiplayer	Multijugador
+MULTIPLAYER	MULTIJUGADOR
+GAME OPTIONS	OPCIONS DE PARTIDA	scripts\NET.qb
+Game options	Opcions de partida
+GAME TYPE:	MODE DE JOC:	scripts\NET.qb
+GAME TYPE	MODE DE JOC	scripts\NET.qb
+CHOOSE GOALS	TRIA OBJECTIUS	scripts\NET.qb
+READY	A PUNT	scripts\NET.qb
+TIME LIMIT:	TEMPS LÍMIT:	scripts\NET.qb
+TIME LIMIT	TEMPS LÍMIT	scripts\NET.qb
+Time Limit	Temps Límit	scripts\HORSE.qb
+Time Limit	Temps Límit	scripts\gameoptions.qb
+HORSE WORD:	PARAULA DE HORSE:	scripts\NET.qb
+Horse Word	Paraula de Horse	scripts\gameoptions.qb
+CHOOSE WORD	TRIA LA PARAULA	scripts\NET.qb
+Enter horse word:	Escriu la paraula:
+TARGET SCORE:	PUNTUACIÓ OBJECTIU:	scripts\NET.qb
+TARGET SCORE	PUNTUACIÓ OBJECTIU	scripts\NET.qb
+CAPTURES:	CAPTURES:	scripts\NET.qb
+2 Player Setup	Configuració de 2 Jugadors	scripts\gameoptions.qb
+Game Type	Mode de Joc	scripts\gameoptions.qb
+Current Game	Partida Actual	scripts\gameoptions.qb
+Start Game	Començar Partida	scripts\gameoptions.qb
+Screen Mode	Mode de Pantalla	scripts\gameoptions.qb
+Vertical	Vertical	scripts\gameoptions.qb
+Horizontal	Horitzontal	scripts\gameoptions.qb
+Player 1 Handicap	Avantatge del Jugador 1	scripts\gameoptions.qb
+Player 2 Handicap	Avantatge del Jugador 2	scripts\gameoptions.qb
+No change to stats	Sense canvis d'atributs	scripts\gameoptions.qb
+Free skate	Patinatge lliure	scripts\gameoptions.qb
+2 Player Free Skate	Patinatge lliure de 2
+Single Session	Sessió Única
+Trick Attack	Duel de Trucs	scripts\GAMEMODE.qb
+Trick Attack	Duel de Trucs	scripts\NET.qb
+Trick Attack	Duel de Trucs	scripts\gameoptions.qb
+Score Challenge	Repte de Punts	scripts\GAMEMODE.qb
+Score Challenge	Repte de Punts	scripts\NET.qb
+Score Challenge	Repte de Punts	scripts\gamemenu.qb
+Combo Mambo	Mambo de Combos	scripts\GAMEMODE.qb
+Combo Mambo	Mambo de Combos	scripts\NET.qb
+Graffiti	Grafit	scripts\GAMEMODE.qb
+Graffiti	Grafit	scripts\NET.qb
+Graffiti	Grafit	scripts\gameoptions.qb
+Slap!	Bufetada!	scripts\GAMEMODE.qb
+Slap!	Bufetada!	scripts\NET.qb
+Slap!	Bufetada!	scripts\gameoptions.qb
+King of the Hill	Rei del Turó	scripts\GAMEMODE.qb
+King of the Hill	Rei del Turó	scripts\NET.qb
+King of the Hill	Rei del Turó	scripts\gameoptions.qb
+Horse	Horse	scripts\GAMEMODE.qb
+Horse	Horse	scripts\NET.qb
+Horse	Horse	scripts\gameoptions.qb
+Goal Attack	Atac als Objectius	scripts\GAMEMODE.qb
+Goal Attack	Atac als Objectius	scripts\NET.qb
+Capture the Flag	Captura la Bandera	scripts\GAMEMODE.qb
+Capture the Flag	Captura la Bandera	scripts\NET.qb
+Low score gets a letter. First skater to spell Horse word loses!	Qui fa menys punts rep una lletra. Perd qui completi primer la paraula!	scripts\NET.qb
+Player who holds the star for the set time, wins!	Guanya qui aguanti l'estrella el temps fixat!	scripts\NET.qb
+Player who holds the crown for the set time wins	Guanya qui aguanti la corona el temps fixat	scripts\NET.qb
+The player who holds the crown\\nfor the set time wins	Guanya qui aguanti la corona\\nel temps fixat	scripts\NET.qb
+First one to reach set score wins!	Guanya el primer que arribi a la puntuació!	scripts\NET.qb
+The first player to reach the\\nset score wins	Guanya el primer que arribi\\na la puntuació	scripts\NET.qb
+Player with the highest score at the end of the time limit wins	Guanya qui tingui més punts en acabar el temps	scripts\NET.qb
+The player who busts the biggest combo during the time limit, wins	Guanya qui faci el combo més gran a temps	scripts\NET.qb
+The player who slaps their opponents the most times, wins	Guanya qui faci més bufetades als rivals	scripts\NET.qb
+Player who slaps their opponent the most times within the time limit wins	Guanya qui faci més bufetades a temps	scripts\NET.qb
+The player who tags the most objects wins	Guanya qui marqui més objectes	scripts\NET.qb
+Player who tags the most objects wins	Guanya qui marqui més objectes	scripts\NET.qb
+First one to finish all the \\nselected goals wins	Guanya el primer que compleixi\\ntots els objectius triats	scripts\NET.qb
+Capture another team's flag and return it to your base	Captura la bandera rival i porta-la a la teva base	scripts\NET.qb
+You must score the most points to win!	Fes més punts per guanyar!
+You must slap the most players to win!	Fes més bufetades per guanyar!
+You must tag more objects to win!	Marca més objectes per guanyar!
+Capture the crown and keep it away from others!	Agafa la corona i que no te la prenguin!
+Complete the other players' tricks!	Repeteix els trucs de l'altre jugador!
+Press \\m0 to continue	Prem \\m0 per continuar
+\\c3Score \\n\\c3Challenge:\\n\\c0%s \\nto win	\\c3Repte de\\n\\c3Punts:\\n\\c0%s \\nper guanyar
+\\c2Trick Attack:\\c0\\nMost points wins	\\c2Duel de Trucs:\\c0\\nGuanya qui faci més punts
+\\c4Combo Mambo:\\n\\c0Highest-scoring combo wins.	\\c4Mambo de Combos:\\n\\c0Guanya el millor combo.
+\\c4Graffiti:\\n\\c0The team with the most tags wins.	\\c4Grafit:\\n\\c0Guanya l'equip amb més marques.
+\\c4Graffiti:\\n\\c0The player with the most tags wins.	\\c4Grafit:\\n\\c0Guanya qui tingui més marques.
+\\c2Slap! \\n\\c0The team with the most slaps wins.	\\c2Bufetada! \\n\\c0Guanya l'equip amb més bufetades.
+\\c2Slap! \\n\\c0The player with the most slaps wins.	\\c2Bufetada! \\n\\c0Guanya qui faci més bufetades.
+\\c3King of the Hill:\\n\\c0Hold the crown for \\n%s to win.	\\c3Rei del Turó:\\n\\c0Aguanta la corona \\n%s per guanyar.
+BEST COMBO	MILLOR COMBO
+TIME	TEMPS
+TAGS	MARQUES
+SLAPS	BUFETADES
+SCORE	PUNTS
+RANKINGS	CLASSIFICACIÓ
+PLAYER	JUGADOR
+Restart Comp	Reiniciar competició
+Watch Replay	Veure repetició
+View Goal Movies	Veure vídeos d'objectius
+Save game	Desar partida
+Cheats	Trampes
+You have taken the lead!	T'has posat al capdavant!	scripts\NETMESSAGES.qb
+%s has taken the lead!	%s es posa al capdavant!	scripts\NETMESSAGES.qb
+%s is king of the hill!	%s és el rei del turó!	scripts\NETMESSAGES.qb
+%s0 is king of the hill!	%s0 és el rei del turó!	scripts\NETMESSAGES.qb
+You are king of the hill!	Ets el rei del turó!	scripts\NETMESSAGES.qb
+Your team has taken the lead!	El teu equip es posa al capdavant!	scripts\NETMESSAGES.qb
+Team %s has taken the lead!	L'equip %s es posa al capdavant!	scripts\NETMESSAGES.qb
+You stole from %s!	Has robat a %s!	scripts\NETMESSAGES.qb
+%s stole from you!	%s t'ha robat!	scripts\NETMESSAGES.qb
+Head Smack	Clatellada	scripts\NETMESSAGES.qb
+You got smacked by %s	%s t'ha clavat una plantofada	scripts\NETMESSAGES.qb
+%s just dropped the hammer on you	%s t'ha enganxat de ple	scripts\NETMESSAGES.qb
+%s is taking all comers	%s pot amb tothom	scripts\NETMESSAGES.qb
+%s caught you wankin'	%s t'ha enxampat distret	scripts\NETMESSAGES.qb
+%s shows you to the kiddie park 	%s t'envia al parc infantil 	scripts\NETMESSAGES.qb
+%s says this is THPS4, not THP YOU SUCK	%s diu que has d'entrenar més	scripts\NETMESSAGES.qb
+Sorry, %s meant to kick your face	Perdó, %s volia tocar-te de veritat	scripts\NETMESSAGES.qb
+Another classic neck breaker by %s	Un altre cop clàssic de %s	scripts\NETMESSAGES.qb
+%s is SO much better than you, it's sick	%s és MOLT millor que tu	scripts\NETMESSAGES.qb
+%s says stick to scooters	%s diu: torna al patinet	scripts\NETMESSAGES.qb
+You gonna let %s treat you like that?	Deixaràs que %s et tracti així?	scripts\NETMESSAGES.qb
+Hint, stay away from %s	Consell: allunya't de %s	scripts\NETMESSAGES.qb
+Face plant, courtesy of %s	De morros, cortesia de %s	scripts\NETMESSAGES.qb
+%s set you up the bomb	%s te l'ha jugada	scripts\NETMESSAGES.qb
+All your base are belong to %s	Ara tot és de %s	scripts\NETMESSAGES.qb
+%s wipes you off his shoe	%s t'ha escombrat	scripts\NETMESSAGES.qb
+%s rejected you like a baboon heart	%s t'ha rebutjat de ple	scripts\NETMESSAGES.qb
+%s offers you some inline skates	%s t'ofereix uns patins	scripts\NETMESSAGES.qb
+%s served you up a backhand	%s t'ha clavat un revés	scripts\NETMESSAGES.qb
+%s shanked you coldblooded	%s t'ha tombat sense pietat	scripts\NETMESSAGES.qb
+You are %s's prison boy	Estàs a les mans de %s	scripts\NETMESSAGES.qb
+%s 1, you 0	%s 1, tu 0	scripts\NETMESSAGES.qb
+Head slap, compliments of %s	Clatellada, de part de %s	scripts\NETMESSAGES.qb
+%s kicked your ass. Plain and simple	%s t'ha guanyat. Així de clar	scripts\NETMESSAGES.qb
+%s is never soft	%s no afluixa	scripts\NETMESSAGES.qb
+You force pushed %s	Has empès %s amb la Força	scripts\NETMESSAGES.qb
+Lightsaber attack on %s	Cop d'espasa làser a %s	scripts\NETMESSAGES.qb
+You smacked %s	Has clavat una plantofada a %s	scripts\NETMESSAGES.qb
+You punked %s	Has deixat en ridícul %s	scripts\NETMESSAGES.qb
+You shanked %s	Has tombat %s	scripts\NETMESSAGES.qb
+You slapped %s silly	Has inflat %s a bufetades	scripts\NETMESSAGES.qb
+You showed the door to %s	Has engegat %s	scripts\NETMESSAGES.qb
+You dropped %s like a bad habit	Has deixat %s per terra	scripts\NETMESSAGES.qb
+You made %s lick the floor	Has fet mossegar la pols a %s	scripts\NETMESSAGES.qb
+You are %s's daddy	Manes sobre %s	scripts\NETMESSAGES.qb
+Airborne face smack to %s!	Bufetada aèria a %s!	scripts\NETMESSAGES.qb
+Face smack to %s!	Bufetada a %s!	scripts\NETMESSAGES.qb
+25,000 pts	25.000 pts	scripts\gameoptions.qb
+25,000 pts	25.000 pts	scripts\scorechallenge.qb
+50,000 pts	50.000 pts	scripts\gameoptions.qb
+50,000 pts	50.000 pts	scripts\scorechallenge.qb
+75,000 pts	75.000 pts	scripts\gameoptions.qb
+75,000 pts	75.000 pts	scripts\scorechallenge.qb
+100,000 pts	100.000 pts	scripts\gameoptions.qb
+100,000 pts	100.000 pts	scripts\scorechallenge.qb
+250,000 pts	250.000 pts	scripts\gameoptions.qb
+250,000 pts	250.000 pts	scripts\scorechallenge.qb
+500,000 pts	500.000 pts	scripts\gameoptions.qb
+500,000 pts	500.000 pts	scripts\scorechallenge.qb
+1,000,000 pts	1.000.000 pts	scripts\gameoptions.qb
+1,000,000 pts	1.000.000 pts	scripts\scorechallenge.qb
+2,000,000 pts	2.000.000 pts	scripts\gameoptions.qb
+2,000,000 pts	2.000.000 pts	scripts\scorechallenge.qb
+5,000,000 pts	5.000.000 pts	scripts\gameoptions.qb
+5,000,000 pts	5.000.000 pts	scripts\scorechallenge.qb
+10,000,000 pts	10.000.000 pts
+50,000,000 pts	50.000.000 pts
+100,000,000 pts	100.000.000 pts
+25,000 points	25.000 punts
+50,000 points	50.000 punts	scripts\NET.qb
+50,000 points	50.000 punts	scripts\gamemenu.qb
+50,000 points	50.000 punts	scripts\gameoptions.qb
+100,000 points	100.000 punts
+10 seconds	10 segons	scripts\gameoptions.qb
+20 seconds	20 segons	scripts\gameoptions.qb
+30 seconds	30 segons	scripts\KING.qb
+30 seconds	30 segons	scripts\gameoptions.qb
+1 minute	1 minut	scripts\KING.qb
+1 minute	1 minut	scripts\gameoptions.qb
+2 minutes	2 minuts	scripts\KING.qb
+2 minutes	2 minuts	scripts\NET.qb
+2 minutes	2 minuts	scripts\gameoptions.qb
+5 minutes	5 minuts	scripts\KING.qb
+5 minutes	5 minuts	scripts\gameoptions.qb
+10 minutes	10 minuts	scripts\KING.qb
+10 minutes	10 minuts	scripts\gameoptions.qb
+1 capture	1 captura	scripts\gameoptions.qb
+2 captures	2 captures	scripts\gameoptions.qb
+5 captures	5 captures	scripts\NET.qb
+5 captures	5 captures	scripts\gameoptions.qb
+10 captures	10 captures	scripts\gameoptions.qb
+25 captures	25 captures	scripts\gameoptions.qb
++1 to stats	+1 als atributs	scripts\gameoptions.qb
+-1 to stats	-1 als atributs	scripts\gameoptions.qb
++2 to stats	+2 als atributs	scripts\gameoptions.qb
+-2 to stats	-2 als atributs	scripts\gameoptions.qb
++3 to stats	+3 als atributs	scripts\gameoptions.qb
+-3 to stats	-3 als atributs	scripts\gameoptions.qb
++4 to stats	+4 als atributs	scripts\gameoptions.qb
+-4 to stats	-4 als atributs	scripts\gameoptions.qb
++5 to stats	+5 als atributs	scripts\gameoptions.qb
+-5 to stats	-5 als atributs	scripts\gameoptions.qb

@@ -54,6 +54,12 @@ bool applyWidescreenOnLevelStart(std::vector<uint8_t>& gameflowQb);
 // Opcao do port (sempre ligada): acrescenta "Quit Game", com confirmacao, abaixo de "Options" no menu principal
 // (Levels\SkateShop\SkateShop_scripts.qb). A confirmacao chama GotoXboxDashboard (0x23a188).
 bool addQuitGameOption(std::vector<uint8_t>& skateshopQb);
+// Mod players-co-op: item da disputa de pontos no menu de dois jogadores (scripts\gamemenu.qb).
+bool addCoopMenuOption(std::vector<uint8_t>& gamemenuQb, int score);
+// Mod players-co-op: "2 Player" do menu principal vira "Multiplayer".
+bool renameCoopMainMenu(std::vector<uint8_t>& skateshopQb);
+// Personagens de mod (CJ, Dante): liberados tambem na escolha em tela dividida (SkateShop_scripts.qb).
+bool unlockModSkatersInSplitScreen(std::vector<uint8_t>& skateshopQb);
 // Mod do CJ (DISNEY_MODS_ATIVOS contem "cj"; docs/mod-cj.md). addCjSkaterProfile: perfil em master_skater_list
 // (scripts\disneytricks.qb). addCjSelectEntry: entrada em skater_select_array (SkateShop_scripts.qb).
 // Os scripts abaixo servem a qualquer personagem de mod: `tag` nomeia perfil, arquivos (models/<tag>/<tag>.skin) e aparencia.

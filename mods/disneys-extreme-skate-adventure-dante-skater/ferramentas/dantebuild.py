@@ -1,20 +1,20 @@
 """Converte o modelo fornecido pelo usuario (OBJ em pose T + PNGs) para dante.skin/tex/cas.ps2.
 
 Uso: python -I dantebuild.py <pasta-do-obj> <pasta-das-texturas> <pasta-de-trabalho> <saida> <jogo-extraido>
-<pasta-de-trabalho> e a do extrair_boy.py do mod do CJ (skin/models_boy_boy.skin.ps2: esqueleto e pesos do Kid).
+<pasta-de-trabalho> e a do extrair_boy.py (skin/models_boy_boy.skin.ps2: esqueleto e pesos do Kid).
 Aproveita o que o mod do CJ ensinou: pernas inclinadas em reta (sem arquear), bracos do proprio modelo,
 texturas PSMT8 sem mipmap e normais suaves. Tamanho limitado ao do corpo do CJ (que carrega no jogo) e prancha
-propria: a do Kid nao esta nos pacotes do menu.
+propria (pranchabuild.py).
 """
 import sys, os, struct, heapq
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'disneys-extreme-skate-adventure-cj-skater', 'ferramentas'))
+sys.path.insert(0, HERE)
 import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
 from skinlib import parse_skin
 from qbx import ck
-from prelib import load
+from pranchabuild import build as build_board
 
 OBJ_DIR, TEX_DIR, WORK, OUT, GAME = sys.argv[1:6]
 MAXV = 780
@@ -296,10 +296,8 @@ os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, 'dante.skin.ps2'), 'wb').write(out)
 open(os.path.join(OUT, 'dante.tex.ps2'), 'wb').write(tex)
 open(os.path.join(OUT, 'dante.cas.ps2'), 'wb').write(bytes.fromhex('020000000000000000000000'))
-# prancha: copia da do Kid, com o nome do mod (o menu nao carrega skaterparts.pre)
-board = {n.lower(): d for n, _, d in load(GAME, '\\pre\\skaterparts.pre')}
-for part in ('skin', 'tex', 'cas'):
-    open(os.path.join(OUT, 'danteboard.%s.ps2' % part), 'wb').write(board['models\\boy\\boyboard.%s.ps2' % part])
+# prancha propria: forma da do Kid, arte e checksums do Dante (pranchabuild.py)
+build_board(GAME, OUT)
 assert len(out) <= 400000 and len(tex) <= 135000, 'acima do tamanho do corpo do CJ'
 print('malhas', len(meshes), 'vertices', sum(len(v) for _, v in meshes), 'texturas 2')
 print('skin', len(out), 'tex', len(tex), 'caixa', mn.round(1), mx.round(1))

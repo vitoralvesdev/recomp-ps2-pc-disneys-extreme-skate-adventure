@@ -807,3 +807,202 @@ Haunches	大腿肉	scripts\GOAL_UTILITIES.qb
 Spirit Guides	灵魂向导	scripts\GOAL_UTILITIES.qb
 Tasty Grubs	美味虫子	scripts\GOAL_UTILITIES.qb
 Medals	奖牌	scripts\GOAL_UTILITIES.qb
+# Multiplayer e tela dividida
+Multiplayer	多人游戏
+MULTIPLAYER	多人游戏
+GAME OPTIONS	游戏设置	scripts\NET.qb
+Game options	游戏设置
+GAME TYPE:	游戏模式：	scripts\NET.qb
+GAME TYPE	游戏模式	scripts\NET.qb
+CHOOSE GOALS	选择目标	scripts\NET.qb
+READY	准备完毕	scripts\NET.qb
+TIME LIMIT:	时间限制：	scripts\NET.qb
+TIME LIMIT	时间限制	scripts\NET.qb
+Time Limit	时间限制	scripts\HORSE.qb
+Time Limit	时间限制	scripts\gameoptions.qb
+HORSE WORD:	HORSE 单词：	scripts\NET.qb
+Horse Word	HORSE 单词	scripts\gameoptions.qb
+CHOOSE WORD	选择单词	scripts\NET.qb
+Enter horse word:	输入单词：
+TARGET SCORE:	目标分数：	scripts\NET.qb
+TARGET SCORE	目标分数	scripts\NET.qb
+CAPTURES:	夺旗次数：	scripts\NET.qb
+2 Player Setup	双人设置	scripts\gameoptions.qb
+Game Type	游戏模式	scripts\gameoptions.qb
+Current Game	当前游戏	scripts\gameoptions.qb
+Start Game	开始游戏	scripts\gameoptions.qb
+Screen Mode	屏幕模式	scripts\gameoptions.qb
+Vertical	纵向	scripts\gameoptions.qb
+Horizontal	横向	scripts\gameoptions.qb
+Player 1 Handicap	玩家1让分	scripts\gameoptions.qb
+Player 2 Handicap	玩家2让分	scripts\gameoptions.qb
+No change to stats	属性不变	scripts\gameoptions.qb
+Free skate	自由滑行	scripts\gameoptions.qb
+2 Player Free Skate	双人自由滑行
+Single Session	单场
+Trick Attack	技巧对决	scripts\GAMEMODE.qb
+Trick Attack	技巧对决	scripts\NET.qb
+Trick Attack	技巧对决	scripts\gameoptions.qb
+Score Challenge	分数挑战	scripts\GAMEMODE.qb
+Score Challenge	分数挑战	scripts\NET.qb
+Score Challenge	分数挑战	scripts\gamemenu.qb
+Combo Mambo	连招大赛	scripts\GAMEMODE.qb
+Combo Mambo	连招大赛	scripts\NET.qb
+Graffiti	涂鸦	scripts\GAMEMODE.qb
+Graffiti	涂鸦	scripts\NET.qb
+Graffiti	涂鸦	scripts\gameoptions.qb
+Slap!	拍击！	scripts\GAMEMODE.qb
+Slap!	拍击！	scripts\NET.qb
+Slap!	拍击！	scripts\gameoptions.qb
+King of the Hill	占山为王	scripts\GAMEMODE.qb
+King of the Hill	占山为王	scripts\NET.qb
+King of the Hill	占山为王	scripts\gameoptions.qb
+Horse	HORSE	scripts\GAMEMODE.qb
+Horse	HORSE	scripts\NET.qb
+Horse	HORSE	scripts\gameoptions.qb
+Goal Attack	目标争夺	scripts\GAMEMODE.qb
+Goal Attack	目标争夺	scripts\NET.qb
+Capture the Flag	夺旗	scripts\GAMEMODE.qb
+Capture the Flag	夺旗	scripts\NET.qb
+Low score gets a letter. First skater to spell Horse word loses!	得分低者获得一个字母。 先拼出单词者输！	scripts\NET.qb
+Player who holds the star for the set time, wins!	持有星星达到规定时间者获胜！	scripts\NET.qb
+Player who holds the crown for the set time wins	持有王冠达到规定时间者获胜	scripts\NET.qb
+The player who holds the crown\\nfor the set time wins	持有王冠达到规定时间\\n者获胜	scripts\NET.qb
+First one to reach set score wins!	最先达到目标分数者获胜！	scripts\NET.qb
+The first player to reach the\\nset score wins	最先达到目标分数\\n者获胜	scripts\NET.qb
+Player with the highest score at the end of the time limit wins	时间结束时分数最高者获胜	scripts\NET.qb
+The player who busts the biggest combo during the time limit, wins	限定时间内连招最高者获胜	scripts\NET.qb
+The player who slaps their opponents the most times, wins	拍击对手次数最多者获胜	scripts\NET.qb
+Player who slaps their opponent the most times within the time limit wins	限定时间内拍击最多者获胜	scripts\NET.qb
+The player who tags the most objects wins	涂鸦物体最多者获胜	scripts\NET.qb
+Player who tags the most objects wins	涂鸦物体最多者获胜	scripts\NET.qb
+First one to finish all the \\nselected goals wins	最先完成所有\\n所选目标者获胜	scripts\NET.qb
+Capture another team's flag and return it to your base	夺取对方旗帜并带回基地	scripts\NET.qb
+You must score the most points to win!	得分最高者获胜！
+You must slap the most players to win!	拍击最多者获胜！
+You must tag more objects to win!	涂鸦更多物体即可获胜！
+Capture the crown and keep it away from others!	夺取王冠并别让别人抢走！
+Complete the other players' tricks!	完成其他玩家的技巧！
+Press \\m0 to continue	按 \\m0 继续
+\\c3Score \\n\\c3Challenge:\\n\\c0%s \\nto win	\\c3分数\\n\\c3挑战：\\n\\c0%s \\n即可获胜
+\\c2Trick Attack:\\c0\\nMost points wins	\\c2技巧对决：\\c0\\n分数最高者胜
+\\c4Combo Mambo:\\n\\c0Highest-scoring combo wins.	\\c4连招大赛：\\n\\c0得分最高的连招获胜。
+\\c4Graffiti:\\n\\c0The team with the most tags wins.	\\c4涂鸦：\\n\\c0标记最多的队伍获胜。
+\\c4Graffiti:\\n\\c0The player with the most tags wins.	\\c4涂鸦：\\n\\c0标记最多的玩家获胜。
+\\c2Slap! \\n\\c0The team with the most slaps wins.	\\c2拍击！ \\n\\c0拍击最多的队伍获胜。
+\\c2Slap! \\n\\c0The player with the most slaps wins.	\\c2拍击！ \\n\\c0拍击最多的玩家获胜。
+\\c3King of the Hill:\\n\\c0Hold the crown for \\n%s to win.	\\c3占山为王：\\n\\c0持有王冠 \\n%s 即可获胜。
+BEST COMBO	最佳连招
+TIME	时间
+TAGS	标记
+SLAPS	拍击
+SCORE	分数
+RANKINGS	排行榜
+PLAYER	玩家
+Restart Comp	重新开始比赛
+Watch Replay	观看回放
+View Goal Movies	观看目标影片
+Save game	保存游戏
+Cheats	作弊码
+You have taken the lead!	你领先了！	scripts\NETMESSAGES.qb
+%s has taken the lead!	%s 领先了！	scripts\NETMESSAGES.qb
+%s is king of the hill!	%s 占山为王！	scripts\NETMESSAGES.qb
+%s0 is king of the hill!	%s0 占山为王！	scripts\NETMESSAGES.qb
+You are king of the hill!	你占山为王了！	scripts\NETMESSAGES.qb
+Your team has taken the lead!	你的队伍领先了！	scripts\NETMESSAGES.qb
+Team %s has taken the lead!	%s 队领先了！	scripts\NETMESSAGES.qb
+You stole from %s!	你从 %s 那里抢到了！	scripts\NETMESSAGES.qb
+%s stole from you!	%s 抢走了你的！	scripts\NETMESSAGES.qb
+Head Smack	敲头	scripts\NETMESSAGES.qb
+You got smacked by %s	你被 %s 打了	scripts\NETMESSAGES.qb
+%s just dropped the hammer on you	%s 给了你重重一击	scripts\NETMESSAGES.qb
+%s is taking all comers	%s 来者不拒	scripts\NETMESSAGES.qb
+%s caught you wankin'	%s 趁你走神	scripts\NETMESSAGES.qb
+%s shows you to the kiddie park 	%s 请你回儿童乐园 	scripts\NETMESSAGES.qb
+%s says this is THPS4, not THP YOU SUCK	%s 说你还得多练	scripts\NETMESSAGES.qb
+Sorry, %s meant to kick your face	抱歉，%s 就是冲你来的	scripts\NETMESSAGES.qb
+Another classic neck breaker by %s	%s 的又一记经典招式	scripts\NETMESSAGES.qb
+%s is SO much better than you, it's sick	%s 比你强太多了	scripts\NETMESSAGES.qb
+%s says stick to scooters	%s 说你还是玩滑板车吧	scripts\NETMESSAGES.qb
+You gonna let %s treat you like that?	就这样任由 %s 欺负？	scripts\NETMESSAGES.qb
+Hint, stay away from %s	提示：离 %s 远点	scripts\NETMESSAGES.qb
+Face plant, courtesy of %s	摔个嘴啃泥，%s 送的	scripts\NETMESSAGES.qb
+%s set you up the bomb	你中了 %s 的圈套	scripts\NETMESSAGES.qb
+All your base are belong to %s	一切都归 %s 了	scripts\NETMESSAGES.qb
+%s wipes you off his shoe	%s 轻松把你扫开	scripts\NETMESSAGES.qb
+%s rejected you like a baboon heart	%s 把你顶了回去	scripts\NETMESSAGES.qb
+%s offers you some inline skates	%s 建议你改穿轮滑鞋	scripts\NETMESSAGES.qb
+%s served you up a backhand	%s 反手给了你一下	scripts\NETMESSAGES.qb
+%s shanked you coldblooded	%s 毫不留情地放倒了你	scripts\NETMESSAGES.qb
+You are %s's prison boy	你被 %s 拿捏了	scripts\NETMESSAGES.qb
+%s 1, you 0	%s 1，你 0	scripts\NETMESSAGES.qb
+Head slap, compliments of %s	%s 赠你一记敲头	scripts\NETMESSAGES.qb
+%s kicked your ass. Plain and simple	%s 赢了你，就这么简单	scripts\NETMESSAGES.qb
+%s is never soft	%s 从不手软	scripts\NETMESSAGES.qb
+You force pushed %s	你用原力推开了 %s	scripts\NETMESSAGES.qb
+Lightsaber attack on %s	对 %s 发动光剑攻击	scripts\NETMESSAGES.qb
+You smacked %s	你打了 %s	scripts\NETMESSAGES.qb
+You punked %s	你耍了 %s	scripts\NETMESSAGES.qb
+You shanked %s	你放倒了 %s	scripts\NETMESSAGES.qb
+You slapped %s silly	你把 %s 拍晕了	scripts\NETMESSAGES.qb
+You showed the door to %s	你把 %s 赶走了	scripts\NETMESSAGES.qb
+You dropped %s like a bad habit	你把 %s 撂倒了	scripts\NETMESSAGES.qb
+You made %s lick the floor	你让 %s 啃了地板	scripts\NETMESSAGES.qb
+You are %s's daddy	你完全压制了 %s	scripts\NETMESSAGES.qb
+Airborne face smack to %s!	对 %s 施展空中拍脸！	scripts\NETMESSAGES.qb
+Face smack to %s!	给 %s 一记耳光！	scripts\NETMESSAGES.qb
+25,000 pts	25,000分	scripts\gameoptions.qb
+25,000 pts	25,000分	scripts\scorechallenge.qb
+50,000 pts	50,000分	scripts\gameoptions.qb
+50,000 pts	50,000分	scripts\scorechallenge.qb
+75,000 pts	75,000分	scripts\gameoptions.qb
+75,000 pts	75,000分	scripts\scorechallenge.qb
+100,000 pts	100,000分	scripts\gameoptions.qb
+100,000 pts	100,000分	scripts\scorechallenge.qb
+250,000 pts	250,000分	scripts\gameoptions.qb
+250,000 pts	250,000分	scripts\scorechallenge.qb
+500,000 pts	500,000分	scripts\gameoptions.qb
+500,000 pts	500,000分	scripts\scorechallenge.qb
+1,000,000 pts	1,000,000分	scripts\gameoptions.qb
+1,000,000 pts	1,000,000分	scripts\scorechallenge.qb
+2,000,000 pts	2,000,000分	scripts\gameoptions.qb
+2,000,000 pts	2,000,000分	scripts\scorechallenge.qb
+5,000,000 pts	5,000,000分	scripts\gameoptions.qb
+5,000,000 pts	5,000,000分	scripts\scorechallenge.qb
+10,000,000 pts	10,000,000分
+50,000,000 pts	50,000,000分
+100,000,000 pts	100,000,000分
+25,000 points	25,000分
+50,000 points	50,000分	scripts\NET.qb
+50,000 points	50,000分	scripts\gamemenu.qb
+50,000 points	50,000分	scripts\gameoptions.qb
+100,000 points	100,000分
+10 seconds	10秒	scripts\gameoptions.qb
+20 seconds	20秒	scripts\gameoptions.qb
+30 seconds	30秒	scripts\KING.qb
+30 seconds	30秒	scripts\gameoptions.qb
+1 minute	1分钟	scripts\KING.qb
+1 minute	1分钟	scripts\gameoptions.qb
+2 minutes	2分钟	scripts\KING.qb
+2 minutes	2分钟	scripts\NET.qb
+2 minutes	2分钟	scripts\gameoptions.qb
+5 minutes	5分钟	scripts\KING.qb
+5 minutes	5分钟	scripts\gameoptions.qb
+10 minutes	10分钟	scripts\KING.qb
+10 minutes	10分钟	scripts\gameoptions.qb
+1 capture	1次	scripts\gameoptions.qb
+2 captures	2次	scripts\gameoptions.qb
+5 captures	5次	scripts\NET.qb
+5 captures	5次	scripts\gameoptions.qb
+10 captures	10次	scripts\gameoptions.qb
+25 captures	25次	scripts\gameoptions.qb
++1 to stats	+1 属性	scripts\gameoptions.qb
+-1 to stats	-1 属性	scripts\gameoptions.qb
++2 to stats	+2 属性	scripts\gameoptions.qb
+-2 to stats	-2 属性	scripts\gameoptions.qb
++3 to stats	+3 属性	scripts\gameoptions.qb
+-3 to stats	-3 属性	scripts\gameoptions.qb
++4 to stats	+4 属性	scripts\gameoptions.qb
+-4 to stats	-4 属性	scripts\gameoptions.qb
++5 to stats	+5 属性	scripts\gameoptions.qb
+-5 to stats	-5 属性	scripts\gameoptions.qb

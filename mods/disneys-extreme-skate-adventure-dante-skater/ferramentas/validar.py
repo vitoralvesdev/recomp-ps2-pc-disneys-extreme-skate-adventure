@@ -4,7 +4,7 @@ jogo carrega (menu e fase). Modelo citado e ausente trava o carregamento.
 Uso: python -I validar.py <saida-do-teste> [dante cj]
 """
 import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'disneys-extreme-skate-adventure-cj-skater', 'ferramentas'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from prelib import pre_bytes
 
 out, tags = sys.argv[1], sys.argv[2:] or ['dante']

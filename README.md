@@ -35,6 +35,15 @@ Além dos skatistas do jogo, dá para jogar com o **CJ** (GTA San Andreas) e com
 
 Os dois usam o esqueleto e os truques do Kid. Arquivos, origem de cada um e o que falta conferir: [mod do CJ](docs/mod-cj.md) e [mod do Dante](docs/mod-dante.md).
 
+## Co-op para 2 jogadores (em construção)
+
+- **Mod `players-co-op`:** menu Multiplayer com disputa CO-OP por meta de pontos regulável; CJ e Dante liberados na tela dividida e com pranchas próprias (não vistas em jogo). Primeira versão jogada; os ajustes estão compilados, ainda não vistos em jogo ([detalhes](docs/mod-players-co-op.md)).
+- Menus, opções e mensagens do multiplayer traduzidos nos 11 idiomas; validado offline, ainda não em jogo.
+
+## Mods em emulador de PS2 (em construção)
+
+- **Instalador de ISO:** grava os mods CJ e/ou Dante numa cópia da sua própria ISO; compilado e conferido offline, ainda não testado em emulador ([viabilidade e uso](docs/mod-iso-ps2.md)).
+
 ## Controles
 
 | Ação                | Teclado                        |
