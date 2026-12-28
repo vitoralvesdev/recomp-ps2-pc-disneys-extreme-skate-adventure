@@ -99,21 +99,23 @@ int main(int argc, char** argv)
         const size_t endBefore = listEntries(shed.data(), shed.size(), before);
         putString(0x5000, "cdrom0:\\STREAMS\\STREAMS.HED;1");
         onOpen(ram.data(), 0x5000, 9);
+        // Como o jogo: mede o arquivo (SEEK_END) e reserva esse tamanho arredondado para 2048.
+        const size_t reported = static_cast<size_t>(onSeek(9, 2, static_cast<int32_t>(shed.size())));
+        const size_t cap = (reported + 0x7FF) & ~static_cast<size_t>(0x7FF);
         const uint32_t sAddr = 0x600000;
-        std::fill(ram.begin() + sAddr, ram.begin() + sAddr + shed.size() + 4096, 0xCD);
+        std::fill(ram.begin() + sAddr, ram.begin() + sAddr + cap + 4096, 0xCD);
         std::memcpy(&ram[sAddr], shed.data(), shed.size());
         onRead(ram.data(), 9, sAddr, static_cast<int32_t>(shed.size()));
         onClose(9);
         std::vector<std::string> after;
-        const size_t endAfter = listEntries(&ram[sAddr], shed.size() + 4096, after);
-        const size_t cap = (shed.size() + 0x7FF) & ~static_cast<size_t>(0x7FF);
-        const bool on = cjOn && std::string(cjOn).find("cj") != std::string::npos;
+        const size_t endAfter = listEntries(&ram[sAddr], cap, after);
+        const bool on = cjOn && (std::string(cjOn).find("cj") != std::string::npos || std::string(cjOn).find("dante") != std::string::npos);
         int added = 0;
-        for (const auto& n : after) if (n.rfind("\\Streams\\pros\\cj\\cj_", 0) == 0) ++added;
-        std::cout << "STREAMS.HED: " << before.size() << " -> " << after.size() << " entradas (" << added << " do CJ), fim em " << endAfter << " de " << cap << "\n";
+        for (const auto& n : after) if (n.rfind("\\Streams\\pros\\cj\\cj_", 0) == 0 || n.rfind("\\Streams\\pros\\dante\\dante_", 0) == 0) ++added;
+        std::cout << "STREAMS.HED: " << before.size() << " -> " << after.size() << " entradas (" << added << " de mods), fim em " << endAfter << " de " << cap << "\n";
         if (on) {
-            if (added == 0 || after.size() != before.size() + added || endAfter + 4 > cap || !std::equal(before.begin(), before.end(), after.begin())) { std::cerr << "STREAMS.HED do CJ invalido\n"; ++failures; }
-        } else if (after.size() != before.size() || endBefore != endAfter) { std::cerr << "STREAMS.HED mudou com o mod desligado\n"; ++failures; }
+            if (added == 0 || reported <= shed.size() || after.size() != before.size() + added || endAfter + 4 > cap || !std::equal(before.begin(), before.end(), after.begin())) { std::cerr << "STREAMS.HED do CJ invalido\n"; ++failures; }
+        } else if (reported != shed.size() || after.size() != before.size() || endBefore != endAfter) { std::cerr << "STREAMS.HED mudou com o mod desligado\n"; ++failures; }
     }
     return failures || !served ? 1 : 0;
 }

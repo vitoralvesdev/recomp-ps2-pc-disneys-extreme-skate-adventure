@@ -1119,23 +1119,11 @@ bool PS2Runtime::initialize(const char *title)
         switch (hostWindowModeFromEnv())
         {
         case HostWindowMode::Borderless:
-            // Undecorated window covering the current monitor at its desktop mode.
+        case HostWindowMode::Fullscreen:
+            // Undecorated window covering the current monitor at its desktop mode. "Fullscreen" uses it too: GLFW's
+            // exclusive fullscreen minimizes on focus loss, so screen captures (PrtScn, Win+Shift+S) failed.
             ToggleBorderlessWindowed();
             break;
-        case HostWindowMode::Fullscreen:
-        {
-            // ToggleFullscreen switches the monitor to the window size: grow the
-            // window to the monitor's current mode first so the desktop
-            // resolution is kept instead of dropping to 640x448.
-            // The title bar goes first: Windows caps a framed window below the
-            // monitor height, raylib would keep that smaller size in fullscreen
-            // and the picture would leave black bars at the sides and bottom.
-            const int monitor = GetCurrentMonitor();
-            SetWindowState(FLAG_WINDOW_UNDECORATED);
-            SetWindowSize(GetMonitorWidth(monitor), GetMonitorHeight(monitor));
-            ToggleFullscreen();
-            break;
-        }
         case HostWindowMode::Windowed:
             break;
         }

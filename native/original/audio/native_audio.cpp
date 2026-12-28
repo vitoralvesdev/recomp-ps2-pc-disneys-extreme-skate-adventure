@@ -88,22 +88,23 @@ void catalog() {
  // Mod do CJ: mods/disneys-extreme-skate-adventure-cj-skater/vozes/cj_*.wav (PCM 16 bits) viram vozes "stream/pros/cj/<nome>"; o script cj_voice_bail
  // (disc_overlay.cpp) as toca quando o skatista e o CJ.
  // O caminho vem em UTF-16 (a pasta do projeto pode ter acento): getenv devolveria bytes ANSI e u8path lancaria excecao.
- if(const char*mods=std::getenv("DISNEY_MODS_ATIVOS");mods&&(","+std::string(mods)+",").find(",cj,")!=std::string::npos) try {
-  if(const wchar_t*wdir=_wgetenv(L"DISNEY_MOD_CJ_DIR")) {
+ for(const std::string mod:{"cj","dante"})
+ if(const char*mods=std::getenv("DISNEY_MODS_ATIVOS");mods&&(","+std::string(mods)+",").find(","+mod+",")!=std::string::npos) try {
+  if(const wchar_t*wdir=_wgetenv(mod=="cj"?L"DISNEY_MOD_CJ_DIR":L"DISNEY_MOD_DANTE_DIR")) {
    const std::filesystem::path dir(wdir);
    const auto utf8=[](const std::filesystem::path&p){const auto u=p.generic_u8string();return std::string(u.begin(),u.end());};
    std::error_code ec;int n=0;
    for(const auto&e:std::filesystem::directory_iterator(dir/"vozes",ec)) {
     std::string stem=utf8(e.path().stem());for(char&c:stem)if(c>='A'&&c<='Z')c+=32;
-    if(e.path().extension()!=".wav"||stem.rfind("cj_",0)!=0)continue;
-    const auto key="stream/pros/cj/"+stem;assets[key]={utf8(e.path()),0,0,{},0,key};++n;
+    if(e.path().extension()!=".wav"||stem.rfind(mod+"_",0)!=0)continue;
+    const auto key="stream/pros/"+mod+"/"+stem;assets[key]={utf8(e.path()),0,0,{},0,key};++n;
    }
-   // Musica da tela de selecao: mods/.../musica/cj.wav vira "music/cj" (o mod troca a musica do Woody por ela).
-   const auto music=dir/"musica"/"cj.wav";
-   if(std::filesystem::is_regular_file(music,ec)){assets["music/cj"]={utf8(music),0,0,{},0,"music/cj"};++n;}
-   std::fprintf(stderr,"[mod-cj] %d vozes/musicas do CJ em %s\n",n,utf8(dir).c_str());
+   // Musica da tela de selecao: mods/.../musica/<mod>.wav vira "music/<mod>" (o mod troca a musica do Woody por ela).
+   const auto music=dir/"musica"/(mod+".wav");
+   if(std::filesystem::is_regular_file(music,ec)){assets["music/"+mod]={utf8(music),0,0,{},0,"music/"+mod};++n;}
+   std::fprintf(stderr,"[mod-%s] %d vozes/musicas em %s\n",mod.c_str(),n,utf8(dir).c_str());
   }
- } catch(const std::exception&e){std::fprintf(stderr,"[mod-cj] audio do CJ ignorado: %s\n",e.what());}
+ } catch(const std::exception&e){std::fprintf(stderr,"[mod-%s] audio ignorado: %s\n",mod.c_str(),e.what());}
  std::set<uint32_t> ambiguous;
  for(const auto&[key,asset]:assets)if(key.rfind("stream/",0)==0) {
   const uint32_t hash=originalHash(key.substr(key.find_last_of('/')+1));
@@ -150,7 +151,7 @@ std::shared_ptr<Sample> load(Asset* asset) {
  // (FUN_000002f0 and command 0xd0). Installs before 08/12/2026 wrote these WAVs as 48000 Hz, which played every
  // line 2.18x too fast and high; the header is not trusted for stream/ keys.
  // Vozes do mod do CJ (stream/pros/cj/, WAVs do usuario) trazem a taxa certa no cabecalho: sem esta excecao tocavam a 22050 Hz, meia velocidade e uma oitava abaixo.
- if(asset->name.rfind("stream/",0)==0&&asset->name.rfind("stream/pros/cj/",0)!=0)s->sampleRate=22050;
+ if(asset->name.rfind("stream/",0)==0&&asset->name.rfind("stream/pros/cj/",0)!=0&&asset->name.rfind("stream/pros/dante/",0)!=0)s->sampleRate=22050;
  asset->data=s;asset->id=nextId++;samples[asset->id]=s;
  return s;
 }
@@ -244,7 +245,7 @@ bool disneyNativeAudioInvoke(uint32_t at,uint8_t*ram,R5900Context*c) {
   catalog();auto entry=streamHashes.find(a);Asset*asset=entry==streamHashes.end()?nullptr:&assets.at(entry->second);
   if(asset&&traceEnabled&&traceLines<traceLineCap)std::fprintf(stderr,"[native-audio] Voice event %08x -> %s\n",a,entry->second.c_str());
   // Mod do CJ: uma fala por vez. O jogo tem dois canais de voz e tocava a fala nova por cima da anterior.
-  const auto cjLine=[](const std::string&key){return key.rfind("stream/pros/cj/",0)==0;};
+  const auto cjLine=[](const std::string&key){return key.rfind("stream/pros/cj/",0)==0||key.rfind("stream/pros/dante/",0)==0;};
   if(asset&&cjLine(asset->name)&&std::any_of(voices.begin()+voiceBase,voices.begin()+musicVoice,[&](const Voice&v){return v.sample&&cjLine(v.sample->name);})){finish(c,0);break;}
   auto s=load(asset);finish(c,b<2&&play(voiceBase+b,s,c->f[12],c->f[13],c->f[14]));break;
  }

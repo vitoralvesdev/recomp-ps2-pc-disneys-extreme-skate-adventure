@@ -5,6 +5,7 @@
 #include "ps2_runtime.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cctype>
 #include <cmath>
@@ -501,6 +502,8 @@ struct State {
     bool artFixes = false;  // correcoes de arte do port: ligadas sempre, em qualquer idioma
     bool widescreen = false;  // DISNEY_WIDESCREEN=1: camera 16:9, em qualquer idioma
     bool cjMod = false;       // DISNEY_MODS_ATIVOS contem "cj": personagem CJ (docs/mod-cj.md)
+    bool danteMod = false;    // idem "dante" (docs/mod-dante.md)
+    fs::path danteDir;        // DISNEY_MOD_DANTE_DIR
     fs::path textsPath, recipesDir, cjDir;  // cjDir: pasta com models/cj/cj.{skin,tex,cas}.ps2 (DISNEY_MOD_CJ_DIR)
     Script script = Script::Latin;
     Charset charset;                                    // letras usadas pelos textos (escritas nao latinas)
@@ -511,6 +514,7 @@ struct State {
     bool haveWad = false;
     int32_t hedFd = -1;
     int32_t streamsHedFd = -1;  // STREAMS.HED aberto (mod do CJ: vozes novas na lista de streams)
+    size_t streamsHedSize = 0;  // tamanho informado ao jogo por onSeek (arquivo + falas dos mods)
 };
 
 State& state()
@@ -528,6 +532,46 @@ fs::path envPath(const char* name)
     if (const char* v = std::getenv(name); v && *v) return fromUtf8(v);
 #endif
     return {};
+}
+
+// Uma fala em silencio total ocuparia um sorteio sem se ouvir nada: fica de fora da lista do mod.
+bool hasSound(const fs::path& wav)
+{
+    std::ifstream f(wav, std::ios::binary);
+    const std::vector<char> bytes{std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()};
+    static constexpr char tag[] = {'d', 'a', 't', 'a'};
+    const auto data = std::search(bytes.begin(), bytes.end(), std::begin(tag), std::end(tag));
+    if (bytes.end() - data <= 8) return false;
+    return std::any_of(data + 8, bytes.end(), [](char c) { return c != 0; });
+}
+
+// Falas presentes em <dir>/vozes (<tag>_bail01.., <tag>_trick01..). Sem teto por personagem: o buffer do STREAMS.HED
+// cresce junto com a lista (ver onSeek).
+std::vector<std::string> modVoices(const State& s, const char* tag)
+{
+    const fs::path dir = (std::strcmp(tag, "cj") == 0 ? s.cjDir : s.danteDir) / "vozes";
+    std::vector<std::string> names;
+    for (int k = 1; k <= static_cast<int>(detail::kCjMaxVoices); ++k)
+        for (const char* kind : {"bail", "trick"}) {
+            char leaf[32];
+            std::snprintf(leaf, sizeof leaf, "%s_%s%02d", tag, kind, k);
+            const fs::path wav = dir / (std::string(leaf) + ".wav");
+            std::error_code ec;
+            if (!fs::is_regular_file(wav, ec)) continue;
+            if (hasSound(wav)) names.push_back(leaf);
+            else std::fprintf(stderr, "[mod-%s] fala muda ignorada: %s.wav\n", tag, leaf);
+        }
+    return names;
+}
+
+// Falas de todos os mods ligados, na ordem em que entram no STREAMS.HED.
+std::vector<std::string> allModVoices(const State& s)
+{
+    std::vector<std::string> names;
+    if (s.cjMod) names = modVoices(s, "cj");
+    if (s.danteMod)
+        for (auto& n : modVoices(s, "dante")) names.push_back(std::move(n));
+    return names;
 }
 
 // A area virtual do WAD serve os idiomas (textos/fontes) e as correcoes de arte do port.
@@ -553,6 +597,11 @@ void configure(State& s)
     if (s.cjMod) {
         s.cjDir = envPath("DISNEY_MOD_CJ_DIR");
         logf("mod CJ ligado");
+    }
+    s.danteMod = modEnabled("dante");
+    if (s.danteMod) {
+        s.danteDir = envPath("DISNEY_MOD_DANTE_DIR");
+        logf("mod Dante ligado");
     }
     const char* lang = std::getenv("DISNEY_IDIOMA");
     const fs::path dir = envPath("DISNEY_IDIOMAS_DIR");
@@ -695,128 +744,152 @@ void build(State& s, const std::vector<HedEntry>& hed)
     const bool translate = s.enabled && loadTranslations(s.textsPath, tr, s.script, s.charset);
     // Mod do CJ: a entrada da tela de selecao so entra se o perfil tambem entrou (sem perfil o jogo falharia).
     // Os tres arquivos do corpo (gerados por tools/cj, fora do repositorio) tambem precisam existir.
-    bool cjReady = false;
-    std::vector<std::pair<std::string, std::vector<uint8_t>>> cjFiles;
-    bool cjPhotoTex = false;
-    bool cjPhoto = false;  // EXPERIMENTAL (foto_na_faixa.txt na pasta do mod): foto propria na faixa, ver docs/mod-cj.md
-    bool cjVideo = false;  // video/cj.pss presente: a selecao do CJ usa "movies\\cj"
+    struct Extra {
+        detail::ModSkater sk;
+        fs::path dir;
+        bool music = false, photo = false, video = false;
+        std::vector<std::string> bail, trick;
+        std::vector<std::pair<std::string, std::vector<uint8_t>>> files;
+    };
+    std::vector<Extra> extras;  // personagens de mod aceitos, na ordem em que entram na selecao (indices 14 e 15)
     bool cjDrum = false;   // tambor de fotos com 15 cartoes aplicado (skateshopscn.pre); sem ele a roleta mantem 14 e o CJ divide o cartao 0
     const HedEntry* cjScn = nullptr;
     std::vector<uint8_t> cjDrumPre;
-    bool cjMusic = false;  // musica/cj.wav presente: a selecao do CJ toca "music\\CJ" (servida pelo native_audio)
-    std::vector<std::string> cjTrickVoices;  // cj_trick01.. presentes
-    std::vector<std::string> cjVoices;  // cj_bail01.. presentes em mods/disneys-extreme-skate-adventure-cj-skater/vozes
-    if (s.cjMod) {
-        {
-            std::error_code pec;
+    if (s.cjMod || s.danteMod) {
+        std::vector<Extra> wanted;
+        if (s.cjMod) {
+            Extra x;
+            x.dir = s.cjDir;
+            std::error_code mec;
+            x.music = fs::is_regular_file(x.dir / "musica" / "cj.wav", mec);
+            x.video = fs::is_regular_file(x.dir / "video" / "cj.pss", mec);
             // Modo experimental da foto propria: "tex" = so o cj.tex.ps2.foto (5 texturas); "tudo" = textura + troca no script.
             // Vem de DISNEY_MOD_CJ_FOTO ou do conteudo de foto_na_faixa.txt (vazio = "tudo").
             std::string mode;
             if (const char* v = std::getenv("DISNEY_MOD_CJ_FOTO")) mode = v;
-            else if (fs::is_regular_file(s.cjDir / "foto_na_faixa.txt", pec)) mode = "tudo";
-            const bool texFile = fs::is_regular_file(s.cjDir / "models" / "cj" / "cj.tex.ps2.foto", pec);
-            cjPhotoTex = texFile && (mode == "tex" || mode == "tudo");
-            cjPhoto = cjPhotoTex && mode == "tudo";
-            std::fprintf(stderr, "[mod-cj] foto propria na faixa (experimental): textura %s, script %s\n", cjPhotoTex ? "ligada" : "desligada", cjPhoto ? "ligado" : "desligado");
+            else if (fs::is_regular_file(x.dir / "foto_na_faixa.txt", mec)) mode = "tudo";
+            x.photo = mode == "tudo" && fs::is_regular_file(x.dir / "models" / "cj" / "cj.tex.ps2.foto", mec);
+            wanted.push_back(std::move(x));
         }
-        for (const char* leaf : {"cj.skin.ps2", "cj.tex.ps2", "cj.cas.ps2", "cjboard.skin.ps2", "cjboard.tex.ps2", "cjboard.cas.ps2"}) {
-            std::vector<uint8_t> bytes;
-            const bool photoTex = cjPhotoTex && std::strcmp(leaf, "cj.tex.ps2") == 0;
-            std::ifstream f(s.cjDir / "models" / "cj" / (photoTex ? "cj.tex.ps2.foto" : leaf), std::ios::binary);
-            if (f) bytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
-            if (!bytes.empty()) cjFiles.emplace_back(std::string("models\\cj\\") + leaf, std::move(bytes));
-        }
-        {
+        if (s.danteMod) {
+            Extra x;
+            x.sk = detail::kDanteSkater;
+            x.dir = s.danteDir;
             std::error_code mec;
-            cjMusic = fs::is_regular_file(s.cjDir / "musica" / "cj.wav", mec);
-            cjVideo = fs::is_regular_file(s.cjDir / "video" / "cj.pss", mec);
+            x.music = fs::is_regular_file(x.dir / "musica" / "dante.wav", mec);
+            x.video = fs::is_regular_file(x.dir / "video" / "dante.pss", mec);
+            wanted.push_back(std::move(x));
         }
-        for (int k = 1; k <= static_cast<int>(detail::kCjMaxVoices); ++k) {
-            for (const char* kind : {"bail", "trick"}) {
-                char leaf[32];
-                std::snprintf(leaf, sizeof leaf, "cj_%s%02d", kind, k);
-                std::error_code vec;
-                if (fs::is_regular_file(s.cjDir / "vozes" / (std::string(leaf) + ".wav"), vec))
-                    (kind[0] == 'b' ? cjVoices : cjTrickVoices).push_back(leaf);
+        for (auto& x : wanted) {
+            const std::string tag = x.sk.tag;
+            std::vector<std::string> leaves = {tag + ".skin.ps2", tag + ".tex.ps2", tag + ".cas.ps2"};
+            if (x.sk.ownBoard)
+                for (const char* ext : {"board.skin.ps2", "board.tex.ps2", "board.cas.ps2"}) leaves.push_back(tag + ext);
+            for (const auto& leaf : leaves) {
+                std::vector<uint8_t> bytes;
+                std::ifstream f(x.dir / "models" / tag / (x.photo && leaf == "cj.tex.ps2" ? leaf + ".foto" : leaf), std::ios::binary);
+                if (f) bytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+                if (!bytes.empty()) x.files.emplace_back("models\\" + tag + "\\" + leaf, std::move(bytes));
+            }
+            if (x.files.size() != leaves.size()) {
+                std::fprintf(stderr, "[mod-%s] corpo nao encontrado em %s; o mod nao foi aplicado\n", x.sk.tag, utf8(x.dir).c_str());
+                x.files.clear();
             }
         }
-        const bool filesOk = cjFiles.size() == 6;
-        const HedEntry* e = lookup("\\pre\\qb.pre");
-        std::vector<uint8_t> raw;
-        Pre pre;
-        if (filesOk && e && readRange(wad, e->offset, e->size, raw) && parsePre(raw, pre)) {
-            for (auto& pe : pre.entries) {
-                if (lower(pe.name) != "scripts\\disneytricks.qb" || !loadData(pe)) continue;
-                cjReady = detail::addCjSkaterProfile(pe.data) && detail::addCjAppearance(pe.data, true);
+        // as falas sao opcionais: sem arquivos em vozes/ o personagem fica com as vozes do Kid
+        for (auto& x : wanted)
+            for (const auto& name : modVoices(s, x.sk.tag))
+                (name.find("_bail") != std::string::npos ? x.bail : x.trick).push_back(name);
+        // Ensaio: cada personagem so entra se o perfil, a entrada da selecao e o ped do palco forem todos aplicaveis.
+        std::vector<uint8_t> tricks, select, stage;
+        const auto readQb = [&](const char* preName, const char* qbName, std::vector<uint8_t>& dest) {
+            const HedEntry* e = lookup(preName);
+            std::vector<uint8_t> raw;
+            Pre pre;
+            if (!e || !readRange(wad, e->offset, e->size, raw) || !parsePre(raw, pre)) return;
+            for (auto& pe : pre.entries)
+                if (lower(pe.name) == qbName && loadData(pe)) dest = pe.data;
+        };
+        readQb("\\pre\\qb.pre", "scripts\\disneytricks.qb", tricks);
+        readQb("\\pre\\skateshop.pre", "levels\\skateshop\\skateshop_scripts.qb", select);
+        readQb("\\pre\\skateshop.pre", "levels\\skateshop\\skateshop.qb", stage);
+        for (auto& x : wanted) {
+            if (x.files.empty()) continue;
+            std::vector<uint8_t> t = tricks, sel = select, st = stage;
+            if (detail::addCjSkaterProfile(t, x.sk) && detail::addCjAppearance(t, true, x.sk) &&
+                detail::addCjSelectEntry(sel, x.music, x.photo, x.video, true, x.sk) && detail::addCjStagePed(st, true, x.sk)) {
+                tricks = std::move(t);
+                select = std::move(sel);
+                stage = std::move(st);
+                extras.push_back(std::move(x));
+            } else {
+                std::fprintf(stderr, "[mod-%s] scripts de personagens nao reconhecidos; o mod nao foi aplicado\n", x.sk.tag);
             }
-            // as falas sao opcionais: sem arquivos em mods/disneys-extreme-skate-adventure-cj-skater/vozes o CJ fica com as vozes do Kid
-
         }
-        // a tela de selecao precisa dos dois: a entrada nova do array e o ped que ela cria
-        bool selectOk = false, stageOk = false;
-        if (cjReady) {
+        if (!extras.empty()) {
             cjScn = lookup("\\pre\\skateshopscn.pre");
             std::vector<uint8_t> scnRaw;
             Pre scnPre;
+            const int count = 14 + static_cast<int>(extras.size());
             if (cjScn && readRange(wad, cjScn->offset, cjScn->size, scnRaw) && parsePre(scnRaw, scnPre)) {
-                bool ownPhoto = false;
-                std::vector<uint8_t> fotoBin;
-                {
-                    std::ifstream ff(s.cjDir / "foto.bin", std::ios::binary);
+                // um unico slot de VRAM livre: com duas fotos ele e dividido ao meio; personagem sem foto.bin repete o cartao 0
+                int photoCard = -1;
+                bool split = false;
+                std::vector<std::vector<uint8_t>> photos;
+                for (size_t n = 0; n < extras.size(); ++n) {
+                    std::ifstream ff(extras[n].dir / "foto.bin", std::ios::binary);
+                    std::vector<uint8_t> fotoBin;
                     if (ff) fotoBin.assign(std::istreambuf_iterator<char>(ff), std::istreambuf_iterator<char>());
+                    if (fotoBin.size() != 5120) continue;
+                    if (photos.empty()) photoCard = 14 + static_cast<int>(n);
+                    photos.push_back(std::move(fotoBin));
                 }
+                if (photos.size() == 2) {
+                    photos[0] = detail::mergePhotos(photos[0], photos[1]);
+                    split = true;
+                }
+                bool patched = false;
                 for (auto& pe : scnPre.entries)
-                    if (lower(pe.name) == "levels\\skateshop\\skateshop.tex.ps2" && !fotoBin.empty() && loadData(pe) && detail::patchCjPhotoTexture(pe.data, fotoBin)) {
+                    if (!photos.empty() && lower(pe.name) == "levels\\skateshop\\skateshop.tex.ps2" && loadData(pe) &&
+                        detail::patchCjPhotoTexture(pe.data, photos[0])) {
                         pe.modified = true;
-                        ownPhoto = true;
+                        patched = true;
                     }
+                if (!patched) { photoCard = -1; split = false; }
                 for (auto& pe : scnPre.entries)
-                    if (lower(pe.name) == "levels\\skateshop\\skateshop.geom.ps2" && loadData(pe) && detail::addCjDrum15(pe.data, ownPhoto ? 0x3a20u : 0u, ownPhoto ? 0x3fb1u : 0u)) {
+                    if (lower(pe.name) == "levels\\skateshop\\skateshop.geom.ps2" && loadData(pe) &&
+                        detail::addCjDrum15(pe.data, photoCard >= 0 ? 0x3a20u : 0u, photoCard >= 0 ? 0x3fb1u : 0u, count, photoCard, split)) {
                         pe.modified = true;
                         cjDrum = true;
                     }
-                std::fprintf(stderr, "[mod-cj] foto propria do CJ no cartao novo: %s\n", ownPhoto && cjDrum ? "aplicada" : "nao aplicada");
                 if (cjDrum) cjDrumPre = buildPre(scnPre);
             }
-            std::fprintf(stderr, "[mod-cj] tambor de fotos com 15 cartoes: %s\n", cjDrum ? "aplicado" : "nao aplicado (roleta com 14 faces)");
+            std::fprintf(stderr, "[mods] tambor de fotos com %d cartoes: %s\n", count, cjDrum ? "aplicado" : "nao aplicado (roleta com 14 faces)");
         }
-        const HedEntry* shop = lookup("\\pre\\skateshop.pre");
-        std::vector<uint8_t> shopRaw;
-        Pre shopPre;
-        if (cjReady && shop && readRange(wad, shop->offset, shop->size, shopRaw) && parsePre(shopRaw, shopPre)) {
-            for (auto& pe : shopPre.entries) {
-                const std::string low = lower(pe.name);
-                if (low == "levels\\skateshop\\skateshop_scripts.qb" && loadData(pe)) selectOk = detail::addCjSelectEntry(pe.data, cjMusic, cjPhoto, cjVideo, cjDrum);
-                else if (low == "levels\\skateshop\\skateshop.qb" && loadData(pe)) stageOk = detail::addCjStagePed(pe.data, true);
-            }
-        }
-        cjReady = cjReady && selectOk && stageOk;
-        if (!filesOk)
-            std::fprintf(stderr, "[mod-cj] corpo do CJ nao encontrado em %s; o mod nao foi aplicado\n", utf8(s.cjDir).c_str());
-        else if (!cjReady)
-            std::fputs("[mod-cj] scripts de personagens nao reconhecidos; o mod nao foi aplicado\n", stderr);
     }
-    if (s.cjMod && cjReady && cjDrum && cjScn && !cjDrumPre.empty()) add(*cjScn, std::move(cjDrumPre));
+    if (cjDrum && cjScn && !cjDrumPre.empty()) add(*cjScn, std::move(cjDrumPre));
     // Mod do CJ: as 5 animacoes de palco do ped (copias das do esqueleto do Kid, com o prefixo ".\\anims\\<nome>\\" que o jogo usa para
     // os peds do palco) entram no skateshop.pre, o mesmo pacote que guarda as animacoes dos outros peds.
     std::vector<PreEntry> cjPedAnims;
-    if (s.cjMod && cjReady) {
+    if (!extras.empty()) {
         const HedEntry* ak = lookup("\\pre\\anims_kid.pre");
         std::vector<uint8_t> raw;
         Pre pre;
         if (ak && readRange(wad, ak->offset, ak->size, raw) && parsePre(raw, pre)) {
-            for (const char* leaf : {"default", "StandIdle", "Stage_Idle", "Stage_FidgetA", "Stage_FidgetB"})
-                for (const auto& src : pre.entries)
-                    if (lower(src.name) == lower(std::string("anims\\kid\\") + leaf + ".ska.ps2")) {
-                        PreEntry copy = src;
-                        copy.name = std::string(".\\anims\\cjped\\") + leaf + std::string(".ska.ps2");
-                        copy.nameField.assign(copy.name.begin(), copy.name.end());
-                        copy.nameField.push_back(0);
-                        while (copy.nameField.size() & 3u) copy.nameField.push_back(0);
-                        cjPedAnims.push_back(std::move(copy));
-                    }
+            for (const auto& x : extras)
+                for (const char* leaf : {"default", "StandIdle", "Stage_Idle", "Stage_FidgetA", "Stage_FidgetB"})
+                    for (const auto& src : pre.entries)
+                        if (lower(src.name) == lower(std::string("anims\\kid\\") + leaf + ".ska.ps2")) {
+                            PreEntry copy = src;
+                            copy.name = std::string(".\\anims\\") + x.sk.tag + "ped\\" + leaf + ".ska.ps2";
+                            copy.nameField.assign(copy.name.begin(), copy.name.end());
+                            copy.nameField.push_back(0);
+                            while (copy.nameField.size() & 3u) copy.nameField.push_back(0);
+                            cjPedAnims.push_back(std::move(copy));
+                        }
         }
-        if (cjPedAnims.size() != 5) std::fprintf(stderr, "[mod-cj] animacoes do Kid para o ped do palco incompletas (%zu de 5)\n", cjPedAnims.size());
+        if (cjPedAnims.size() != 5 * extras.size())
+            std::fprintf(stderr, "[mods] animacoes do Kid para os peds do palco incompletas (%zu)\n", cjPedAnims.size());
     }
     {
         int totalReplaced = 0, totalPres = 0;
@@ -828,7 +901,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 continue;  // pacotes de fonte: tratados em 2)
             const bool globalScripts = n == "\\pre\\qb.pre";
             const bool mainMenu = n == "\\pre\\skateshop.pre";
-            if (!translate && !mainMenu && !(globalScripts && (s.widescreen || s.cjMod))) continue;
+            if (!translate && !mainMenu && !(globalScripts && (s.widescreen || !extras.empty()))) continue;
             if (!preHasQb(wad, e.offset, e.size)) continue;
             std::vector<uint8_t> raw;
             Pre pre;
@@ -842,26 +915,32 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 const bool camera = s.widescreen && globalScripts && low == "scripts\\camera.qb";
                 const bool gameflow = s.widescreen && globalScripts && low == "scripts\\gameflow.qb";
                 const bool menu = mainMenu && low == "levels\\skateshop\\skateshop_scripts.qb";
-                const bool cjProfiles = s.cjMod && cjReady && globalScripts && low == "scripts\\disneytricks.qb";
-                const bool cjVoice = s.cjMod && cjReady && globalScripts && !cjVoices.empty() && low == "scripts\\bails.qb";
-                const bool cjTrick = s.cjMod && cjReady && globalScripts && !cjTrickVoices.empty() &&
+                const bool cjProfiles = !extras.empty() && globalScripts && low == "scripts\\disneytricks.qb";
+                const bool voiceQb = !extras.empty() && globalScripts && low == "scripts\\bails.qb";
+                const bool trickQb = !extras.empty() && globalScripts &&
                                      (low == "scripts\\airtricks.qb" || low == "scripts\\grindscripts.qb" ||
                                       low == "scripts\\liptricks.qb" || low == "scripts\\manualtricks.qb");
                 // gamemenu.qb fica de fora: sem `case cj` o menu de fases mostra ao CJ todas as fases; com ele, so a faixa do Kid.
-                const bool cjNames = s.cjMod && cjReady && globalScripts && low == "scripts\\goal_utilities.qb";
-                const bool cjSelect = s.cjMod && cjReady && menu;
-                const bool cjStage = s.cjMod && cjReady && mainMenu && low == "levels\\skateshop\\skateshop.qb";
-                if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !cjVoice && !cjTrick && !cjNames) continue;
+                const bool cjNames = !extras.empty() && globalScripts && low == "scripts\\goal_utilities.qb";
+                const bool cjSelect = !extras.empty() && menu;
+                const bool cjStage = !extras.empty() && mainMenu && low == "levels\\skateshop\\skateshop.qb";
+                if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !voiceQb && !trickQb && !cjNames) continue;
                 if (!loadData(pe)) { ok = false; break; }
                 // antes da traducao, para os textos novos tambem serem traduzidos
                 if (menu && detail::addQuitGameOption(pe.data)) {
                     pe.modified = true;
                     quit = true;
                 }
-                if ((cjProfiles && detail::addCjSkaterProfile(pe.data) && detail::addCjAppearance(pe.data, true)) || (cjSelect && detail::addCjSelectEntry(pe.data, cjMusic, cjPhoto, cjVideo, cjDrum)) ||
-                    (cjStage && detail::addCjStagePed(pe.data, true)) || (cjVoice && detail::addCjBailVoice(pe.data, cjVoices)) ||
-                    (cjTrick && detail::addCjTrickVoice(pe.data, cjTrickVoices, low == "scripts\\airtricks.qb") > 0) ||
-                    (cjNames && detail::addCjNameCases(pe.data) > 0)) {
+                bool touched = false;
+                for (const auto& x : extras) {
+                    if (cjProfiles && detail::addCjSkaterProfile(pe.data, x.sk) && detail::addCjAppearance(pe.data, true, x.sk)) touched = true;
+                    if (cjSelect && detail::addCjSelectEntry(pe.data, x.music, x.photo, x.video, cjDrum, x.sk)) touched = true;
+                    if (cjStage && detail::addCjStagePed(pe.data, true, x.sk)) touched = true;
+                    if (cjNames && detail::addCjNameCases(pe.data, x.sk) > 0) touched = true;
+                    if (voiceQb && !x.bail.empty() && detail::addCjBailVoice(pe.data, x.bail, x.sk)) touched = true;
+                    if (trickQb && !x.trick.empty() && detail::addCjTrickVoice(pe.data, x.trick, low == "scripts\\airtricks.qb", x.sk) > 0) touched = true;
+                }
+                if (touched) {
                     pe.modified = true;
                     cj = true;
                 }
@@ -877,7 +956,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 }
             }
             if (!ok) { logf("%s nao foi reconstruido; fica o original", n.c_str()); continue; }
-            if (mainMenu && cj && cjPedAnims.size() == 5)
+            if (mainMenu && cj && cjPedAnims.size() == 5 * extras.size())
                 for (const auto& a : cjPedAnims) pre.entries.push_back(a);
             if (s.widescreen && globalScripts) {
                 // opcao nativa do port: so usa a reconstrucao do qb.pre feita aqui, por isso o prefixo proprio
@@ -888,7 +967,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 if (quit) std::fputs("[sair-do-jogo] opcao adicionada ao menu principal\n", stderr);
                 else std::fputs("[sair-do-jogo] menu principal nao reconhecido; fica sem a opcao\n", stderr);
             }
-            if (cj) std::fputs("[mod-cj] personagem CJ cadastrado nos scripts\n", stderr);
+            if (cj) std::fputs("[mods] personagens de mod cadastrados nos scripts\n", stderr);
             if (!files && !wide && !quit && !cj) continue;
             add(e, buildPre(pre));
             if (files) {
@@ -903,13 +982,13 @@ void build(State& s, const std::vector<HedEntry>& hed)
 
     // Mod do CJ: o corpo vai no pacote de animacoes do Kid, que o jogo carrega justo antes de montar o modelo
     // (load_pro_skater: anims_<first_name>.pre), e no dos peds do palco (skateshopped.pre).
-    if (s.cjMod && cjReady) {
+    if (!extras.empty()) {
       for (const char* target : {"\\pre\\anims_kid.pre", "\\pre\\skateshopped.pre"}) {
         const HedEntry* e = lookup(target);
         std::vector<uint8_t> raw;
         Pre pre;
         if (e && readRange(wad, e->offset, e->size, raw) && parsePre(raw, pre)) {
-            for (auto& file : cjFiles) {
+            for (const auto& x : extras) for (const auto& file : x.files) {
                 PreEntry pe;
                 pe.name = file.first;
                 pe.nameField.assign(pe.name.begin(), pe.name.end());
@@ -921,9 +1000,9 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 pre.entries.push_back(std::move(pe));
             }
             add(*e, buildPre(pre));
-            std::fprintf(stderr, "[mod-cj] corpo do CJ acrescentado a %s (%zu bytes)\n", target, s.overlays.back().bytes.size());
+            std::fprintf(stderr, "[mods] corpo dos personagens acrescentado a %s (%zu bytes)\n", target, s.overlays.back().bytes.size());
         } else {
-            std::fprintf(stderr, "[mod-cj] %s nao encontrado; o CJ nao vai aparecer\n", target);
+            std::fprintf(stderr, "[mods] %s nao encontrado; os personagens de mod nao vao aparecer\n", target);
         }
       }
     }
@@ -1249,22 +1328,23 @@ std::vector<uint8_t> qbCloneElement(const std::vector<uint8_t>& qb, const std::v
 // Mod do CJ, parte 1: perfil do personagem em master_skater_list (scripts\disneytricks.qb). O perfil novo e uma copia
 // do ultimo (o "Kid", esqueleto humano) com nome "cj" e aparencia "appearance_cj": ele joga com o esqueleto, as
 // animacoes e os truques do Kid, mas com o corpo proprio (models/cj/cj.skin).
-bool addCjSkaterProfile(std::vector<uint8_t>& qb)
+bool addCjSkaterProfile(std::vector<uint8_t>& qb, const ModSkater& m)
 {
     std::vector<QbToken> toks;
     size_t open = 0, close = 0;
     if (!tokenizeQb(qb, toks) || !qbFindArray(qb, toks, QbWriter::checksum("master_skater_list"), open, close)) return false;
     const auto elements = qbElements(toks, open, close);
-    if (elements.size() != 13) return false;
-    const auto [first, last] = elements.back();
+    if (elements.size() < 13 || elements.size() > 14) return false;  // 14: ja ha um personagem de mod
+    const auto [first, last] = elements[12];
     const std::vector<uint8_t> kidName = QbWriter().text("Kid").bytes;
     if (std::search(qb.begin() + toks[first].start, qb.begin() + toks[last].end, kidName.begin(), kidName.end()) ==
         qb.begin() + toks[last].end)
-        return false;  // o ultimo elemento nao e o do Kid: formato inesperado
+        return false;  // o 13o elemento nao e o do Kid: formato inesperado
+    const std::string appearance = std::string("appearance_") + m.tag;
     const std::vector<uint8_t> clone =
-        qbCloneElement(qb, toks, first, last, {{"Kid", "CJ"}, {"Anytown, USA", "Grove Street"}},
-                       QbWriter::checksum("kid"), QbWriter::checksum("cj"), false,
-                       {{QbWriter::checksum("appearance_kid"), QbWriter::checksum("appearance_cj")}},
+        qbCloneElement(qb, toks, first, last, {{"Kid", m.display}, {"Anytown, USA", m.hometown}},
+                       QbWriter::checksum("kid"), QbWriter::checksum(m.tag), false,
+                       {{QbWriter::checksum("appearance_kid"), QbWriter::checksum(appearance.c_str())}},
                        // como os 12 personagens do jogo: perfil "pro" (nao e uma ficha de CAK editavel)
                        {{QbWriter::checksum("is_pro"), 1}, {QbWriter::checksum("is_head_locked"), 1}, {QbWriter::checksum("is_locked"), 1}});
     qb.insert(qb.begin() + toks[close].start, clone.begin(), clone.end());
@@ -1275,11 +1355,11 @@ bool addCjSkaterProfile(std::vector<uint8_t>& qb)
 // `case kid` (tipo das moedas das 25, texto do "Super", botoes dos especiais, fases liberadas na loja). Sem um
 // `case cj` a variavel fica sem valor: na coleta das moedas o painel mostrava "Default panel message". Cada
 // `case kid` ganha antes dele uma copia do bloco como `case cj`. Devolve quantos blocos foram copiados.
-int addCjNameCases(std::vector<uint8_t>& qb)
+int addCjNameCases(std::vector<uint8_t>& qb, const ModSkater& m)
 {
     std::vector<QbToken> toks;
     if (!tokenizeQb(qb, toks)) return 0;
-    const uint32_t kid = QbWriter::checksum("kid"), cj = QbWriter::checksum("cj");
+    const uint32_t kid = QbWriter::checksum("kid"), cj = QbWriter::checksum(m.tag);
     std::vector<std::pair<size_t, std::vector<uint8_t>>> inserts;  // posicao no original, bloco novo
     for (size_t i = 0; i + 1 < toks.size(); ++i) {
         if (toks[i].type != 0x3E || !qbIsName(qb, toks[i + 1], kid)) continue;
@@ -1303,14 +1383,19 @@ int addCjNameCases(std::vector<uint8_t>& qb)
 
 // Mod do CJ, parte 1b: "appearance_cj" (corpo CJBody + prancha do Kid, escala do Kid) e a entrada CJBody na tabela de
 // corpos ("body = [ ... ]"), apontando para models/cj/cj.skin. Copias das entradas do Kid.
-bool addCjAppearance(std::vector<uint8_t>& qb, bool customBody)
+bool addCjAppearance(std::vector<uint8_t>& qb, bool customBody, const ModSkater& m)
 {
+    const std::string bodyId = std::string(m.display) + "Body", boardId = std::string(m.display) + "Board";
+    const std::string appearance = std::string("appearance_") + m.tag;
+    const std::string skin = std::string("models/") + m.tag + "/" + m.tag + ".skin";
+    const std::string boardSkin = std::string("models/") + m.tag + "/" + m.tag + "board.skin";
+    const bool board = customBody && m.ownBoard;
     std::vector<QbToken> toks;
     size_t open = 0, close = 0;
     if (!tokenizeQb(qb, toks) || toks.empty() || toks.back().type != 0x00) return false;
     if (!qbFindArray(qb, toks, QbWriter::checksum("body"), open, close)) return false;
-    const uint32_t kidBody = QbWriter::checksum("KidBody"), cjBody = QbWriter::checksum("CJBody");
-    const uint32_t kidBoard = QbWriter::checksum("KidBoard"), cjBoard = QbWriter::checksum("CJBoard");
+    const uint32_t kidBody = QbWriter::checksum("KidBody"), cjBody = QbWriter::checksum(bodyId.c_str());
+    const uint32_t kidBoard = QbWriter::checksum("KidBoard"), cjBoard = QbWriter::checksum(boardId.c_str());
     size_t pick = static_cast<size_t>(-1);
     for (const auto& [b, e] : qbElements(toks, open, close))
         for (size_t i = b; i <= e; ++i)
@@ -1320,8 +1405,8 @@ bool addCjAppearance(std::vector<uint8_t>& qb, bool customBody)
     while (toks[pickEnd].type != 0x04) ++pickEnd;
     const std::vector<uint8_t> bodyClone =
         qbCloneElement(qb, toks, pick, pickEnd,
-                       customBody ? std::vector<std::pair<std::string, std::string>>{{"Kid", "CJ"}, {"models/boy/boy.skin", "models/cj/cj.skin"}}
-                                  : std::vector<std::pair<std::string, std::string>>{{"Kid", "CJ"}},
+                       customBody ? std::vector<std::pair<std::string, std::string>>{{"Kid", m.display}, {"models/boy/boy.skin", skin}}
+                                  : std::vector<std::pair<std::string, std::string>>{{"Kid", m.display}},
                        0, 0, false,
                        {{kidBody, cjBody}});
 
@@ -1343,14 +1428,14 @@ bool addCjAppearance(std::vector<uint8_t>& qb, bool customBody)
     if (aEnd >= toks.size()) return false;
     std::vector<uint8_t> appClone =
         qbCloneElement(qb, toks, a, aEnd, {}, 0, 0, false,
-                       customBody ? std::vector<std::pair<uint32_t, uint32_t>>{{kidApp, QbWriter::checksum("appearance_cj")}, {kidBody, cjBody}, {kidBoard, cjBoard}}
-                                  : std::vector<std::pair<uint32_t, uint32_t>>{{kidApp, QbWriter::checksum("appearance_cj")}, {kidBody, cjBody}});
+                       board ? std::vector<std::pair<uint32_t, uint32_t>>{{kidApp, QbWriter::checksum(appearance.c_str())}, {kidBody, cjBody}, {kidBoard, cjBoard}}
+                             : std::vector<std::pair<uint32_t, uint32_t>>{{kidApp, QbWriter::checksum(appearance.c_str())}, {kidBody, cjBody}});
     appClone.push_back(0x01);
 
     // Prancha propria do CJ (models/cj/cjboard.skin), na tabela "board" (cada ped/skater carrega corpo e prancha).
     std::vector<uint8_t> boardClone;
     size_t boardClose = 0;
-    if (customBody) {
+    if (board) {
         size_t bo = 0, bc = 0;
         if (!qbFindArray(qb, toks, QbWriter::checksum("board"), bo, bc)) return false;
         size_t bpick = static_cast<size_t>(-1);
@@ -1360,14 +1445,14 @@ bool addCjAppearance(std::vector<uint8_t>& qb, bool customBody)
         if (bpick == static_cast<size_t>(-1)) return false;
         size_t bend = bpick;
         while (toks[bend].type != 0x04) ++bend;
-        boardClone = qbCloneElement(qb, toks, bpick, bend, {{"Kid", "CJ"}, {"models/boy/BoyBoard.skin", "models/cj/cjboard.skin"}}, 0, 0, false,
+        boardClone = qbCloneElement(qb, toks, bpick, bend, {{"Kid", m.display}, {"models/boy/BoyBoard.skin", boardSkin}}, 0, 0, false,
                                     {{kidBoard, cjBoard}});
         boardClose = toks[bc].start;
     }
 
     // de tras para frente (posicoes decrescentes)
     std::vector<std::pair<size_t, const std::vector<uint8_t>*>> ins = {{toks.back().start, &appClone}, {toks[close].start, &bodyClone}};
-    if (customBody) ins.emplace_back(boardClose, &boardClone);
+    if (board) ins.emplace_back(boardClose, &boardClone);
     std::sort(ins.begin(), ins.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
     for (const auto& [pos, bytes] : ins) qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(pos), bytes->begin(), bytes->end());
     return true;
@@ -1389,14 +1474,61 @@ bool patchCjPhotoTexture(std::vector<uint8_t>& tex, const std::vector<uint8_t>& 
     return true;
 }
 
+// Duas fotos no unico slot de VRAM livre: cada foto.bin (CLUT de 256 cores + 64x64 indices) vira uma metade de 64x32 (media de
+// duas linhas); `first` ocupa as linhas 0..31 (t de 0 a 0,5) e `second` as linhas 32..63. A paleta comum sai por corte mediano.
+std::vector<uint8_t> mergePhotos(const std::vector<uint8_t>& first, const std::vector<uint8_t>& second)
+{
+    if (first.size() != 5120 || second.size() != 5120) return {};
+    std::vector<std::array<int, 3>> px;
+    px.reserve(4096);
+    for (const auto* src : {&first, &second})
+        for (int y = 0; y < 32; ++y)
+            for (int x = 0; x < 64; ++x) {
+                std::array<int, 3> c{};
+                for (int k = 0; k < 3; ++k)
+                    c[k] = ((*src)[(*src)[1024 + (2 * y) * 64 + x] * 4 + k] + (*src)[(*src)[1024 + (2 * y + 1) * 64 + x] * 4 + k] + 1) / 2;
+                px.push_back(c);
+            }
+    std::vector<std::vector<int>> boxes(1);
+    for (int i = 0; i < 4096; ++i) boxes[0].push_back(i);
+    while (boxes.size() < 256) {
+        size_t best = 0;
+        int bestAxis = 0, bestRange = 0;
+        for (size_t b = 0; b < boxes.size(); ++b)
+            for (int k = 0; k < 3; ++k) {
+                int lo = 255, hi = 0;
+                for (int i : boxes[b]) { lo = std::min(lo, px[i][k]); hi = std::max(hi, px[i][k]); }
+                if (hi - lo > bestRange) { bestRange = hi - lo; best = b; bestAxis = k; }
+            }
+        if (!bestRange) break;
+        std::vector<int> box = std::move(boxes[best]);
+        std::sort(box.begin(), box.end(), [&](int a, int b) { return px[a][bestAxis] < px[b][bestAxis]; });
+        const auto mid = box.begin() + static_cast<std::ptrdiff_t>(box.size() / 2);
+        boxes[best].assign(box.begin(), mid);
+        boxes.emplace_back(mid, box.end());
+    }
+    std::vector<uint8_t> out(5120, 0);
+    for (size_t b = 0; b < boxes.size(); ++b) {
+        for (int k = 0; k < 3; ++k) {
+            long sum = 0;
+            for (int i : boxes[b]) sum += px[i][k];
+            out[4 * b + k] = static_cast<uint8_t>(sum / static_cast<long>(boxes[b].size()));
+        }
+        out[4 * b + 3] = 0x80;
+        for (int i : boxes[b]) out[1024 + i] = static_cast<uint8_t>(b);
+    }
+    return out;
+}
+
 // Tambor de fotos com 15 cartoes (SkateShop.geom.ps2). O grupo "movie_strip" (hash 0xaeffa246) e um anel de 14 cartoes planos, cada um
 // tangente ao anel (raio ~85,4): no de 0x60 bytes (esfera de corte x,y,z,r em +0x00, meia-caixa em +0x10, flags em +0x1c, ponteiro do
 // pacote VIF em +0x20, irmao em +0x28, chave do banco de texturas em +0x2c), com 4 vertices s16 (1/16) relativos ao centro do cartao. O cartao
 // da frente (indice 6, Woody) e o unico de outro banco de texturas; os demais ficam a 360/14 graus dele, na ordem dos indices.
 // Aqui os 14 passam a ficar a 360/15 graus (largura do cartao = 2*R*tan(pi/15)) e um cartao novo, copia do indice 0, entra no fim da
 // cadeia como indice 14. Os ponteiros do arquivo sao relativos a 0x10, entao nada mais muda de lugar.
-bool addCjDrum15(std::vector<uint8_t>& g, uint32_t photoTbp, uint32_t photoCbp)
+bool addCjDrum15(std::vector<uint8_t>& g, uint32_t photoTbp, uint32_t photoCbp, int count, int photoCard, bool split)
 {
+    if (count < 15 || count > 16) return false;
     constexpr uint32_t kBase = 0x10, kStrip = 0xaeffa246u, kNone = 0xffffffffu;
     if (g.size() < 0x200 || (g.size() & 3u) != 0) return false;
     const auto u = [&](size_t o) { return o + 4 <= g.size() ? rd32(&g[o]) : kNone; };
@@ -1446,7 +1578,7 @@ bool addCjDrum15(std::vector<uint8_t>& g, uint32_t photoTbp, uint32_t photoCbp)
         if (same == 1) { if (front != cards.size()) return false; front = i; }
     }
     if (front == cards.size()) return false;
-    const double step = 360.0 / 14.0, newStep = 360.0 / 15.0, pi = 3.14159265358979323846;
+    const double step = 360.0 / 14.0, newStep = 360.0 / count, pi = 3.14159265358979323846;
     std::vector<int> byIdx(14, -1);
     for (size_t i = 0; i < cards.size(); ++i) {
         const double raw = (cards[front].psi - cards[i].psi) / step;
@@ -1456,33 +1588,49 @@ bool addCjDrum15(std::vector<uint8_t>& g, uint32_t photoTbp, uint32_t photoCbp)
         if (byIdx[idx] != -1) return false;
         byIdx[idx] = static_cast<int>(i);
     }
-    // o cartao novo e copia do indice 0 e vai ao fim do arquivo (no de 0x60 bytes e pacote de 0xe0, alinhados a 16)
-    const size_t last = chain.back();
+    // cada cartao novo e copia do indice 0 e vai ao fim do arquivo (no de 0x60 bytes e pacote de 0xe0, alinhados a 16)
+    size_t last = chain.back();
     if (u(last + 0x28) != kNone || (g.size() & 15u) != 0) return false;
     const Card c0 = cards[static_cast<size_t>(byIdx[0])];
-    const size_t newNode = g.size(), newPack = g.size() + 0x60;
-    std::vector<uint8_t> nodeCopy(g.begin() + static_cast<std::ptrdiff_t>(c0.node), g.begin() + static_cast<std::ptrdiff_t>(c0.node) + 0x60);
-    std::vector<uint8_t> packCopy(g.begin() + static_cast<std::ptrdiff_t>(c0.pack), g.begin() + static_cast<std::ptrdiff_t>(c0.pack) + 0xe0);
-    g.insert(g.end(), nodeCopy.begin(), nodeCopy.end());
-    g.insert(g.end(), packCopy.begin(), packCopy.end());
-    put32(&g[newNode + 0x20], static_cast<uint32_t>(newPack - kBase));
-    put32(&g[newNode + 0x28], kNone);
-    put32(&g[last + 0x28], static_cast<uint32_t>(newNode - kBase));
-    if (photoTbp) {
-        // textura propria: o cartao aponta para o slot de VRAM da bola de basquete (64x64 PSMT8 do mesmo banco 0x18e3a5f7), cujos pixels o mod
-        // regrava com a foto do CJ (patchCjPhotoTexture). TEX0 fica em +0x40 do pacote: TBP0 = bits 0..13, CBP = bits 37..50.
-        uint64_t tex0;
-        std::memcpy(&tex0, &g[newPack + 0x40], 8);
-        tex0 = (tex0 & ~((uint64_t{0x3fff}) | (uint64_t{0x3fff} << 37))) | (photoTbp & 0x3fffu) | (static_cast<uint64_t>(photoCbp & 0x3fffu) << 37);
-        std::memcpy(&g[newPack + 0x40], &tex0, 8);
+    const std::vector<uint8_t> nodeCopy0(g.begin() + static_cast<std::ptrdiff_t>(c0.node), g.begin() + static_cast<std::ptrdiff_t>(c0.node) + 0x60);
+    const std::vector<uint8_t> packCopy(g.begin() + static_cast<std::ptrdiff_t>(c0.pack), g.begin() + static_cast<std::ptrdiff_t>(c0.pack) + 0xe0);
+    for (int extra = 14; extra < count; ++extra) {
+        const size_t newNode = g.size(), newPack = g.size() + 0x60;
+        g.insert(g.end(), nodeCopy0.begin(), nodeCopy0.end());
+        g.insert(g.end(), packCopy.begin(), packCopy.end());
+        put32(&g[newNode + 0x20], static_cast<uint32_t>(newPack - kBase));
+        put32(&g[newNode + 0x28], kNone);
+        put32(&g[last + 0x28], static_cast<uint32_t>(newNode - kBase));
+        last = newNode;
+        if (photoTbp && (extra == photoCard || (split && extra == photoCard + 1))) {
+            // textura propria: o cartao aponta para o slot de VRAM da bola de basquete (64x64 PSMT8 do mesmo banco 0x18e3a5f7), cujos pixels o mod
+            // regrava com a foto do personagem (patchCjPhotoTexture). TEX0 fica em +0x40 do pacote: TBP0 = bits 0..13, CBP = bits 37..50.
+            uint64_t tex0;
+            std::memcpy(&tex0, &g[newPack + 0x40], 8);
+            tex0 = (tex0 & ~((uint64_t{0x3fff}) | (uint64_t{0x3fff} << 37))) | (photoTbp & 0x3fffu) | (static_cast<uint64_t>(photoCbp & 0x3fffu) << 37);
+            std::memcpy(&g[newPack + 0x40], &tex0, 8);
+            if (split) {  // cada cartao mostra so a sua metade: t (s16/4096, 4 pares ST no UNPACK V2-16) vai para [0; 0,5] ou [0,5; 1]
+                size_t st = newPack;
+                while (st + 4 + 16 <= newPack + 0xe0 && rd32(&g[st]) != 0x65048007u) st += 4;
+                if (st + 4 + 16 > newPack + 0xe0) return false;
+                const double base = extra == photoCard ? 0.0 : 0.5;
+                for (int v = 0; v < 4; ++v) {
+                    int16_t t = 0;
+                    std::memcpy(&t, &g[st + 4 + 4 * v + 2], 2);
+                    const double half = base + 0.5 / 64.0 + std::clamp(t / 4096.0, 0.0, 1.0) * (0.5 - 1.0 / 64.0);
+                    const int16_t q = static_cast<int16_t>(std::lround(half * 4096.0));
+                    std::memcpy(&g[st + 4 + 4 * v + 2], &q, 2);
+                }
+            }
+        }
+        cards.push_back({newNode, newPack, newPack + (c0.vtx - c0.pack), 0.0, c0.radius});
+        byIdx.push_back(static_cast<int>(cards.size()) - 1);
     }
-    cards.push_back({newNode, newPack, newPack + (c0.vtx - c0.pack), 0.0, c0.radius});
-    byIdx.push_back(static_cast<int>(cards.size()) - 1);
 
     const double psiFront = cards[front].psi;
     for (size_t idx = 0; idx < byIdx.size(); ++idx) {
         const Card& c = cards[static_cast<size_t>(byIdx[idx])];
-        const double R = c.radius, hw = R * std::tan(pi / 15.0);
+        const double R = c.radius, hw = R * std::tan(pi / count);
         const double ps = (psiFront - newStep * (static_cast<double>(idx) - 6.0)) * pi / 180.0, tau = ps + pi / 2.0;
         const double cy = fl(c.node + 4), hy = fl(c.node + 0x14);
         const int vx = static_cast<int>(std::lround(hw * std::cos(tau) * 16.0)), vz = static_cast<int>(std::lround(hw * std::sin(tau) * 16.0));
@@ -1538,17 +1686,17 @@ bool addCjDrum15(std::vector<uint8_t>& g, uint32_t photoTbp, uint32_t photoCbp)
         double rOld = 0.0;
         for (int v = 0; v < 56; ++v) rOld += std::hypot(sh(posAt + 8 * v) / 16.0, sh(posAt + 8 * v + 4) / 16.0);
         rOld /= 56.0;
-        const double apothem = rOld * std::cos(pi / 14.0), rNew = apothem / std::cos(pi / 15.0);
-        const double psiF = cards[front].psi, startDeg = psiF + 12.0 - 5.0 * 24.0;  // primeiro canto; 15 cantos a cada 24 graus
+        const double apothem = rOld * std::cos(pi / 14.0), rNew = apothem / std::cos(pi / count);
+        const double psiF = cards[front].psi, startDeg = psiF + newStep / 2.0 - 5.0 * newStep;  // primeiro canto; um a cada 360/count graus
         const double yTop = sh(posAt + 2) / 16.0;
         const int wTop = sh(posAt + 6), wBot = sh(posAt + 6 + 16);
 
-        const auto build = [&](int seg0, bool lastOnly) {
+        const auto build = [&](int seg0, int real) {
             std::vector<uint8_t> np = old;
             for (int i = 0; i < 14; ++i) {
-                const int seg = lastOnly ? 14 : seg0 + i;
-                const bool degenerate = lastOnly && i > 0;
-                const double a0 = (startDeg - 24.0 * seg) * pi / 180.0, a1 = (startDeg - 24.0 * (seg + 1)) * pi / 180.0;
+                const bool degenerate = i >= real;
+                const int seg = degenerate ? seg0 : seg0 + i;
+                const double a0 = (startDeg - newStep * seg) * pi / 180.0, a1 = (startDeg - newStep * (seg + 1)) * pi / 180.0;
                 const double ang[4] = {a0, a1, a0, a1};
                 for (int v = 0; v < 4; ++v) {
                     const bool top = v < 2;
@@ -1561,7 +1709,7 @@ bool addCjDrum15(std::vector<uint8_t>& g, uint32_t photoTbp, uint32_t photoCbp)
             }
             return np;
         };
-        const std::vector<uint8_t> pa = build(0, false), pb = build(14, true);
+        const std::vector<uint8_t> pa = build(0, 14), pb = build(14, count - 14);
         if ((g.size() & 15u) != 0 || (pa.size() & 15u) != 0 || (pb.size() & 15u) != 0) return false;
         // no novo: copia do no do anel (mesma esfera de corte e textura), irmao do anel original, apontando para o pacote B
         const size_t pAt = g.size(), nodeAt = pAt + pa.size() + pb.size(), pbAt = pAt + pa.size();
@@ -1584,14 +1732,15 @@ bool addCjDrum15(std::vector<uint8_t>& g, uint32_t photoTbp, uint32_t photoCbp)
 // regravou com a foto dele; em qualquer outro indice devolve a foto da menina ($mug_shot), como o jogo ja faz.
 // A faixa gira 360/N graus por personagem, com N = tamanho do array; com N = 15 deslocaria todas as fotos. As tres contas
 // de angulo passam a usar "$ array_size = 14" (local), inserido antes de cada uma.
-bool addCjSelectEntry(std::vector<uint8_t>& qb, bool customMusic, bool customPhoto, bool customVideo, bool drum15)
+bool addCjSelectEntry(std::vector<uint8_t>& qb, bool customMusic, bool customPhoto, bool customVideo, bool drum15, const ModSkater& m)
 {
     std::vector<QbToken> toks;
     size_t open = 0, close = 0;
     if (!tokenizeQb(qb, toks) || !qbFindArray(qb, toks, QbWriter::checksum("skater_select_array"), open, close))
         return false;
     const auto elements = qbElements(toks, open, close);
-    if (elements.size() != 14) return false;
+    if (elements.size() < 14 || elements.size() > 15) return false;
+    const std::string ped = std::string("TRG_Ped_") + m.display;
     const uint32_t woodyPed = QbWriter::checksum("TRG_Ped_Woody");
     size_t pick = elements.size();
     for (size_t e = 0; e < elements.size(); ++e)
@@ -1651,20 +1800,20 @@ bool addCjSelectEntry(std::vector<uint8_t>& qb, bool customMusic, bool customPho
     }
 
     std::vector<std::pair<std::string, std::string>> cjSwaps;
-    if (customMusic) cjSwaps.push_back({"music\\Woody", "music\\CJ"});
+    if (customMusic) cjSwaps.push_back({"music\\Woody", std::string("music\\") + m.display});
     // Video proprio: "movies\\cj" nao esta na lista de 26 do jogo, que cai na busca direta de \\MOVIES\\CJ.PSS no disco;
     // o runtime serve esse arquivo de mods/.../video/cj.pss, sem copiar nada para a pasta do jogo.
-    if (customVideo) cjSwaps.push_back({"movies\\woody", "movies\\cj"});
+    if (customVideo) cjSwaps.push_back({"movies\\woody", std::string("movies\\") + m.tag});
     const std::vector<uint8_t> clone =
         qbCloneElement(qb, toks, elements[pick].first, elements[pick].second,
                        cjSwaps,
                        QbWriter::checksum("woody"),
-                       QbWriter::checksum("cj"), false, {{woodyPed, QbWriter::checksum("TRG_Ped_CJ")}});
+                       QbWriter::checksum(m.tag), false, {{woodyPed, QbWriter::checksum(ped.c_str())}});
     // Em cada conta de angulo ("$ angle = ..."), antes dela entra "$ array_size = 14": e uma variavel local (vinda de GetArraySize),
     // entao a conta usa 14 e o resto do jogo continua vendo o tamanho real (15) da lista.
     std::vector<std::pair<size_t, std::vector<uint8_t>>> inserts;
     const std::vector<uint8_t> angleHead = QbWriter().op(0x2D).name("angle").op(0x07).bytes;
-    for (size_t at : drum15 ? std::vector<size_t>{} : sites) {  // com o tambor de 15 cartoes a conta usa o tamanho real (15)
+    for (size_t at : drum15 || elements.size() != 14 ? std::vector<size_t>{} : sites) {  // com o tambor novo a conta usa o tamanho real; o local entra uma vez so
         size_t pos = std::string::npos;
         for (size_t k = at; k >= angleHead.size() + 5; --k)
             if (std::equal(angleHead.begin(), angleHead.end(), qb.begin() + k)) { pos = k; break; }
@@ -1686,8 +1835,9 @@ bool addCjSelectEntry(std::vector<uint8_t>& qb, bool customMusic, bool customPho
 // O ped do palco carrega as animacoes por um script "animload_<nome>ped", chamado em load_level_anims (SkateShop.qb), com os
 // arquivos dentro do SkateShopPed.pre. Como o ped do CJ usa o esqueleto do Kid, o script novo animload_cjped carrega as copias
 // (anims\cjped\*.ska, que o build copia do anims_kid.pre) e load_level_anims passa a chama-lo.
-bool addCjPedAnims(std::vector<uint8_t>& qb)
+bool addCjPedAnims(std::vector<uint8_t>& qb, const ModSkater& m)
 {
+    const std::string load = std::string("animload_") + m.tag + "ped";
     std::vector<QbToken> toks;
     if (!tokenizeQb(qb, toks) || toks.empty() || toks.back().type != 0x00) return false;
     const uint32_t woodyAnim = QbWriter::checksum("animload_woodyped");
@@ -1696,18 +1846,18 @@ bool addCjPedAnims(std::vector<uint8_t>& qb)
         if (qbIsName(qb, toks[i], woodyAnim) && toks[i - 1].type == 0x02) at = i;  // chamada em load_level_anims
     if (at == toks.size()) return false;
     QbWriter s;
-    s.op(0x23).name("animload_cjped").eol();
-    s.name("SetReferenceChecksum").name("animload_cjped").eol();
+    s.op(0x23).name(load.c_str()).eol();
+    s.name("SetReferenceChecksum").name(load.c_str()).eol();
     const char* files[][2] = {{"default", "Default"}, {"StandIdle", "Ped_M_Idle1"}, {"Stage_Idle", "Stage_Idle"},
                               {"Stage_FidgetA", "Stage_FidgetA"}, {"Stage_FidgetB", "Stage_FidgetB"}};
     for (const auto& f : files) {
-        const std::string path = std::string(".\\anims\\cjped\\") + f[0] + ".ska";
+        const std::string path = std::string(".\\anims\\") + m.tag + "ped\\" + f[0] + ".ska";
         s.name("LoadAnim").name("Name").op(0x07).text(path.c_str()).name("descChecksum").op(0x07).name(f[1]).eol();
     }
     s.name("SetReferenceChecksum").integer(0).eol();
     s.op(0x24);
     qb.insert(qb.begin() + toks.back().start, s.bytes.begin(), s.bytes.end());
-    const QbWriter call = QbWriter().eol().name("animload_cjped");
+    const QbWriter call = QbWriter().eol().name(load.c_str());
     qb.insert(qb.begin() + toks[at].end, call.bytes.begin(), call.bytes.end());
     return true;
 }
@@ -1715,8 +1865,10 @@ bool addCjPedAnims(std::vector<uint8_t>& qb)
 // Mod do CJ, parte 3: o "ped" do palco da tela de selecao (Levels\SkateShop\SkateShop.qb): copia do TRG_Ped_Woody com
 // Name = TRG_Ped_CJ, esqueleto e conjunto de animacoes do Kid (os mesmos do skater de selecao, que ja estao carregados)
 // e aparencia appearance_cj.
-bool addCjStagePed(std::vector<uint8_t>& qb, bool customBody)
+bool addCjStagePed(std::vector<uint8_t>& qb, bool customBody, const ModSkater& m)
 {
+    const std::string ped = std::string("TRG_Ped_") + m.display, pedAnim = std::string("Ped_") + m.tag;
+    const std::string load = std::string("animload_") + m.tag + "ped", appearance = std::string("appearance_") + m.tag;
     std::vector<QbToken> toks;
     if (!tokenizeQb(qb, toks) || toks.empty() || toks.back().type != 0x00) return false;
     const uint32_t pedName = QbWriter::checksum("TRG_Ped_Woody");
@@ -1747,11 +1899,11 @@ bool addCjStagePed(std::vector<uint8_t>& qb, bool customBody)
     const auto sw = [](const char* a, const char* b) { return std::make_pair(QbWriter::checksum(a), QbWriter::checksum(b)); };
     const std::vector<uint8_t> clone =
         qbCloneElement(qb, toks, first, last, {}, 0, 0, false,
-                       customBody ? std::vector<std::pair<uint32_t, uint32_t>>{sw("TRG_Ped_Woody", "TRG_Ped_CJ"), sw("Ped_woody", "Ped_cj"), sw("woody", "kid"),
-                                                                                 sw("animload_woodyped", "animload_cjped"), sw("appearance_woody", "appearance_cj")}
-                                  : std::vector<std::pair<uint32_t, uint32_t>>{sw("TRG_Ped_Woody", "TRG_Ped_CJ"), sw("Ped_woody", "Ped_cj")});
+                       customBody ? std::vector<std::pair<uint32_t, uint32_t>>{sw("TRG_Ped_Woody", ped.c_str()), sw("Ped_woody", pedAnim.c_str()), sw("woody", "kid"),
+                                                                                 sw("animload_woodyped", load.c_str()), sw("appearance_woody", appearance.c_str())}
+                                  : std::vector<std::pair<uint32_t, uint32_t>>{sw("TRG_Ped_Woody", ped.c_str()), sw("Ped_woody", pedAnim.c_str())});
     qb.insert(qb.begin() + toks[last].end, clone.begin(), clone.end());
-    return customBody ? addCjPedAnims(qb) : true;
+    return customBody ? addCjPedAnims(qb, m) : true;
 }
 
 // Sorteio de `items` (0x2F Random, 0x40 RandomNoRepeat). Os ramos sao `nome + 0x2E salto`, o ultimo sem salto.
@@ -1772,22 +1924,22 @@ void cjRandom(QbWriter& s, uint8_t op, const std::vector<std::string>& items)
 
 // Scripts auxiliares das falas: cj_line_<kind> toca uma voz sem repetir a anterior (RandomNoRepeat) e cj_quiet_<kind>
 // nao faz nada. A chance de falar fica num `Random` separado, para os silencios nao entrarem na conta das repeticoes.
-void cjVoiceHelpers(QbWriter& s, const std::string& kind, const std::vector<std::string>& voices)
+void cjVoiceHelpers(QbWriter& s, const std::string& tag, const std::string& kind, const std::vector<std::string>& voices)
 {
-    s.op(0x23).name(("cj_line_" + kind).c_str()).eol();
+    s.op(0x23).name((tag + "_line_" + kind).c_str()).eol();
     s.name("Playstream");
     cjRandom(s, 0x40, voices);
     s.name("Vol").op(0x07).integer(400).eol();
     s.op(0x24).eol();
-    s.op(0x23).name(("cj_quiet_" + kind).c_str()).eol();
+    s.op(0x23).name((tag + "_quiet_" + kind).c_str()).eol();
     s.op(0x24).eol();
 }
 
 // Fala em 1 a cada `oneIn` chamadas.
-void cjSometimes(QbWriter& s, const std::string& kind, size_t oneIn)
+void cjSometimes(QbWriter& s, const std::string& tag, const std::string& kind, size_t oneIn)
 {
-    std::vector<std::string> items(oneIn, "cj_quiet_" + kind);
-    items[0] = "cj_line_" + kind;
+    std::vector<std::string> items(oneIn, tag + "_quiet_" + kind);
+    items[0] = tag + "_line_" + kind;
     cjRandom(s, 0x2F, items);
     s.eol();
 }
@@ -1796,8 +1948,9 @@ void cjSometimes(QbWriter& s, const std::string& kind, size_t oneIn)
 // motor resolve para as vozes do Kid. A chamada passa a ser `cj_voice_bail`, script novo (fim do arquivo): se o perfil
 // e o CJ, toca uma de `voices` (cj_bail01.. etc., servidas pelo native_audio a partir de mods/disneys-extreme-skate-adventure-cj-skater/vozes); senao, a chamada
 // original. Fala em metade das quedas, como o original.
-bool addCjBailVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& voices)
+bool addCjBailVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& voices, const ModSkater& m)
 {
+    const std::string tag = m.tag, script = tag + "_voice_bail";
     if (voices.empty() || voices.size() > kCjMaxVoices) return false;
     QbWriter call;
     call.name("PlaySkaterStream").name("Type").op(0x07).text("bail").name("chance").op(0x07).integer(50);
@@ -1810,17 +1963,17 @@ bool addCjBailVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& vo
         if (!tokenizeQb(qb, toks) || toks.empty() || toks.back().type != 0x00) return false;
         // o fim do arquivo e o 0x00; o script novo entra antes
         QbWriter s;
-        cjVoiceHelpers(s, "bail", voices);
-        s.op(0x23).name("cj_voice_bail").eol();
-        s.op(0x25).name("ProfileEquals").name("is_named").op(0x07).name("cj").eol();
-        cjSometimes(s, "bail", 2);  // o chance = 50 original
+        cjVoiceHelpers(s, tag, "bail", voices);
+        s.op(0x23).name(script.c_str()).eol();
+        s.op(0x25).name("ProfileEquals").name("is_named").op(0x07).name(m.tag).eol();
+        cjSometimes(s, tag, "bail", 2);  // o chance = 50 original
         s.op(0x26).eol();
         s.bytes.insert(s.bytes.end(), call.bytes.begin(), call.bytes.end());
         s.eol().op(0x28).eol().op(0x24);
         const size_t at = site - qb.begin();
         const size_t end = toks.back().start;
         qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(end), s.bytes.begin(), s.bytes.end());
-        const QbWriter repl = QbWriter().name("cj_voice_bail");
+        const QbWriter repl = QbWriter().name(script.c_str());
         qb.erase(qb.begin() + static_cast<std::ptrdiff_t>(at), qb.begin() + static_cast<std::ptrdiff_t>(at + call.bytes.size()));
         qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(at), repl.bytes.begin(), repl.bytes.end());
     }
@@ -1832,30 +1985,39 @@ bool addCjBailVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& vo
 // checksum do nome muda. O script (so definido quando `define`) toca uma de `voices` se o perfil e o CJ e, senao, repassa
 // a chamada original. O `chance` do jogo vale para o CJ: 100 sempre fala; o das manobras
 // (genericTrickStreamChance = 5) e 1 voz a cada 20. Devolve quantas chamadas foram trocadas.
-int addCjTrickVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& voices, bool define)
+int addCjTrickVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& voices, bool define, const ModSkater& m)
 {
+    const std::string tag = m.tag, script = tag + "_voice_trick";
     if (voices.empty() || voices.size() > kCjMaxVoices) return 0;
     QbWriter site;
     site.name("PlaySkaterStream").name("Type").op(0x07).op(0x2D).name("trickStream");
-    const uint32_t from = QbWriter::checksum("PlaySkaterStream"), to = QbWriter::checksum("cj_voice_trick");
+    const uint32_t to = QbWriter::checksum(script.c_str());
     int count = 0;
-    for (auto it = qb.begin(); (it = std::search(it, qb.end(), site.bytes.begin(), site.bytes.end())) != qb.end(); ++it) {
-        std::memcpy(&*it + 1, &to, 4);
-        ++count;
+    const auto redirect = [&](const std::vector<uint8_t>& bytes) {
+        for (auto it = qb.begin(); (it = std::search(it, qb.end(), bytes.begin(), bytes.end())) != qb.end(); ++it) {
+            std::memcpy(&*it + 1, &to, 4);
+            ++count;
+        }
+    };
+    redirect(site.bytes);
+    if (!count && define) {
+        // outro personagem de mod ja trocou as chamadas: este entra no repasse do script dele
+        QbWriter chained;
+        chained.name("PlaySkaterStream").name("Type").op(0x07).op(0x2D).name("Type").name("chance").op(0x07).op(0x2D).name("chance");
+        redirect(chained.bytes);
     }
-    (void)from;
     if (count && define) {
         std::vector<QbToken> toks;
         if (!tokenizeQb(qb, toks) || toks.empty() || toks.back().type != 0x00) return 0;
         QbWriter s;
-        cjVoiceHelpers(s, "trick", voices);
-        s.op(0x23).name("cj_voice_trick").name("Type").op(0x07).text("trick").name("chance").op(0x07).integer(100).eol();
-        s.op(0x25).name("ProfileEquals").name("is_named").op(0x07).name("cj").eol();
+        cjVoiceHelpers(s, tag, "trick", voices);
+        s.op(0x23).name(script.c_str()).name("Type").op(0x07).text("trick").name("chance").op(0x07).integer(100).eol();
+        s.op(0x25).name("ProfileEquals").name("is_named").op(0x07).name(m.tag).eol();
         // if (<chance> = 100)
         s.op(0x25).op(0x0E).op(0x2D).name("chance").op(0x07).integer(100).op(0x0F).eol();
-        s.name("cj_line_trick").eol();
+        s.name((tag + "_line_trick").c_str()).eol();
         s.op(0x26).eol();
-        cjSometimes(s, "trick", 20);
+        cjSometimes(s, tag, "trick", 20);
         s.op(0x28).eol();
         s.op(0x26).eol();
         s.name("PlaySkaterStream").name("Type").op(0x07).op(0x2D).name("Type").name("chance").op(0x07).op(0x2D).name("chance").eol();
@@ -1968,6 +2130,24 @@ bool utf8ToCp1252(const std::string& in, std::string& out)
     return ok;
 }
 
+// Um registro por fala: deslocamento, tamanho e nome terminado em 0, alinhado a 4.
+static std::vector<uint8_t> modStreamRecords(const std::vector<std::string>& names)
+{
+    std::vector<uint8_t> add;
+    for (const auto& n : names) {
+        const std::string path = "\\Streams\\pros\\" + n.substr(0, n.find('_')) + "\\" + n;
+        const size_t rec = 8 + ((path.size() + 4) & ~static_cast<size_t>(3));
+        const size_t at = add.size();
+        add.resize(at + rec, 0);
+        put32(add.data() + at, 0);          // o audio vem do native_audio por CRC; estes campos nao sao lidos do WAD
+        put32(add.data() + at + 4, 2048);
+        std::memcpy(add.data() + at + 8, path.c_str(), path.size());
+    }
+    return add;
+}
+
+size_t cjStreamEntriesSize(const std::vector<std::string>& names) { return modStreamRecords(names).size(); }
+
 size_t appendCjStreamEntries(uint8_t* hed, size_t size, size_t capacity, const std::vector<std::string>& names)
 {
     if (names.empty() || size < 4 || capacity < size) return 0;
@@ -1982,16 +2162,7 @@ size_t appendCjStreamEntries(uint8_t* hed, size_t size, size_t capacity, const s
         if (p + 8 + len >= size) return 0;
         p += 8 + ((len + 4) & ~static_cast<size_t>(3));
     }
-    std::vector<uint8_t> add;
-    for (const auto& n : names) {
-        const std::string path = "\\Streams\\pros\\cj\\" + n;
-        const size_t rec = 8 + ((path.size() + 4) & ~static_cast<size_t>(3));
-        const size_t at = add.size();
-        add.resize(at + rec, 0);
-        put32(add.data() + at, 0);          // o audio vem do native_audio por CRC; estes campos nao sao lidos do WAD
-        put32(add.data() + at + 4, 2048);
-        std::memcpy(add.data() + at + 8, path.c_str(), path.size());
-    }
+    const std::vector<uint8_t> add = modStreamRecords(names);
     if (p + add.size() + 4 > capacity) return 0;
     std::memcpy(hed + p, add.data(), add.size());
     put32(hed + p + add.size(), 0xFFFFFFFFu);
@@ -2046,28 +2217,36 @@ void onOpen(uint8_t* ram, uint32_t pathAddr, int32_t fd)
     if (!active(s) || fd < 0) return;
     const std::string opened = lower(readGuestString(ram, pathAddr));
     if (opened.find("skate4.hed") != std::string::npos) s.hedFd = fd;
-    else if (s.cjMod && opened.find("streams.hed") != std::string::npos) s.streamsHedFd = fd;
+    else if ((s.cjMod || s.danteMod) && opened.find("streams.hed") != std::string::npos) {
+        s.streamsHedFd = fd;
+        s.streamsHedSize = 0;
+    }
+}
+
+int32_t onSeek(int32_t fd, int32_t whence, int32_t result)
+{
+    State& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    // FUN_0026dbb0 mede o STREAMS.HED com sceLseek(fd, 0, SEEK_END) e reserva esse tamanho arredondado para 2048;
+    // informar tambem o tamanho das falas dos mods faz o proprio jogo reservar o espaco delas.
+    if (!(s.cjMod || s.danteMod) || fd != s.streamsHedFd || whence != 2 || result <= 0) return result;
+    s.streamsHedSize = static_cast<size_t>(result) + detail::cjStreamEntriesSize(allModVoices(s));
+    return static_cast<int32_t>(s.streamsHedSize);
 }
 
 void onRead(uint8_t* ram, int32_t fd, uint32_t buffer, int32_t bytesRead)
 {
     State& s = state();
     std::lock_guard<std::mutex> lock(s.mutex);
-    if (s.cjMod && fd == s.streamsHedFd && bytesRead > 0) {
+    if ((s.cjMod || s.danteMod) && fd == s.streamsHedFd && bytesRead > 0) {
         // O motor so toca `Playstream <nome>` se o CRC do nome estiver no STREAMS.HED: as vozes do CJ entram no fim da lista (em memoria).
         const uint32_t haddr = buffer & kRamMask;
-        std::vector<std::string> names;
-        for (int k = 1; k <= static_cast<int>(detail::kCjMaxVoices); ++k)
-            for (const char* kind : {"bail", "trick"}) {
-                char leaf[32];
-                std::snprintf(leaf, sizeof leaf, "cj_%s%02d", kind, k);
-                std::error_code vec;
-                if (fs::is_regular_file(s.cjDir / "vozes" / (std::string(leaf) + ".wav"), vec)) names.push_back(leaf);
-            }
-        const size_t cap = (static_cast<size_t>(bytesRead) + 0x7FF) & ~static_cast<size_t>(0x7FF);
+        const std::vector<std::string> names = allModVoices(s);
+        const size_t reserved = std::max(static_cast<size_t>(bytesRead), s.streamsHedSize);
+        const size_t cap = (reserved + 0x7FF) & ~static_cast<size_t>(0x7FF);
         if (!names.empty() && haddr + cap <= PS2_RAM_SIZE) {
             const size_t grown = detail::appendCjStreamEntries(ram + haddr, static_cast<size_t>(bytesRead), cap, names);
-            logf(grown ? "STREAMS.HED: %d voz(es) do CJ acrescentada(s) (%d -> %d bytes)" : "STREAMS.HED: vozes do CJ NAO acrescentadas (formato ou espaco)", static_cast<int>(names.size()), bytesRead, static_cast<int>(grown));
+            logf(grown ? "STREAMS.HED: %d voz(es) de mod acrescentada(s) (%d -> %d bytes)" : "STREAMS.HED: vozes de mod NAO acrescentadas (formato ou espaco)", static_cast<int>(names.size()), bytesRead, static_cast<int>(grown));
         }
         return;
     }

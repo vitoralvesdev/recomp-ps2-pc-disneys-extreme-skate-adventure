@@ -135,3 +135,10 @@ __pycache__/
 /tools/*.zip
 /tools/neversoft-multitool-v1.3.4/*.zip
 /tools/extraindo-*/
+
+# Mod do Dante: so o LEIA-ME e o conversor sao versionados; o modelo fornecido pelo usuario e o que se gera dele ficam locais.
+!/mods/disneys-extreme-skate-adventure-dante-skater/
+/mods/disneys-extreme-skate-adventure-dante-skater/*
+!/mods/disneys-extreme-skate-adventure-dante-skater/LEIA-ME.md
+!/mods/disneys-extreme-skate-adventure-dante-skater/ferramentas/
+!/mods/disneys-extreme-skate-adventure-dante-skater/ferramentas/*.py

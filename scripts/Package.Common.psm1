@@ -14,7 +14,7 @@ $script:ModFileNames = @(
     @('models/cj/cj.cas.ps2', 'models/cj/cj.skin.ps2', 'models/cj/cj.tex.ps2',
       'models/cj/cjboard.cas.ps2', 'models/cj/cjboard.skin.ps2', 'models/cj/cjboard.tex.ps2',
       'foto.bin', 'musica/cj.wav', 'video/cj.pss') +
-    (1..16 | ForEach-Object { 'vozes/cj_bail{0:d2}.wav' -f $_ }) +
+    (1..18 | ForEach-Object { 'vozes/cj_bail{0:d2}.wav' -f $_ }) +
     (1..6 | ForEach-Object { 'vozes/cj_trick{0:d2}.wav' -f $_ }) |
     ForEach-Object { "mods/disneys-extreme-skate-adventure-cj-skater/$_" }
 )

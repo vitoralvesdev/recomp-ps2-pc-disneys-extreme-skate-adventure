@@ -21,6 +21,8 @@ namespace DisneyMods {
 void onCdSearchFile(uint8_t* ram, uint32_t fileAddr, uint32_t nameAddr, int32_t result);
 bool serveCdRead(uint8_t* ram, uint32_t lbn, uint32_t sectors, uint32_t dst);
 void onOpen(uint8_t* ram, uint32_t pathAddr, int32_t fd);
+// Retorno de sceLseek: no STREAMS.HED com mod de personagem, SEEK_END inclui as falas novas.
+int32_t onSeek(int32_t fd, int32_t whence, int32_t result);
 void onRead(uint8_t* ram, int32_t fd, uint32_t buffer, int32_t bytesRead);
 void onClose(int32_t fd);
 
@@ -54,32 +56,46 @@ bool applyWidescreenOnLevelStart(std::vector<uint8_t>& gameflowQb);
 bool addQuitGameOption(std::vector<uint8_t>& skateshopQb);
 // Mod do CJ (DISNEY_MODS_ATIVOS contem "cj"; docs/mod-cj.md). addCjSkaterProfile: perfil em master_skater_list
 // (scripts\disneytricks.qb). addCjSelectEntry: entrada em skater_select_array (SkateShop_scripts.qb).
-bool addCjSkaterProfile(std::vector<uint8_t>& disneytricksQb);
+// Os scripts abaixo servem a qualquer personagem de mod: `tag` nomeia perfil, arquivos (models/<tag>/<tag>.skin) e aparencia.
+struct ModSkater {
+    const char* tag = "cj";
+    const char* display = "CJ";
+    const char* hometown = "Grove Street";
+    bool ownBoard = true;  // models/<tag>/<tag>board.*; senao usa a prancha do Kid
+};
+// ownBoard: a prancha do Kid so existe em skaterparts.pre, que o menu nao carrega; o mod precisa levar a sua (copia).
+inline constexpr ModSkater kDanteSkater{"dante", "Dante", "Red Grave City", true};  // docs/mod-dante.md
+bool addCjSkaterProfile(std::vector<uint8_t>& disneytricksQb, const ModSkater& skater = {});
 // addCjNameCases: copia cada `case kid` como `case cj` (GOAL_UTILITIES.qb); devolve a quantidade.
-int addCjNameCases(std::vector<uint8_t>& qb);
+int addCjNameCases(std::vector<uint8_t>& qb, const ModSkater& skater = {});
 // appearance_cj e a entrada CJBody na tabela de corpos (tambem em scripts\disneytricks.qb).
 // customBody = false: CJBody continua com o corpo do Kid (diagnostico, etapas 1 e 2).
-bool addCjAppearance(std::vector<uint8_t>& disneytricksQb, bool customBody = true);
+bool addCjAppearance(std::vector<uint8_t>& disneytricksQb, bool customBody = true, const ModSkater& skater = {});
 // customMusic: a selecao do CJ usa "music\\CJ" (mods/.../musica/cj.wav) em vez da musica do Woody.
 bool addCjSelectEntry(std::vector<uint8_t>& skateshopScriptsQb, bool customMusic = false, bool customPhoto = false, bool customVideo = false,
-                      bool drum15 = false);
+                      bool drum15 = false, const ModSkater& skater = {});
 // addCjDrum15: tambor de fotos de 15 cartoes em SkateShop.geom.ps2 (levels\skateshop\skateshop.geom.ps2, dentro de skateshopscn.pre).
-bool addCjDrum15(std::vector<uint8_t>& skateshopGeom, uint32_t photoTbp = 0, uint32_t photoCbp = 0);
+// count = 15 ou 16 cartoes; photoCard = cartao que recebe a foto propria.
+bool addCjDrum15(std::vector<uint8_t>& skateshopGeom, uint32_t photoTbp = 0, uint32_t photoCbp = 0, int count = 15, int photoCard = 14, bool split = false);
+// Junta duas fotos.bin num slot so (metade de baixo e de cima); vazio se o tamanho nao bater.
+std::vector<uint8_t> mergePhotos(const std::vector<uint8_t>& first, const std::vector<uint8_t>& second);
 // Regrava a textura da bola de basquete (slot do cartao novo) com foto.bin (CLUT 1024 + 4096 indices); skateshop.tex.ps2 de skateshopscn.pre.
 bool patchCjPhotoTexture(std::vector<uint8_t>& skateshopTex, const std::vector<uint8_t>& foto);
 // Ped do palco (TRG_Ped_CJ) em Levels\SkateShop\SkateShop.qb.
 // customBody = false: o ped e uma copia exata do Woody (diagnostico, etapa 2); true: esqueleto/animacoes do Kid + animload_cjped.
-bool addCjStagePed(std::vector<uint8_t>& skateshopQb, bool customBody = true);
-bool addCjPedAnims(std::vector<uint8_t>& skateshopQb);
+bool addCjStagePed(std::vector<uint8_t>& skateshopQb, bool customBody = true, const ModSkater& skater = {});
+bool addCjPedAnims(std::vector<uint8_t>& skateshopQb, const ModSkater& skater = {});
 // Maximo de falas por tipo (cj_bail01.. e cj_trick01..).
 constexpr size_t kCjMaxVoices = 32;
 // Falas: troca a fala de queda do GeneralBail (scripts\\bails.qb) pelo script cj_voice_bail, que toca `voices` quando o perfil e o CJ.
-bool addCjBailVoice(std::vector<uint8_t>& bailsQb, const std::vector<std::string>& voices);
+bool addCjBailVoice(std::vector<uint8_t>& bailsQb, const std::vector<std::string>& voices, const ModSkater& skater = {});
 // Falas de manobra: troca `PlaySkaterStream Type = $ trickStream` por cj_voice_trick (definido quando `define`). Devolve quantas trocou.
-int addCjTrickVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& voices, bool define);
+int addCjTrickVoice(std::vector<uint8_t>& qb, const std::vector<std::string>& voices, bool define, const ModSkater& skater = {});
+// Bytes que as entradas de `names` ocupam na lista.
+size_t cjStreamEntriesSize(const std::vector<std::string>& names);
 // STREAMS.HED (lista de vozes que o jogo carrega): o motor so toca `Playstream <nome>` se o CRC do nome existir nessa lista. Acrescenta, antes do
 // terminador (-1), uma entrada `\\Streams\\pros\\cj\\<nome>` por voz do CJ. `size` = bytes lidos, `capacity` = tamanho do buffer do jogo
-// (o jogo reserva o tamanho do arquivo arredondado para 2048). Devolve o novo tamanho, ou 0 se nao coube / o formato nao foi reconhecido.
+// (o jogo reserva o tamanho informado por sceLseek, arredondado para 2048; ver DisneyMods::onSeek). Devolve o novo tamanho, ou 0 se nao coube / o formato nao foi reconhecido.
 size_t appendCjStreamEntries(uint8_t* hed, size_t size, size_t capacity, const std::vector<std::string>& names);
 } // namespace detail
 
