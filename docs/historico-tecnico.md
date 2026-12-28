@@ -4466,3 +4466,12 @@ o mod do CJ troca as chamadas de fala dos skatistas nos scripts (`addCjBailVoice
   cobertura dos 4x4 texels suavizada e cortada em 0,5, uma vez para a forma e outra para o miolo claro. Vale para
   texturas de paleta com texels vazios e sólidos, ampliadas mais de 2x, sem perspectiva. Conferido antes em simulação
   Python com as letras do jogo e do mod; árabe, japonês e chinês por aproximação com fontes do Windows.
+
+## Licença do projeto: GPL-3.0 (28/12/2026)
+
+- `LICENSE` na raiz: cópia byte a byte de `tools/PS2Recomp/LICENSE` (o mesmo texto de `native/original/vu/COPYING.md`,
+  `native/original/iop/COPYING.md` e `native/original/graphics/gpu/LICENSE.GPL-3.0.txt`).
+- Motivo da escolha: o port aplica `vendor/PS2Recomp-port.patch` sobre o [ran-j/PS2Recomp](https://github.com/ran-j/PS2Recomp),
+  distribuído sob GPL-3.0.
+- Fora da licença: jogo e dados extraídos, mídias (capa, capturas, arquivos do mod do CJ) e componentes de terceiros.
+- **Não verificado:** compatibilidade de cada dependência e proveniência de todos os arquivos; não houve revisão jurídica.

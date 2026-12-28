@@ -163,4 +163,6 @@ Quem quiser contribuir deve falar antes com o responsável pelo projeto. Toda a 
 
 O jogo, seus personagens, marcas e a capa pertencem aos respectivos detentores de direitos. Este é um projeto não oficial, sem vínculo com eles. Não são distribuídos ISO, dados originais, saves ou binários prontos neste repositório.
 
-O projeto contém componentes de terceiros com suas próprias licenças, incluindo GPL-3.0. A revisão final da proveniência e da licença global ainda está pendente.
+O código deste projeto é software livre sob a [GNU GPL versão 3](LICENSE) (Copyright © 2026 Vitor Alves), sem qualquer garantia. A licença não cobre o jogo, os dados extraídos dele, as mídias (capa, capturas e arquivos do mod do CJ) nem os componentes de terceiros, que mantêm as próprias licenças.
+
+A revisão final da proveniência desses componentes ainda está pendente.
