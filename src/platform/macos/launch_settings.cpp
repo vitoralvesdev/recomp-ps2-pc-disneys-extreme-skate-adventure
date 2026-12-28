@@ -63,6 +63,7 @@ void disneyApplyLaunchSettings(const std::filesystem::path& packageDir)
     if (const std::string mods = value("mods", ""); !mods.empty()) {
         setDefault("DISNEY_MODS_ATIVOS", mods);
         setDefault("DISNEY_MOD_CJ_DIR", (packageDir / "mods" / "disneys-extreme-skate-adventure-cj-skater").string());
+        setDefault("DISNEY_MOD_DANTE_DIR", (packageDir / "mods" / "disneys-extreme-skate-adventure-dante-skater").string());
     }
     setDefault("DISNEY_SAVE_ROOT", (disneyMacUserDir() / "Saves" / "profile-1").string());
     setDefault("DISNEY_RA_CONFIG", (disneyMacUserDir() / "retroachievements.ini").string());

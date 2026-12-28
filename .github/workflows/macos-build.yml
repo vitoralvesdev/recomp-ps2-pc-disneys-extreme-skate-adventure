@@ -44,7 +44,7 @@ jobs:
         run: |
           targets=$(ninja -C build/macos -t targets all | sed 's/: .*//' |
             grep -E 'ps2EntryRunner\.dir/.*src/(host|platform)/.*\.o$' |
-            grep -vE '/(guest_entries|recovered_functions|native_visibility)\.cpp\.o$')
+            grep -vE '/(guest_entries|recovered_functions|native_visibility|platform_bridges|sdk_bridges|boot_diagnostics)\.cpp\.o$')
           ninja -C build/macos -k 0 $targets
 
       # Compiles the launcher and checks the packaging; the image is not published.

@@ -27,6 +27,8 @@ done
 iconutil -c icns "$out/icon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 cp docs/capa-jogo.png "$app/Contents/Resources/capa-jogo.png"
 cp "docs/releases/$version.md" "$app/Contents/Resources/releases.md"
+# Lets the launcher tell that the installed copy of the sources is from another build.
+git rev-parse HEAD >"$app/Contents/Resources/source-commit"
 
 cat >"$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
