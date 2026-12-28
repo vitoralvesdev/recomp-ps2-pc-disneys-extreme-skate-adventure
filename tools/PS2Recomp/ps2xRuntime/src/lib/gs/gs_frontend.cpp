@@ -1,3 +1,4 @@
+#include "runtime/gs/gs_upload_hook.h"
 #include "runtime/gs/gs_frontend.h"
 #include "../../../../../../src/host/hang_diagnostics.h"
 #include "runtime/gs/gs_cpu_backend.h"
@@ -1642,10 +1643,25 @@ void GS::vertexKick(bool drawing)
     }
 }
 
+namespace
+{
+    GSImageUploadHook g_imageUploadHook = nullptr;
+}
+
+void gsSetImageUploadHook(GSImageUploadHook hook) { g_imageUploadHook = hook; }
+
 void GS::processImageData(const uint8_t *data, uint32_t sizeBytes)
 {
-    if (m_backend)
-        m_backend->UploadImage(data, sizeBytes);
+    if (!m_backend)
+        return;
+    m_backend->UploadImage(data, sizeBytes);
+    if (!g_imageUploadHook)
+        return;
+    if (const uint8_t *replacement = g_imageUploadHook(m_bitbltbuf, m_trxpos, m_trxreg, data, sizeBytes))
+    {
+        writeRegisterUnlocked(GS_REG_TRXDIR, m_trxdir); // restart the same transfer
+        m_backend->UploadImage(replacement, static_cast<uint32_t>(m_trxreg.rrw) * m_trxreg.rrh);
+    }
 }
 
 

@@ -483,10 +483,10 @@ bool requirePreparationFiles(const fs::path& sourceRoot, const fs::path& toolsDi
         required.insert(required.end(),
             {L"scripts\\music-recovery\\CMakeLists.txt",
              L"scripts\\music-recovery\\recover_music.cpp",
-             L"tools-src\\col8-converter\\Col8Converter.csproj",
-             L"tools-src\\col8-converter\\Program.cs", L"tools-src\\col8-converter\\ColFile.cs",
-             L"tools-src\\col8-converter\\ColFace.cs", L"tools-src\\col8-converter\\ColObject.cs",
-             L"tools-src\\col8-converter\\ColScene.cs", L"tools-src\\col8-converter\\NuGet.Config"});
+             L"tools\\col8-converter\\Col8Converter.csproj",
+             L"tools\\col8-converter\\Program.cs", L"tools\\col8-converter\\ColFile.cs",
+             L"tools\\col8-converter\\ColFace.cs", L"tools\\col8-converter\\ColObject.cs",
+             L"tools\\col8-converter\\ColScene.cs", L"tools\\col8-converter\\NuGet.Config"});
     }
     return requireSourceFiles(sourceRoot, required, error);
 }

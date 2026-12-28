@@ -1,16 +1,22 @@
 from pathlib import Path
-import re,json
+import argparse,re,json
 root=Path(__file__).resolve().parents[1]
-records=json.loads((root/'analysis/disjoint-initial-functions.json').read_text(encoding='utf-8'))
+parser=argparse.ArgumentParser()
+parser.add_argument('--records',type=Path,default=root/'recomp/recovered-functions.json')
+parser.add_argument('--generated-initial',type=Path,default=root/'src/generated-initial')
+parser.add_argument('--output',type=Path,default=root/'src/recovered')
+parser.add_argument('--registration',type=Path,default=root/'src/host/recovered_functions.cpp')
+args=parser.parse_args()
+records=json.loads(args.records.read_text(encoding='utf-8'))
 by_file={r['file']:r for r in records}
 for item in json.loads((root/'recomp/recovered-overlap-entries.json').read_text(encoding='utf-8')):
  if item['file'] in by_file: by_file[item['file']]['entryPoints']=item['entryPoints']
  else: records.append(item)
-output=root/'src/recovered'; output.mkdir(exist_ok=True)
+output=args.output; output.mkdir(parents=True,exist_ok=True)
 registration='#include "ps2_runtime.h"\n'
 registrations=[]
 for record in records:
- text=(root/'src/generated-initial'/record['file']).read_text(encoding='utf-8-sig')
+ text=(args.generated_initial/record['file']).read_text(encoding='utf-8-sig')
  symbol=re.search(r'void (\w+)\(uint8_t\*',text).group(1)
  for value in record.get('entryPoints',[]):
   target=int(value,16)
@@ -37,7 +43,7 @@ registration+='void registerDisneyRecoveredFunctions(PS2Runtime& runtime) {\n'
 for entry,symbol in registrations:
  registration+=f' if (!runtime.hasFunction(0x{entry:x}u)) runtime.registerFunction(0x{entry:x}u,&{symbol});\n'
 registration+='}\n'
-(root/'src/host/recovered_functions.cpp').write_text(registration,encoding='utf-8')
+args.registration.write_text(registration,encoding='utf-8',newline='\n')
 for index in range(0,len(records),64):
  text=''.join('#include "'+record['file']+'"\n' for record in records[index:index+64])
  (output/f'recovered_batch_{index//64:02}.cpp').write_text(text,encoding='utf-8')

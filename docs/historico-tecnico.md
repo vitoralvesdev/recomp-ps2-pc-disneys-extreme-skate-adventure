@@ -4467,6 +4467,143 @@ o mod do CJ troca as chamadas de fala dos skatistas nos scripts (`addCjBailVoice
   texturas de paleta com texels vazios e sólidos, ampliadas mais de 2x, sem perspectiva. Conferido antes em simulação
   Python com as letras do jogo e do mod; árabe, japonês e chinês por aproximação com fontes do Windows.
 
+
+## Geração de VU e IOP a partir da ISO (23/12/2026)
+
+Os geradores que produziram `native/original/vu/generated` e `native/original/iop/generated` não estavam no repositório.
+Foram trazidos para `tools/aot` (procedência em `tools/aot/PROVENANCE.md`, GPL-3.0), e `tools-src/col8-converter` foi
+movido para `tools/col8-converter`; a pasta `tools-src` deixou de existir.
+
+Uso:
+
+```powershell
+cmake -S tools/aot -B build/aot-tools -G "Visual Studio 17 2022" -A x64
+cmake --build build/aot-tools --config Release
+python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
+```
+
+- O microcódigo vem das tags MPG do `SLUS_206.07` (VU0: `0x1F73A4`, `0x1F7BAC`; VU1: `0x1F7D24` a `0x1FA54C`), com o
+  hash FNV-1a de cada imagem de 16 KB conferido. As capturas feitas em execução não são mais necessárias.
+- A VU1 usa blocos de 32 pares (mudança de 25/10/2026); a VU0, 128.
+- O gerador de VU mantém cópia própria de `ps2_vu1_impl.inl` e `ps2_vu1_core.cpp`: compilado contra o núcleo atual de
+  `native/original/vu`, ele abortava.
+- Os módulos IOP são relocados por `disney_prepare_iop` a partir de `IOP/*.IRX` do disco.
+- Medido: saída para pasta temporária idêntica (ignorando fim de linha) aos arquivos em uso, em Windows.
+  `scripts/Compilar-Launcher.ps1` saiu com código 0 após a mudança de caminho.
+- **Não** feito: compilar ou rodar os geradores no macOS; gerar o código do EE (`src/generated-ghidra` ainda depende de
+  correções manuais e de 16 corpos realocados que o pipeline não reproduz); compilar o jogo ou o instalador.
+
+## Versão para Mac (23/12/2026)
+
+**Separação por sistema.** `cmake/platform/{windows,macos}.cmake` e `src/platform/{windows,macos}/` guardam o que difere; os arquivos compartilhados só escolhem um dos dois. Comparação dos projetos do Visual Studio gerados pela `main` e pela branch: 45 nos dois, com as mesmas opções e bibliotecas; diferenças apenas em `ee_sampler.cpp` e `retroachievements.cpp` movidos, o novo `renderer.cpp` e aspas no comando que copia as DLLs do FFmpeg.
+
+**EE a partir da ISO.** `recomp/functions.csv`, `recomp/recovered-functions.json`, `scripts/Corrigir-Recompilado.py` e `scripts/Gerar-Codigo-Jogo.py`. Comparação com a árvore em uso: VU, IOP e a lista de `src/recovered` iguais; no EE sobraram diferenças de rastreios de depuração, comentários e a tabela de registro, e 14 arquivos recuperados têm a tradução de 64 bits mais nova.
+
+**Mac.** `launch_settings.cpp` (o `config.ini` vira ambiente), `retroachievements.cpp` (libcurl e CommonCrypto), `glyphs.cpp` (Core Text), launcher SwiftUI, `scripts/mac/`. Renderizador: `gs_gl_metal.mm` implementa a tabela `GSGL::Api` em Metal e `shader_translate.cpp` converte GLSL em MSL (glslang 15.1.0, SPIRV-Cross 1.3.296); `tests/metal_translate` confere a conversão em qualquer sistema.
+
+**Não medido:** nada disso foi compilado num Mac, salvo os geradores de VU/IOP e o recompilador do EE. Desempenho, imagem e comportamento em jogo no Mac são desconhecidos; no Windows não houve teste jogando.
+
+### Primeira execução num Mac (23/12/2026)
+
+- Erros corrigidos: quatro referências sem `__strong` em `gs_gl_metal.mm` (ARC); `ps2_exp_trace.h` sem `<sys/stat.h>` para o `mkdir` fora do Windows; a etapa de áudio dependia do extrator de Windows, substituído no Mac por `scripts/mac/extract_vags.py` (741 VAGs, pacotes PRE com LZSS; catálogo com 1.285 entradas).
+- Sessão com `DISNEY_DIAG_MENU_INPUT=1 DISNEY_SESSION_FRAMES=6000`: capturas do menu, da seleção de fase e de Andy's Room corretas; `game_fps` entre 59,7 e 60,0; dentro da fase `flip_fps` entre 45 e 61; `vu0_runaway=0 vu1_truncated_jobs=0`.
+- **Não** medido: jogo à mão, som, controle, saves, outras fases e o `.dmg`.
+
+### Launcher e instalador do Mac (23/12/2026)
+
+- `DisneyLauncher.swift` (modelo) e `Views.swift` (telas) seguem as páginas e as chaves de `config.ini` do launcher do Windows; `package.sh` passou a gerar também o `.pkg` (não relocável, em `/Applications`) e a incluir os arquivos do mod do CJ.
+- Verificado: compilação, geração dos dois pacotes e a sequência da instalação (extrair `source.tar.gz` e `build.sh`) numa pasta com espaço no caminho. **Não** verificado: as telas, o login na RetroAchievements, cancelar, desinstalar e o assistente do `.pkg`.
+
+### Lentidão no Mac: renderizador Metal (24/12/2026)
+
+- Relato do usuário: jogo injogável no Mac, com comandos e música atrasados. O `config.ini` tinha `render_scale=3` (alvos de 1920×3072; um registro anterior dizia 1920×6144, o que estava errado).
+- Indício: no `analysis/session-performance.csv` da sessão automática de 23/12 (1x, sem mod), a thread da GPU ficou 91–100% ocupada na fase e a thread do jogo passou 78–88% no caminho GIF (`gif_pct`), com a fila enchendo (`queue_blocks`); o mais provável é espera pela GPU. O `gpu_wait_pct` (78–90%) soma esperas síncronas como o `Present` da janela e não mede a thread do jogo.
+- `gs_gl_metal.mm` e `shader_translate.cpp`: `uDest` passou a ser lido por framebuffer fetch (antes, cópia da área e novo passe a cada desenho, triângulo por triângulo nas sombras); `TextureBarrier` virou nada; envios a texturas ainda não usadas no command buffer vão num buffer à parte, sem encerrar o passe; as posições dos uniforms são resolvidas uma vez no link.
+- Máquina de 8 GB: havia 6,5 GB de swap em uso com o jogo fechado, o que pode agravar a lentidão.
+- Verificado: build incremental (saída 0) e programa de teste na GPU do M2, com a validação do Metal, ligando os quatro programas do renderizador, lendo o destino entre triângulos sobrepostos num mesmo desenho e conferindo a ordem dos envios de textura.
+- **Não** medido: desempenho, imagem e sombras em jogo; o jogo não foi aberto.
+- VU (mesma sessão, antes da correção): `vu1_pct` 84–93% contém o caminho GIF (78–88%), o que deixa cerca de 5–6% de um núcleo para o VU1 em si; o VU0 roda o microprograma de colisão de 50 ciclos. Por isso o VU não foi alterado.
+- Teste do usuário em 3x depois da correção: melhorou, com o FPS ainda um pouco abaixo e defeitos em partes com sombras (causa não investigada; não se sabe se já existiam antes).
+- Diagnóstico (24/12): o `scripts/mac/play.sh` liga `DISNEY_FRAME_PACING=1` e guarda o relatório em `build/mac-perf.log`; com ele, o backend Metal imprime a cada ~5 s uma linha `[gs-metal]` (tempo de GPU, espera, passes, desenhos, cópias, envios de textura, leituras síncronas). Compilado e teste de GPU fora do jogo sem falhas; **ainda não** há medição em jogo. O usuário relata lentidão do personagem e do vídeo no menu.
+- Diferença de arquitetura confirmada no código: o Windows apresenta o quadro por textura compartilhada (`PS2X_GS_DIRECT_PRESENT=1`); o Mac copia o quadro para a memória e o reenvia à janela (`GSSharedPresent::Active()` é sempre falso).
+- Sessão do usuário em 3x (25/12, cerca de 3 min pelo contador de áudio): `[async-gfx] jobs=41637 worker_ms=107935 ee_wait_ms=2248`. A thread VIF/VU/GIF ficou ocupada ~60% do tempo (inclui esperar a GPU), e a lógica do jogo esperou por ela só 2,2 s; isso enfraquece a explicação de que a lógica do jogo parava por causa da fila.
+
+### Mac: menos pixels por tela e sombras num só desenho (25/12/2026)
+
+- Pedido do usuário: resolver a lentidão sem que ele precise rodar o jogo de novo para medir.
+- `PS2X_GS_HW_VSCALE` (novo, em `gs_hw_backend.cpp`): fator vertical das telas internas, 2 por padrão (Windows inalterado) ou 1. O `launch_settings.cpp` do Mac define 1 quando `render_scale` é 2 ou mais. Em 3x as telas passam de 1920×3072 para 1920×1536 (cor mais profundidade: ~47 MB para ~24 MB por alvo). Nas fases, cada linha de campo passa a ser repetida, com menos nitidez vertical.
+- O shader de apresentação passou a receber o passo de linha em meias linhas (2/4 com fator 2, 1/2 com fator 1).
+- `GSGL::Api::orderedDestination` (novo, `false` no OpenGL): no Metal as sombras com `COLCLAMP=0` pela via do shader são um só desenho, em vez de um por triângulo.
+- A thread da GPU pede `QOS_CLASS_USER_INTERACTIVE` no Mac.
+- Verificado fora do jogo (M2, validação do Metal): build com saída 0; `GSHwBackend` real desenhando quadro inteiro, campo entrelaçado e mistura com estouro em três sprites sobrepostos, com tamanho e posição corretos em 3x/2, 3x/1, 2x/1 e 1x/2; os programas do renderizador ligam. `ctest` não rodou: os executáveis de teste não estão compilados no build do Mac.
+- **Não** medido: FPS, imagem e sombras em jogo. O shader alterado é compartilhado com o Windows e não foi compilado nem testado lá.
+
+### Mac: menos trabalho por desenho no Metal (25–28/12/2026)
+
+- Pedido do usuário: 60 FPS e gameplay melhor, sem ele rodar o jogo para medir.
+- Teste de carga fora do jogo (M2, `GSHwBackend` real, ~31 mil triângulos texturizados por quadro, um estado novo a cada 30 ou 8 triângulos), perfilado com `sample`: o custo da CPU estava na camada Metal (cópia dos uniforms membro a membro por chamada de `memmove`, ~13% das amostras; arena de 8 MB nova a cada vez que enchia; estado reenviado a cada desenho).
+- `gs_gl_metal.mm`: só envia pipeline, profundidade, viewport, scissor, cor de blend, texturas, samplers e uniforms quando mudam; uniforms copiados com tamanhos fixos; blocos da arena reaproveitados depois que a GPU termina; programa atual guardado em ponteiro.
+- Medido no teste, em 3x com fator vertical 1: de 4,14 para 3,15 ms/quadro (um estado a cada 30) e de 7,80 para 6,86 ms (a cada 8). Repetições posteriores variaram muito porque o Mac, na bateria, entrou em repouso durante os testes; as que deram 1 FPS foram descartadas.
+- Imagem idêntica à da versão anterior (soma do quadro, com blend, scissor, filtro e mistura com estouro variados); testes anteriores do renderizador sem falhas.
+- O teste de carga sustenta mais de 100 FPS, mas não reproduz o quadro real (trocas de alvo, leituras de volta, envios de textura por quadro, a CPU do jogo): **não** comprova 60 FPS em jogo, que continua não medido.
+
+### Mac: junção com a main e imagem direto da GPU para a janela (28/12/2026)
+
+- A `main` (PRs 36 e 37: 4K/60, apresentação direta, menos custo no controle de threads, amostras do VU1) foi trazida para o branch do Mac. A escolha do renderizador ficou em `src/platform/<sistema>/renderer.cpp` (as chamadas `Capture/RestoreHostContext` do Windows foram para lá) e a ligação `ps2_runtime` → `DisneyNativeGpu` para `cmake/platform/`. No Windows nada disso foi compilado depois da junção.
+- Apresentação direta no Mac (`src/platform/macos/metal/shared_present.mm`): o Metal copia o quadro para uma de quatro `IOSurface`, e a janela (OpenGL do raylib) a copia na própria GPU para uma textura. Antes o quadro passava pela RAM (leitura, cópia e reenvio; ~10 MB em 3x). `PS2X_GS_DIRECT_PRESENT=0` volta ao caminho antigo.
+- `GSGL::DisplayLines` no Mac usa os pontos do modo do monitor principal (o que a janela sem alta densidade mostra); no `4K/60` um Mac de ~950 pontos fica em 3x com os filtros de texto do 4K. O launcher do Mac ganhou a opção `4K/60` (`render_scale=6`, `fps_limit=60`, `widescreen=1`).
+- Teste fora do jogo (M2, `GSHwBackend` real, janela escondida, validação do Metal): 6 quadros em 3x idênticos byte a byte entre o caminho antigo e o novo, também com o preset 4K pedido (`PS2X_GS_HW_SCALE=4`, limitado a 3x). CPU gasta na entrega de cada quadro (thread do GS + janela): 1,22 → 0,10 ms em 3x e 0,47 → 0,11 ms em 2x. Testes de posição e tamanho sem falhas em 3x, 2x e 1x.
+- `ctest`: `native_load_decompress` e `native_async_gfx` passaram; `runtime_flow` é só do Windows. `DisneyNativeGifStreamTest` não liga no Mac (usa `wmain`).
+- VU1: nenhuma mudança. `DisneyVu1Bench` compila no Mac, mas ainda não há amostras; elas são gravadas em `analysis/vu-sample-NN.bin` quando o jogo roda pelo `play.sh`.
+- **Não** medido: nada em jogo (FPS, imagem, travadas, memória).
+
+#### Medição em jogo no Mac (28/12/2026)
+
+- Sessão automática (`DISNEY_DIAG_MENU_INPUT=1`), autorizada pelo usuário, com cópia do save e sem conta de conquistas; `4K/60` (3x neste Mac, fator vertical 1), M2 com 8 GB, na bateria, Docker fechado e WebStorm aberto. O usuário fechou o jogo depois de ~140 s medidos.
+- Menus: ~60 FPS. Início (logotipos e cargas): uma janela de 10 s a 27,8 FPS, com paradas de até 600 ms.
+- Fase pesada: 51,3–57 FPS (17,6–19,4 ms), p95 ~23–26 ms, pior quadro 31 ms; thread do renderizador 88–99% ocupada, VU1 72–88%.
+- `[gs-metal]` nas cenas com desenho contínuo: 46–80 leituras síncronas por segundo (até ~100) e 33–73% do tempo à espera da GPU. Pelo código, a leitura provável é a da paleta calculada a partir de uma tela (`ReadPixels` em `gs_hw_backend.cpp`); **não** confirmado por medição isolada.
+- Ficaram 64 amostras de VU1 em `analysis/vu-sample-NN.bin`, para o `DisneyVu1Bench`.
+
+#### Paleta sem espera no Mac e VU1 medido (28/12/2026)
+
+- `PS2X_GS_HW_CLUT_LATE=1` (definido pelo `launch_settings.cpp` do Mac; Windows inalterado): `clutFromTarget` copia o resultado para um buffer de GPU e devolve o da mesma carga na imagem anterior, sem `waitUntilCompleted`. A primeira vez de cada carga ainda espera.
+- Teste fora do jogo (M2, `GSHwBackend` real, validação do Metal): paleta desenhada numa tela e usada por uma textura T8. Sem a opção, a cor nova aparece na mesma imagem; com ela, na seguinte.
+- Risco: um efeito que dependa da paleta do quadro atual aparece um quadro atrasado. **Não** visto em jogo, e o ganho de FPS não foi medido.
+- VU1: `DisneyVu1Bench` sobre as 64 amostras da sessão: ~3,4 µs por tarefa em média, o que dá ~13–18% de um núcleo a 37–52 mil tarefas/s. O contador `vu1` da sessão (até 85%) inclui o que vem depois do XGKICK (GIF e GS, com espera). Nenhuma mudança no código do VU1.
+
+### CJ: 10 falas de queda mudas (28/12/2026)
+
+- **Achado:** `cj_bail07.wav`..`cj_bail16.wav` têm todas as amostras em zero, já no commit 31453c62 (o "pico em -4,4 dB" registrado em 27/12 não vale para eles). Como entravam no sorteio, 10 de cada 16 falas de queda saíam em silêncio. Os arquivos são os mesmos no Windows.
+- **Correção:** `disc_overlay.cpp` (`hasSound`) deixa de fora da lista do mod o WAV totalmente mudo e avisa no log. Os arquivos não foram apagados; basta substituí-los por um recorte com som.
+- **Validação:** `hasSound` compilada à parte sobre os WAVs do mod aponta exatamente esses 10; runtime do Mac compilado (`analysis/build-cj-voz.log`). Não ouvido em jogo, e o Windows não foi compilado.
+
+## Ícones dos botões conforme o aparelho (28/12/2026)
+
+**Como o jogo desenha os botões.** Os textos usam a fonte `fonts\buttons\ButtonsPs2.fnt.ps2` (`meta_button_map_ps2` / `buttons_font = Buttons/ButtonsPs2`), presente em `hubpanel.pre`, `lionking.pre`, `tarzan.pre` e `toystory.pre`: atlas PSMT8 de 256×64, paleta linear e 19 glifos (triângulo ×2, quadrado, círculo, X, 4 setas, Start, Select, 4 diagonais, L1, R1, L2, R2). O disco também traz `ButtonsXbox` (atlas de 256×128, retângulos diferentes) e `ButtonsNgc`; elas não são usadas pelo port, para o layout não mudar durante a troca.
+
+**O que foi feito.**
+
+- `src/host/button_icons.cpp`: três versões do atlas do PS2 com os mesmos retângulos e a mesma paleta. PlayStation é o original; Xbox (A/B/X/Y, LB/RB/LT/RT, Menu e View) e teclado (V, Z, C, SPC, ENTER, TAB, Q, E, LSHIFT, RSHIFT) são desenhos do port, gerados em código. As cores novas ocupam índices que o atlas original não usa. As setas continuam as do jogo.
+- `src/host/disc_overlay.cpp`: a fonte servida ao jogo ganha a paleta comum e uma assinatura `DSKBTN` + estilo na última linha do atlas, que nenhum retângulo usa. O tamanho do arquivo não muda.
+- `src/host/button_icons_gs.cpp` e `runtime/gs/gs_upload_hook.h` (PS2Recomp): quando um atlas assinado sobe para o GS, os pixels do estilo atual entram no lugar; na troca de aparelho, o atlas que já está na VRAM é regravado, só se a assinatura ainda estiver lá.
+- `src/host/pc_pad.cpp`: vale o último aparelho usado (tecla, botão ou analógico acima de 50%); conectar um controle já troca; sem controle, volta ao teclado. O tipo sai do nome do controle: Xbox/XInput, PlayStation (DualShock, DualSense, "Wireless Controller"); nome desconhecido conta como Xbox.
+- `DISNEY_BUTTON_ICONS=playstation|xbox|keyboard` fixa o estilo; `original` deixa a fonte como no disco.
+
+**Validação.** `button_icons` no `ctest` (fonte sintética: formato, paleta, assinatura, retângulos, classificação e troca) e prévia dos desenhos em imagem.
+
+**Em jogo (Mac, 28/12/2026).** O usuário confirmou que os ícones mudaram para os de teclado.
+
+**Não verificado.** A troca de aparelho com o jogo aberto e os nomes que controles reais informam no Windows e no Mac. Um controle de PlayStation que o Windows enxergue por XInput (por exemplo, via DS4Windows) aparece como Xbox. O build do Windows não foi feito.
+
+## Esc: voltar no menu, Start no jogo (28/12/2026)
+
+**Defeito.** O Esc fechava o jogo na hora, sem chance de salvar: é a tecla de saída padrão do raylib. `src/host/pc_runtime.cpp` passa a chamar `SetExitKey(KEY_NULL)`.
+
+**Novo uso.** Com um menu aberto, o Esc aperta triângulo (o `pad_back` de `scripts\MenuButtonRemap.qb`); sem menu, Start. No menu de pausa o `pad_back` chama `handle_start_pressed`, então o Esc volta ao jogo. "Menu aberto" é a existência do elemento `current_menu_anchor`, lido da tabela de elementos de tela na RAM (`src/host/esc_key.h`). A escolha vale até soltar a tecla.
+
+**Validação.** `esc_key` no `ctest` (RAM sintética). A leitura da tabela foi conferida num dump de RAM de gameplay (88 elementos, sem `current_menu_anchor`). **Em jogo (Mac, 28/12/2026):** o usuário confirmou que funciona. Telas sem essa âncora recebem Start. No Trick Attack de sessão única o próprio jogo desliga o voltar na pausa (use CONTINUE). O botão de fechar da janela continua saindo sem perguntar.
+
 ## Mod do Dante: segundo personagem de mod (27/12/2026)
 
 - **Modelo:** OBJ fornecido pelo usuário (10.739 vértices, ~21 mil triângulos), convertido por `mods/disneys-extreme-skate-adventure-dante-skater/ferramentas/dantebuild.py`: 5.000 triângulos, 7.812 vértices em 22 malhas, 15 texturas; `dante.skin.ps2` 503.788 bytes e `dante.tex.ps2` 249.344 bytes. Modelo e saídas ficam fora do git e do pacote.

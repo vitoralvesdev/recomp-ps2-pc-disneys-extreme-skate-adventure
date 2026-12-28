@@ -174,6 +174,8 @@ namespace GSGL
         void (*CopyImageSubData)(GLuint, GLenum, GLint, GLint, GLint, GLint, GLuint, GLenum, GLint, GLint, GLint, GLint, GLsizei, GLsizei, GLsizei) = nullptr;
         void (*PixelStorei)(GLenum, GLint) = nullptr;
         bool hwRaster = false;
+        // a shader reading the destination sees the earlier triangles of the same draw (Metal framebuffer fetch)
+        bool orderedDestination = false;
         void (*MaxShaderCompilerThreads)(GLuint) = nullptr;
         bool graphics = false;
     };

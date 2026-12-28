@@ -10,13 +10,8 @@
 #include <cstring>
 #include <cerrno>
 #include <string>
-#include <direct.h>
 #include "runtime/ee_scheduler.h"
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId(void);
-extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void *, char *, unsigned long);
-extern "C" __declspec(dllimport) void *__stdcall GetCurrentThread(void);
-struct DiagnosticFileTime {unsigned long low,high;};
-extern "C" __declspec(dllimport) int __stdcall GetThreadTimes(void *, DiagnosticFileTime *, DiagnosticFileTime *, DiagnosticFileTime *, DiagnosticFileTime *);
+#include "../platform/host_process.h"
 namespace DisneyHang {
 inline bool enabled(){static const bool value=std::getenv("DISNEY_HANG_DIAGNOSTICS")!=nullptr;return value;}
 // Copying 32 KB of VU1 code/data per MSCAL job distorts any timing profile,

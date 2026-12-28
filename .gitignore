@@ -142,3 +142,6 @@ __pycache__/
 !/mods/disneys-extreme-skate-adventure-dante-skater/LEIA-ME.md
 !/mods/disneys-extreme-skate-adventure-dante-skater/ferramentas/
 !/mods/disneys-extreme-skate-adventure-dante-skater/ferramentas/*.py
+/tools/col8-converter/bin/
+/tools/col8-converter/obj/
+__pycache__/

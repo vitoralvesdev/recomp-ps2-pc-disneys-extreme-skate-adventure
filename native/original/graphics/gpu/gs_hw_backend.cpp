@@ -514,11 +514,12 @@ void main()
     // Display output: copies one read circuit (offset DBX/DBY) into the presentation framebuffer; circuit 1 is blended over
     // circuit 2 by fixed-function blending (ALP or its own alpha x2).
     //
-    // uRowStep == 1 selects the interlaced frame-mode read: the GS reads (DSH+1)/(MAGV+1)/2 lines per field when SMODE2
+    // uRowStep == 2 selects the interlaced frame-mode read: the GS reads (DSH+1)/(MAGV+1)/2 lines per field when SMODE2
     // is interlaced with FFMD=frame, so the buffer carries one field of 240 lines, and a CRT paints those lines over the
     // whole screen height. Render targets are drawn at twice the horizontal scale vertically (Impl::kVerticalLines), so
     // a field buffer already has one host row per output row and is read 1:1 with the detail of the whole picture; a
-    // buffer holding the whole picture has two host rows per output row and is averaged (uRowStep == 2).
+    // buffer holding the whole picture has two host rows per output row and is averaged (uRowStep == 4). With a
+    // vertical factor of 1 (PS2X_GS_HW_VSCALE) both are halved: field rows repeat and the whole picture is read 1:1.
     const char *kPresentVs = R"(#version 430 core
 void main()
 {
@@ -531,8 +532,8 @@ out vec4 oColor;
 uniform sampler2D uSrc;
 uniform ivec4 uSrcOffset; // x, y: source pixel of output pixel 0; z: 1 = CT24 (alpha 0x80); w: 1 = alpha x2 as blend factor
 uniform ivec4 uSrcEdge; // x, y: first source column / row shown; the ones before it repeat it
-uniform int uRowStep; // source rows per output row: 1 = one interlaced field (drawn at twice the vertical scale, so its
-                      // rows already fill the whole picture height); 2 = the whole picture (two rows averaged)
+uniform int uRowStep; // source rows per two output rows. With the vertical factor at 2: 2 = one interlaced field (read
+                      // 1:1), 4 = the whole picture (two rows averaged); at 1 both are halved
 uniform int uFieldShift; // output rows the field moves down: the field drawn half a line up goes on the lower lines
 vec4 fetchClamped(ivec2 p, ivec2 size)
 {
@@ -542,9 +543,9 @@ vec4 fetchClamped(ivec2 p, ivec2 size)
 void main()
 {
     ivec2 size = textureSize(uSrc, 0);
-    ivec2 p = ivec2(int(gl_FragCoord.x), (int(gl_FragCoord.y) - uFieldShift) * uRowStep) + uSrcOffset.xy;
+    ivec2 p = ivec2(int(gl_FragCoord.x), ((int(gl_FragCoord.y) - uFieldShift) * uRowStep) >> 1) + uSrcOffset.xy;
     vec4 c = fetchClamped(p, size);
-    if (uRowStep == 2)
+    if (uRowStep == 4)
         c = (c + fetchClamped(p + ivec2(0, 1), size)) * 0.5;
     float a = (uSrcOffset.z != 0) ? 128.0 / 255.0 : c.a;
     oColor = vec4(c.rgb, (uSrcOffset.w != 0) ? min(1.0, a * 2.0) : a);
@@ -651,7 +652,9 @@ struct GSHwBackend::Impl
     // buffer (240 lines shown over 480): drawing every buffer at twice the vertical scale gives each field the line
     // count of the whole picture, so the GS coordinates' 1/16 pixel precision turns into real lines instead of each
     // field line being doubled. Present() reads field buffers 1:1 and averages two rows of a whole-picture buffer.
+    // PS2X_GS_HW_VSCALE=1 halves the pixels of every target (the macOS launcher sets it at 2x and above).
     static constexpr float kVerticalLines = 2.0f;
+    int verticalLines = static_cast<int>(kVerticalLines);
     float scale = 1.0f;
     float scaleY = kVerticalLines;
     bool sharpFilters = false; // the 4K preset's cheaper, sharper filters, kept when the scale is capped to the monitor
@@ -997,7 +1000,9 @@ struct GSHwBackend::Impl
         // of the screen and cost more than half of the frame rate.
         if (const uint32_t lines = GSGL::DisplayLines(); scale > 3.0f && lines != 0u)
             scale = std::min(scale, std::max(3.0f, std::ceil(static_cast<float>(lines) / 448.0f)));
-        scaleY = scale * kVerticalLines;
+        if (const char *v = std::getenv("PS2X_GS_HW_VSCALE"))
+            verticalLines = std::atoi(v) == 1 ? 1 : 2;
+        scaleY = scale * static_cast<float>(verticalLines);
         std::fprintf(stderr, "[gs-hw] render-target renderer ready, scale %.2f x %.2f (%s)\n", scale, scaleY,
                      reinterpret_cast<const char *>(g.GetString(kRenderer)));
         initialized = true;
@@ -1741,6 +1746,56 @@ struct GSHwBackend::Impl
           locClTex0 = -1, locClRtPx = -1;
     std::unordered_map<uint64_t, std::vector<uint32_t>> clutCache;
 
+    // Disney: PS2X_GS_HW_CLUT_LATE=1 (set on the Mac) does not wait for the GPU here. The pass is copied into a pixel
+    // pack buffer and the palette returned is the one the same load produced the time before, so a palette that changes
+    // shows one picture later. Each load is told apart by what it reads and by its order among equal loads in the
+    // picture; its first time still waits.
+    struct LateClut
+    {
+        GLuint pbo = 0;
+        GLsync fence = nullptr;
+        uint64_t version = 0; // cache key of the copy in flight
+        std::vector<uint32_t> words;
+    };
+    std::unordered_map<uint64_t, LateClut> lateCluts;
+    std::unordered_map<uint64_t, uint32_t> lateClutOrder; // loads seen in the current picture
+    uint64_t lateClutPicture = ~0ull;
+
+    void dropLateCluts()
+    {
+        for (auto &[key, late] : lateCluts)
+        {
+            if (late.fence)
+                gl().DeleteSync(late.fence);
+            if (late.pbo)
+                gl().DeleteBuffers(1, &late.pbo);
+        }
+        lateCluts.clear();
+        lateClutOrder.clear();
+    }
+
+    // Takes a finished copy, without waiting.
+    void collectLateClut(LateClut &late)
+    {
+        const Api &g = gl();
+        if (!late.fence)
+            return;
+        const GLenum status = g.ClientWaitSync(late.fence, kSyncFlushCommandsBit, 0ull);
+        if (status != kAlreadySignaled && status != kConditionSatisfied)
+            return;
+        g.DeleteSync(late.fence);
+        late.fence = nullptr;
+        const size_t bytes = late.words.size() * sizeof(uint32_t);
+        g.BindBuffer(kPixelPackBuffer, late.pbo);
+        if (const void *mapped = g.MapBufferRange(kPixelPackBuffer, 0, static_cast<GLsizeiptr>(bytes), kMapReadBit))
+        {
+            std::memcpy(late.words.data(), mapped, bytes);
+            g.UnmapBuffer(kPixelPackBuffer);
+            clutCache[late.version] = late.words;
+        }
+        g.BindBuffer(kPixelPackBuffer, 0);
+    }
+
     bool ensureClutProgram()
     {
         if (clutProgram)
@@ -1788,6 +1843,38 @@ struct GSHwBackend::Impl
             return true;
         }
         const Api &g = gl();
+        static const bool lateWanted = []
+        {
+            const char *value = std::getenv("PS2X_GS_HW_CLUT_LATE");
+            return value && std::strcmp(value, "1") == 0;
+        }();
+        LateClut *late = nullptr;
+        if (lateWanted && g.FenceSync && g.ClientWaitSync && g.DeleteSync && g.MapBufferRange && g.UnmapBuffer)
+        {
+            if (lateClutPicture != static_cast<uint64_t>(presentCount))
+            {
+                lateClutPicture = static_cast<uint64_t>(presentCount);
+                lateClutOrder.clear();
+            }
+            uint64_t identity = 1469598103934665603ull;
+            const auto name = [&identity](uint64_t v) { identity = (identity ^ v) * 1099511628211ull; };
+            name(rt->fbp); name(tex0.cbp); name(tex0.cpsm); name(width); name(count);
+            for (uint32_t i = 0; i < count * 2u; ++i)
+                name(xy[i]);
+            name(lateClutOrder[identity]++);
+            if (lateCluts.size() > 256u && !lateCluts.count(identity))
+                dropLateCluts();
+            late = &lateCluts[identity];
+            if (late->words.size() == count)
+            {
+                collectLateClut(*late);
+                if (late->fence) // the GPU is still on the previous copy
+                {
+                    std::memcpy(words, late->words.data(), count * sizeof(uint32_t));
+                    return true;
+                }
+            }
+        }
         const GSSwizzle::Format &tf = GSSwizzle::GetFormat(tex0.cpsm);
         const GSSwizzle::Format &rf = GSSwizzle::GetFormat(rt->psm);
         const auto table = tableOffset.find(tf.table);
@@ -1825,13 +1912,35 @@ struct GSHwBackend::Impl
         g.BindVertexArray(presentVao);
         g.DrawArrays(kTriangles, 0, 3);
         g.PixelStorei(kPackAlignment, 4);
-        g.ReadPixels(0, 0, static_cast<GLsizei>(count), 1, kRgba, kUnsignedByte, words);
+        const bool delayed = late && late->words.size() == count;
+        if (delayed)
+        {
+            if (!late->pbo)
+            {
+                g.GenBuffers(1, &late->pbo);
+                g.BindBuffer(kPixelPackBuffer, late->pbo);
+                g.BufferData(kPixelPackBuffer, 256 * sizeof(uint32_t), nullptr, kStreamRead);
+            }
+            g.BindBuffer(kPixelPackBuffer, late->pbo);
+            g.ReadPixels(0, 0, static_cast<GLsizei>(count), 1, kRgba, kUnsignedByte, nullptr);
+            g.BindBuffer(kPixelPackBuffer, 0);
+            late->fence = g.FenceSync(kSyncGpuCommandsComplete, 0u);
+            late->version = key;
+            std::memcpy(words, late->words.data(), count * sizeof(uint32_t));
+        }
+        else
+            g.ReadPixels(0, 0, static_cast<GLsizei>(count), 1, kRgba, kUnsignedByte, words);
         g.BindVertexArray(vao);
         g.UseProgram(program);
         g.BindBuffer(kArrayBuffer, vbo);
-        if (clutCache.size() > 4096u)
-            clutCache.clear();
-        clutCache.emplace(key, std::vector<uint32_t>(words, words + count));
+        if (!delayed)
+        {
+            if (late)
+                late->words.assign(words, words + count);
+            if (clutCache.size() > 4096u)
+                clutCache.clear();
+            clutCache.emplace(key, std::vector<uint32_t>(words, words + count));
+        }
         return true;
     }
 
@@ -2809,7 +2918,7 @@ struct GSHwBackend::Impl
         }
         g.ColorMask(mr, mg, mb, ma);
         g.DepthMask(zwrite ? kTrue : kFalse);
-        if (softBlend && !zAliasWrite && (s.colclamp & 1u) == 0u)
+        if (softBlend && !zAliasWrite && (s.colclamp & 1u) == 0u && !g.orderedDestination)
         {
             // wrapping blend (COLCLAMP=0, only the shadow-volume passes): the shader reads the destination, so draw one
             // triangle at a time with a barrier in between; overlapping triangles of one draw then see each other's results
@@ -3170,6 +3279,8 @@ void GSHwBackend::Reset()
     m_impl->pairedPageClears.clear();
     Impl &d = *m_impl;
     d.flushPending();
+    if (d.initialized)
+        d.dropLateCluts();
     d.fbUploadOpen = false;
     d.orphanFbUploads.clear();
     d.store.Reset();
@@ -3672,7 +3783,7 @@ PresentationFrame GSHwBackend::Present(const GSPresentationRequest &request)
         g.TexParameteri(kTexture2D, kTextureMagFilter, kNearest);
         g.Uniform4i(d.locPresentOffset, static_cast<GLint>(cdbx * d.scale), static_cast<GLint>(cdby * d.scaleY), isCt24 ? 1 : 0,
                     alphaFactor ? 1 : 0);
-        g.Uniform1i(d.locPresentRowStep, rowStep);
+        g.Uniform1i(d.locPresentRowStep, rowStep * d.verticalLines);
         g.Uniform1i(d.locPresentFieldShift, shift);
         g.DrawArrays(kTriangles, 0, 3);
         g.TexParameteri(kTexture2D, kTextureMinFilter, kLinear);
