@@ -4603,3 +4603,15 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 **Novo uso.** Com um menu aberto, o Esc aperta triângulo (o `pad_back` de `scripts\MenuButtonRemap.qb`); sem menu, Start. No menu de pausa o `pad_back` chama `handle_start_pressed`, então o Esc volta ao jogo. "Menu aberto" é a existência do elemento `current_menu_anchor`, lido da tabela de elementos de tela na RAM (`src/host/esc_key.h`). A escolha vale até soltar a tecla.
 
 **Validação.** `esc_key` no `ctest` (RAM sintética). A leitura da tabela foi conferida num dump de RAM de gameplay (88 elementos, sem `current_menu_anchor`). **Em jogo (Mac, 28/12/2026):** o usuário confirmou que funciona. Telas sem essa âncora recebem Start. No Trick Attack de sessão única o próprio jogo desliga o voltar na pausa (use CONTINUE). O botão de fechar da janela continua saindo sem perguntar.
+
+## Save com o CJ e mod desligado (28/12/2026)
+
+**Defeito (visto em jogo).** Com o último save feito jogando de CJ e o mod desligado, o jogo carregava sem personagem.
+
+**Causa.** O save (`BASLUS-20607*`) guarda `CurrentSkater = cj` e um perfil cuja aparência pede `appearance_cj`, o corpo `CJBody` e a prancha `CJBoard`. Sem o mod, nada disso existia nos scripts.
+
+**Correção.** Com o mod desligado (ou não aplicado), `src/host/disc_overlay.cpp` continua cadastrando o perfil `cj` (`addCjFallbackProfile`: perfil, aparência, corpo e prancha com os modelos do Kid) e os `case cj` de `GOAL_UTILITIES.qb`. A tela de seleção não ganha entrada, o save não é alterado e religar o mod traz o CJ de volta. Consequências: o `qb.pre` passa a ser reconstruído sempre, e a lista de skatistas tem 14 perfis mesmo sem mod.
+
+**Validação.** `tests/disc_overlay_offline_test.cpp` sobre o disco real, com `DISNEY_MODS_ATIVOS` vazio (confere `cj`, `appearance_cj`, `CJBody`, `CJBoard` e nenhuma referência a `models/cj/`) e com `cj`. **Não medido:** o carregamento desse save em jogo.
+
+**Pendente.** O mod do Dante, ainda fora da `main`, tem o mesmo problema e precisa do mesmo tratamento.

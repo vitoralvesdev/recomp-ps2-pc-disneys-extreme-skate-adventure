@@ -116,5 +116,32 @@ int main(int argc, char** argv)
             if (added == 0 || after.size() != before.size() + added || endAfter + 4 > cap || !std::equal(before.begin(), before.end(), after.begin())) { std::cerr << "STREAMS.HED do CJ invalido\n"; ++failures; }
         } else if (after.size() != before.size() || endBefore != endAfter) { std::cerr << "STREAMS.HED mudou com o mod desligado\n"; ++failures; }
     }
+    // Sem o mod do CJ, um save feito com ele ainda pede o perfil "cj" e as entradas CJBody/CJBoard.
+    if (const char* mods = std::getenv("DISNEY_MODS_ATIVOS"); !mods || std::string(mods).find("cj") == std::string::npos) {
+        std::vector<uint8_t> raw;
+        Pre pre;
+        bool checked = false;
+        if (readFile(out / "qb.pre", raw) && parsePre(raw, pre))
+            for (auto& pe : pre.entries) {
+                if (lower(pe.name) != "scripts\\disneytricks.qb" || !loadData(pe)) continue;
+                checked = true;
+                for (const char* name : {"cj", "appearance_cj", "CJBody", "CJBoard"}) {
+                    uint8_t sum[4];
+                    const uint32_t value = detail::QbWriter::checksum(name);
+                    std::memcpy(sum, &value, 4);
+                    if (std::search(pe.data.begin(), pe.data.end(), sum, sum + 4) == pe.data.end()) {
+                        std::cerr << "perfil reserva sem " << name << "\n";
+                        ++failures;
+                    }
+                }
+                const std::string ownModels = "models/cj/";
+                if (std::search(pe.data.begin(), pe.data.end(), ownModels.begin(), ownModels.end()) != pe.data.end()) {
+                    std::cerr << "perfil reserva aponta para arquivos do mod\n";
+                    ++failures;
+                }
+            }
+        if (!checked) { std::cerr << "qb.pre sem o perfil reserva do CJ\n"; ++failures; }
+        else std::cout << "perfil reserva do CJ conferido\n";
+    }
     return failures || !served ? 1 : 0;
 }

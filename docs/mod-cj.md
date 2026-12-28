@@ -38,6 +38,8 @@ Scripts QB reescritos (`src/host/disc_overlay.cpp`):
 
 O mod só é aplicado se tudo acima for aplicável; senão o log diz `[mod-cj] ... nao foi aplicado` e o jogo fica original.
 
+Com o mod desligado, o perfil `cj` continua cadastrado com o corpo e a prancha do Kid, fora da seleção, para que um save feito com o CJ não carregue sem personagem ([histórico](historico-tecnico.md#save-com-o-cj-e-mod-desligado-28122026)).
+
 ## O que falta para o CJ ser o CJ
 
 - **Roleta e foto:** a faixa de fotos ganha um 15º cartão só para o CJ (ver [docs/historico-tecnico.md](historico-tecnico.md#mod-do-cj-tambor-de-fotos-com-15-cartões-22122026)); só validado offline. A foto dele ainda não aparece: o cartão novo repete a foto da menina.

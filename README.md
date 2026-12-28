@@ -24,6 +24,7 @@ O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º s
 - **Mais falas de queda, sem atropelo:** o CJ não repete a última nem fala por cima de si mesmo. Das 16 falas de queda, 10 vieram mudas e agora são ignoradas; falta recortá-las e confirmar em jogo.
 - **Vídeo do CJ sem barras pretas:** o filme da seleção agora preenche o telão como os dos outros skatistas; falta ver em jogo.
 - **Pernas do CJ:** estavam arqueadas no modelo; agora são retas. Validado offline por imagem do modelo, falta ver em jogo.
+- **Save com o CJ e mod desligado:** o jogo carregava sem personagem; agora carrega com o corpo do Kid, e religar o mod traz o CJ de volta. Teste offline; falta confirmar em jogo.
 
 ## O que é este projeto?
 

@@ -844,13 +844,13 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 continue;  // pacotes de fonte: tratados em 2)
             const bool globalScripts = n == "\\pre\\qb.pre";
             const bool mainMenu = n == "\\pre\\skateshop.pre";
-            if (!translate && !mainMenu && !(globalScripts && (s.widescreen || s.cjMod))) continue;
+            if (!translate && !mainMenu && !globalScripts) continue;
             if (!preHasQb(wad, e.offset, e.size)) continue;
             std::vector<uint8_t> raw;
             Pre pre;
             if (!readRange(wad, e.offset, e.size, raw) || !parsePre(raw, pre)) continue;
             int replaced = 0, files = 0, wide = 0;
-            bool quit = false, cj = false;
+            bool quit = false, cj = false, cjFallback = false;
             bool ok = true;
             for (auto& pe : pre.entries) {
                 const std::string low = lower(pe.name);
@@ -867,7 +867,12 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 const bool cjNames = s.cjMod && cjReady && globalScripts && low == "scripts\\goal_utilities.qb";
                 const bool cjSelect = s.cjMod && cjReady && menu;
                 const bool cjStage = s.cjMod && cjReady && mainMenu && low == "levels\\skateshop\\skateshop.qb";
-                if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !cjVoice && !cjTrick && !cjNames) continue;
+                // Sem o mod (desligado ou nao aplicado), um save feito com o CJ ainda pede o perfil "cj": sem ele o jogo
+                // carrega sem personagem. O perfil continua existindo, com o corpo e a prancha do Kid e fora da selecao.
+                const bool fallbackProfile = !(s.cjMod && cjReady) && globalScripts && low == "scripts\\disneytricks.qb";
+                const bool fallbackNames = !(s.cjMod && cjReady) && globalScripts && low == "scripts\\goal_utilities.qb";
+                if (!translate && !camera && !gameflow && !menu && !cjProfiles && !cjStage && !cjVoice && !cjTrick && !cjNames &&
+                    !fallbackProfile && !fallbackNames) continue;
                 if (!loadData(pe)) { ok = false; break; }
                 // antes da traducao, para os textos novos tambem serem traduzidos
                 if (menu && detail::addQuitGameOption(pe.data)) {
@@ -880,6 +885,11 @@ void build(State& s, const std::vector<HedEntry>& hed)
                     (cjNames && detail::addCjNameCases(pe.data) > 0)) {
                     pe.modified = true;
                     cj = true;
+                }
+                if ((fallbackProfile && detail::addCjFallbackProfile(pe.data)) ||
+                    (fallbackNames && detail::addCjNameCases(pe.data) > 0)) {
+                    pe.modified = true;
+                    cjFallback = true;
                 }
                 if (translate) {
                     const int before = replaced;
@@ -905,7 +915,8 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 else std::fputs("[sair-do-jogo] menu principal nao reconhecido; fica sem a opcao\n", stderr);
             }
             if (cj) std::fputs("[mod-cj] personagem CJ cadastrado nos scripts\n", stderr);
-            if (!files && !wide && !quit && !cj) continue;
+            if (cjFallback) std::fputs("[mod-cj] mod desligado: perfil cj mantido com o corpo do Kid para saves que o usam\n", stderr);
+            if (!files && !wide && !quit && !cj && !cjFallback) continue;
             add(e, buildPre(pre));
             if (files) {
                 logf("%s: %d strings trocadas em %d arquivos (%zu bytes, original %u)", n.c_str(), replaced, files,
@@ -1293,6 +1304,15 @@ bool addCjSkaterProfile(std::vector<uint8_t>& qb)
     return true;
 }
 
+// Perfil e aparencia juntos, com os modelos do Kid: tudo ou nada, para o disneytricks.qb nunca ficar pela metade.
+bool addCjFallbackProfile(std::vector<uint8_t>& qb)
+{
+    std::vector<uint8_t> patched = qb;
+    if (!addCjSkaterProfile(patched) || !addCjAppearance(patched, false)) return false;
+    qb = std::move(patched);
+    return true;
+}
+
 // Mod do CJ, parte 1c: o perfil novo tem `Name = cj`, e alguns scripts escolhem valores com `switch <Name>` /
 // `case kid` (tipo das moedas das 25, texto do "Super", botoes dos especiais, fases liberadas na loja). Sem um
 // `case cj` a variavel fica sem valor: na coleta das moedas o painel mostrava "Default panel message". Cada
@@ -1365,14 +1385,14 @@ bool addCjAppearance(std::vector<uint8_t>& qb, bool customBody)
     if (aEnd >= toks.size()) return false;
     std::vector<uint8_t> appClone =
         qbCloneElement(qb, toks, a, aEnd, {}, 0, 0, false,
-                       customBody ? std::vector<std::pair<uint32_t, uint32_t>>{{kidApp, QbWriter::checksum("appearance_cj")}, {kidBody, cjBody}, {kidBoard, cjBoard}}
-                                  : std::vector<std::pair<uint32_t, uint32_t>>{{kidApp, QbWriter::checksum("appearance_cj")}, {kidBody, cjBody}});
+                       {{kidApp, QbWriter::checksum("appearance_cj")}, {kidBody, cjBody}, {kidBoard, cjBoard}});
     appClone.push_back(0x01);
 
-    // Prancha propria do CJ (models/cj/cjboard.skin), na tabela "board" (cada ped/skater carrega corpo e prancha).
+    // Prancha do CJ na tabela "board" (cada ped/skater carrega corpo e prancha): a propria (models/cj/cjboard.skin) ou,
+    // sem o mod, um apelido da do Kid. O save guarda "CJBoard" no perfil, entao a entrada precisa existir nos dois casos.
     std::vector<uint8_t> boardClone;
     size_t boardClose = 0;
-    if (customBody) {
+    {
         size_t bo = 0, bc = 0;
         if (!qbFindArray(qb, toks, QbWriter::checksum("board"), bo, bc)) return false;
         size_t bpick = static_cast<size_t>(-1);
@@ -1382,14 +1402,17 @@ bool addCjAppearance(std::vector<uint8_t>& qb, bool customBody)
         if (bpick == static_cast<size_t>(-1)) return false;
         size_t bend = bpick;
         while (toks[bend].type != 0x04) ++bend;
-        boardClone = qbCloneElement(qb, toks, bpick, bend, {{"Kid", "CJ"}, {"models/boy/BoyBoard.skin", "models/cj/cjboard.skin"}}, 0, 0, false,
-                                    {{kidBoard, cjBoard}});
+        boardClone =
+            qbCloneElement(qb, toks, bpick, bend,
+                           customBody ? std::vector<std::pair<std::string, std::string>>{{"Kid", "CJ"}, {"models/boy/BoyBoard.skin", "models/cj/cjboard.skin"}}
+                                      : std::vector<std::pair<std::string, std::string>>{{"Kid", "CJ"}},
+                           0, 0, false, {{kidBoard, cjBoard}});
         boardClose = toks[bc].start;
     }
 
     // de tras para frente (posicoes decrescentes)
-    std::vector<std::pair<size_t, const std::vector<uint8_t>*>> ins = {{toks.back().start, &appClone}, {toks[close].start, &bodyClone}};
-    if (customBody) ins.emplace_back(boardClose, &boardClone);
+    std::vector<std::pair<size_t, const std::vector<uint8_t>*>> ins = {
+        {toks.back().start, &appClone}, {toks[close].start, &bodyClone}, {boardClose, &boardClone}};
     std::sort(ins.begin(), ins.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
     for (const auto& [pos, bytes] : ins) qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(pos), bytes->begin(), bytes->end());
     return true;
