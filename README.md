@@ -49,8 +49,9 @@ No launcher você escolhe o idioma, a janela ou tela cheia, o modo 16:9 e liga a
 | ------------------- | ------------------------------ |
 | Direção             | WASD ou setas                  |
 | Confirmar / botão X | Espaço ou X                    |
-| Voltar / círculo    | C                              |
-| Start               | Enter                          |
+| Círculo             | C                              |
+| Voltar (triângulo)  | V (ou Esc nos menus)           |
+| Start               | Enter (ou Esc durante o jogo)  |
 | Select              | Tab                            |
 | L1 / R1             | Q / E                          |
 | L2 / R2             | Shift esquerdo / Shift direito |
@@ -59,6 +60,10 @@ O jogo aceita até **dois controles ao mesmo tempo** (falta jogar com dois contr
 o primeiro gamepad reconhecido e a porta 1 usa o segundo, entre os quatro slots que o
 raylib expõe. O teclado continua ativo junto com o controle e pertence ao jogador 1;
 analógicos têm zona morta radial de 18%, com a resposta começando do zero logo depois dela. As posições de botão estão em [`docs/controles.md`](docs/controles.md).
+
+**Ícones dos botões (28/12/2026):** o jogo mostra teclas, botões de Xbox ou de PlayStation conforme o último aparelho usado. Teclas vistas em jogo no Mac; controles ainda não. [Detalhe](docs/historico-tecnico.md#ícones-dos-botões-conforme-o-aparelho-28122026).
+
+**Esc (28/12/2026):** não fecha mais o jogo; volta nos menus e é o Start durante o jogo. Conferido em jogo no Mac. [Detalhe](docs/historico-tecnico.md#esc-voltar-no-menu-start-no-jogo-28122026).
 
 ### Controles que funcionam
 

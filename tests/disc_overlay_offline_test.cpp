@@ -7,6 +7,7 @@
 //
 // Uso: disc_overlay_offline_test <pasta-extraida> <pasta-idiomas> <idioma> <saida>
 // Compila sozinho (nao entra no CMake): inclui o .cpp e fornece PS2Runtime::getIoPaths.
+#include "../src/host/button_icons.cpp"
 #include "../src/host/disc_overlay.cpp"
 #include "../src/host/idiomas_glifos.cpp"
 

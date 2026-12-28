@@ -4577,3 +4577,29 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 - **Achado:** `cj_bail07.wav`..`cj_bail16.wav` têm todas as amostras em zero, já no commit 31453c62 (o "pico em -4,4 dB" registrado em 27/12 não vale para eles). Como entravam no sorteio, 10 de cada 16 falas de queda saíam em silêncio. Os arquivos são os mesmos no Windows.
 - **Correção:** `disc_overlay.cpp` (`hasSound`) deixa de fora da lista do mod o WAV totalmente mudo e avisa no log. Os arquivos não foram apagados; basta substituí-los por um recorte com som.
 - **Validação:** `hasSound` compilada à parte sobre os WAVs do mod aponta exatamente esses 10; runtime do Mac compilado (`analysis/build-cj-voz.log`). Não ouvido em jogo, e o Windows não foi compilado.
+
+## Ícones dos botões conforme o aparelho (28/12/2026)
+
+**Como o jogo desenha os botões.** Os textos usam a fonte `fonts\buttons\ButtonsPs2.fnt.ps2` (`meta_button_map_ps2` / `buttons_font = Buttons/ButtonsPs2`), presente em `hubpanel.pre`, `lionking.pre`, `tarzan.pre` e `toystory.pre`: atlas PSMT8 de 256×64, paleta linear e 19 glifos (triângulo ×2, quadrado, círculo, X, 4 setas, Start, Select, 4 diagonais, L1, R1, L2, R2). O disco também traz `ButtonsXbox` (atlas de 256×128, retângulos diferentes) e `ButtonsNgc`; elas não são usadas pelo port, para o layout não mudar durante a troca.
+
+**O que foi feito.**
+
+- `src/host/button_icons.cpp`: três versões do atlas do PS2 com os mesmos retângulos e a mesma paleta. PlayStation é o original; Xbox (A/B/X/Y, LB/RB/LT/RT, Menu e View) e teclado (V, Z, C, SPC, ENTER, TAB, Q, E, LSHIFT, RSHIFT) são desenhos do port, gerados em código. As cores novas ocupam índices que o atlas original não usa. As setas continuam as do jogo.
+- `src/host/disc_overlay.cpp`: a fonte servida ao jogo ganha a paleta comum e uma assinatura `DSKBTN` + estilo na última linha do atlas, que nenhum retângulo usa. O tamanho do arquivo não muda.
+- `src/host/button_icons_gs.cpp` e `runtime/gs/gs_upload_hook.h` (PS2Recomp): quando um atlas assinado sobe para o GS, os pixels do estilo atual entram no lugar; na troca de aparelho, o atlas que já está na VRAM é regravado, só se a assinatura ainda estiver lá.
+- `src/host/pc_pad.cpp`: vale o último aparelho usado (tecla, botão ou analógico acima de 50%); conectar um controle já troca; sem controle, volta ao teclado. O tipo sai do nome do controle: Xbox/XInput, PlayStation (DualShock, DualSense, "Wireless Controller"); nome desconhecido conta como Xbox.
+- `DISNEY_BUTTON_ICONS=playstation|xbox|keyboard` fixa o estilo; `original` deixa a fonte como no disco.
+
+**Validação.** `button_icons` no `ctest` (fonte sintética: formato, paleta, assinatura, retângulos, classificação e troca) e prévia dos desenhos em imagem.
+
+**Em jogo (Mac, 28/12/2026).** O usuário confirmou que os ícones mudaram para os de teclado.
+
+**Não verificado.** A troca de aparelho com o jogo aberto e os nomes que controles reais informam no Windows e no Mac. Um controle de PlayStation que o Windows enxergue por XInput (por exemplo, via DS4Windows) aparece como Xbox. O build do Windows não foi feito.
+
+## Esc: voltar no menu, Start no jogo (28/12/2026)
+
+**Defeito.** O Esc fechava o jogo na hora, sem chance de salvar: é a tecla de saída padrão do raylib. `src/host/pc_runtime.cpp` passa a chamar `SetExitKey(KEY_NULL)`.
+
+**Novo uso.** Com um menu aberto, o Esc aperta triângulo (o `pad_back` de `scripts\MenuButtonRemap.qb`); sem menu, Start. No menu de pausa o `pad_back` chama `handle_start_pressed`, então o Esc volta ao jogo. "Menu aberto" é a existência do elemento `current_menu_anchor`, lido da tabela de elementos de tela na RAM (`src/host/esc_key.h`). A escolha vale até soltar a tecla.
+
+**Validação.** `esc_key` no `ctest` (RAM sintética). A leitura da tabela foi conferida num dump de RAM de gameplay (88 elementos, sem `current_menu_anchor`). **Em jogo (Mac, 28/12/2026):** o usuário confirmou que funciona. Telas sem essa âncora recebem Start. No Trick Attack de sessão única o próprio jogo desliga o voltar na pausa (use CONTINUE). O botão de fechar da janela continua saindo sem perguntar.

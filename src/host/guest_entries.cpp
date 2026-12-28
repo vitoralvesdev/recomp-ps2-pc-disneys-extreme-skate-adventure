@@ -1,3 +1,4 @@
+#include "button_icons_gs.h"
 #include "ps2_runtime.h"
 #include "ps2_recompiled_functions.h"
 #include "hang_diagnostics.h"
@@ -81,6 +82,7 @@ void registerDisneyGuestEntries(PS2Runtime& runtime) {
  registerDisneyNativeSaves(runtime);
  registerDisneyNativeAudio(runtime);
  registerDisneyTextHooks(runtime);
+ DisneyIcons::attachToGs(); // icones de botao conforme o aparelho
  runtime.registerFunction(0x112770u,&disneyOriginalInputEntry);
  runtime.registerFunction(0x23a188u,&disneyQuitGame);
  runtime.registerFunction(0x1624c0u,&disneyNativeOccluderTest);

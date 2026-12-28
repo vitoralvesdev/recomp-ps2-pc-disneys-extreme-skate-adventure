@@ -1,5 +1,6 @@
 // Overlay do disco (idiomas, widescreen, correcoes de arte, mod do CJ) - veja src/host/disc_overlay.h e docs/mod-traducao.md.
 #include "disc_overlay.h"
+#include "button_icons.h"
 #include "idiomas_glifos.h"
 
 #include "ps2_runtime.h"
@@ -960,7 +961,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
         std::vector<uint8_t> raw;
         Pre pre;
         if (!e || !readRange(wad, e->offset, e->size, raw) || !parsePre(raw, pre)) continue;
-        int added = 0, fonts = 0, art = 0;
+        int added = 0, fonts = 0, art = 0, icons = 0;
         for (auto& pe : pre.entries) {
             const std::string low = lower(pe.name);
             if (s.artFixes && low.size() >= 24 && low.compare(low.size() - 24, 24, "level_repeat_mid.img.ps2") == 0) {
@@ -971,6 +972,12 @@ void build(State& s, const std::vector<HedEntry>& hed)
                 continue;
             }
             if (low.size() < 8 || low.compare(low.size() - 8, 8, ".fnt.ps2") != 0) continue;
+            // Botoes do PS2 passam a seguir o aparelho em uso (button_icons.h); vale para todos os idiomas.
+            if (DisneyIcons::enabled() && low.find("\\buttonsps2.") != std::string::npos) {
+                if (loadData(pe) && DisneyIcons::prepareFont(pe.data)) { pe.modified = true; ++icons; }
+                else logf("fonte de botoes nao reconhecida: %s", pe.name.c_str());
+                continue;
+            }
             if (newScript) {
                 // so as fontes de texto; botoes e cronometro ficam como estao
                 if (low.find("\\buttons\\") != std::string::npos || low.find("\\timer\\") != std::string::npos) continue;
@@ -996,7 +1003,7 @@ void build(State& s, const std::vector<HedEntry>& hed)
             if (applyRecipe(font, it->second, n) && n) { pe.data.swap(font); pe.modified = true; added += n; ++fonts; }
             else if (n == 0) logf("receita nao aplicada em %s", pe.name.c_str());
         }
-        if (fonts || art) {
+        if (fonts || art || icons) {
             add(*e, buildPre(pre));
             if (fonts) logf("%s: %d glifos em %d fontes", name, added, fonts);
             if (art) logf("%s: moldura do painel de menu alinhada (%d textura)", name, art);
