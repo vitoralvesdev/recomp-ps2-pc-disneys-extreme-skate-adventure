@@ -29,7 +29,7 @@ O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º s
 
 ## Jogue com o Dante
 
-Também dá para jogar com o **Dante (Devil May Cry)**: ele liga na página **MODS** como mais um skatista, sozinho ou junto com o CJ, sobre o esqueleto, as animações e os truques do Kid. O modelo, o áudio e o vídeo são fornecidos por você e não vão no repositório nem no instalador (ver [docs/mod-dante.md](docs/mod-dante.md)). Ele já aparece na seleção de personagem; a partida com ele ainda não foi conferida. Ele tem 16 falas próprias de queda e manobra, conferidas só por transcrição. O teto de falas por lista foi removido (CJ e Dante entram com todas), ainda sem compilar; as falas de queda mudas do CJ foram recortadas de novo (`cj_bail06`..`18`), ainda não ouvidas em jogo. A música e o vídeo da seleção também podem ser os seus, ainda não vistos em jogo.
+Também dá para jogar com o **Dante (Devil May Cry)**: ele liga na página **MODS** como mais um skatista, sozinho ou junto com o CJ, sobre o esqueleto, as animações e os truques do Kid. O modelo, o áudio e o vídeo são fornecidos por você e não vão no repositório nem no instalador (ver [docs/mod-dante.md](docs/mod-dante.md)). Ele já aparece na seleção de personagem; a partida com ele ainda não foi conferida. Ele tem 16 falas próprias de queda e manobra, conferidas só por transcrição. O teto de falas por lista foi removido (CJ e Dante entram com todas), compilado e conferido no teste offline, não em jogo; as falas de queda mudas do CJ foram recortadas de novo (`cj_bail06`..`18`), ainda não ouvidas em jogo. A música e o vídeo da seleção também podem ser os seus, ainda não vistos em jogo.
 
 ## O que é este projeto?
 

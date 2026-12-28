@@ -4645,7 +4645,7 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 - **Causa do teto:** `FUN_0026dbb0` mede o arquivo com `sceLseek(fd, 0, SEEK_END)` (`FUN_002c6600`), reserva o tamanho arredondado para 2048 e lê. Sobravam 1.064 bytes; o resto da função conta as entradas e aloca as tabelas pela contagem, sem limite fixo.
 - **Correção:** a ponte de `FUN_002c6600` chama `DisneyMods::onSeek`, que soma ao `SEEK_END` do `STREAMS.HED` o tamanho das entradas dos mods. Saíram os tetos por personagem (29/24, ou 14+12); ficam 32 por tipo (`kCjMaxVoices`). WAV todo em silêncio fica fora do sorteio (mesma regra de `c265f519`, na `main`).
 - **Falas mudas do CJ:** `cj_bail07`..`16`, como estão no repositório desde `31453c62`, são silêncio total (pico -91 dB): das 16 quedas, só 6 têm som. O áudio de origem desses cortes não está na pasta do projeto.
-- **Validação:** nenhuma. **Não compilado nem testado** (a pedido do usuário); `tests/disc_overlay_offline_test.cpp` foi atualizado para pedir o tamanho por `onSeek`, mas não foi rodado.
+- **Validação:** após juntar a `main`, build Release do runtime e do launcher e `ctest` 7/7. `tests/disc_overlay_offline_test.cpp` (idioma `en`): com `cj,dante`, 40 falas, 855 → 895 entradas, fim em 41.460 de 43.008 bytes (acima do buffer original de 40.960); com `dante`, 16; com `cj`, 24. **Não visto em jogo.**
 
 ### CJ: falas de queda recortadas; Dante: vídeo da seleção (28/12/2026)
 
