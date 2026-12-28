@@ -28,10 +28,10 @@ Além dos skatistas do jogo, dá para jogar com o **CJ** (GTA San Andreas) e com
 <p align="center"><em>CJ no quarto do Andy.</em></p>
 
 <p align="center">
-  <img src="docs/mod-dante-selecao.png" alt="O Dante, com sobretudo vermelho e um skate, na tela de seleção de skatista do jogo" width="70%">
+  <img src="docs/mod-dante-gameplay.png" alt="Três capturas do Dante andando de skate no port: um kickflip, um combo de kickflips no ar e o equilíbrio na borda de uma rampa" width="100%">
 </p>
 
-<p align="center"><em>Dante na seleção de skatista.</em></p>
+<p align="center"><em>O Dante jogável no port.</em></p>
 
 Os dois usam o esqueleto e os truques do Kid. Arquivos, origem de cada um e o que falta conferir: [mod do CJ](docs/mod-cj.md) e [mod do Dante](docs/mod-dante.md).
 

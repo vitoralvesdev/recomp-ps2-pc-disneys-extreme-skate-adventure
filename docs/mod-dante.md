@@ -1,6 +1,6 @@
 # Mod do Dante — segundo personagem novo na seleção de skatista
 
-Estado em 27/12/2026: **validado só offline; ainda não visto no jogo.** O Dante (Devil May Cry) é um skatista novo que
+Estado em 28/12/2026: **jogável; visto em jogo em capturas do usuário (seleção, manobras e equilíbrio). Áudio, vídeo e saves ainda não conferidos.** O Dante (Devil May Cry) é um skatista novo que
 joga com o esqueleto, as animações e os truques do Kid e tem corpo próprio. Funciona sozinho (15 posições na seleção)
 ou junto com o [mod do CJ](mod-cj.md) (16 posições).
 
