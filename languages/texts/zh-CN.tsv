@@ -792,3 +792,18 @@ Yes	是	scripts\MEMCARD.qb
 No	否	scripts\MEMCARD.qb
 Yes	是	scripts\MEMCARDMESSAGES.qb
 No	否	scripts\MEMCARDMESSAGES.qb
+%c of %n %t	%c / %n %t
+Collect 25 %i	收集25个%i	scripts\GOAL_UTILITIES.qb
+Collect %i	收集%i	scripts\GOAL_UTILITIES.qb
+Badges	徽章	scripts\GOAL_UTILITIES.qb
+PowerCells	电池	scripts\GOAL_UTILITIES.qb
+Cowgirl Boots	牛仔女靴	scripts\GOAL_UTILITIES.qb
+RayGuns	光线枪	scripts\GOAL_UTILITIES.qb
+Spearheads	矛头	scripts\GOAL_UTILITIES.qb
+Sketchbooks	素描本	scripts\GOAL_UTILITIES.qb
+Bananas	香蕉	scripts\GOAL_UTILITIES.qb
+Peanuts	花生	scripts\GOAL_UTILITIES.qb
+Haunches	大腿肉	scripts\GOAL_UTILITIES.qb
+Spirit Guides	灵魂向导	scripts\GOAL_UTILITIES.qb
+Tasty Grubs	美味虫子	scripts\GOAL_UTILITIES.qb
+Medals	奖牌	scripts\GOAL_UTILITIES.qb

@@ -174,6 +174,8 @@ namespace GSGL
         void (*CopyImageSubData)(GLuint, GLenum, GLint, GLint, GLint, GLint, GLuint, GLenum, GLint, GLint, GLint, GLint, GLsizei, GLsizei, GLsizei) = nullptr;
         void (*PixelStorei)(GLenum, GLint) = nullptr;
         bool hwRaster = false;
+        // a shader reading the destination sees the earlier triangles of the same draw (Metal framebuffer fetch)
+        bool orderedDestination = false;
         void (*MaxShaderCompilerThreads)(GLuint) = nullptr;
         bool graphics = false;
     };
@@ -210,6 +212,8 @@ namespace GSGL
     // source == 0 publishes a blank frame (PMODE off).
     bool PublishSharedTexture(const Api &gl, GLuint source, uint32_t width, uint32_t height, uint64_t renderSequence,
                               uint32_t displayFbp, uint32_t sourceFbp, uint64_t vsyncTick);
+    // Lines of the primary monitor's current mode (physical pixels); 0 when unknown.
+    uint32_t DisplayLines();
     bool SharedAvailable(const Api &gl);
     void DestroyShared(const Api &gl);
 }

@@ -4308,6 +4308,40 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 - **Mudança:** as três mensagens foram traduzidas em `pt-BR.tsv` ("Você pegou $%i", "Toda a grana desta fase foi coletada!", "Você pegou uma grana"); `idiomas.py conferir` ok e o `cash_icons.qb` de pt-BR agora traz o texto novo (4.845 → 4.854 bytes), decompila sem erro. O tsv é lido em tempo de execução: sem recompilar.
 - **Não medido:** em jogo. Se "Default panel message" continuar aparecendo, o problema não é a tradução, e o próximo passo é uma sessão com trilha em `FormatText`/`Create_Panel_Message` (e conferir se também ocorre com o idioma em inglês e sem o mod do CJ).
 
+### CJ: "Default panel message" ao pegar moeda (27/12/2026)
+
+- **Causa (isolada ao mod do CJ):** o perfil clonado tem `Name = cj`. `AddGoal_Collect25` (`scripts\GOAL_UTILITIES.qb`) escolhe o nome do item com `switch` sobre `Name`, só com os 13 originais; sem `case cj`, `type_text`/`collect_type` ficava sem valor, o `FormatText "%c of %n %t"` de `goal_collect_got_object` não gerava o texto e `Create_Panel_Message` usava o padrão. O item são as 25 moedas da fase (`Goal_Collect25`), não o `cash_icons.qb` apontado em 23/12, cujo diagnóstico estava errado (as traduções acrescentadas lá são inofensivas).
+- **Mesmo defeito, mesma correção:** `AddGoal_Super`, os botões dos três especiais em `goal_get_special_trick_display_text`.
+- **Correção (`src/host/disc_overlay.cpp`, `detail::addCjNameCases`):** em memória, cada `case kid` de `GOAL_UTILITIES.qb` ganha uma cópia como `case cj` (5 blocos). Sem o mod nada muda. O `gamemenu.qb` fica de fora de propósito: a primeira versão também copiava o caso da faixa de fases e o CJ passou a ver só Olliewood na carreira (relatado em jogo em 27/12/2026); sem `case cj` ele volta a ver todas as fases.
+- **Validação:** teste offline (`analysis/offline-cj-names.log`, pt-BR e en, `exit=0`) e decompilação do `qb.pre` servido: os 6 blocos `case cj` presentes. **Não medido:** em jogo.
+- **Nomes dos itens (corrigido depois, 27/12/2026):** os 12 nomes (`Medals`, `Badges`, ...), `Collect 25 %i`, `Collect %i` e a frase `%c of %n %t` de `GOAL_COLLECT.qb`/`CPF_SCRIPTS.qb` (só havia a de `strings.qb`) não estavam nos `.tsv`, então saíam em inglês com qualquer personagem. Entraram nos 11 idiomas; os nomes ficam restritos a `GOAL_UTILITIES.qb`. Lido em tempo de execução, sem recompilar. `idiomas.py conferir` ok nos 11 e teste offline pt-BR/en com `exit=0` (1.081 → 1.099 strings trocadas). Traduções geradas por IA, não vistas em jogo.
+
+### CJ: falava demais nas manobras (27/12/2026)
+
+- **Causa:** as manobras chamam `PlaySkaterStream ... chance = genericTrickStreamChance` (= 5, `scripts\disneytricks.qb`), e o `cj_voice_trick` ignorava o `chance`: o CJ falava em 50% das manobras, 10 vezes mais que os outros. A quantidade de falas não era a causa (poucas falas só aumentam a repetição). As quedas já seguiam o original (50%).
+- **Correção (`addCjTrickVoice`):** `chance = 100` sempre fala; o resto sorteia 1 voz a cada 20 (5%).
+- **Validação:** teste offline e decompilação do script servido. **Não medido:** em jogo.
+
+### CJ: vídeo sem barras pretas (27/12/2026)
+
+- **Causa:** o `cj.pss` era 256x256 com o conteúdo em 256x188 (barras de 34 linhas em cima e embaixo); os filmes do jogo (`WOODY.PSS`) preenchem as 256 linhas e são exibidos em 4:3.
+- **Correção:** recodificado a partir de `fonte/cj_video_only.pss` com `crop=256:188:0:34,scale=256:256` (MPEG-2, `-f vob`, 2000 kb/s) e a faixa de áudio muda refeita com `mux_audio_pss.py`. Lido em tempo de execução, sem recompilar.
+- **Validação:** `ffmpeg` decodifica sem erro e os quadros foram conferidos. Não visto em jogo.
+
+### CJ: pernas arqueadas (27/12/2026)
+
+- **Causa:** a conversão (`cjfit.fit`) misturava rotação e deslocamento ao longo da perna; na pose de repouso as duas ficavam arqueadas e isso aparecia nas animações.
+- **Correção (`ferramentas/endireitar_pernas.py`):** desfaz essa rotação por inversa numérica (o OBJ original não está no projeto), inclina cada perna em reta até o eixo da perna do Kid. Segunda passada, depois de a perna ainda parecer estranha em jogo: a seção entre o tornozelo e a coxa virou um tubo liso centrado nos ossos (a canela tinha metade da profundidade da do Kid e a barra abria sobre o sapato), os pesos da perna passaram a seguir o perfil por altura do Kid (o vizinho mais próximo dava transições irregulares) e as normais dessa região foram recalculadas. Textura e UV mantidas; só `models/cj/cj.skin.ps2` mudou.
+- **Validação:** render das malhas lado a lado com o Kid, numa pose parada simulada (rotação no quadril, sem as animações do jogo), teste offline do overlay e `validar_saida.py`. Não visto em jogo.
+
+### CJ: mais falas de queda, sem sobreposição nem repetição (27/12/2026)
+
+- **Falas novas:** `cj_bail06`..`cj_bail16`, cortadas do áudio de https://www.youtube.com/watch?v=qkDWk1HAIIw ("CJ's Falling quotes", 13 s), a pedido do dono do projeto; WAV PCM 16 bits mono 44100 Hz, pico em -4,4 dB (o mesmo do `cj_bail01`). Cortes pelos tempos de palavra do `faster-whisper` (modelo `small`), não conferidos de ouvido.
+- **Sobreposição:** o jogo tem dois canais de voz (`0x11a398`, `b < 2`) e uma fala nova tocava por cima da anterior. `native_audio.cpp` agora recusa (retorno 0) uma fala `stream/pros/cj/` enquanto outra ainda toca; a fala recusada é descartada, não enfileirada.
+- **Repetição:** `cj_line_bail`/`cj_line_trick` sorteiam com `RandomNoRepeat` (token `0x40`) só entre as vozes; a chance de falar (1/2 nas quedas, 1/20 nas manobras sem `chance = 100`) fica num `Random` separado.
+- **Limite:** o `STREAMS.HED` tem 40960 bytes de buffer e cada voz do CJ ocupa 36: cabem 29 vozes ao todo (hoje 22). Acima disso o mod não acrescenta nenhuma.
+- **Validação:** teste offline do overlay em pt-BR e inglês e os dois scripts decompilados. Não compilado no runtime nem ouvido em jogo.
+
 ### CJ: braço próprio girado (23/12/2026)
 
 - **Motivo:** o braço do Kid (malhas 1, 7 e 6) deixava o braço do CJ "flutuando" e a cabeça/ombro desproporcionais. Decisão do usuário: o CJ é um personagem próprio, não se compara com o Kid.
@@ -4330,6 +4364,108 @@ Um pacote antigo ou uma cópia local com a pasta `idiomas/` deixa de ser lida pe
 ### README: capturas do CJ em jogo (23/12/2026)
 
 - `docs/mod-cj-gameplay.png` reúne três capturas reais da janela do jogo com o CJ no quarto do Andy (Japan Air, kickflip e grind), tiradas pelo usuário jogando, com o mod ligado; um capturador em segundo plano tirou os prints da janela a cada 8 s (nenhuma partida foi aberta por mim). O README ganhou a seção "Jogue com o CJ". Da seleção de skatista só saiu a captura da Jessie (o CJ não foi enquadrado); nenhuma das capturas mostra a roleta com o CJ.
+
+### Opção 4K/60 no launcher (23/12/2026)
+
+- Pílula `4K/60` na linha "Qualidade de renderização" (`src/launcher/app.cpp`, `ActScale4k60`): grava `render_scale=6`, `fps_limit=60` e `widescreen=1`. `config.cpp` e `src/host/main.cpp` passam a aceitar 6 (4 e 5 continuam caindo em 3). Caso novo em `launcher_tests.cpp`.
+- O backend já lia `PS2X_GS_HW_SCALE` sem teto. Em 6x a largura é 640 × 6 = 3840; a altura interna é 448 × 6 = 2688, reduzida para a janela. Cada render target de 640 px de largura tem 3840 × 6144 (~90 MB de cor, e a profundidade do mesmo tamanho).
+- Referência consultada: [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (só a documentação). O 4K dele também é um multiplicador do quadro do PS2; o renderizador Vulkan é de outro runtime e não foi portado.
+- **Não medido:** nada em jogo (FPS, uso de memória de vídeo, defeitos visuais em 6x). Nas fases pesadas o port já fica abaixo de 60 FPS em resolução menor.
+- Build de gravação do PGO (23/12/2026, `build/run-build-pgo-record-4k60.ps1`, `analysis/build-pgo-record-4k60.log`): configuração, alvos de teste e CTest 5/5 com o CMake de `tools\`; a ligação falhou com `LNK1104` porque esse CMake roda em integridade baixa (rótulo da pasta) e não grava em `runtime\`. A religação com o CMake do Build Tools e o manifesto terminaram com código 0. A gravação foi dispensada a pedido do usuário antes da partida, e o runtime foi religado com `DISNEY_PGO=off` (`analysis/build-4k60.log`: tudo com código 0, manifesto atualizado e verificado). O PGO segue sem uso.
+
+#### Teste em jogo e apresentação direta ligada (27/12/2026)
+
+Relato do jogador: o `4K/60` mostra a imagem certa, mas o jogo fica lento e travado, sem condição de jogar. A sessão
+(`analysis/game-session.log`, `scale 6.00 x 12.00`, render targets 3840×6144) não tem medição de FPS (relatório de
+desempenho desligado).
+
+- Causa lida no código: a apresentação direta nunca foi ligada. `GSSharedPresent::CaptureHostContext()` e `Acquire()`
+  não tinham chamador (achado já registrado em 08/12) e `GSHwBackend::Present` fixava `shared = false`. Todo quadro
+  saía por `glReadPixels`, era copiado na RAM e reenviado à janela; em 6x são 3840×2688×4 ≈ 41 MB por quadro.
+- Correção: `src/host/main.cpp` solta o contexto da janela enquanto o worker cria o contexto compartilhado;
+  `src/host/pc_runtime.cpp` (`UploadFrame`) desenha a textura compartilhada; `gs_hw_backend.cpp` publica a textura em
+  vez de ler de volta. `PS2X_GS_DIRECT_PRESENT=0` volta à cópia pela RAM. Vale para todas as qualidades.
+- Build (`build/run-build-4k-present.ps1`, `analysis/build-4k-present.log`): a primeira tentativa falhou na ligação dos
+  testes, porque `gs_gl.cpp` só entrava no executável do jogo; `CMakeLists.original-aot.txt` passou a ligar
+  `DisneyNativeGpu` também a `ps2_runtime`. Depois: CTest 5/5, runtime religado, manifesto atualizado e verificado.
+- Medição em jogo (27/12/2026), mesmo executável, `PS2X_GS_HW_SCALE=6`, roteiro `DISNEY_DIAG_MENU_INPUT=1` com
+  `DISNEY_FRAME_PACING=1`, cópia do save e sem conta de conquistas; `PS2X_GS_DIRECT_PRESENT=0` contra `=1`:
+
+| Cena | pela RAM | direta |
+|---|---|---|
+| Menu (~93 desenhos e ~4.870 primitivas por quadro) | 26,9–27,6 FPS (36,1–37,0 ms) | 33,7 FPS (29,6 ms) |
+| Menu, quadros acima de 33,5 ms por janela de 10 s | 229–262 | 4 |
+| Quarto do Andy, janelas de 10 s | 15,9–26,1 FPS | 23,1–42,5 FPS |
+| `present_us` (amostras dos quadros 2700–5400) | 24.656–28.633 | 9.124–11.692 |
+
+- Limites da medição: só o menu é comparável cena a cena (uma janela na rodada direta). Na fase o jogador também
+  controlou o personagem, então as cenas diferem; a faixa é indicativa. A rodada pela RAM foi encerrada a pedido do
+  usuário e suas capturas foram sobrescritas pelas da segunda.
+- O 4K ainda não chega a 60 FPS: nas janelas pesadas a thread de OpenGL segue em 92–99% de ocupação. Não foi medido
+  quanto disso depende da resolução.
+- Rodada em `3x` (27/12/2026, apresentação direta, mesmo roteiro até o quadro 3600): nas janelas de fase com
+  13.000–17.000 primitivas, 54,5–59,5 FPS (16,8–18,3 ms), contra 23–26 FPS nas janelas de carga parecida em 6x. O
+  custo que sobra depende da resolução. Cenas não idênticas (indicativo). Se a GPU satura ou se a espera é do
+  driver na thread de OpenGL, ainda não foi medido.
+
+#### 4K limitado à resolução do monitor (27/12/2026)
+
+- **Base:** nas medições acima, janelas de fase com carga parecida ficam em 23–26 FPS em 6x e 54,5–59,5 FPS em 3x. O preset renderizava 3840×2688 em qualquer monitor, e cada render target tinha 3840×6144.
+- **Mudança (`gs_hw_backend.cpp`, `gs_gl.cpp`):** acima de 3x a escala passa a ser `min(pedida, max(3, ceil(linhas_do_monitor / 448)))`, lida do modo atual do monitor principal (`GSGL::DisplayLines`). Os filtros do 4K (`uHd == 2`, letras traçadas) continuam ligados pelo preset, não pela escala efetiva. O log mostra a escala usada em `[gs-hw] ... ready, scale`.
+- **Referência pesquisada:** o port de PC do P.T. (LoreanXavier/pt-pc) é um motor reescrito em C++ com renderizador Vulkan próprio e DLSS; a arquitetura não se transfere para a emulação do GS e não achei detalhes sobre memória ou travadas.
+- **Limites:** não medido em jogo. Num monitor 4K a escala cai só de 6x para 5x, então o ganho lá é menor. Travadas de carga (vídeo da Activision) não foram tocadas.
+
+#### FPS em fase pesada e controle de threads (27/12/2026)
+
+- **Medido em jogo** (4K já limitado a 3x, `[frame-pacing]`): 40–56 FPS nas janelas pesadas, `glThread` 54–71%, `vu1` 79–84%, pior quadro 23–34 ms.
+- **Gravação de PGO:** o executável instrumentado ficou lento demais para jogar. Uma sessão curta chegou a gravar `.pgc`, mas cobre quase só vídeo e menu (27 quadros de vídeo), e por isso **não** foi usada para otimizar.
+- **Mudança (`src/host/pc_scheduler.cpp`):** a contagem daquela gravação mostrou o controle de threads entre os maiores gastos de instruções. `EeScheduler::thread` reaproveita a última resposta (invalidada quando uma thread é removida) e `processPendingEvents` só cria a fila local quando há evento.
+- **Limite:** o gargalo medido nas fases é o VU1; esta mudança alivia a thread do jogo e o ganho em FPS não foi medido.
+
+#### Amostras de jobs do VU1 (27/12/2026)
+
+- **Motivo:** o gargalo das fases pesadas é o VU1 (`vu1` 79–84%), e não havia captura utilizável: os `last-vu-job.bin` antigos em `analysis/` têm código, dados e registradores zerados.
+- **Coleta (`src/host/pc_runtime.cpp`, `sampleVu1Job`):** só com o relatório de desempenho (`DISNEY_FRAME_PACING`), um job em cada 997 vai para `analysis/vu-sample-NN.bin` (anel de 64).
+- **Medidor:** `tests/vu1_replay_bench.cpp` (alvo `DisneyVu1Bench`, fora do build padrão) repete os jobs sem encaminhar o XGKICK e imprime ciclos, tempo por job e um hash do resultado, para comparar antes e depois. Compilado; ainda não rodou com jobs válidos. Ele não mede o custo do GS depois do XGKICK.
+- **Pendente:** nenhuma mudança no VU1 foi feita. O `ps2EntryRunner` não foi recompilado com a coleta (o jogo estava aberto).
+- **Testes:** 4 de 5 passaram; `graphics_driver` (só raylib) não conseguiu criar o contexto de vídeo (`GLFW 65544`) nessa máquina naquele momento, e tinha passado nas compilações anteriores do dia.
+
+#### Textura em 4K (27/12/2026)
+
+- Filtro HD a partir de 4x (`gs_hw_backend.cpp`, `sharpTexel`, `uHd == 2`): o Catmull-Rom de 16 amostras fazia até
+  32 leituras por pixel nas texturas de paleta. Passa a ser uma amostra bilinear com o peso puxado para o texel mais
+  próximo: 8 leituras na paleta, 1 nas demais. Não é idêntico ao filtro antigo; em 1x–3x nada muda.
+- Chiado ao reduzir (`pc_runtime.cpp`): imagem com altura acima de 1,25× a da janela ganha mipmaps e filtro
+  trilinear antes de ser desenhada, em vez de uma única amostra bilinear.
+- Memória (`gs_gl.cpp`): 8 → 4 texturas compartilhadas de apresentação (cada uma ~41 MB em 6x).
+- O que **não** foi medido: FPS e aparência em jogo com estas três mudanças.
+
+Teste do jogador (27/12/2026, runtime das 14:20): 4K com texturas, iluminação e sombras visíveis. Relatos abertos:
+travada ao pular o vídeo da Activision (os da Disney e da Toys for Bob não travam), menus e vídeos de demonstração
+sem aparência de 4K e personagens sem fala. Depois do teste, `sharpTexel` ficou restrito às texturas de paleta: as de
+cor direta (vídeos, imagens de menu) voltaram ao Catmull-Rom de 16 amostras. No log dessa sessão o bridge de voz
+(`0x11a398`) e o de canal livre (`0x11a8c8`) não foram chamados nenhuma vez; causa não identificada. Suspeita a testar:
+o mod do CJ troca as chamadas de fala dos skatistas nos scripts (`addCjBailVoice`/`addCjTrickVoice`).
+
+#### Travada no vídeo da Activision (27/12/2026): aberta
+
+- Depois do primeiro vídeo o motor fica cerca de 5 s sem desenhar, com o último quadro na tela.
+- Tentativas desfeitas no mesmo dia: montar os mods numa thread (a montagem leva 0,5 s, não era a causa); tela de
+  carregamento na janela (recusada pelo jogador); soltar o relógio do EE durante a carga (o log do teste mostrou
+  paradas de 5.545 e 5.030 ms, sem ganho). Nos testes com as duas últimas versões o jogador não viu os vídeos da
+  Disney e da Toys for Bob, que tocavam na versão das 14:20; o código voltou a ela, exceto pelo ajuste de textura. Causa da parada: não identificada.
+
+#### Letras e menu borrados em 4K (27/12/2026)
+
+- O jogador enviou capturas com contorno borrado nas letras do menu. `sharpTexel` (`gs_hw_backend.cpp`, texturas de
+  paleta em escala 4x ou maior) agora estreita a transição bilinear só onde os quatro texels têm contraste alto, na
+  proporção da ampliação; gradientes suaves ficam como antes. Mesmas quatro amostras.
+- Limite: não cria detalhe que a arte original não tem.
+- **Não verificado:** aparência em jogo.
+- Depois, a pedido do jogador, letras e ícones desenhados de frente na tela passaram a ser traçados (`vectorTexel`):
+  cobertura dos 4x4 texels suavizada e cortada em 0,5, uma vez para a forma e outra para o miolo claro. Vale para
+  texturas de paleta com texels vazios e sólidos, ampliadas mais de 2x, sem perspectiva. Conferido antes em simulação
+  Python com as letras do jogo e do mod; árabe, japonês e chinês por aproximação com fontes do Windows.
 
 
 ## Geração de VU e IOP a partir da ISO (23/12/2026)
@@ -4378,3 +4514,60 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 - `DisneyLauncher.swift` (modelo) e `Views.swift` (telas) seguem as páginas e as chaves de `config.ini` do launcher do Windows; `package.sh` passou a gerar também o `.pkg` (não relocável, em `/Applications`) e a incluir os arquivos do mod do CJ.
 - Verificado: compilação, geração dos dois pacotes e a sequência da instalação (extrair `source.tar.gz` e `build.sh`) numa pasta com espaço no caminho. **Não** verificado: as telas, o login na RetroAchievements, cancelar, desinstalar e o assistente do `.pkg`.
 
+### Lentidão no Mac: renderizador Metal (24/12/2026)
+
+- Relato do usuário: jogo injogável no Mac, com comandos e música atrasados. O `config.ini` tinha `render_scale=3` (alvos de 1920×3072; um registro anterior dizia 1920×6144, o que estava errado).
+- Indício: no `analysis/session-performance.csv` da sessão automática de 23/12 (1x, sem mod), a thread da GPU ficou 91–100% ocupada na fase e a thread do jogo passou 78–88% no caminho GIF (`gif_pct`), com a fila enchendo (`queue_blocks`); o mais provável é espera pela GPU. O `gpu_wait_pct` (78–90%) soma esperas síncronas como o `Present` da janela e não mede a thread do jogo.
+- `gs_gl_metal.mm` e `shader_translate.cpp`: `uDest` passou a ser lido por framebuffer fetch (antes, cópia da área e novo passe a cada desenho, triângulo por triângulo nas sombras); `TextureBarrier` virou nada; envios a texturas ainda não usadas no command buffer vão num buffer à parte, sem encerrar o passe; as posições dos uniforms são resolvidas uma vez no link.
+- Máquina de 8 GB: havia 6,5 GB de swap em uso com o jogo fechado, o que pode agravar a lentidão.
+- Verificado: build incremental (saída 0) e programa de teste na GPU do M2, com a validação do Metal, ligando os quatro programas do renderizador, lendo o destino entre triângulos sobrepostos num mesmo desenho e conferindo a ordem dos envios de textura.
+- **Não** medido: desempenho, imagem e sombras em jogo; o jogo não foi aberto.
+- VU (mesma sessão, antes da correção): `vu1_pct` 84–93% contém o caminho GIF (78–88%), o que deixa cerca de 5–6% de um núcleo para o VU1 em si; o VU0 roda o microprograma de colisão de 50 ciclos. Por isso o VU não foi alterado.
+- Teste do usuário em 3x depois da correção: melhorou, com o FPS ainda um pouco abaixo e defeitos em partes com sombras (causa não investigada; não se sabe se já existiam antes).
+- Diagnóstico (24/12): o `scripts/mac/play.sh` liga `DISNEY_FRAME_PACING=1` e guarda o relatório em `build/mac-perf.log`; com ele, o backend Metal imprime a cada ~5 s uma linha `[gs-metal]` (tempo de GPU, espera, passes, desenhos, cópias, envios de textura, leituras síncronas). Compilado e teste de GPU fora do jogo sem falhas; **ainda não** há medição em jogo. O usuário relata lentidão do personagem e do vídeo no menu.
+- Diferença de arquitetura confirmada no código: o Windows apresenta o quadro por textura compartilhada (`PS2X_GS_DIRECT_PRESENT=1`); o Mac copia o quadro para a memória e o reenvia à janela (`GSSharedPresent::Active()` é sempre falso).
+- Sessão do usuário em 3x (25/12, cerca de 3 min pelo contador de áudio): `[async-gfx] jobs=41637 worker_ms=107935 ee_wait_ms=2248`. A thread VIF/VU/GIF ficou ocupada ~60% do tempo (inclui esperar a GPU), e a lógica do jogo esperou por ela só 2,2 s; isso enfraquece a explicação de que a lógica do jogo parava por causa da fila.
+
+### Mac: menos pixels por tela e sombras num só desenho (25/12/2026)
+
+- Pedido do usuário: resolver a lentidão sem que ele precise rodar o jogo de novo para medir.
+- `PS2X_GS_HW_VSCALE` (novo, em `gs_hw_backend.cpp`): fator vertical das telas internas, 2 por padrão (Windows inalterado) ou 1. O `launch_settings.cpp` do Mac define 1 quando `render_scale` é 2 ou mais. Em 3x as telas passam de 1920×3072 para 1920×1536 (cor mais profundidade: ~47 MB para ~24 MB por alvo). Nas fases, cada linha de campo passa a ser repetida, com menos nitidez vertical.
+- O shader de apresentação passou a receber o passo de linha em meias linhas (2/4 com fator 2, 1/2 com fator 1).
+- `GSGL::Api::orderedDestination` (novo, `false` no OpenGL): no Metal as sombras com `COLCLAMP=0` pela via do shader são um só desenho, em vez de um por triângulo.
+- A thread da GPU pede `QOS_CLASS_USER_INTERACTIVE` no Mac.
+- Verificado fora do jogo (M2, validação do Metal): build com saída 0; `GSHwBackend` real desenhando quadro inteiro, campo entrelaçado e mistura com estouro em três sprites sobrepostos, com tamanho e posição corretos em 3x/2, 3x/1, 2x/1 e 1x/2; os programas do renderizador ligam. `ctest` não rodou: os executáveis de teste não estão compilados no build do Mac.
+- **Não** medido: FPS, imagem e sombras em jogo. O shader alterado é compartilhado com o Windows e não foi compilado nem testado lá.
+
+### Mac: menos trabalho por desenho no Metal (25–28/12/2026)
+
+- Pedido do usuário: 60 FPS e gameplay melhor, sem ele rodar o jogo para medir.
+- Teste de carga fora do jogo (M2, `GSHwBackend` real, ~31 mil triângulos texturizados por quadro, um estado novo a cada 30 ou 8 triângulos), perfilado com `sample`: o custo da CPU estava na camada Metal (cópia dos uniforms membro a membro por chamada de `memmove`, ~13% das amostras; arena de 8 MB nova a cada vez que enchia; estado reenviado a cada desenho).
+- `gs_gl_metal.mm`: só envia pipeline, profundidade, viewport, scissor, cor de blend, texturas, samplers e uniforms quando mudam; uniforms copiados com tamanhos fixos; blocos da arena reaproveitados depois que a GPU termina; programa atual guardado em ponteiro.
+- Medido no teste, em 3x com fator vertical 1: de 4,14 para 3,15 ms/quadro (um estado a cada 30) e de 7,80 para 6,86 ms (a cada 8). Repetições posteriores variaram muito porque o Mac, na bateria, entrou em repouso durante os testes; as que deram 1 FPS foram descartadas.
+- Imagem idêntica à da versão anterior (soma do quadro, com blend, scissor, filtro e mistura com estouro variados); testes anteriores do renderizador sem falhas.
+- O teste de carga sustenta mais de 100 FPS, mas não reproduz o quadro real (trocas de alvo, leituras de volta, envios de textura por quadro, a CPU do jogo): **não** comprova 60 FPS em jogo, que continua não medido.
+
+### Mac: junção com a main e imagem direto da GPU para a janela (28/12/2026)
+
+- A `main` (PRs 36 e 37: 4K/60, apresentação direta, menos custo no controle de threads, amostras do VU1) foi trazida para o branch do Mac. A escolha do renderizador ficou em `src/platform/<sistema>/renderer.cpp` (as chamadas `Capture/RestoreHostContext` do Windows foram para lá) e a ligação `ps2_runtime` → `DisneyNativeGpu` para `cmake/platform/`. No Windows nada disso foi compilado depois da junção.
+- Apresentação direta no Mac (`src/platform/macos/metal/shared_present.mm`): o Metal copia o quadro para uma de quatro `IOSurface`, e a janela (OpenGL do raylib) a copia na própria GPU para uma textura. Antes o quadro passava pela RAM (leitura, cópia e reenvio; ~10 MB em 3x). `PS2X_GS_DIRECT_PRESENT=0` volta ao caminho antigo.
+- `GSGL::DisplayLines` no Mac usa os pontos do modo do monitor principal (o que a janela sem alta densidade mostra); no `4K/60` um Mac de ~950 pontos fica em 3x com os filtros de texto do 4K. O launcher do Mac ganhou a opção `4K/60` (`render_scale=6`, `fps_limit=60`, `widescreen=1`).
+- Teste fora do jogo (M2, `GSHwBackend` real, janela escondida, validação do Metal): 6 quadros em 3x idênticos byte a byte entre o caminho antigo e o novo, também com o preset 4K pedido (`PS2X_GS_HW_SCALE=4`, limitado a 3x). CPU gasta na entrega de cada quadro (thread do GS + janela): 1,22 → 0,10 ms em 3x e 0,47 → 0,11 ms em 2x. Testes de posição e tamanho sem falhas em 3x, 2x e 1x.
+- `ctest`: `native_load_decompress` e `native_async_gfx` passaram; `runtime_flow` é só do Windows. `DisneyNativeGifStreamTest` não liga no Mac (usa `wmain`).
+- VU1: nenhuma mudança. `DisneyVu1Bench` compila no Mac, mas ainda não há amostras; elas são gravadas em `analysis/vu-sample-NN.bin` quando o jogo roda pelo `play.sh`.
+- **Não** medido: nada em jogo (FPS, imagem, travadas, memória).
+
+#### Medição em jogo no Mac (28/12/2026)
+
+- Sessão automática (`DISNEY_DIAG_MENU_INPUT=1`), autorizada pelo usuário, com cópia do save e sem conta de conquistas; `4K/60` (3x neste Mac, fator vertical 1), M2 com 8 GB, na bateria, Docker fechado e WebStorm aberto. O usuário fechou o jogo depois de ~140 s medidos.
+- Menus: ~60 FPS. Início (logotipos e cargas): uma janela de 10 s a 27,8 FPS, com paradas de até 600 ms.
+- Fase pesada: 51,3–57 FPS (17,6–19,4 ms), p95 ~23–26 ms, pior quadro 31 ms; thread do renderizador 88–99% ocupada, VU1 72–88%.
+- `[gs-metal]` nas cenas com desenho contínuo: 46–80 leituras síncronas por segundo (até ~100) e 33–73% do tempo à espera da GPU. Pelo código, a leitura provável é a da paleta calculada a partir de uma tela (`ReadPixels` em `gs_hw_backend.cpp`); **não** confirmado por medição isolada.
+- Ficaram 64 amostras de VU1 em `analysis/vu-sample-NN.bin`, para o `DisneyVu1Bench`.
+
+#### Paleta sem espera no Mac e VU1 medido (28/12/2026)
+
+- `PS2X_GS_HW_CLUT_LATE=1` (definido pelo `launch_settings.cpp` do Mac; Windows inalterado): `clutFromTarget` copia o resultado para um buffer de GPU e devolve o da mesma carga na imagem anterior, sem `waitUntilCompleted`. A primeira vez de cada carga ainda espera.
+- Teste fora do jogo (M2, `GSHwBackend` real, validação do Metal): paleta desenhada numa tela e usada por uma textura T8. Sem a opção, a cor nova aparece na mesma imagem; com ela, na seguinte.
+- Risco: um efeito que dependa da paleta do quadro atual aparece um quadro atrasado. **Não** visto em jogo, e o ganho de FPS não foi medido.
+- VU1: `DisneyVu1Bench` sobre as 64 amostras da sessão: ~3,4 µs por tarefa em média, o que dá ~13–18% de um núcleo a 37–52 mil tarefas/s. O contador `vu1` da sessão (até 85%) inclui o que vem depois do XGKICK (GIF e GS, com espera). Nenhuma mudança no código do VU1.

@@ -6,21 +6,29 @@
 //
 // Differences from OpenGL handled here:
 //  * flat varyings take the first vertex in Metal and the last one in OpenGL: indices are rotated;
-//  * a texture cannot be sampled while it is being drawn into: a copy of the written area is sampled instead
-//    (what glTextureBarrier allows on Windows);
+//  * the destination pixel (uDest) is read by framebuffer fetch; any other sampling of a texture that is being
+//    drawn into reads a copy of the written area (what glTextureBarrier allows on Windows);
 //  * depth textures cannot be sampled through a colour texture argument: they are copied into R32Float.
 #include "gs_gl.h"
 #include "gs_shared_present.h"
 #include "shader_translate.h"
+#include "shared_present.h"
 
+#import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 
+#include <pthread/qos.h>
+
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -49,6 +57,7 @@ struct Texture
     id<MTLTexture> texture = nil;
     id<MTLTexture> snapshot = nil; // copy sampled instead of the texture while it is an attachment, or for depth
     Rect stale;                    // written since the last copy
+    uint64_t usedIn = 0;           // last command buffer (State::serial) that reads or writes it
     GLint minFilter = 0x2601, magFilter = 0x2601, wrapS = 0x2901, wrapT = 0x2901;
 };
 
@@ -73,7 +82,37 @@ struct Program
     std::map<std::tuple<uint64_t, uint64_t>, id<MTLRenderPipelineState>> pipelines;
     bool linked = false;
     std::string log;
+    // Uniform locations of the members and samplers of {vs, fs}, resolved once at link time.
+    std::array<std::vector<int>, 2> memberLocations, samplerLocations;
 };
+
+// What the open render encoder already has, so that a draw only sends what changed (thousands of draws per frame).
+// The encoder retains everything it was given, so an address cannot be reused while it is remembered here.
+struct Bindings
+{
+    const void* pipeline = nullptr;
+    const void* depth = nullptr;
+    Rect viewport, scissor;
+    std::array<float, 4> blendColor{};
+    bool blendColorSet = false;
+    std::array<std::array<const void*, 8>, 2> textures{}, samplers{};
+    std::array<std::vector<uint8_t>, 2> uniforms;
+    std::array<uint32_t, 2> uniformIndex{};
+
+    void reset()
+    {
+        pipeline = depth = nullptr;
+        viewport = scissor = {};
+        blendColorSet = false;
+        textures = {};
+        samplers = {};
+        uniforms[0].clear();
+        uniforms[1].clear();
+    }
+};
+
+// A transient chunk that is full, reusable once the command buffer that last read it has completed.
+struct Chunk { id<MTLBuffer> buffer = nil; uint64_t serial = 0; };
 
 struct State
 {
@@ -81,11 +120,21 @@ struct State
     id<MTLCommandQueue> queue = nil;
     id<MTLCommandBuffer> commands = nil;
     id<MTLCommandBuffer> lastCommitted = nil;
+    // Uploads to textures the open command buffer has not touched run ahead of it, so they do not end its
+    // render pass (each restart loads and stores the whole upscaled target).
+    id<MTLCommandBuffer> uploads = nil;
+    id<MTLBlitCommandEncoder> uploadBlit = nil;
+    uint64_t serial = 1;
+    std::vector<uint8_t> uniformScratch;
     id<MTLRenderCommandEncoder> render = nil;
     GLuint renderColor = 0, renderDepth = 0;
 
     id<MTLBuffer> arena = nil;
     size_t arenaUsed = 0;
+    std::vector<Chunk> retired;
+    std::shared_ptr<std::atomic<uint64_t>> completed = std::make_shared<std::atomic<uint64_t>>(0);
+    Bindings bound;
+    Program* current = nullptr; // programs[program]; map nodes do not move
     id<MTLBuffer> indices = nil; // 2,0,1, 5,3,4, ...
     size_t indexCount = 0;
 
@@ -115,6 +164,44 @@ struct State
 
 State* s = nullptr;
 
+// DISNEY_FRAME_PACING=1: what the Metal layer did, printed about every 5 s next to the [frame-pacing] line. It tells
+// whether the GPU worker is limited by the GPU (gpu close to 100 %), by waiting for it (wait) or by encoding.
+struct Stats
+{
+    std::atomic<unsigned long long> gpuNs{0};
+    unsigned long long waitNs = 0, passes = 0, draws = 0, copies = 0, uploadsAhead = 0, uploadsInPass = 0, syncReads = 0;
+    std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now();
+} stats;
+const bool statsOn = std::getenv("DISNEY_FRAME_PACING") != nullptr;
+
+void countGpuTime(id<MTLCommandBuffer> buffer)
+{
+    if (!statsOn) return;
+    [buffer addCompletedHandler:^(id<MTLCommandBuffer> done) {
+        stats.gpuNs += static_cast<unsigned long long>(std::max(0.0, done.GPUEndTime - done.GPUStartTime) * 1e9);
+    }];
+}
+
+void waitFor(id<MTLCommandBuffer> buffer)
+{
+    const auto begin = std::chrono::steady_clock::now();
+    [buffer waitUntilCompleted];
+    stats.waitNs += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - begin).count();
+}
+
+void reportStats()
+{
+    const auto now = std::chrono::steady_clock::now();
+    const double seconds = std::chrono::duration<double>(now - stats.since).count();
+    if (!statsOn || seconds < 5.0) return;
+    std::fprintf(stderr, "[gs-metal] %.0fs gpu=%.0f%% wait=%.0f%% passes=%.0f/s draws=%.0f/s copies=%.0f/s uploads=%.0f+%.0f/s syncReads=%.0f/s\n",
+                 seconds, stats.gpuNs.exchange(0) * 1e-7 / seconds, stats.waitNs * 1e-7 / seconds, stats.passes / seconds,
+                 stats.draws / seconds, stats.copies / seconds, stats.uploadsAhead / seconds, stats.uploadsInPass / seconds,
+                 stats.syncReads / seconds);
+    stats.waitNs = stats.passes = stats.draws = stats.copies = stats.uploadsAhead = stats.uploadsInPass = stats.syncReads = 0;
+    stats.since = now;
+}
+
 id<MTLCommandBuffer> commandBuffer()
 {
     if (!s->commands) s->commands = [s->queue commandBuffer];
@@ -131,7 +218,23 @@ void endRender()
 void commit()
 {
     endRender();
+    if (s->uploads) {
+        [s->uploadBlit endEncoding];
+        countGpuTime(s->uploads);
+        [s->uploads commit];
+        s->lastCommitted = s->uploads;
+        s->uploadBlit = nil;
+        s->uploads = nil;
+    }
+    // Buffers of one serial complete in order, so the last one committed stands for all of them.
+    if (id<MTLCommandBuffer> last = s->commands ? s->commands : s->lastCommitted) {
+        const uint64_t serial = s->serial;
+        const std::shared_ptr<std::atomic<uint64_t>> completed = s->completed;
+        if (s->commands) [last addCompletedHandler:^(id<MTLCommandBuffer>) { completed->store(serial); }];
+    }
+    ++s->serial;
     if (!s->commands) return;
+    countGpuTime(s->commands);
     [s->commands commit];
     s->lastCommitted = s->commands;
     s->commands = nil;
@@ -142,7 +245,18 @@ std::pair<id<MTLBuffer>, size_t> transient(const void* data, size_t size)
 {
     size_t at = (s->arenaUsed + 255u) & ~size_t(255u);
     if (!s->arena || at + size > s->arena.length) {
-        s->arena = [s->device newBufferWithLength:std::max(size, kArenaBytes) options:MTLResourceStorageModeShared];
+        // A new buffer costs a page fault for every page written, so chunks the GPU is done with are used again.
+        if (s->arena) s->retired.push_back({s->arena, s->serial});
+        s->arena = nil;
+        const uint64_t done = s->completed->load();
+        for (auto chunk = s->retired.begin(); chunk != s->retired.end(); ++chunk) {
+            if (chunk->serial > done || chunk->buffer.length < size) continue;
+            s->arena = chunk->buffer;
+            s->retired.erase(chunk);
+            break;
+        }
+        if (!s->arena)
+            s->arena = [s->device newBufferWithLength:std::max(size, kArenaBytes) options:MTLResourceStorageModeShared];
         at = 0;
     }
     if (size) std::memcpy(static_cast<uint8_t*>(s->arena.contents) + at, data, size);
@@ -184,8 +298,10 @@ id<MTLTexture> snapshotOf(Texture& t)
                                  t.texture.height, false);
         t.stale = whole(t.texture);
     }
+    t.usedIn = s->serial;
     const Rect r = clip(t.stale, t.texture);
     if (!r.empty()) {
+        ++stats.copies;
         endRender();
         id<MTLBlitCommandEncoder> blit = [commandBuffer() blitCommandEncoder];
         const MTLOrigin origin = MTLOriginMake(r.x0, r.y0, 0);
@@ -275,6 +391,8 @@ bool beginRender()
     if (!color || !color->texture) return false;
     Texture* depth = fb.depth ? &s->textures[fb.depth] : nullptr;
     if (depth && !depth->texture) depth = nullptr;
+    color->usedIn = s->serial;
+    if (depth) depth->usedIn = s->serial;
     if (s->render && s->renderColor == fb.color && s->renderDepth == fb.depth) return true;
     endRender();
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -286,9 +404,11 @@ bool beginRender()
         pass.depthAttachment.loadAction = MTLLoadActionLoad;
         pass.depthAttachment.storeAction = MTLStoreActionStore;
     }
+    ++stats.passes;
     s->render = [commandBuffer() renderCommandEncoderWithDescriptor:pass];
     s->renderColor = fb.color;
     s->renderDepth = fb.depth;
+    s->bound.reset();
     return s->render != nil;
 }
 
@@ -301,9 +421,11 @@ Rect applyArea(id<MTLTexture> target, id<MTLTexture> depth)
         r = {std::max(r.x0, s->scissor.x0), std::max(r.y0, s->scissor.y0), std::min(r.x1, s->scissor.x1),
              std::min(r.y1, s->scissor.y1)};
     }
-    if (!r.empty())
+    if (!r.empty() && std::memcmp(&r, &s->bound.scissor, sizeof(Rect)) != 0) {
         [s->render setScissorRect:MTLScissorRect{static_cast<NSUInteger>(r.x0), static_cast<NSUInteger>(r.y0),
                                                  static_cast<NSUInteger>(r.x1 - r.x0), static_cast<NSUInteger>(r.y1 - r.y0)}];
+        s->bound.scissor = r;
+    }
     return r;
 }
 
@@ -371,23 +493,45 @@ id<MTLRenderPipelineState> pipelineFor(Program& p, const VertexArray& va, MTLPix
 void bindStage(const Program& p, const DisneyMetal::Stage& stage, bool vertex, const Framebuffer& fb,
                const std::vector<std::pair<const DisneyMetal::Sampler*, std::pair<id<MTLTexture>, Texture*>>>& textures)
 {
+    const size_t side = vertex ? 0 : 1;
     if (stage.uniformSize) {
-        std::vector<uint8_t> data((stage.uniformSize + 15u) & ~15u, 0);
-        for (const DisneyMetal::UniformMember& m : stage.uniforms) {
-            const auto it = std::find(p.names.begin(), p.names.end(), m.name);
-            if (it != p.names.end())
-                std::memcpy(data.data() + m.offset, p.values[it - p.names.begin()].data(), std::min<size_t>(m.size, 16u));
+        std::vector<uint8_t>& data = s->uniformScratch;
+        data.assign((stage.uniformSize + 15u) & ~15u, 0);
+        for (size_t i = 0; i < stage.uniforms.size(); ++i) {
+            const DisneyMetal::UniformMember& m = stage.uniforms[i];
+            const int location = p.memberLocations[side][i];
+            if (location < 0) continue;
+            uint8_t* out = data.data() + m.offset;
+            const uint32_t* in = p.values[location].data();
+            // fixed sizes: a memcpy of a run-time length is a function call for each of the ~80 members of a draw
+            switch (m.size) {
+            case 4: std::memcpy(out, in, 4); break;
+            case 8: std::memcpy(out, in, 8); break;
+            case 12: std::memcpy(out, in, 12); break;
+            default: std::memcpy(out, in, std::min<size_t>(m.size, 16u)); break;
+            }
         }
-        if (vertex) [s->render setVertexBytes:data.data() length:data.size() atIndex:stage.uniformIndex];
-        else [s->render setFragmentBytes:data.data() length:data.size() atIndex:stage.uniformIndex];
+        std::vector<uint8_t>& last = s->bound.uniforms[side];
+        if (last != data || s->bound.uniformIndex[side] != stage.uniformIndex) {
+            if (vertex) [s->render setVertexBytes:data.data() length:data.size() atIndex:stage.uniformIndex];
+            else [s->render setFragmentBytes:data.data() length:data.size() atIndex:stage.uniformIndex];
+            last = data;
+            s->bound.uniformIndex[side] = stage.uniformIndex;
+        }
     }
     for (const auto& [sampler, bound] : textures) {
-        if (vertex) {
-            [s->render setVertexTexture:bound.first atIndex:sampler->texture];
-            [s->render setVertexSamplerState:samplerFor(bound.second, sampler->integer) atIndex:sampler->sampler];
-        } else {
-            [s->render setFragmentTexture:bound.first atIndex:sampler->texture];
-            [s->render setFragmentSamplerState:samplerFor(bound.second, sampler->integer) atIndex:sampler->sampler];
+        const void* texture = (__bridge const void*)bound.first;
+        if (sampler->texture >= 8 || s->bound.textures[side][sampler->texture] != texture) {
+            if (vertex) [s->render setVertexTexture:bound.first atIndex:sampler->texture];
+            else [s->render setFragmentTexture:bound.first atIndex:sampler->texture];
+            if (sampler->texture < 8) s->bound.textures[side][sampler->texture] = texture;
+        }
+        id<MTLSamplerState> state = samplerFor(bound.second, sampler->integer);
+        const void* key = (__bridge const void*)state;
+        if (sampler->sampler >= 8 || s->bound.samplers[side][sampler->sampler] != key) {
+            if (vertex) [s->render setVertexSamplerState:state atIndex:sampler->sampler];
+            else [s->render setFragmentSamplerState:state atIndex:sampler->sampler];
+            if (sampler->sampler < 8) s->bound.samplers[side][sampler->sampler] = key;
         }
     }
 }
@@ -465,12 +609,23 @@ void upload(Texture& t, GLint x, GLint y, GLsizei w, GLsizei h, const void* data
     const size_t align = static_cast<size_t>(std::max(s->unpackAlignment, 1));
     const size_t stride = (row + align - 1) / align * align;
     const auto [buffer, offset] = transient(data, stride * (h - 1) + row);
-    endRender();
-    id<MTLBlitCommandEncoder> blit = [commandBuffer() blitCommandEncoder];
+    const bool ahead = t.usedIn != s->serial;
+    ++(ahead ? stats.uploadsAhead : stats.uploadsInPass);
+    id<MTLBlitCommandEncoder> blit = nil;
+    if (ahead) {
+        if (!s->uploads) {
+            s->uploads = [s->queue commandBuffer];
+            s->uploadBlit = [s->uploads blitCommandEncoder];
+        }
+        blit = s->uploadBlit;
+    } else {
+        endRender();
+        blit = [commandBuffer() blitCommandEncoder];
+    }
     [blit copyFromBuffer:buffer sourceOffset:offset sourceBytesPerRow:stride sourceBytesPerImage:stride * h
               sourceSize:MTLSizeMake(w, h, 1) toTexture:t.texture destinationSlice:0 destinationLevel:0
        destinationOrigin:MTLOriginMake(x, y, 0)];
-    [blit endEncoding];
+    if (!ahead) [blit endEncoding];
     t.stale.add({x, y, x + w, y + h});
 }
 
@@ -490,6 +645,7 @@ void texImage2D(GLenum, GLint, GLint internal, GLsizei w, GLsizei h, GLint, GLen
         Texture& t = s->textures[s->units[s->unit]];
         t.texture = makeTexture(format, std::max(w, 1), std::max(h, 1), target);
         t.snapshot = nil;
+        t.usedIn = 0;
         t.stale = whole(t.texture);
         upload(t, 0, 0, w, h, data);
     }
@@ -561,6 +717,17 @@ void linkProgram(GLuint program)
                 if (std::find(p.names.begin(), p.names.end(), name) == p.names.end()) p.names.push_back(name);
         }
         p.values.assign(p.names.size(), {});
+        const auto location = [&p](const std::string& name) {
+            const auto it = std::find(p.names.begin(), p.names.end(), name);
+            return it == p.names.end() ? -1 : static_cast<int>(it - p.names.begin());
+        };
+        for (size_t i = 0; i < 2; ++i) {
+            const DisneyMetal::Stage& stage = i == 0 ? p.vs : p.fs;
+            p.memberLocations[i].clear();
+            p.samplerLocations[i].clear();
+            for (const auto& u : stage.uniforms) p.memberLocations[i].push_back(location(u.name));
+            for (const auto& t : stage.samplers) p.samplerLocations[i].push_back(location(t.name));
+        }
     }
 }
 
@@ -576,8 +743,17 @@ void getProgramInfoLog(GLuint program, GLsizei size, GLsizei* n, GLchar* log)
     if (n) *n = count;
 }
 void programParameteri(GLuint, GLenum, GLint) {}
-void deleteProgram(GLuint program) { s->programs.erase(program); }
-void useProgram(GLuint program) { s->program = program; }
+void deleteProgram(GLuint program)
+{
+    if (program == s->program) s->current = nullptr;
+    s->programs.erase(program);
+}
+void useProgram(GLuint program)
+{
+    s->program = program;
+    const auto found = s->programs.find(program);
+    s->current = found == s->programs.end() ? nullptr : &found->second;
+}
 
 GLint getUniformLocation(GLuint program, const GLchar* name)
 {
@@ -588,8 +764,8 @@ GLint getUniformLocation(GLuint program, const GLchar* name)
 
 void setUniform(GLint location, const std::array<uint32_t, 4>& value)
 {
-    Program& p = s->programs[s->program];
-    if (location >= 0 && static_cast<size_t>(location) < p.values.size()) p.values[location] = value;
+    Program* p = s->current;
+    if (p && location >= 0 && static_cast<size_t>(location) < p->values.size()) p->values[location] = value;
 }
 uint32_t bits(float f) { uint32_t u; std::memcpy(&u, &f, 4); return u; }
 uint32_t bits(GLint i) { return static_cast<uint32_t>(i); }
@@ -672,6 +848,7 @@ void clear(GLbitfield mask)
         [s->render setVertexBytes:&z length:sizeof(z) atIndex:0];
         [s->render setFragmentBytes:s->clearColor.data() length:sizeof(float) * 4 atIndex:0];
         [s->render drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        s->bound.reset();
         markWritten(fb, area, write != 0, depthOn);
     }
 }
@@ -690,14 +867,17 @@ void drawArrays(GLenum, GLint first, GLsizei count)
         using Bound = std::vector<std::pair<const DisneyMetal::Sampler*, std::pair<id<MTLTexture>, Texture*>>>;
         const auto resolve = [&](const DisneyMetal::Stage& stage) {
             Bound bound;
-            for (const DisneyMetal::Sampler& sampler : stage.samplers) {
-                const auto uniform = std::find(p.names.begin(), p.names.end(), sampler.name);
-                const uint32_t unit = uniform == p.names.end() ? 0u : p.values[uniform - p.names.begin()][0] & 15u;
+            bound.reserve(stage.samplers.size());
+            for (size_t i = 0; i < stage.samplers.size(); ++i) {
+                const DisneyMetal::Sampler& sampler = stage.samplers[i];
+                const int location = p.samplerLocations[&stage == &p.vs ? 0 : 1][i];
+                const uint32_t unit = location < 0 ? 0u : p.values[location][0] & 15u;
                 const GLuint name = s->units[unit];
                 const auto found = s->textures.find(name);
                 Texture* t = found != s->textures.end() && found->second.texture ? &found->second : nullptr;
                 id<MTLTexture> texture = sampler.integer ? s->dummyUint : s->dummyFloat;
                 if (t) {
+                    t->usedIn = s->serial;
                     const MTLPixelFormat format = t->texture.pixelFormat;
                     const bool integer = format == MTLPixelFormatR16Uint || format == MTLPixelFormatRG16Uint;
                     if (integer == sampler.integer)
@@ -717,12 +897,27 @@ void drawArrays(GLenum, GLint first, GLsizei count)
         const VertexArray& va = s->arrays[s->vertexArray];
         id<MTLRenderPipelineState> pipeline = pipelineFor(p, va, color.pixelFormat, depth != nil);
         if (!pipeline) return;
-        [s->render setRenderPipelineState:pipeline];
-        [s->render setDepthStencilState:depthState(depth && s->depthTest, s->depthMask, s->depthFunc)];
+        Bindings& last = s->bound;
+        if (last.pipeline != (__bridge const void*)pipeline) {
+            [s->render setRenderPipelineState:pipeline];
+            last.pipeline = (__bridge const void*)pipeline;
+        }
+        id<MTLDepthStencilState> depthMode = depthState(depth && s->depthTest, s->depthMask, s->depthFunc);
+        if (last.depth != (__bridge const void*)depthMode) {
+            [s->render setDepthStencilState:depthMode];
+            last.depth = (__bridge const void*)depthMode;
+        }
         const Rect v = s->viewport.empty() ? whole(color) : s->viewport;
-        [s->render setViewport:MTLViewport{static_cast<double>(v.x0), static_cast<double>(v.y0),
-                                           static_cast<double>(v.x1 - v.x0), static_cast<double>(v.y1 - v.y0), 0, 1}];
-        [s->render setBlendColorRed:s->blendColor[0] green:s->blendColor[1] blue:s->blendColor[2] alpha:s->blendColor[3]];
+        if (std::memcmp(&v, &last.viewport, sizeof(Rect)) != 0) {
+            [s->render setViewport:MTLViewport{static_cast<double>(v.x0), static_cast<double>(v.y0),
+                                               static_cast<double>(v.x1 - v.x0), static_cast<double>(v.y1 - v.y0), 0, 1}];
+            last.viewport = v;
+        }
+        if (!last.blendColorSet || last.blendColor != s->blendColor) {
+            [s->render setBlendColorRed:s->blendColor[0] green:s->blendColor[1] blue:s->blendColor[2] alpha:s->blendColor[3]];
+            last.blendColor = s->blendColor;
+            last.blendColorSet = true;
+        }
         for (const Attribute& a : va.attributes) {
             if (!a.enabled) continue;
             const Buffer& b = s->buffers[a.buffer];
@@ -744,11 +939,14 @@ void drawArrays(GLenum, GLint first, GLsizei count)
         }
         [s->render drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:needed indexType:MTLIndexTypeUInt32
                              indexBuffer:s->indices indexBufferOffset:0];
+        ++stats.draws;
         markWritten(fb, area, s->colorMask != 0, depth && s->depthTest && s->depthMask);
     }
 }
 
-void textureBarrier() { @autoreleasepool { endRender(); } }
+// Nothing to do: uDest is fetched in order by the GPU, and other feedback reads go through snapshotOf, which ends
+// the render pass itself when there is something new to copy.
+void textureBarrier() {}
 void memoryBarrier(GLbitfield) {}
 
 void copyImageSubData(GLuint src, GLenum, GLint, GLint sx, GLint sy, GLint, GLuint dst, GLenum, GLint, GLint dx,
@@ -758,6 +956,7 @@ void copyImageSubData(GLuint src, GLenum, GLint, GLint sx, GLint sy, GLint, GLui
         Texture& from = s->textures[src];
         Texture& to = s->textures[dst];
         if (!from.texture || !to.texture || w <= 0 || h <= 0) return;
+        from.usedIn = to.usedIn = s->serial;
         endRender();
         id<MTLBlitCommandEncoder> blit = [commandBuffer() blitCommandEncoder];
         [blit copyFromTexture:from.texture sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(sx, sy, 0)
@@ -776,6 +975,7 @@ void readPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum, v
         const GLuint name = format == 0x1902 ? found->second.depth : found->second.color;
         id<MTLTexture> texture = name ? s->textures[name].texture : nil;
         if (!texture) return;
+        s->textures[name].usedIn = s->serial;
         const Rect r = clip({x, y, x + w, y + h}, texture);
         const size_t row = static_cast<size_t>(w) * 4u, bytes = row * h;
         id<MTLBuffer> destination = s->packBuffer ? s->buffers[s->packBuffer].pack
@@ -792,8 +992,9 @@ void readPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum, v
             [blit endEncoding];
         }
         if (!s->packBuffer) {
+            ++stats.syncReads;
             commit();
-            [s->lastCommitted waitUntilCompleted];
+            waitFor(s->lastCommitted);
             std::memcpy(out, destination.contents, bytes);
         }
     }
@@ -819,11 +1020,11 @@ GLenum clientWaitSync(GLsync sync, GLbitfield, GLuint64 timeout)
     id<MTLCommandBuffer> buffer = (__bridge id<MTLCommandBuffer>)reinterpret_cast<void*>(sync);
     if (buffer.status >= MTLCommandBufferStatusCompleted) return kAlreadySignaled;
     if (timeout == 0) return kTimeoutExpired;
-    [buffer waitUntilCompleted];
+    waitFor(buffer);
     return kConditionSatisfied;
 }
 void deleteSync(GLsync sync) { if (sync) CFRelease(reinterpret_cast<void*>(sync)); }
-void flush() { @autoreleasepool { commit(); } }
+void flush() { @autoreleasepool { commit(); reportStats(); } }
 void finish() { @autoreleasepool { commit(); [s->lastCommitted waitUntilCompleted]; } }
 GLenum getError() { return 0; }
 const unsigned char* getString(GLenum name)
@@ -883,6 +1084,7 @@ void fillApi(Api& a)
     a.FenceSync = fenceSync; a.ClientWaitSync = clientWaitSync; a.DeleteSync = deleteSync; a.Flush = flush;
     a.Finish = finish; a.GetError = getError; a.GetString = getString;
     a.hwRaster = true;
+    a.orderedDestination = true;
     a.graphics = true;
 }
 
@@ -896,10 +1098,14 @@ bool Context::Create(std::string& error)
 {
     Destroy();
     @autoreleasepool {
+        // This runs on the GPU worker thread: keep it on the performance cores.
+        pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
         if (!createState(error)) { delete s; s = nullptr; return false; }
     }
     fillApi(m_api);
     m_context = s;
+    m_shared = DisneySharedPresent::available();
+    if (m_shared) DisneySharedPresent::activate();
     return true;
 }
 
@@ -913,6 +1119,7 @@ void Context::Destroy()
     }
     m_context = nullptr;
     m_api = {};
+    m_shared = false;
 }
 
 void* Context::CreateWorker() const { return nullptr; }
@@ -921,18 +1128,36 @@ void Context::DestroyWorker(void*) {}
 
 } // namespace GSGL
 
-// The window belongs to raylib (OpenGL), so each frame goes back to it as pixels: no shared textures.
-namespace GSSharedPresent {
-void CaptureHostContext() {}
-void RestoreHostContext() {}
-bool Active() { return false; }
-bool Acquire(Frame&) { return false; }
-void ShutdownHost() {}
-} // namespace GSSharedPresent
-
 namespace GSGL {
 bool SharedAvailable(const Api&) { return false; }
 bool PublishShared(const Api&, GLuint, uint32_t, uint32_t, uint64_t, uint32_t, uint32_t, bool, bool, uint64_t, GLuint, GLint) { return false; }
-bool PublishSharedTexture(const Api&, GLuint, uint32_t, uint32_t, uint64_t, uint32_t, uint32_t, uint64_t) { return false; }
+bool PublishSharedTexture(const Api&, GLuint source, uint32_t width, uint32_t height, uint64_t renderSequence,
+                          uint32_t displayFbp, uint32_t sourceFbp, uint64_t vsyncTick)
+{
+    @autoreleasepool {
+        if (!s) return false;
+        id<MTLTexture> texture = nil;
+        if (source) {
+            const auto found = s->textures.find(source);
+            if (found == s->textures.end() || !found->second.texture) return false;
+            found->second.usedIn = s->serial;
+            texture = found->second.texture;
+        }
+        endRender();
+        const bool published = DisneySharedPresent::publish(s->device, commandBuffer(), texture, width, height,
+                                                            renderSequence, displayFbp, sourceFbp, vsyncTick);
+        commit(); // the picture is shown as soon as the GPU finishes it
+        reportStats();
+        return published;
+    }
+}
+// Points of the main display's mode: what a raylib window without the high-DPI flag can show.
+uint32_t DisplayLines()
+{
+    CGDisplayModeRef mode = CGDisplayCopyDisplayMode(CGMainDisplayID());
+    const uint32_t lines = mode ? static_cast<uint32_t>(CGDisplayModeGetHeight(mode)) : 0u;
+    if (mode) CGDisplayModeRelease(mode);
+    return lines;
+}
 void DestroyShared(const Api&) {}
 } // namespace GSGL

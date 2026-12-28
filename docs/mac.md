@@ -59,8 +59,10 @@ A lógica (`gs_hw_backend.cpp`) e os sombreadores GLSL são os mesmos do Windows
 
 ## Limites conhecidos
 
-- Desempenho não medido. Quando um desenho lê a própria tela, o backend Metal copia antes a área alterada; é o primeiro suspeito se ficar lento.
-- O quadro pronto volta à janela pela memória (sem textura compartilhada).
+- Jogando em 3x (24/12/2026), a correção do renderizador melhorou, mas o FPS ainda fica um pouco abaixo e há defeitos em partes com sombras. Em 1x há nove vezes menos pixels.
+- Desde 25/12, em 2x e 3x o Mac desenha com metade das linhas internas do Windows (menos nitidez vertical nas fases). Para comparar, rode com `PS2X_GS_HW_VSCALE=2`.
+- Paletas calculadas a partir de uma tela chegam um quadro depois, para o processador não parar à espera da placa de vídeo (`PS2X_GS_HW_CLUT_LATE=0` volta à espera). Visto só em teste fora do jogo.
+- Desde 28/12 o quadro vai direto da GPU para a janela (`PS2X_GS_DIRECT_PRESENT=0` volta à cópia pela memória); ainda não visto em jogo. O launcher do Mac tem a opção `4K/60`; como o jogo não desenha acima do que o monitor mostra, na tela interna de um MacBook ela fica em 3x.
 - Sem atualização automática.
 - Arredondamento de ponto flutuante em ARM64 não foi comparado com o x64.
 

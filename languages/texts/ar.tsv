@@ -792,3 +792,18 @@ Yes	نعم	scripts\MEMCARD.qb
 No	لا	scripts\MEMCARD.qb
 Yes	نعم	scripts\MEMCARDMESSAGES.qb
 No	لا	scripts\MEMCARDMESSAGES.qb
+%c of %n %t	%c من %n %t
+Collect 25 %i	اجمع 25 %i	scripts\GOAL_UTILITIES.qb
+Collect %i	اجمع %i	scripts\GOAL_UTILITIES.qb
+Badges	الشارات	scripts\GOAL_UTILITIES.qb
+PowerCells	البطاريات	scripts\GOAL_UTILITIES.qb
+Cowgirl Boots	احذية رعاة البقر	scripts\GOAL_UTILITIES.qb
+RayGuns	مسدسات الليزر	scripts\GOAL_UTILITIES.qb
+Spearheads	رؤوس الرماح	scripts\GOAL_UTILITIES.qb
+Sketchbooks	دفاتر الرسم	scripts\GOAL_UTILITIES.qb
+Bananas	الموز	scripts\GOAL_UTILITIES.qb
+Peanuts	الفول السوداني	scripts\GOAL_UTILITIES.qb
+Haunches	قطع اللحم	scripts\GOAL_UTILITIES.qb
+Spirit Guides	مرشدو الارواح	scripts\GOAL_UTILITIES.qb
+Tasty Grubs	اليرقات اللذيذة	scripts\GOAL_UTILITIES.qb
+Medals	الميداليات	scripts\GOAL_UTILITIES.qb

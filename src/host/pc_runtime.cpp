@@ -49,6 +49,7 @@ void disneyAudioStatsFinal();
 #include "runtime/ps2_profile.h"
 #include "runtime/ps2_exp_trace.h"
 #include "../../native/original/graphics/gpu/native_gpu_stats.h"
+#include "../../native/original/graphics/gpu/gs_shared_present.h"
 #include "../../native/original/iop/runtime/include/ps2_fatal_state.h"
 
 // Experiment 4: called only from the four recompiled VLQI/VSQI sites (see
@@ -78,7 +79,21 @@ struct LastVuDiagnostic {
  VU1State before{},after{};std::array<uint8_t,0x4000> code{},data{};
  uint32_t pc=0,top=0,itop=0;
 } lastVuDiagnostic;
+// Performance report only: one VU1 job in 997 is saved to analysis/vu-sample-NN.bin (a ring of 64, about 2 MB), the
+// input of tests/vu1_replay_bench.cpp. Same layout as last-vu-job.bin. Cheap enough to leave on while playing.
+void sampleVu1Job(PS2Runtime& rt,uint32_t pc,uint32_t top,uint32_t itop) {
+ static const bool enabled=std::getenv("DISNEY_FRAME_PACING")!=nullptr;
+ if(!enabled)return;
+ static unsigned jobs=0,slot=0;
+ if(++jobs%997u!=0u)return;
+ char path[64];std::snprintf(path,sizeof(path),"analysis/vu-sample-%02u.bin",slot++%64u);
+ if(FILE* f=std::fopen(path,"wb")){
+  const uint32_t header[]={pc,top,itop,(uint32_t)sizeof(VU1State)};
+  std::fwrite(header,sizeof(header),1,f);std::fwrite(&rt.vu1().state(),sizeof(VU1State),1,f);
+  std::fwrite(rt.memory().getVU1Code(),1,0x4000,f);std::fwrite(rt.memory().getVU1Data(),1,0x4000,f);std::fclose(f);}
+}
 void captureVuBefore(PS2Runtime& rt,uint32_t pc,uint32_t top,uint32_t itop) {
+ sampleVu1Job(rt,pc,top,itop);
  if(!DisneyHang::vuCapture())return;std::lock_guard lock(lastVuDiagnostic.mutex);
  lastVuDiagnostic.active=true;lastVuDiagnostic.pc=pc;lastVuDiagnostic.top=top;lastVuDiagnostic.itop=itop;
  lastVuDiagnostic.before=rt.vu1().state();std::memcpy(lastVuDiagnostic.code.data(),rt.memory().getVU1Code(),0x4000);std::memcpy(lastVuDiagnostic.data.data(),rt.memory().getVU1Data(),0x4000);++lastVuDiagnostic.jobs;
@@ -567,7 +582,8 @@ namespace
     }
 }
 
-static void UploadFrame(Texture2D &tex, PS2Runtime *rt, uint32_t &outWidth, uint32_t &outHeight)
+// picture is what the window draws: tex (the frame copied through RAM) or the GS backend's shared GPU texture.
+static void UploadFrame(Texture2D &tex, PS2Runtime *rt, uint32_t &outWidth, uint32_t &outHeight, Texture2D &picture)
 {
     static uint64_t s_lastPresentationTick = std::numeric_limits<uint64_t>::max();
     static bool s_hasLatchedInitialFrame = false;
@@ -592,7 +608,31 @@ static void UploadFrame(Texture2D &tex, PS2Runtime *rt, uint32_t &outWidth, uint
         s_lastPresentationTick = currentTick;
         s_hasLatchedInitialFrame = true;
     }
-    else if (s_hasUploadedFrame)
+
+    // Shared presentation: looked up on every host loop, since a picture's GPU fence may finish between two ticks.
+    GSSharedPresent::Frame shared;
+    if (GSSharedPresent::Acquire(shared))
+    {
+        picture = Texture2D{shared.blank ? 0u : shared.texture, static_cast<int>(shared.width),
+                            static_cast<int>(shared.height), 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
+        outWidth = (shared.width != 0u) ? shared.width : FB_WIDTH;
+        outHeight = (shared.height != 0u) ? shared.height : DEFAULT_DISPLAY_HEIGHT;
+        // A picture much larger than the window (4K in a small window or on a 1080p screen) read with one bilinear
+        // sample skips texels and the textures shimmer: average it down through mipmaps instead.
+        static uint64_t s_mipmappedSequence = 0u;
+        if (picture.id != 0u && picture.height * 4 > GetRenderHeight() * 5 && shared.sequence != s_mipmappedSequence)
+        {
+            s_mipmappedSequence = shared.sequence;
+            SetTraceLogLevel(LOG_WARNING); // raylib would log every generation
+            GenTextureMipmaps(&picture);
+            SetTextureFilter(picture, TEXTURE_FILTER_TRILINEAR);
+            SetTraceLogLevel(LOG_INFO);
+        }
+        return;
+    }
+    picture = tex;
+
+    if (!needsLatch && s_hasUploadedFrame)
     {
         outWidth = (s_lastWidth != 0u) ? s_lastWidth : FB_WIDTH;
         outHeight = (s_lastHeight != 0u) ? s_lastHeight : DEFAULT_DISPLAY_HEIGHT;
@@ -612,6 +652,13 @@ static void UploadFrame(Texture2D &tex, PS2Runtime *rt, uint32_t &outWidth, uint
                                                    &sourceFbp,
                                                    &usedPreferredDisplaySource))
     {
+        if (GSSharedPresent::Active())
+        {
+            picture.id = 0u; // the first shared picture is not ready yet: stay black
+            outWidth = FB_WIDTH;
+            outHeight = DEFAULT_DISPLAY_HEIGHT;
+            return;
+        }
         Image blank = GenImageColor(FB_WIDTH, FB_HEIGHT, MAGENTA);
         if (tex.width != FB_WIDTH || tex.height != FB_HEIGHT)
         {
@@ -622,6 +669,7 @@ static void UploadFrame(Texture2D &tex, PS2Runtime *rt, uint32_t &outWidth, uint
         else
             UpdateTexture(tex, blank.data);
         UnloadImage(blank);
+        picture = tex;
         outWidth = FB_WIDTH;
         outHeight = DEFAULT_DISPLAY_HEIGHT;
         s_lastWidth = outWidth;
@@ -671,6 +719,7 @@ static void UploadFrame(Texture2D &tex, PS2Runtime *rt, uint32_t &outWidth, uint
         SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
     }
     UpdateTexture(tex, s_scratch.data());
+    picture = tex;
     if (std::getenv("DISNEY_UPLOAD_DUMP"))
     {
         static int uploadDumpCount = 0;
@@ -3512,7 +3561,8 @@ void PS2Runtime::run()
         uint32_t presentHeight = DEFAULT_DISPLAY_HEIGHT;
         const auto hangUploadStart=std::chrono::steady_clock::now();
         DisneyHang::renderPhase.store(1,std::memory_order_relaxed);
-        UploadFrame(frameTex, this, presentWidth, presentHeight);
+        Texture2D picture = frameTex;
+        UploadFrame(frameTex, this, presentWidth, presentHeight, picture);
         if(DisneyHang::enabled())DisneyHang::lastUploadUs.store(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-hangUploadStart).count());
         DisneyHang::renderPhase.store(2,std::memory_order_relaxed);
 
@@ -3615,7 +3665,7 @@ void PS2Runtime::run()
             (screenHeight - dstHeight) * 0.5f,
             dstWidth,
             dstHeight};
-        DrawTexturePro(frameTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+        DrawTexturePro(picture, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
         if (m_debugUiInitialized && m_debugUiDrawCallback)
         {
             m_debugUiDrawCallback(*this, m_debugUiUserData);
@@ -3799,6 +3849,7 @@ void PS2Runtime::run()
     logEeInterpreterStats();
     std::fflush(stderr);
     UnloadTexture(frameTex);
+    GSSharedPresent::ShutdownHost();
     CloseWindow();
 
     RUNTIME_LOG("[run] exiting loop");

@@ -48,6 +48,10 @@ void disneyApplyLaunchSettings(const std::filesystem::path& packageDir)
 
     setDefault("DISNEY_RENDERER", value("renderer", "gpu") == "software" ? "software" : "gpu");
     setDefault("PS2X_GS_HW_SCALE", value("render_scale", "1"));
+    // The Apple GPU is fill-rate bound with the doubled vertical resolution of the Windows renderer at 2x and above.
+    setDefault("PS2X_GS_HW_VSCALE", std::atof(std::getenv("PS2X_GS_HW_SCALE")) >= 2.0 ? "1" : "2");
+    // Palettes read from a render target come one picture late instead of stopping the CPU until the GPU catches up.
+    setDefault("PS2X_GS_HW_CLUT_LATE", "1");
     setDefault("DISNEY_NATIVE_VBLANK", on("native_vblank", true) ? "1" : "0");
     setDefault("DISNEY_WINDOW_MODE", value("window_mode", "windowed"));
     setDefault("DISNEY_FPS_LIMIT", value("fps_limit", "60"));

@@ -20,6 +20,19 @@ std::string adapt(std::string source)
     return source;
 }
 
+// The renderer reads the pixel it is about to write through uDest (destination blend, DATE, Z in the colour
+// word). Apple GPUs hand that pixel to the shader (framebuffer fetch), so the Mac needs no copy of the target.
+std::string fetchDestination(std::string source)
+{
+    const auto replaceAll = [&source](const std::string& from, const std::string& to) {
+        for (size_t at = source.find(from); at != std::string::npos; at = source.find(from, at + to.size()))
+            source.replace(at, from.size(), to);
+    };
+    replaceAll("uniform sampler2D uDest;", "layout(input_attachment_index = 0) uniform subpassInput uDest;");
+    replaceAll("texelFetch(uDest, ivec2(gl_FragCoord.xy), 0)", "subpassLoad(uDest)");
+    return source;
+}
+
 void setUp(glslang::TShader& shader, const char* const* source, EShLanguage language)
 {
     shader.setStrings(source, 1);
@@ -38,6 +51,7 @@ bool toMsl(const std::vector<uint32_t>& spirv, bool vertex, Stage& out, std::str
         spirv_cross::CompilerMSL::Options msl;
         msl.platform = spirv_cross::CompilerMSL::Options::macOS;
         msl.set_msl_version(2, 3);
+        msl.use_framebuffer_fetch_subpasses = true;
         compiler.set_msl_options(msl);
         auto common = compiler.get_common_options();
         // Keep the OpenGL conventions of the source: row 0 is the first row of a texture, depth 0..1 in the buffer.
@@ -80,7 +94,7 @@ bool translateProgram(const std::string& vertexGlsl, const std::string& fragment
     static std::once_flag once;
     std::call_once(once, [] { glslang::InitializeProcess(); });
 
-    const std::string vs = adapt(vertexGlsl), fs = adapt(fragmentGlsl);
+    const std::string vs = adapt(vertexGlsl), fs = fetchDestination(adapt(fragmentGlsl));
     const char* vsText = vs.c_str();
     const char* fsText = fs.c_str();
     glslang::TShader vertexShader(EShLangVertex), fragmentShader(EShLangFragment);

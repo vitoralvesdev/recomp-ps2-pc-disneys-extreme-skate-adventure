@@ -159,7 +159,7 @@ private struct PlayPage: View {
                         Picker("Idioma", selection: $model.language) {
                             ForEach(languages, id: \.0) { Text($0.1).tag($0.0) }
                         }
-                        Button("Vídeo: \(model.gpu ? "GPU" : "Software") · \(model.renderScale)x  ›") { model.page = .settings }
+                        Button("Vídeo: \(model.gpu ? "GPU" : "Software") · \(model.renderScale == "6" ? "4K" : model.renderScale + "x")  ›") { model.page = .settings }
                             .buttonStyle(.link)
                         Note("Mod do CJ: \(model.cjMod ? "ligado" : "desligado")")
                     }
@@ -286,8 +286,10 @@ private struct SettingsPage: View {
                         Text("1x (640 x 448)").tag("1")
                         Text("2x (1280 x 896)").tag("2")
                         Text("3x (1920 x 1344)").tag("3")
+                        Text("4K/60").tag("6")
                     }
                     .disabled(!model.gpu)
+                    Note("4K/60 usa 6x, 60 FPS e 16:9, mas o jogo não desenha acima do que o monitor mostra: na tela de um MacBook fica em 3x, com os filtros de texto do 4K.")
                     Toggle("Texturas HD", isOn: $model.hdTextures).disabled(!model.gpu)
                 }
                 .formStyle(.grouped)

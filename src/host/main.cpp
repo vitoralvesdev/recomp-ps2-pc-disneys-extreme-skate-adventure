@@ -20,6 +20,7 @@ void disneyApplyLaunchSettings(const std::filesystem::path& packageDir); // src/
 #include <cstring>
 #include <raylib.h>
 #include <rlgl.h>
+#include "../../native/original/graphics/gpu/gs_shared_present.h"
 #include <runtime/ee_scheduler.h>
 #include <string>
 #include <filesystem>
@@ -284,7 +285,12 @@ namespace
                 const std::string key = trim(line.substr(0, equals)), value = trim(line.substr(equals + 1));
                 if (key == "render_scale")
                 {
-                    try { renderScale = std::clamp(std::stoi(value), 1, 3); } catch (...) { renderScale = 1; }
+                    try
+                    {
+                        const int scale = std::stoi(value);
+                        renderScale = scale == 6 ? 6 : std::clamp(scale, 1, 3); // 6 = 4K
+                    }
+                    catch (...) { renderScale = 1; }
                 }
                 else if (key == "renderer")
                     gpuRenderer = value != "software";

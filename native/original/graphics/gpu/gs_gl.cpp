@@ -32,7 +32,8 @@ namespace
     };
 
     std::mutex s_sharedMutex;
-    std::array<SharedSlot, 8> s_sharedSlots;
+    // Disney: four are enough (one on screen, the rest in flight); eight 4K pictures held 330 MB of video memory.
+    std::array<SharedSlot, 4> s_sharedSlots;
     GSGL::Api s_hostApi;
     int s_readingSlot = -1;
     uint64_t s_sharedSequence = 0;
@@ -811,6 +812,13 @@ namespace GSSharedPresent
 
 namespace GSGL
 {
+    uint32_t DisplayLines()
+    {
+        DEVMODEW mode{};
+        mode.dmSize = sizeof(mode);
+        return EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode) ? mode.dmPelsHeight : 0u;
+    }
+
     bool Context::Create(std::string &error)
     {
         Destroy();
@@ -1004,6 +1012,12 @@ namespace GSSharedPresent
 
 namespace GSGL
 {
+    uint32_t DisplayLines()
+    {
+        const GLFWvidmode *mode = glfwInit() ? glfwGetVideoMode(glfwGetPrimaryMonitor()) : nullptr;
+        return mode ? static_cast<uint32_t>(mode->height) : 0u;
+    }
+
     bool Context::Create(std::string &error)
     {
         Destroy();

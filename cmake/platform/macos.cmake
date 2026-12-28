@@ -64,11 +64,17 @@ macro(disney_platform_original_aot)
   "${disney_gpu}/gs_swizzle.cpp"
   "${disney_gpu}/native_gpu_worker.cpp"
   "${DISNEY_PLATFORM_DIR}/metal/gs_gl_metal.mm"
+  "${DISNEY_PLATFORM_DIR}/metal/shared_present.mm"
   "${DISNEY_PLATFORM_DIR}/metal/shader_translate.cpp")
  target_include_directories(DisneyNativeGpu PRIVATE "${disney_gpu}" "${DISNEY_PLATFORM_DIR}/metal")
  set_source_files_properties("${DISNEY_PLATFORM_DIR}/metal/gs_gl_metal.mm"
+  "${DISNEY_PLATFORM_DIR}/metal/shared_present.mm"
   PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
  target_link_libraries(DisneyNativeGpu PRIVATE ps2_runtime glslang SPIRV glslang-default-resource-limits
-  spirv-cross-msl "-framework Metal" "-framework Foundation")
+  spirv-cross-msl "-framework Metal" "-framework Foundation" "-framework CoreGraphics" "-framework IOSurface"
+  "-framework OpenGL")
+ # The host loop in ps2_runtime draws the backend's shared pictures (GSSharedPresent), so every program that
+ # links ps2_runtime needs this library too (a static-library cycle, which CMake resolves).
+ target_link_libraries(ps2_runtime PUBLIC DisneyNativeGpu)
  target_link_libraries(ps2EntryRunner PRIVATE DisneyNativeGpu)
 endmacro()

@@ -243,6 +243,9 @@ bool disneyNativeAudioInvoke(uint32_t at,uint8_t*ram,R5900Context*c) {
  case 0x11a398: { // a0 is the original basename CRC, not a string pointer (26db48).
   catalog();auto entry=streamHashes.find(a);Asset*asset=entry==streamHashes.end()?nullptr:&assets.at(entry->second);
   if(asset&&traceEnabled&&traceLines<traceLineCap)std::fprintf(stderr,"[native-audio] Voice event %08x -> %s\n",a,entry->second.c_str());
+  // Mod do CJ: uma fala por vez. O jogo tem dois canais de voz e tocava a fala nova por cima da anterior.
+  const auto cjLine=[](const std::string&key){return key.rfind("stream/pros/cj/",0)==0;};
+  if(asset&&cjLine(asset->name)&&std::any_of(voices.begin()+voiceBase,voices.begin()+musicVoice,[&](const Voice&v){return v.sample&&cjLine(v.sample->name);})){finish(c,0);break;}
   auto s=load(asset);finish(c,b<2&&play(voiceBase+b,s,c->f[12],c->f[13],c->f[14]));break;
  }
  case 0x11a628: voices[musicVoice]={};finish(c);break;

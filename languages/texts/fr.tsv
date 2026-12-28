@@ -795,3 +795,18 @@ Yes	Oui	scripts\MEMCARD.qb
 No	Non	scripts\MEMCARD.qb
 Yes	Oui	scripts\MEMCARDMESSAGES.qb
 No	Non	scripts\MEMCARDMESSAGES.qb
+%c of %n %t	%c sur %n %t
+Collect 25 %i	Trouve 25 %i	scripts\GOAL_UTILITIES.qb
+Collect %i	Trouve %i	scripts\GOAL_UTILITIES.qb
+Badges	Insignes	scripts\GOAL_UTILITIES.qb
+PowerCells	Piles	scripts\GOAL_UTILITIES.qb
+Cowgirl Boots	Bottes de Cow-girl	scripts\GOAL_UTILITIES.qb
+RayGuns	Pistolets Laser	scripts\GOAL_UTILITIES.qb
+Spearheads	Pointes de Lance	scripts\GOAL_UTILITIES.qb
+Sketchbooks	Carnets de Croquis	scripts\GOAL_UTILITIES.qb
+Bananas	Bananes	scripts\GOAL_UTILITIES.qb
+Peanuts	Cacahuètes	scripts\GOAL_UTILITIES.qb
+Haunches	Cuissots	scripts\GOAL_UTILITIES.qb
+Spirit Guides	Guides Spirituels	scripts\GOAL_UTILITIES.qb
+Tasty Grubs	Larves Savoureuses	scripts\GOAL_UTILITIES.qb
+Medals	Médailles	scripts\GOAL_UTILITIES.qb

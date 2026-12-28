@@ -8,4 +8,7 @@ cd "$root"
 runtime="$root/runtime/DisneySkateRuntime"
 [ -x "$runtime" ] || { echo "Build first: scripts/mac/build.sh <game .iso>" >&2; exit 2; }
 
-exec "$runtime" "$root/original/extracted/SLUS_206.07" "$@"
+# Performance report ([frame-pacing] and [gs-metal] lines), also kept in build/mac-perf.log.
+export DISNEY_FRAME_PACING="${DISNEY_FRAME_PACING:-1}"
+mkdir -p "$root/build"
+exec "$runtime" "$root/original/extracted/SLUS_206.07" "$@" 2> >(tee "$root/build/mac-perf.log" >&2)

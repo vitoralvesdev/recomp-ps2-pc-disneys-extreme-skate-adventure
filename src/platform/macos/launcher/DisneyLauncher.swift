@@ -130,7 +130,13 @@ final class Model: ObservableObject {
     @Published var fpsLimit = "60" { didSet { store("fps_limit", fpsLimit) } }
     @Published var widescreen = true { didSet { store("widescreen", widescreen ? "1" : "0") } }
     @Published var gpu = true { didSet { store("renderer", gpu ? "gpu" : "software") } }
-    @Published var renderScale = "1" { didSet { store("render_scale", renderScale) } }
+    @Published var renderScale = "1" {
+        didSet {
+            store("render_scale", renderScale)
+            // The 4K preset also sets the frame limit and the aspect, as on Windows.
+            if renderScale == "6" && !loading { fpsLimit = "60"; widescreen = true }
+        }
+    }
     @Published var hdTextures = true { didSet { store("textures", hdTextures ? "hd" : "original") } }
     @Published var language = "" { didSet { store("language", language) } }
     @Published var cjMod = false { didSet { store("mods", cjMod ? "cj" : "") } }
