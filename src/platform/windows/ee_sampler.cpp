@@ -23,7 +23,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "ee_sampler.h"
+#include "../../host/ee_sampler.h"
 
 namespace DisneyEeSampler
 {

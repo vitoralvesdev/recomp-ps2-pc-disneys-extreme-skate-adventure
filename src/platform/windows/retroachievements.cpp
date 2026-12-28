@@ -1,7 +1,7 @@
 // RetroAchievements - veja src/host/retroachievements.h e docs/retroachievements.md.
 //
 // Inclui <windows.h>/<winhttp.h>; compila sem o PCH do runtime (conflitos de nomes com raylib).
-#include "retroachievements.h"
+#include "../../host/retroachievements.h"
 
 #ifndef NOMINMAX
 #define NOMINMAX

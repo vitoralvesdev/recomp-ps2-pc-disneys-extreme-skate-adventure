@@ -533,6 +533,17 @@ fs::path envPath(const char* name)
 // A area virtual do WAD serve os idiomas (textos/fontes) e as correcoes de arte do port.
 bool active(const State& s) { return s.enabled || s.artFixes; }
 
+// Uma fala em silencio total ocuparia um sorteio sem se ouvir nada: fica de fora da lista do mod.
+bool hasSound(const fs::path& wav)
+{
+    std::ifstream f(wav, std::ios::binary);
+    const std::vector<char> bytes{std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()};
+    static constexpr char tag[] = {'d', 'a', 't', 'a'};
+    const auto data = std::search(bytes.begin(), bytes.end(), std::begin(tag), std::end(tag));
+    if (bytes.end() - data <= 8) return false;
+    return std::any_of(data + 8, bytes.end(), [](char c) { return c != 0; });
+}
+
 // DISNEY_MODS_ATIVOS: ids dos mods ligados no launcher (aba Mods), separados por virgula.
 bool modEnabled(const char* id)
 {
@@ -735,9 +746,13 @@ void build(State& s, const std::vector<HedEntry>& hed)
             for (const char* kind : {"bail", "trick"}) {
                 char leaf[32];
                 std::snprintf(leaf, sizeof leaf, "cj_%s%02d", kind, k);
+                const fs::path wav = s.cjDir / "vozes" / (std::string(leaf) + ".wav");
                 std::error_code vec;
-                if (fs::is_regular_file(s.cjDir / "vozes" / (std::string(leaf) + ".wav"), vec))
+                if (!fs::is_regular_file(wav, vec)) continue;
+                if (hasSound(wav))
                     (kind[0] == 'b' ? cjVoices : cjTrickVoices).push_back(leaf);
+                else
+                    std::fprintf(stderr, "[mod-cj] fala muda ignorada: %s.wav\n", leaf);
             }
         }
         const bool filesOk = cjFiles.size() == 6;

@@ -23,18 +23,26 @@ void block(const uint8_t* b,Channel& c,int16_t* out){
 }
 void w16(std::ostream& f,uint16_t v){f.put(char(v));f.put(char(v>>8));}
 void w32(std::ostream& f,uint32_t v){w16(f,uint16_t(v));w16(f,uint16_t(v>>16));}
+#ifdef _WIN32
 int wmain(int argc,wchar_t** argv){try{
+#else
+int main(int argc,char** argv){try{
+#endif
  if(argc<3)throw std::runtime_error("Usage: recover_music project output [track]");
- fs::path p=argv[1],out=argv[2];fs::create_directories(out);const fs::path pcmDir=out/"pcm";fs::create_directories(pcmDir);const std::wstring wanted=argc>3?argv[3]:L"";
+ fs::path p=argv[1],out=argv[2];fs::create_directories(out);const fs::path pcmDir=out/"pcm";fs::create_directories(pcmDir);const fs::path wanted=argc>3?fs::path(argv[3]):fs::path();
+#ifdef _WIN32
  const wchar_t* gameDirectory=_wgetenv(L"DISNEY_GAME_DIR");
- const fs::path game=gameDirectory&&*gameDirectory?fs::path(gameDirectory):p/L"original/extracted";
- auto hed=read(game/L"MUSIC/MUSIC.HED");std::ifstream wad(game/L"MUSIC/MUSIC.WAD",std::ios::binary);
+#else
+ const char* gameDirectory=std::getenv("DISNEY_GAME_DIR");
+#endif
+ const fs::path game=gameDirectory&&*gameDirectory?fs::path(gameDirectory):p/"original/extracted";
+ auto hed=read(game/"MUSIC/MUSIC.HED");std::ifstream wad(game/"MUSIC/MUSIC.WAD",std::ios::binary);
  if(!wad)throw std::runtime_error("Missing MUSIC.WAD");
  for(size_t at=0;at+8<=hed.size();){uint32_t offset=u32(&hed[at]),size=u32(&hed[at+4]);if(offset==0xffffffffu)break;
   size_t end=at+8;while(end<hed.size() && hed[end])++end;if(end==hed.size())throw std::runtime_error("Invalid HED name");
   std::string name(reinterpret_cast<char*>(&hed[at+8]),end-at-8);at=(end+4)&~size_t(3);name=name.substr(name.find_last_of("/\\")+1);
   std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){return char(c>='A'&&c<='Z'?c+32:c);});
-  if(!wanted.empty() && std::wstring(name.begin(),name.end())!=wanted)continue;
+  if(!wanted.empty() && fs::path(name)!=wanted)continue;
   // HED stores logical compressed length. Physical channel blocks are padded
   // to 0x30000 pairs; truncating the input at HED length loses the right tail.
   if(size%32)throw std::runtime_error("Odd stereo stream size");const size_t interleave=0x18000;

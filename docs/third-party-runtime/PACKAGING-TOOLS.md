@@ -25,7 +25,7 @@ Auditoria registrada em **27/11/2026**. Estes componentes processam a ISO fornec
 
 O executável é publicado como aplicativo .NET **autocontido**, win-x64, em arquivo único. Isso inclui o runtime .NET e suas dependências dentro de `Col8Converter.exe`; não exige SDK ou runtime .NET instalado no computador do jogador.
 
-- Código de integração: `tools-src\col8-converter`.
+- Código de integração: `tools\col8-converter`.
 - Fontes COL v8: Neversoft Multitool, commit [`3c9028e0178deb9060190362d1c47039a32846e2`](https://github.com/slfx77/neversoft-multitool/tree/3c9028e0178deb9060190362d1c47039a32846e2), MIT; aviso em `tools\col8-converter\UPSTREAM-LICENSE.md`.
 - SDK usado na build: registrado em `BUILD-INFO.txt`.
 - Licenças do .NET: `third-party-notices\DOTNET-LICENSE.txt` e `third-party-notices\DOTNET-THIRD-PARTY.txt`, copiadas dos arquivos oficiais `LICENSE.txt` e `ThirdPartyNotices.txt` da instalação do SDK .NET usada no empacotamento. O `dotnet publish` autocontido não gera esses dois arquivos por padrão.

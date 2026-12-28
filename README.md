@@ -21,7 +21,7 @@ O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º s
 
 - **Moedas com o CJ:** pegar uma moeda mostrava "Default panel message" (problema só do mod, não da tradução); corrigido. Validado offline nos scripts gerados, falta confirmar em jogo.
 - **Falas do CJ:** nas manobras ele falava 10 vezes mais que os outros (50% em vez dos 5% do jogo); corrigido. Validado offline, falta confirmar em jogo.
-- **Mais falas de queda, sem atropelo:** o CJ passou de 5 para 16 falas de queda, não repete a última e não fala por cima de si mesmo. Compilado; falta confirmar em jogo.
+- **Mais falas de queda, sem atropelo:** o CJ não repete a última nem fala por cima de si mesmo. Das 16 falas de queda, 10 vieram mudas e agora são ignoradas; falta recortá-las e confirmar em jogo.
 - **Vídeo do CJ sem barras pretas:** o filme da seleção agora preenche o telão como os dos outros skatistas; falta ver em jogo.
 - **Pernas do CJ:** estavam arqueadas no modelo; agora são retas. Validado offline por imagem do modelo, falta ver em jogo.
 
@@ -158,6 +158,8 @@ Ao relatar um problema, informe a fase, o personagem, a ação e o resultado. **
 Quem quiser contribuir deve falar antes com o responsável pelo projeto. Toda a parte técnica fica na pasta [`docs/`](docs/): comece por [CONTRIBUINDO.md](docs/CONTRIBUINDO.md) (build, pacote e ferramentas), [progresso-do-projeto.md](docs/progresso-do-projeto.md) (o que já foi feito e o que falta) e [historico-tecnico.md](docs/historico-tecnico.md) (detalhe de cada correção e medição).
 
 **Ferramentas do projeto:** tudo o que o desenvolvimento usa (CMake, 7-Zip, Neversoft Multitool, JDK 25, Ghidra, REA e o checkout do PS2Recomp) fica na pasta `tools\`, e nada é baixado da internet. Em outro PC, instale só Git, PowerShell e o Visual Studio Build Tools, copie a pasta do projeto inteira (com `tools\`) e rode `scripts\Bootstrap-Tools.ps1` para conferir. Para Ghidra/JDK/CMake use sempre `scripts\Ghidra.Common.ps1` (`Initialize-Ghidra`, `Invoke-GhidraHeadless`, `Get-DisneyTool`), sem criar scripts novos para localizá-los.
+
+**Versão para Mac (23/12/2026):** compila e roda num Mac com Apple Silicon; numa sessão automática chegou à fase Andy's Room a ~60 quadros de jogo por segundo. Reduzido em 25/12 o custo do renderizador (em 2x e 3x, metade das linhas internas; teste de GPU fora do jogo, ganho em jogo não medido). Em 28/12 a imagem passou a ir direto da GPU para a janela, como no Windows; teste fora do jogo, falta jogar. Veja [docs/mac.md](docs/mac.md) e o [detalhe](docs/historico-tecnico.md#versão-para-mac-23122026).
 
 ## Aviso legal
 

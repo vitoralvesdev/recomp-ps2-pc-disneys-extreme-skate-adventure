@@ -1,5 +1,9 @@
 #include "ps2_runtime.h"
-std::unique_ptr<GSRasterBackend> makeDisneyNativeGpuBackend();
+void selectDisneyRenderer(PS2Runtime& runtime);
+#if defined(__APPLE__)
+#include <filesystem>
+void disneyApplyLaunchSettings(const std::filesystem::path& packageDir); // src/platform/macos
+#endif
 #include "games_database.h"
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
 #include "ps2_debug_panel.h"
@@ -371,6 +375,8 @@ namespace
         }
 #if defined(_WIN32)
         applyLauncherSettings(launcherDir);
+#elif defined(__APPLE__)
+        disneyApplyLaunchSettings(launcherDir);
 #endif
         return moved;
     }
@@ -544,15 +550,7 @@ int main(int argc, char *argv[])
             return 1;
         }
 
-        if(const char* renderer=std::getenv("DISNEY_RENDERER");!renderer || std::strcmp(renderer,"software")!=0) {
-            runtime.gs().setDebugHistoryPaused(true);
-            // The GS context can only share textures with the window's context if that one is released while the
-            // backend creates it (on the worker, inside setRasterBackend).
-            GSSharedPresent::CaptureHostContext();
-            runtime.gs().setRasterBackend(makeDisneyNativeGpuBackend());
-            GSSharedPresent::RestoreHostContext();
-            std::cout<<"[native-renderer] ordered GPU worker thread (DISNEY_RENDERER=software disables)"<<std::endl;
-        }
+        selectDisneyRenderer(runtime); // src/platform/<system>/renderer.cpp
         registerDisneyRecoveredFunctions(runtime);
         registerDisneyGuestEntries(runtime);
         registerDisneyDiagnostics(runtime);

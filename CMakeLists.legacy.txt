@@ -14,7 +14,17 @@ if(NOT EXISTS "${DISNEY_PS2RECOMP_DIR}/CMakeLists.txt")
  message(FATAL_ERROR
   "PS2Recomp source is missing at '${DISNEY_PS2RECOMP_DIR}'. The AOT runtime cannot be configured from a clean clone yet.")
 endif()
+# Everything that differs between operating systems lives in cmake/platform and src/platform.
+if(WIN32)
+ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/platform/windows.cmake")
+elseif(APPLE)
+ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/platform/macos.cmake")
+else()
+ message(FATAL_ERROR "The port is built on Windows or macOS.")
+endif()
+disney_platform_before_upstream()
 add_subdirectory("${DISNEY_PS2RECOMP_DIR}" upstream)
+disney_platform_after_upstream()
 get_target_property(runner_sources ps2EntryRunner SOURCES)
 list(FILTER runner_sources EXCLUDE REGEX "register_functions[.]cpp$")
 set_property(TARGET ps2EntryRunner PROPERTY SOURCES "${runner_sources}")
@@ -51,9 +61,6 @@ target_sources(ps2EntryRunner PRIVATE src/host/disc_overlay.cpp)
 target_sources(ps2EntryRunner PRIVATE src/host/idiomas_texto.cpp src/host/idiomas_glifos.cpp)
 # Includes <windows.h>; must not see the runtime PCH (raylib/Win32 name clashes).
 set_source_files_properties(src/host/idiomas_glifos.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
-# EE-thread sampling profiler (DISNEY_EE_PROFILE); includes <windows.h>, so no PCH either.
-target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/ee_sampler.cpp")
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/src/host/ee_sampler.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 target_sources(ps2EntryRunner PRIVATE src/host/guest_entries.cpp)
 target_sources(ps2EntryRunner PRIVATE src/host/native_visibility.cpp)
 # Own translation unit: its fenv_access pragma must not reach the other files of a unity batch.
@@ -120,19 +127,5 @@ target_compile_definitions(DisneyRcheevos PRIVATE _CRT_SECURE_NO_WARNINGS)
 if(MSVC)
  target_compile_options(DisneyRcheevos PRIVATE /W0)
 endif()
-# Inclui <windows.h>/<winhttp.h>: fora do PCH do runtime (conflitos de nomes com raylib).
-target_sources(ps2_runtime PRIVATE
- "${CMAKE_CURRENT_SOURCE_DIR}/src/host/retroachievements.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/host/retroachievements_overlay.cpp")
-set_source_files_properties(
- "${CMAKE_CURRENT_SOURCE_DIR}/src/host/retroachievements.cpp"
- "${CMAKE_CURRENT_SOURCE_DIR}/src/host/retroachievements_overlay.cpp"
- PROPERTIES SKIP_PRECOMPILE_HEADERS ON SKIP_UNITY_BUILD_INCLUSION ON)
-target_link_libraries(ps2_runtime PRIVATE DisneyRcheevos winhttp bcrypt)
-
-
-add_executable(graphics_driver_test tests/graphics_driver_test.cpp)
-target_link_libraries(graphics_driver_test PRIVATE raylib opengl32)
-add_test(NAME graphics_driver COMMAND graphics_driver_test)
-
-
+# Sampling profiler, RetroAchievements, renderer choice and system tests.
+disney_platform_runtime()
