@@ -70,7 +70,7 @@ Fases leves, como o quarto do Andy, rodam a 60 FPS. Fases pesadas, como o Mundo 
 
 **Mac (Apple Silicon):** versão jogável a partir da 0.10.0 (`.pkg` ou `.dmg`), validada pelo responsável; a instalação compila o jogo no Mac, veja [docs/mac.md](docs/mac.md).
 
-No Mac, o launcher passou a ligar também o mod do Dante: compilado e empacotado, ainda não visto em jogo ([detalhes](docs/historico-tecnico.md#versão-0100-do-launcher-28122026)).
+No Mac, o launcher passou a ligar também o mod do Dante: compilado e empacotado, ainda não visto em jogo. Depois de atualizar o app, ele pede para atualizar a instalação (não compilado) ([detalhes](docs/historico-tecnico.md#versão-0100-do-launcher-28122026)).
 
 ## Se algo não abrir
 

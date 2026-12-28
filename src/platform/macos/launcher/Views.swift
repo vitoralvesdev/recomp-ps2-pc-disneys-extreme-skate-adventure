@@ -153,7 +153,8 @@ private struct PlayPage: View {
                 }
             }
             Spacer()
-            Card(title: model.installed ? "Pronto para jogar" : "Jogo não instalado") {
+            Card(title: model.installed ? "Pronto para jogar"
+                 : model.outdated ? "Instalação desatualizada" : "Jogo não instalado") {
                 HStack(spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
                         Picker("Idioma", selection: $model.language) {
@@ -167,7 +168,8 @@ private struct PlayPage: View {
                     Button {
                         model.installed ? model.play() : (model.page = .install)
                     } label: {
-                        Text(model.playing ? "JOGANDO..." : model.installed ? "▶  JOGAR" : "INSTALAR")
+                        Text(model.playing ? "JOGANDO..." : model.installed ? "▶  JOGAR"
+                             : model.outdated ? "ATUALIZAR" : "INSTALAR")
                             .font(.title.bold()).foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 60)
                             .background(model.playing ? borderColor : playColor, in: RoundedRectangle(cornerRadius: 12))
@@ -211,12 +213,12 @@ private struct InstallPage: View {
                     Button("Selecionar ISO") { model.chooseDisc() }.disabled(model.installing)
                 }
                 HStack {
-                    Button(model.installed ? "Reinstalar" : "Instalar jogo") { model.install() }
+                    Button(model.installed ? "Reinstalar" : model.outdated ? "Atualizar instalação" : "Instalar jogo") { model.install() }
                         .buttonStyle(.borderedProminent)
                         .disabled(model.installing || model.playing || model.lastDisc.isEmpty)
                     if model.installing { Button("Cancelar") { model.cancelInstall() } }
-                    if model.installed && !model.installing {
-                        Button("Jogar") { model.page = .play }
+                    if (model.installed || model.outdated) && !model.installing {
+                        if model.installed { Button("Jogar") { model.page = .play } }
                         Spacer()
                         Button("Desinstalar jogo", role: .destructive) { model.uninstall() }.disabled(model.playing)
                     }

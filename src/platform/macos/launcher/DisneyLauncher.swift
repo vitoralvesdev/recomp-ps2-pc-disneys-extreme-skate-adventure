@@ -18,6 +18,9 @@ let accountFile = userDir.appendingPathComponent("retroachievements.ini")
 let savesDir = userDir.appendingPathComponent("Saves/profile-1")
 let runtimeFile = sourceDir.appendingPathComponent("runtime/DisneySkateRuntime")
 let discFile = sourceDir.appendingPathComponent("original/extracted/SLUS_206.07")
+let installedCommitFile = sourceDir.appendingPathComponent(".source-commit")
+let bundledCommit = Bundle.main.url(forResource: "source-commit", withExtension: nil)
+    .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
 
 let repository = "vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure"
 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
@@ -153,6 +156,8 @@ final class Model: ObservableObject {
     @Published var loginMessage = ""
 
     @Published var installed = false
+    /// The game is there, but it was installed by another build of the app.
+    @Published var outdated = false
     @Published var installing = false
     @Published var playing = false
     @Published var steps = [StepState](repeating: .pending, count: installSteps.count)
@@ -210,8 +215,12 @@ final class Model: ObservableObject {
 
     func refresh() {
         let files = FileManager.default
-        installed = files.isExecutableFile(atPath: runtimeFile.path) && files.fileExists(atPath: discFile.path)
+        let complete = files.isExecutableFile(atPath: runtimeFile.path) && files.fileExists(atPath: discFile.path)
             && files.fileExists(atPath: sourceDir.appendingPathComponent("assets/native/audio/catalog.tsv").path)
+        // Updating the app does not touch the installed copy (code and mods): it has to be installed again.
+        outdated = complete && bundledCommit != nil
+            && (try? String(contentsOf: installedCommitFile, encoding: .utf8)) != bundledCommit
+        installed = complete && !outdated
     }
 
     private func store(_ key: String, _ value: String) {
@@ -338,6 +347,9 @@ final class Model: ObservableObject {
     private func finishInstall(_ code: Int32) {
         installing = false
         installer = nil
+        if code == 0, let bundledCommit {
+            try? bundledCommit.write(to: installedCommitFile, atomically: true, encoding: .utf8)
+        }
         refresh()
         if code == 0 && installed {
             steps = steps.map { _ in .done }
