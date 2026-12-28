@@ -18,7 +18,6 @@ let accountFile = userDir.appendingPathComponent("retroachievements.ini")
 let savesDir = userDir.appendingPathComponent("Saves/profile-1")
 let runtimeFile = sourceDir.appendingPathComponent("runtime/DisneySkateRuntime")
 let discFile = sourceDir.appendingPathComponent("original/extracted/SLUS_206.07")
-let modDir = "mods/disneys-extreme-skate-adventure-cj-skater"
 
 let repository = "vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure"
 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
@@ -139,7 +138,8 @@ final class Model: ObservableObject {
     }
     @Published var hdTextures = true { didSet { store("textures", hdTextures ? "hd" : "original") } }
     @Published var language = "" { didSet { store("language", language) } }
-    @Published var cjMod = false { didSet { store("mods", cjMod ? "cj" : "") } }
+    @Published var cjMod = false { didSet { setMod("cj", cjMod) } }
+    @Published var danteMod = false { didSet { setMod("dante", danteMod) } }
     @Published var performanceReport = false { didSet { store("performance_report", performanceReport ? "1" : "0") } }
     @Published var diagnostics = false { didSet { store("hang_diagnostics", diagnostics ? "1" : "0") } }
     @Published var checkOnStart = true { didSet { store("check_updates", checkOnStart ? "1" : "0") } }
@@ -169,10 +169,12 @@ final class Model: ObservableObject {
     var hasTools: Bool { FileManager.default.fileExists(atPath: "/Library/Developer/CommandLineTools/usr/bin/clang")
         || FileManager.default.fileExists(atPath: "/Applications/Xcode.app/Contents/Developer") }
     var hasBrew: Bool { FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/brew") }
-    var missingModFiles: [String] {
-        ["models/cj/cj.skin.ps2", "models/cj/cj.tex.ps2", "models/cj/cj.cas.ps2", "foto.bin", "musica/cj.wav",
-         "video/cj.pss", "vozes/cj_bail01.wav", "vozes/cj_trick01.wav"]
-            .filter { !FileManager.default.fileExists(atPath: sourceDir.appendingPathComponent("\(modDir)/\($0)").path) }
+    /// Files of a mod that are not in the installed copy; the same ones the Windows package carries.
+    func missingModFiles(_ id: String) -> [String] {
+        ["models/\(id)/\(id).skin.ps2", "models/\(id)/\(id).tex.ps2", "models/\(id)/\(id).cas.ps2", "foto.bin",
+         "musica/\(id).wav", "video/\(id).pss", "vozes/\(id)_bail01.wav", "vozes/\(id)_trick01.wav"]
+            .filter { !FileManager.default.fileExists(atPath:
+                sourceDir.appendingPathComponent("mods/disneys-extreme-skate-adventure-\(id)-skater/\($0)").path) }
     }
     var saveCount: Int {
         (FileManager.default.enumerator(at: savesDir, includingPropertiesForKeys: [.isRegularFileKey])?
@@ -191,6 +193,7 @@ final class Model: ObservableObject {
         if !config["render_scale"].isEmpty { renderScale = config["render_scale"] }
         hdTextures = config["textures"] != "original"
         cjMod = config["mods"].split(separator: ",").contains("cj")
+        danteMod = config["mods"].split(separator: ",").contains("dante")
         performanceReport = config["performance_report"] == "1"
         diagnostics = config["hang_diagnostics"] == "1"
         checkOnStart = config["check_updates"] != "0"
@@ -216,6 +219,14 @@ final class Model: ObservableObject {
         var config = IniFile(configFile, section: "launcher")
         config[key] = value
         do { try config.save() } catch { show("Não foi possível salvar as configurações: \(error.localizedDescription)") }
+    }
+
+    /// config.ini keeps the enabled mods as a comma-separated list; the other entries are left alone.
+    private func setMod(_ id: String, _ on: Bool) {
+        var mods = IniFile(configFile, section: "launcher")["mods"].split(separator: ",").map(String.init)
+            .filter { $0 != id }
+        if on { mods.append(id) }
+        store("mods", mods.joined(separator: ","))
     }
 
     func show(_ text: String, error: Bool = true) {

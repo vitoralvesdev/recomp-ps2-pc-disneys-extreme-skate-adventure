@@ -252,15 +252,23 @@ private struct ModsPage: View {
             Toggle("CJ (Carl Johnson)", isOn: $model.cjMod).toggleStyle(.switch).font(.headline)
             Note("Adiciona o CJ como 15º skatista jogável, com corpo próprio sobre o esqueleto, as animações e os "
                  + "truques do Kid, cartão na roleta de seleção, vídeo e música próprios e vozes de queda e manobra.")
+            if model.installed { status("cj") }
+            Toggle("Dante (Devil May Cry)", isOn: $model.danteMod).toggleStyle(.switch).font(.headline)
+            Note("Adiciona o Dante como skatista jogável, com corpo próprio sobre o esqueleto, as animações e os "
+                 + "truques do Kid, cartão na roleta de seleção, música, vídeo e vozes próprios.")
             if model.installed {
-                Text(model.missingModFiles.isEmpty ? "Arquivos do mod encontrados."
-                     : "Faltam arquivos: \(model.missingModFiles.joined(separator: ", "))")
-                    .foregroundStyle(model.missingModFiles.isEmpty ? success : danger)
+                status("dante")
                 Button("Abrir a pasta dos mods") { model.open(sourceDir.appendingPathComponent("mods")) }
             } else {
-                Note("Os arquivos do mod são copiados na instalação do jogo.")
+                Note("Os arquivos dos mods são copiados na instalação do jogo.")
             }
         }
+    }
+
+    private func status(_ id: String) -> some View {
+        let missing = model.missingModFiles(id)
+        return Text(missing.isEmpty ? "Arquivos do mod encontrados." : "Faltam arquivos: \(missing.joined(separator: ", "))")
+            .foregroundStyle(missing.isEmpty ? success : danger)
     }
 }
 
