@@ -379,6 +379,7 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     // Arquivos do mod do CJ (mods\disneys-extreme-skate-adventure-cj-skater\models\cj\cj.*.ps2), gerados localmente; não fazem parte do repositório.
     SetEnvironmentVariableW(L"DISNEY_MOD_CJ_DIR", (layout.exeDir / L"mods" / L"disneys-extreme-skate-adventure-cj-skater").wstring().c_str());
     SetEnvironmentVariableW(L"DISNEY_MOD_DANTE_DIR", (layout.exeDir / L"mods" / L"disneys-extreme-skate-adventure-dante-skater").wstring().c_str());
+    SetEnvironmentVariableW(L"DISNEY_MOD_COOP_DIR", (layout.exeDir / L"mods" / L"disneys-extreme-skate-adventure-players-co-op").wstring().c_str());
     SetEnvironmentVariableW(L"DISNEY_IDIOMA",
                             settings.language.empty() ? nullptr : settings.language.c_str());
     // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI). Only override it
@@ -2353,6 +2354,10 @@ constexpr ModInfo kMods[] = {
      L"Adiciona o Dante como skatista jogável, com corpo próprio sobre o esqueleto, as animações e os truques do Kid. "
      L"Música, vídeo e vozes continuam os do jogo. Precisa dos arquivos em "
      L"mods\\disneys-extreme-skate-adventure-dante-skater\\models\\dante (ver docs/mod-dante.md)."},
+    {L"players-co-op", L"Co-op 2 jogadores: disputa de pontos",
+     L"Renomeia o modo de dois jogadores para Multiplayer e acrescenta a disputa CO-OP: vence quem chegar primeiro à meta "
+     L"de pontos, escolhida no jogo. O modo original continua no mesmo menu. Precisa da pasta "
+     L"mods\\disneys-extreme-skate-adventure-players-co-op (ver docs/mod-players-co-op.md)."},
 };
 constexpr int kModCount = static_cast<int>(sizeof(kMods) / sizeof(kMods[0]));
 
