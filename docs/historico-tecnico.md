@@ -4852,3 +4852,11 @@ Quem quiser contribuir deve falar antes com o responsável pelo projeto. Toda a 
 **Ferramentas do projeto:** tudo o que o desenvolvimento usa (CMake, 7-Zip, Neversoft Multitool, JDK 25, Ghidra, REA e o checkout do PS2Recomp) fica na pasta `tools\`, e nada é baixado da internet. Em outro PC, instale só Git, PowerShell e o Visual Studio Build Tools, copie a pasta do projeto inteira (com `tools\`) e rode `scripts\Bootstrap-Tools.ps1` para conferir. Para Ghidra/JDK/CMake use sempre `scripts\Ghidra.Common.ps1` (`Initialize-Ghidra`, `Invoke-GhidraHeadless`, `Get-DisneyTool`), sem criar scripts novos para localizá-los.
 
 **Versão para Mac (23/12/2026):** compila e roda num Mac com Apple Silicon; numa sessão automática chegou à fase Andy's Room a ~60 quadros de jogo por segundo. Reduzido em 25/12 o custo do renderizador (em 2x e 3x, metade das linhas internas; teste de GPU fora do jogo, ganho em jogo não medido). Em 28/12 a imagem passou a ir direto da GPU para a janela, como no Windows; teste fora do jogo, falta jogar. Veja [docs/mac.md](mac.md) e o [detalhe](#versão-para-mac-23122026).
+
+## Versão 0.10.0 do launcher (28/12/2026)
+
+- Número da versão em `src/launcher/version.h`, `launcher.rc`, `launcher.manifest`, `installer/DisneySkateLauncher.iss`, `docs/BUILDING.md`, `docs/DISTRIBUTION.md`, `docs/launcher.md` e `installer/LEIA-ME.md`.
+- `IDR_RELEASE_NOTES` passa a embutir `docs/releases/0.10.0.md`; o launcher do Mac copia o mesmo arquivo em `scripts/mac/package.sh`.
+- **Co-op no pacote:** `Get-DisneyModFileNames` não listava `mods/disneys-extreme-skate-adventure-players-co-op/mod.cfg`; sem ele o mod não ligava na versão instalada. O arquivo passou a ir no instalador e no ZIP. Os arquivos do Dante continuam fora (fornecidos pelo usuário).
+- **Workflow do macOS:** o passo "Host sources that need no game code" falhava desde os PRs anteriores por tentar compilar `platform_bridges.cpp`, `sdk_bridges.cpp` e `boot_diagnostics.cpp`, que incluem `ps2_recompiled_functions.h` (gerado do disco). Os três saíram desse passo.
+- **Mac:** a release leva `DisneySkateSetup.pkg` e `DisneySkate.dmg`, gerados num Mac por `scripts/mac/package.sh` a partir da branch. A validação em jogo no Mac é informação do responsável, sem detalhe do que foi conferido.

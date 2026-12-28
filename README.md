@@ -4,7 +4,7 @@
   <img src="docs/mosaico-fases.png" alt="Mosaico de 16 capturas de tela do jogo rodando no Windows: Mundo do Zurg, selva do Rei Leão e uma cidade com a Mallie Ann" width="100%">
 </p>
 
-O jogo de PlayStation 2 rodando direto no **Windows x64**, sem emulador. Projeto não oficial: você precisa da sua própria **ISO** (só a versão americana foi validada).
+O jogo de PlayStation 2 rodando direto no **Windows x64** e no **Mac (Apple Silicon)**, sem emulador. Projeto não oficial: você precisa da sua própria **ISO** (só a versão americana foi validada).
 
 > **Em desenvolvimento (28/12/2026).** Já dá para jogar e há conquistas (RetroAchievements). O jogo ainda não foi terminado do início ao fim no port.
 
@@ -68,7 +68,7 @@ Controles testados: **Xbox 360** e **GameSir Nova Lite** (cabo USB ou dongle, em
 
 Fases leves, como o quarto do Andy, rodam a 60 FPS. Fases pesadas, como o Mundo do Zurg, ainda têm quedas. Medições no [histórico técnico](docs/historico-tecnico.md).
 
-**Mac (Apple Silicon):** há uma versão em testes, veja [docs/mac.md](docs/mac.md).
+**Mac (Apple Silicon):** versão jogável a partir da 0.10.0 (`.pkg` ou `.dmg`), validada pelo responsável; a instalação compila o jogo no Mac, veja [docs/mac.md](docs/mac.md).
 
 ## Se algo não abrir
 

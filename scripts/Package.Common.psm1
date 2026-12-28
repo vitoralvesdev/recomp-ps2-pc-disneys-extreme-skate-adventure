@@ -17,6 +17,7 @@ $script:ModFileNames = @(
     (1..18 | ForEach-Object { 'vozes/cj_bail{0:d2}.wav' -f $_ }) +
     (1..6 | ForEach-Object { 'vozes/cj_trick{0:d2}.wav' -f $_ }) |
     ForEach-Object { "mods/disneys-extreme-skate-adventure-cj-skater/$_" }
+    'mods/disneys-extreme-skate-adventure-players-co-op/mod.cfg'
 )
 
 function Get-DisneyModFileNames {

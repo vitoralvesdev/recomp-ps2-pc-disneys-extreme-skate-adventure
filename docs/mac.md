@@ -14,7 +14,6 @@ Roteiro para quem (pessoa ou agente de IA) vai compilar e abrir o port pela prim
 ```bash
 git clone https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure.git
 cd recomp-ps2-pc-disneys-extreme-skate-adventure
-git checkout feat/macos-arm64   # enquanto o PR não estiver na main
 scripts/mac/build.sh "/caminho/para/a/ISO.iso"
 scripts/mac/play.sh
 ```
@@ -67,6 +66,8 @@ A lógica (`gs_hw_backend.cpp`) e os sombreadores GLSL são os mesmos do Windows
 - Arredondamento de ponto flutuante em ARM64 não foi comparado com o x64.
 
 ## Estado
+
+Em 28/12/2026 o responsável informou que a versão para Mac foi testada e validada como jogável, e ela entra na release 0.10.0. Não foi registrado quais fases e funções foram conferidas. Os itens abaixo são o que havia sido verificado antes:
 
 Em 23/12/2026:
 
