@@ -32,6 +32,15 @@ O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º s
 
 Também dá para jogar com o **Dante (Devil May Cry)**: ele liga na página **MODS** como mais um skatista, sozinho ou junto com o CJ, sobre o esqueleto, as animações e os truques do Kid. O modelo, o áudio e o vídeo são fornecidos por você e não vão no repositório nem no instalador (ver [docs/mod-dante.md](docs/mod-dante.md)). Ele já aparece na seleção de personagem; a partida com ele ainda não foi conferida. Ele tem 16 falas próprias de queda e manobra, conferidas só por transcrição. O teto de falas por lista foi removido (CJ e Dante entram com todas), compilado e conferido no teste offline, não em jogo; as falas de queda mudas do CJ foram recortadas de novo (`cj_bail06`..`18`), ainda não ouvidas em jogo. A música e o vídeo da seleção também podem ser os seus, ainda não vistos em jogo.
 
+## Co-op para 2 jogadores (em construção)
+
+- **Mod `players-co-op`:** menu Multiplayer com disputa CO-OP por meta de pontos regulável; CJ e Dante liberados na tela dividida e com pranchas próprias (não vistas em jogo). Primeira versão jogada; os ajustes estão compilados, ainda não vistos em jogo ([detalhes](docs/mod-players-co-op.md)).
+- Menus, opções e mensagens do multiplayer traduzidos nos 11 idiomas; validado offline, ainda não em jogo.
+
+## Mods em emulador de PS2 (em construção)
+
+- **Instalador de ISO:** grava os mods CJ e/ou Dante numa cópia da sua própria ISO; compilado e conferido offline, ainda não testado em emulador ([viabilidade e uso](docs/mod-iso-ps2.md)).
+
 ## O que é este projeto?
 
 É um projeto não oficial para transformar o código de **Disney's Extreme Skate Adventure**, de PlayStation 2, em um programa para **Windows x64**. Não é um emulador como o PCSX2.
