@@ -2352,8 +2352,8 @@ constexpr ModInfo kMods[] = {
      L"mods\\disneys-extreme-skate-adventure-cj-skater (modelo em models\\cj, vozes\\, musica\\cj.wav e video\\cj.pss; ver docs/mod-cj.md)."},
     {L"dante", L"Dante (Devil May Cry)",
      L"Adiciona o Dante como skatista jogável, com corpo próprio sobre o esqueleto, as animações e os truques do Kid. "
-     L"Música, vídeo e vozes continuam os do jogo. Precisa dos arquivos em "
-     L"mods\\disneys-extreme-skate-adventure-dante-skater\\models\\dante (ver docs/mod-dante.md)."},
+     L"Tem cartão na roleta de seleção, música, vídeo e vozes próprios. Precisa dos arquivos em "
+     L"mods\\disneys-extreme-skate-adventure-dante-skater (ver docs/mod-dante.md)."},
     {L"players-co-op", L"Co-op 2 jogadores: disputa de pontos",
      L"Renomeia o modo de dois jogadores para Multiplayer e acrescenta a disputa CO-OP: vence quem chegar primeiro à meta "
      L"de pontos, escolhida no jogo. O modo original continua no mesmo menu. Precisa da pasta "

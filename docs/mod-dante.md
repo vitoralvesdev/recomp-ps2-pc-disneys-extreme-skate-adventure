@@ -11,7 +11,8 @@ aponta `DISNEY_MOD_DANTE_DIR` para `mods\disneys-extreme-skate-adventure-dante-s
 
 ## Arquivos
 
-O modelo, o áudio e o vídeo são fornecidos por quem usa e **não vão para o git nem para o instalador**. Na pasta do mod:
+Desde a 0.10.0, por decisão do responsável, o que o jogo lê (corpo, prancha, foto, música, vídeo e vozes) está no git e no
+instalador, como no CJ. Só as fontes brutas em `fonte/` ficam fora. Na pasta do mod:
 
 - `fonte/modelo/` (OBJ e MTL) e `fonte/textures/` (PNG);
 - `models/dante/` — `dante.{skin,tex,cas}.ps2` e a prancha `danteboard.*`, gerados pelo `dantebuild.py`;

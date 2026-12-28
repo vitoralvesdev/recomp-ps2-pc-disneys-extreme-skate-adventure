@@ -18,6 +18,12 @@ $script:ModFileNames = @(
     (1..6 | ForEach-Object { 'vozes/cj_trick{0:d2}.wav' -f $_ }) |
     ForEach-Object { "mods/disneys-extreme-skate-adventure-cj-skater/$_" }
     'mods/disneys-extreme-skate-adventure-players-co-op/mod.cfg'
+    @('models/dante/dante.cas.ps2', 'models/dante/dante.skin.ps2', 'models/dante/dante.tex.ps2',
+      'models/dante/danteboard.cas.ps2', 'models/dante/danteboard.skin.ps2', 'models/dante/danteboard.tex.ps2',
+      'foto.bin', 'musica/dante.wav', 'video/dante.pss') +
+    (1..8 | ForEach-Object { 'vozes/dante_bail{0:d2}.wav' -f $_ }) +
+    (1..8 | ForEach-Object { 'vozes/dante_trick{0:d2}.wav' -f $_ }) |
+    ForEach-Object { "mods/disneys-extreme-skate-adventure-dante-skater/$_" }
 )
 
 function Get-DisneyModFileNames {
