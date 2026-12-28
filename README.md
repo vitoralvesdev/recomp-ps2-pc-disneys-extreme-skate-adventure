@@ -19,11 +19,17 @@
 
 O launcher tem a página **MODS**, onde o **CJ (Carl Johnson)** liga como 15º skatista na seleção de personagem, com corpo próprio, vídeo, música e vozes. Os arquivos do mod (modelo, vídeo, vozes e música) ficam em `mods/disneys-extreme-skate-adventure-cj-skater` (ver [docs/mod-cj.md](docs/mod-cj.md)); o modelo e as falas vêm do GTA San Andreas, da Rockstar.
 
+
+
 - **Moedas com o CJ:** pegar uma moeda mostrava "Default panel message" (problema só do mod, não da tradução); corrigido. Validado offline nos scripts gerados, falta confirmar em jogo.
 - **Falas do CJ:** nas manobras ele falava 10 vezes mais que os outros (50% em vez dos 5% do jogo); corrigido. Validado offline, falta confirmar em jogo.
 - **Mais falas de queda, sem atropelo:** o CJ não repete a última nem fala por cima de si mesmo. Das 16 falas de queda, 10 vieram mudas e agora são ignoradas; falta recortá-las e confirmar em jogo.
 - **Vídeo do CJ sem barras pretas:** o filme da seleção agora preenche o telão como os dos outros skatistas; falta ver em jogo.
 - **Pernas do CJ:** estavam arqueadas no modelo; agora são retas. Validado offline por imagem do modelo, falta ver em jogo.
+
+## Jogue com o Dante
+
+Também dá para jogar com o **Dante (Devil May Cry)**: ele liga na página **MODS** como mais um skatista, sozinho ou junto com o CJ, sobre o esqueleto, as animações e os truques do Kid. O modelo, o áudio e o vídeo são fornecidos por você e não vão no repositório nem no instalador (ver [docs/mod-dante.md](docs/mod-dante.md)). Ele já aparece na seleção de personagem; a partida com ele ainda não foi conferida. Ele tem 16 falas próprias de queda e manobra, conferidas só por transcrição. O teto de falas por lista foi removido (CJ e Dante entram com todas), compilado e conferido no teste offline, não em jogo; as falas de queda mudas do CJ foram recortadas de novo (`cj_bail06`..`18`), ainda não ouvidas em jogo. A música e o vídeo da seleção também podem ser os seus, ainda não vistos em jogo.
 
 ## O que é este projeto?
 
@@ -41,7 +47,7 @@ Para jogar, é preciso ter a **ISO** do jogo na versão de PlayStation 2 (atualm
 
 Prefere sem instalar? Na página de Releases também há um ZIP portátil: extraia a pasta inteira e abra o launcher de dentro dela.
 
-No launcher você escolhe o idioma, a janela ou tela cheia, o modo 16:9 e liga as conquistas. Seus saves ficam guardados mesmo se você desinstalar o jogo pelo launcher.
+No launcher você escolhe o idioma, a janela ou tela cheia, o modo 16:9 e liga as conquistas. Seus saves ficam guardados mesmo se você desinstalar o jogo pelo launcher. A opção "Tela cheia" agora é uma janela sem borda, para o print de tela funcionar (ainda não conferido no jogo).
 
 ## Controles
 

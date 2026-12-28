@@ -4603,3 +4603,52 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 **Novo uso.** Com um menu aberto, o Esc aperta triângulo (o `pad_back` de `scripts\MenuButtonRemap.qb`); sem menu, Start. No menu de pausa o `pad_back` chama `handle_start_pressed`, então o Esc volta ao jogo. "Menu aberto" é a existência do elemento `current_menu_anchor`, lido da tabela de elementos de tela na RAM (`src/host/esc_key.h`). A escolha vale até soltar a tecla.
 
 **Validação.** `esc_key` no `ctest` (RAM sintética). A leitura da tabela foi conferida num dump de RAM de gameplay (88 elementos, sem `current_menu_anchor`). **Em jogo (Mac, 28/12/2026):** o usuário confirmou que funciona. Telas sem essa âncora recebem Start. No Trick Attack de sessão única o próprio jogo desliga o voltar na pausa (use CONTINUE). O botão de fechar da janela continua saindo sem perguntar.
+
+## Mod do Dante: segundo personagem de mod (27/12/2026)
+
+- **Modelo:** OBJ fornecido pelo usuário (10.739 vértices, ~21 mil triângulos), convertido por `mods/disneys-extreme-skate-adventure-dante-skater/ferramentas/dantebuild.py`: 5.000 triângulos, 7.812 vértices em 22 malhas, 15 texturas; `dante.skin.ps2` 503.788 bytes e `dante.tex.ps2` 249.344 bytes. Modelo e saídas ficam fora do git e do pacote.
+- **Runtime (`src/host/disc_overlay.cpp`):** as funções do CJ recebem um `ModSkater` (nome, aparência, ped, prancha). Cada personagem só entra se perfil, seleção e ped forem todos aplicáveis. `addCjDrum15` aceita 15 ou 16 cartões; o anel continua em dois pacotes de 56 vértices. A foto própria vai para o primeiro mod com `foto.bin`.
+- **Validação:** teste offline do overlay com `cj,dante` (pt-BR), `dante` e `cj` (en), `exit=0`; `validar_saida.py` do CJ sem falhas na saída só com o CJ. **Não medido:** o jogo (roleta de 16 cartões, ped, animações, memória, saves).
+
+### Dante: travamento no carregamento, prancha e mídia (27/12/2026)
+
+- **Sintoma (sessão do usuário, `cj,dante`):** congelou ao montar a seleção (`frame-pacing` 1,9 fps), sem `[vu-budget]` nem exceção; o `PC=0x24a794` do fim do log é a thread que rodava ao fechar e não diz a causa.
+- **Causa provável:** `appearance_dante` pedia `models/boy/BoyBoard.skin`, presente só em `skaterparts.pre`; o CJ leva cópia (`cjboard.*`, mesmos tamanhos) em `anims_kid.pre` e `skateshopped.pre`. `kDanteSkater.ownBoard` passou a `true` e o `dantebuild.py` copia a prancha. O corpo também caiu para 365.936 + 133.216 bytes (antes 503.788 + 249.344, 15 texturas).
+- **Mídia:** música, vídeo e falas do Dante (`dante_voice_*` encadeado ao script do CJ), `STREAMS.HED` com teto de 14 + 12 falas quando os dois estão ligados.
+- **Validação:** teste offline com `cj,dante`, `dante` e `cj`; `validar.py` sem falhas. **Não medido:** o jogo, inclusive se o travamento acabou.
+
+### Dante: foto no cartão da roleta (27/12/2026)
+
+- **Em jogo (usuário):** o Dante carrega e aparece no palco; o cartão dele mostrava o rosto da personagem criada, porque o único slot livre ficava com o CJ. Música e vídeo são os do Woody por não haver arquivos do Dante.
+- **Correção:** `mergePhotos` junta os dois `foto.bin` em 64x32 cada (paleta comum por corte mediano) e `addCjDrum15(..., split)` ajusta o `t` do `UNPACK V2-16` dos cartões 14 e 15 para cada metade.
+- **Validação:** teste offline com `cj,dante`, `dante` e `cj`; textura do slot conferida em imagem. **Não visto em jogo.**
+
+### Tela cheia: captura de tela (27/12/2026)
+
+- **Relato:** em "Tela cheia" não dava para tirar print.
+- **Causa provável (não reproduzida):** o modo exclusivo do GLFW minimiza a janela ao perder o foco e pode sair preto na captura.
+- **Correção (`src/host/pc_runtime.cpp`):** `fullscreen` usa `ToggleBorderlessWindowed()`, como "Sem borda". **Não visto em jogo.**
+
+### Dante: 16 falas de queda e manobra (28/12/2026)
+
+- **Origem:** MP3 fornecido pelo usuário (falas do Dante; áudio em inglês), guardado em `fonte/falas.mp3`. `vozes/dante_bail01`..`08` e `dante_trick01`..`08`, WAV PCM 16 bits mono 44100 Hz, pico em -4,4 dB, com rampas de 8 ms na entrada e 30 ms na saída. Ficam fora do git.
+- **Cortes (s), alternando queda e manobra:** 4.05-5.15, 13.96-14.77, 11.56-13.33, 29.60-30.58, 7.92-9.45, 49.12-49.95, 9.50-11.41, 39.38-40.36, 46.76-48.36, 36.62-37.72, 35.67-36.56, 26.10-28.60, 32.24-33.34, 15.60-16.48, 43.00-44.00, 15.03-15.62.
+- **Validação:** cada arquivo transcrito isoladamente com `faster-whisper` (`small`) devolve a frase esperada. Não ouvidos, e **não testados em jogo**. Com o CJ ligado entram só as 6 primeiras de cada tipo (teto de 12).
+
+### Dante: música da seleção (28/12/2026)
+
+- `musica/dante.wav` (local, fora do git): "Devils Never Cry" (Devil May Cry 3), MP3 fornecido pelo usuário, guardado em `fonte/musica.mp3`. PCM 16 bits estéreo 44100 Hz, sem os 1,85 s de silêncio inicial e com -4,5 dB para ficar no volume da música do CJ (média -17,2 dB).
+- **Validação:** só o formato e o volume do arquivo. **Não testado em jogo**, e o executável ainda não foi recompilado desta branch. Não há `video/dante.pss`: o vídeo da seleção continua o do Woody.
+
+### Falas dos mods: fim do teto do `STREAMS.HED` (28/12/2026)
+
+- **Causa do teto:** `FUN_0026dbb0` mede o arquivo com `sceLseek(fd, 0, SEEK_END)` (`FUN_002c6600`), reserva o tamanho arredondado para 2048 e lê. Sobravam 1.064 bytes; o resto da função conta as entradas e aloca as tabelas pela contagem, sem limite fixo.
+- **Correção:** a ponte de `FUN_002c6600` chama `DisneyMods::onSeek`, que soma ao `SEEK_END` do `STREAMS.HED` o tamanho das entradas dos mods. Saíram os tetos por personagem (29/24, ou 14+12); ficam 32 por tipo (`kCjMaxVoices`). WAV todo em silêncio fica fora do sorteio (mesma regra de `c265f519`, na `main`).
+- **Falas mudas do CJ:** `cj_bail07`..`16`, como estão no repositório desde `31453c62`, são silêncio total (pico -91 dB): das 16 quedas, só 6 têm som. O áudio de origem desses cortes não está na pasta do projeto.
+- **Validação:** após juntar a `main`, build Release do runtime e do launcher e `ctest` 7/7. `tests/disc_overlay_offline_test.cpp` (idioma `en`): com `cj,dante`, 40 falas, 855 → 895 entradas, fim em 41.460 de 43.008 bytes (acima do buffer original de 40.960); com `dante`, 16; com `cj`, 24. **Não visto em jogo.**
+
+### CJ: falas de queda recortadas; Dante: vídeo da seleção (28/12/2026)
+
+- **CJ:** `cj_bail06`..`18` cortadas do MP3 "CJ's Falling quotes" enviado pelo usuário (13 s), substituindo os 10 arquivos mudos; WAV PCM 16 bits mono 44100 Hz, pico -4,4 dB. Cortes (s): 0.00-0.84, 0.84-1.91, 2.50-3.47, 3.47-4.35, 4.35-5.29, 5.34-5.99, 6.12-7.14, 7.30-8.12, 8.18-9.25, 9.44-10.34, 10.34-10.96, 11.01-11.97, 12.02-12.85. `scripts/Package.Common.psm1` passou a listar 18 quedas.
+- **Dante:** `video/dante.pss` (local) a partir do MP4 enviado (640x360, 115 s): corte central 480x360, escala lanczos para 256x256 com aspecto 4:3, como os filmes do jogo; faixa de áudio muda. As bordas do HUD da gravação saem parcialmente cortadas. `preparar_midia.py` passou a usar lanczos e `-aspect 4:3`.
+- **Validação:** cada fala transcrita com `faster-whisper` (`cj_bail12`, um grito curto, não transcreve como frase); `ffmpeg` decodifica o vídeo e não acha barras pretas. **Não visto nem ouvido em jogo.**

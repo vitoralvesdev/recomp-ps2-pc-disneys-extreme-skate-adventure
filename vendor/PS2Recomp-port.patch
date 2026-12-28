@@ -1807,7 +1807,7 @@ index b1bb6d8..3ae95f7 100644
              return;
          }
  
-@@ -320,10 +344,50 @@ namespace
+@@ -320,10 +344,54 @@ namespace
                  }
              }
          }
@@ -1826,27 +1826,31 @@ index b1bb6d8..3ae95f7 100644
 +    bool cdModOverlayLookup(const std::string &leafLower, std::filesystem::path &resolvedOut)
 +    {
 +        const char *active = std::getenv("DISNEY_MODS_ATIVOS");
-+        const char *dir = std::getenv("DISNEY_MOD_CJ_DIR");
-+        if (!active || !dir || !*dir || leafLower.empty())
++        if (!active || leafLower.empty())
 +        {
 +            return false;
 +        }
 +        const std::string list = "," + toLowerAscii(active) + ",";
-+        if (list.find(",cj,") == std::string::npos)
++        const char *const mods[][2] = {{",cj,", "DISNEY_MOD_CJ_DIR"}, {",dante,", "DISNEY_MOD_DANTE_DIR"}};
++        for (const auto &mod : mods)
 +        {
-+            return false;
-+        }
-+        std::error_code ec;
-+        for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(dir) / "video", ec))
-+        {
-+            if (ec)
++            const char *dir = std::getenv(mod[1]);
++            if (!dir || !*dir || list.find(mod[0]) == std::string::npos)
 +            {
-+                break;
++                continue;
 +            }
-+            if (entry.is_regular_file(ec) && toLowerAscii(entry.path().filename().string()) == leafLower)
++            std::error_code ec;
++            for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(dir) / "video", ec))
 +            {
-+                resolvedOut = entry.path();
-+                return true;
++                if (ec)
++                {
++                    break;
++                }
++                if (entry.is_regular_file(ec) && toLowerAscii(entry.path().filename().string()) == leafLower)
++                {
++                    resolvedOut = entry.path();
++                    return true;
++                }
 +            }
 +        }
 +        return false;
@@ -1858,7 +1862,7 @@ index b1bb6d8..3ae95f7 100644
          const std::string key = cdPathKey(ps2Path);
          if (key.empty())
          {
-@@ -336,9 +400,16 @@ namespace
+@@ -336,9 +404,16 @@ namespace
          {
              entryOut = existing->second;
              g_lastCdError = 0;
@@ -1875,7 +1879,7 @@ index b1bb6d8..3ae95f7 100644
          const std::filesystem::path root = getCdRootPath();
          std::filesystem::path path = cdHostPath(ps2Path);
          std::error_code ec;
-@@ -353,7 +424,9 @@ namespace
+@@ -353,7 +428,9 @@ namespace
              }
              else
              {
@@ -1885,7 +1889,7 @@ index b1bb6d8..3ae95f7 100644
                  const std::string leaf = toLowerAscii(relative.filename().string());
                  auto it = g_cdLeafIndex.find(leaf);
                  if (it != g_cdLeafIndex.end())
-@@ -370,19 +443,39 @@ namespace
+@@ -370,19 +447,39 @@ namespace
                          path = looseIt->second;
                          ec.clear();
                      }
@@ -1926,7 +1930,7 @@ index b1bb6d8..3ae95f7 100644
              return false;
          }
  
-@@ -396,6 +489,13 @@ namespace
+@@ -396,6 +493,13 @@ namespace
          g_cdFilesByKey.emplace(key, entry);
          entryOut = entry;
          g_lastCdError = 0;
@@ -1940,7 +1944,7 @@ index b1bb6d8..3ae95f7 100644
          return true;
      }
  
-@@ -412,28 +512,60 @@ namespace
+@@ -412,28 +516,60 @@ namespace
              return true;
          }
  
@@ -2001,7 +2005,7 @@ index b1bb6d8..3ae95f7 100644
          for (const auto &[key, entry] : g_cdFilesByKey)
          {
              const uint32_t endLbn = entry.baseLbn + entry.sectors;
-@@ -442,11 +574,21 @@ namespace
+@@ -442,11 +578,21 @@ namespace
                  continue;
              }
  
@@ -2024,7 +2028,7 @@ index b1bb6d8..3ae95f7 100644
          const std::filesystem::path cdImage = getCdImagePath();
          if (!cdImage.empty())
          {
-@@ -463,7 +605,15 @@ namespace
+@@ -463,7 +609,15 @@ namespace
              }
  
              const uint64_t offset = static_cast<uint64_t>(lbn) * kCdSectorSize;

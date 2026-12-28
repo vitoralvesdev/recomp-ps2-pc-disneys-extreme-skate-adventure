@@ -378,6 +378,7 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     SetEnvironmentVariableW(L"DISNEY_MODS_ATIVOS", settings.mods.empty() ? nullptr : settings.mods.c_str());
     // Arquivos do mod do CJ (mods\disneys-extreme-skate-adventure-cj-skater\models\cj\cj.*.ps2), gerados localmente; não fazem parte do repositório.
     SetEnvironmentVariableW(L"DISNEY_MOD_CJ_DIR", (layout.exeDir / L"mods" / L"disneys-extreme-skate-adventure-cj-skater").wstring().c_str());
+    SetEnvironmentVariableW(L"DISNEY_MOD_DANTE_DIR", (layout.exeDir / L"mods" / L"disneys-extreme-skate-adventure-dante-skater").wstring().c_str());
     SetEnvironmentVariableW(L"DISNEY_IDIOMA",
                             settings.language.empty() ? nullptr : settings.language.c_str());
     // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI). Only override it
@@ -1997,8 +1998,8 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
               {{L"Ligado", draft_.nativeVblank}, {L"Desligado", !draft_.nativeVblank}},
               {ActVblankOn, ActVblankOff});
         pills(row(L"Modo de janela",
-                  L"Sem borda cobre o monitor sem trocar a resolução; tela cheia usa a resolução "
-                  L"atual do monitor."),
+                  L"Sem borda e tela cheia cobrem o monitor na resolução atual, sem modo exclusivo, "
+                  L"e aceitam captura de tela."),
               {{L"Janela", draft_.windowMode == 0},
                {L"Sem borda", draft_.windowMode == 1},
                {L"Tela cheia", draft_.windowMode == 2}},
@@ -2348,6 +2349,10 @@ constexpr ModInfo kMods[] = {
      L"Adiciona o CJ como 15º skatista jogável, com corpo próprio sobre o esqueleto, as animações e os truques do Kid, "
      L"cartão na roleta de seleção, vídeo e música próprios e vozes de queda e manobra. Precisa dos arquivos em "
      L"mods\\disneys-extreme-skate-adventure-cj-skater (modelo em models\\cj, vozes\\, musica\\cj.wav e video\\cj.pss; ver docs/mod-cj.md)."},
+    {L"dante", L"Dante (Devil May Cry)",
+     L"Adiciona o Dante como skatista jogável, com corpo próprio sobre o esqueleto, as animações e os truques do Kid. "
+     L"Música, vídeo e vozes continuam os do jogo. Precisa dos arquivos em "
+     L"mods\\disneys-extreme-skate-adventure-dante-skater\\models\\dante (ver docs/mod-dante.md)."},
 };
 constexpr int kModCount = static_cast<int>(sizeof(kMods) / sizeof(kMods[0]));
 
