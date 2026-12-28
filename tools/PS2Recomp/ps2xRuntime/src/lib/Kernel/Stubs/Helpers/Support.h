@@ -359,27 +359,31 @@ namespace
     bool cdModOverlayLookup(const std::string &leafLower, std::filesystem::path &resolvedOut)
     {
         const char *active = std::getenv("DISNEY_MODS_ATIVOS");
-        const char *dir = std::getenv("DISNEY_MOD_CJ_DIR");
-        if (!active || !dir || !*dir || leafLower.empty())
+        if (!active || leafLower.empty())
         {
             return false;
         }
         const std::string list = "," + toLowerAscii(active) + ",";
-        if (list.find(",cj,") == std::string::npos)
+        const char *const mods[][2] = {{",cj,", "DISNEY_MOD_CJ_DIR"}, {",dante,", "DISNEY_MOD_DANTE_DIR"}};
+        for (const auto &mod : mods)
         {
-            return false;
-        }
-        std::error_code ec;
-        for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(dir) / "video", ec))
-        {
-            if (ec)
+            const char *dir = std::getenv(mod[1]);
+            if (!dir || !*dir || list.find(mod[0]) == std::string::npos)
             {
-                break;
+                continue;
             }
-            if (entry.is_regular_file(ec) && toLowerAscii(entry.path().filename().string()) == leafLower)
+            std::error_code ec;
+            for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(dir) / "video", ec))
             {
-                resolvedOut = entry.path();
-                return true;
+                if (ec)
+                {
+                    break;
+                }
+                if (entry.is_regular_file(ec) && toLowerAscii(entry.path().filename().string()) == leafLower)
+                {
+                    resolvedOut = entry.path();
+                    return true;
+                }
             }
         }
         return false;

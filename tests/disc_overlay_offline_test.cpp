@@ -100,48 +100,53 @@ int main(int argc, char** argv)
         const size_t endBefore = listEntries(shed.data(), shed.size(), before);
         putString(0x5000, "cdrom0:\\STREAMS\\STREAMS.HED;1");
         onOpen(ram.data(), 0x5000, 9);
+        // Como o jogo: mede o arquivo (SEEK_END) e reserva esse tamanho arredondado para 2048.
+        const size_t reported = static_cast<size_t>(onSeek(9, 2, static_cast<int32_t>(shed.size())));
+        const size_t cap = (reported + 0x7FF) & ~static_cast<size_t>(0x7FF);
         const uint32_t sAddr = 0x600000;
-        std::fill(ram.begin() + sAddr, ram.begin() + sAddr + shed.size() + 4096, 0xCD);
+        std::fill(ram.begin() + sAddr, ram.begin() + sAddr + cap + 4096, 0xCD);
         std::memcpy(&ram[sAddr], shed.data(), shed.size());
         onRead(ram.data(), 9, sAddr, static_cast<int32_t>(shed.size()));
         onClose(9);
         std::vector<std::string> after;
-        const size_t endAfter = listEntries(&ram[sAddr], shed.size() + 4096, after);
-        const size_t cap = (shed.size() + 0x7FF) & ~static_cast<size_t>(0x7FF);
-        const bool on = cjOn && std::string(cjOn).find("cj") != std::string::npos;
+        const size_t endAfter = listEntries(&ram[sAddr], cap, after);
+        const bool on = cjOn && (std::string(cjOn).find("cj") != std::string::npos || std::string(cjOn).find("dante") != std::string::npos);
         int added = 0;
-        for (const auto& n : after) if (n.rfind("\\Streams\\pros\\cj\\cj_", 0) == 0) ++added;
-        std::cout << "STREAMS.HED: " << before.size() << " -> " << after.size() << " entradas (" << added << " do CJ), fim em " << endAfter << " de " << cap << "\n";
+        for (const auto& n : after) if (n.rfind("\\Streams\\pros\\cj\\cj_", 0) == 0 || n.rfind("\\Streams\\pros\\dante\\dante_", 0) == 0) ++added;
+        std::cout << "STREAMS.HED: " << before.size() << " -> " << after.size() << " entradas (" << added << " de mods), fim em " << endAfter << " de " << cap << "\n";
         if (on) {
-            if (added == 0 || after.size() != before.size() + added || endAfter + 4 > cap || !std::equal(before.begin(), before.end(), after.begin())) { std::cerr << "STREAMS.HED do CJ invalido\n"; ++failures; }
-        } else if (after.size() != before.size() || endBefore != endAfter) { std::cerr << "STREAMS.HED mudou com o mod desligado\n"; ++failures; }
+            if (added == 0 || reported <= shed.size() || after.size() != before.size() + added || endAfter + 4 > cap || !std::equal(before.begin(), before.end(), after.begin())) { std::cerr << "STREAMS.HED do CJ invalido\n"; ++failures; }
+        } else if (reported != shed.size() || after.size() != before.size() || endBefore != endAfter) { std::cerr << "STREAMS.HED mudou com o mod desligado\n"; ++failures; }
     }
-    // Sem o mod do CJ, um save feito com ele ainda pede o perfil "cj" e as entradas CJBody/CJBoard.
-    if (const char* mods = std::getenv("DISNEY_MODS_ATIVOS"); !mods || std::string(mods).find("cj") == std::string::npos) {
-        std::vector<uint8_t> raw;
+    // Sem o mod, um save feito com o personagem ainda pede o perfil dele e as entradas <Nome>Body/<Nome>Board.
+    {
+        const char* env = std::getenv("DISNEY_MODS_ATIVOS");
+        const std::string mods = env ? env : "";
+        std::vector<uint8_t> raw, tricks;
         Pre pre;
-        bool checked = false;
         if (readFile(out / "qb.pre", raw) && parsePre(raw, pre))
-            for (auto& pe : pre.entries) {
-                if (lower(pe.name) != "scripts\\disneytricks.qb" || !loadData(pe)) continue;
-                checked = true;
-                for (const char* name : {"cj", "appearance_cj", "CJBody", "CJBoard"}) {
-                    uint8_t sum[4];
-                    const uint32_t value = detail::QbWriter::checksum(name);
-                    std::memcpy(sum, &value, 4);
-                    if (std::search(pe.data.begin(), pe.data.end(), sum, sum + 4) == pe.data.end()) {
-                        std::cerr << "perfil reserva sem " << name << "\n";
-                        ++failures;
-                    }
-                }
-                const std::string ownModels = "models/cj/";
-                if (std::search(pe.data.begin(), pe.data.end(), ownModels.begin(), ownModels.end()) != pe.data.end()) {
-                    std::cerr << "perfil reserva aponta para arquivos do mod\n";
+            for (auto& pe : pre.entries)
+                if (lower(pe.name) == "scripts\\disneytricks.qb" && loadData(pe)) tricks = pe.data;
+        for (const detail::ModSkater& sk : {detail::ModSkater{}, detail::kDanteSkater}) {
+            if (mods.find(sk.tag) != std::string::npos) continue;
+            if (tricks.empty()) { std::cerr << "qb.pre sem o perfil reserva de " << sk.tag << "\n"; ++failures; continue; }
+            const std::string display = sk.display;
+            for (const std::string& name : {std::string(sk.tag), std::string("appearance_") + sk.tag, display + "Body", display + "Board"}) {
+                uint8_t sum[4];
+                const uint32_t value = detail::QbWriter::checksum(name.c_str());
+                std::memcpy(sum, &value, 4);
+                if (std::search(tricks.begin(), tricks.end(), sum, sum + 4) == tricks.end()) {
+                    std::cerr << "perfil reserva sem " << name << "\n";
                     ++failures;
                 }
             }
-        if (!checked) { std::cerr << "qb.pre sem o perfil reserva do CJ\n"; ++failures; }
-        else std::cout << "perfil reserva do CJ conferido\n";
+            const std::string ownModels = std::string("models/") + sk.tag + "/";
+            if (std::search(tricks.begin(), tricks.end(), ownModels.begin(), ownModels.end()) != tricks.end()) {
+                std::cerr << "perfil reserva aponta para arquivos do mod " << sk.tag << "\n";
+                ++failures;
+            }
+            std::cout << "perfil reserva conferido: " << sk.tag << "\n";
+        }
     }
     return failures || !served ? 1 : 0;
 }

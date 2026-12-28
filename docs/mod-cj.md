@@ -38,7 +38,7 @@ Scripts QB reescritos (`src/host/disc_overlay.cpp`):
 
 O mod só é aplicado se tudo acima for aplicável; senão o log diz `[mod-cj] ... nao foi aplicado` e o jogo fica original.
 
-Com o mod desligado, o perfil `cj` continua cadastrado com o corpo e a prancha do Kid, fora da seleção, para que um save feito com o CJ não carregue sem personagem ([histórico](historico-tecnico.md#save-com-o-cj-e-mod-desligado-28122026)).
+Com o mod desligado, o perfil `cj` continua cadastrado com o corpo e a prancha do Kid, fora da seleção, para que um save feito com o CJ não carregue sem personagem ([histórico](historico-tecnico.md#save-com-o-cj-ou-o-dante-e-mod-desligado-28122026)).
 
 ## O que falta para o CJ ser o CJ
 
@@ -48,6 +48,6 @@ Com o mod desligado, o perfil `cj` continua cadastrado com o corpo e a prancha d
   (`bails.qb`) pelo script novo `cj_voice_bail`: se o perfil é o CJ toca uma de `cj_bail01`, `cj_bail02`... (metade das
   quedas, como o original), senão chama o original. O `native_audio` registra `mods/disneys-extreme-skate-adventure-cj-skater/vozes/cj_*.wav` como
   vozes. **Coloque em `mods/disneys-extreme-skate-adventure-cj-skater/vozes/` seus próprios arquivos `cj_bail01.wav` ... (WAV PCM 16 bits, mono ou
-  estéreo, extraídos do seu GTA San Andreas)**; sem eles o CJ usa as vozes do Kid. Manobras: `cj_trick01`, `cj_trick02`... (airtricks, grindscripts, liptricks, manualtricks; script `cj_voice_trick`, com o mesmo sorteio `chance` do original: 5% das manobras; até 29 vozes somando quedas e manobras, uma por vez). As falas `cj_bail06`..`16` vêm de um vídeo do YouTube indicado pelo dono do projeto (ver histórico). O jogo só toca uma voz cujo nome está no `STREAMS.HED`; por isso o mod acrescenta, em memória, uma entrada por voz presente na pasta (detalhe em [docs/historico-tecnico.md](historico-tecnico.md#mod-do-cj-vozes-de-queda-e-manobra-na-lista-de-streams-23122026)).
+  estéreo, extraídos do seu GTA San Andreas)**; sem eles o CJ usa as vozes do Kid. Manobras: `cj_trick01`, `cj_trick02`... (airtricks, grindscripts, liptricks, manualtricks; script `cj_voice_trick`, com o mesmo sorteio `chance` do original: 5% das manobras; até 32 quedas e 32 manobras, uma por vez). As falas `cj_bail06`..`18` vêm de um vídeo do YouTube indicado pelo dono do projeto (ver histórico). O jogo só toca uma voz cujo nome está no `STREAMS.HED`; por isso o mod acrescenta, em memória, uma entrada por voz presente na pasta (detalhe em [docs/historico-tecnico.md](historico-tecnico.md#mod-do-cj-vozes-de-queda-e-manobra-na-lista-de-streams-23122026)).
 - **A conferir no jogo:** corpo com 10 materiais/malhas de até 780 vértices; pesos copiados do Kid; cabeça grande;
   `animload_kid` já carregado no palco; `switch $Name` do menu de fases sem caso `cj`; saves antigos com 13 perfis.
