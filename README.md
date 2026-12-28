@@ -1,4 +1,4 @@
-# Disney's Extreme Skate Adventure — versão para Windows
+# Disney's Extreme Skate Adventure — versão para Windows/Mac
 
 <p align="center">
   <img src="docs/mosaico-fases.png" alt="Mosaico de 16 capturas de tela do jogo rodando no Windows: Mundo do Zurg, selva do Rei Leão e uma cidade com a Mallie Ann" width="100%">
