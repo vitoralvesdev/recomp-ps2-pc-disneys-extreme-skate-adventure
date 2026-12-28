@@ -4571,3 +4571,9 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 - Teste fora do jogo (M2, `GSHwBackend` real, validação do Metal): paleta desenhada numa tela e usada por uma textura T8. Sem a opção, a cor nova aparece na mesma imagem; com ela, na seguinte.
 - Risco: um efeito que dependa da paleta do quadro atual aparece um quadro atrasado. **Não** visto em jogo, e o ganho de FPS não foi medido.
 - VU1: `DisneyVu1Bench` sobre as 64 amostras da sessão: ~3,4 µs por tarefa em média, o que dá ~13–18% de um núcleo a 37–52 mil tarefas/s. O contador `vu1` da sessão (até 85%) inclui o que vem depois do XGKICK (GIF e GS, com espera). Nenhuma mudança no código do VU1.
+
+### CJ: 10 falas de queda mudas (28/12/2026)
+
+- **Achado:** `cj_bail07.wav`..`cj_bail16.wav` têm todas as amostras em zero, já no commit 31453c62 (o "pico em -4,4 dB" registrado em 27/12 não vale para eles). Como entravam no sorteio, 10 de cada 16 falas de queda saíam em silêncio. Os arquivos são os mesmos no Windows.
+- **Correção:** `disc_overlay.cpp` (`hasSound`) deixa de fora da lista do mod o WAV totalmente mudo e avisa no log. Os arquivos não foram apagados; basta substituí-los por um recorte com som.
+- **Validação:** `hasSound` compilada à parte sobre os WAVs do mod aponta exatamente esses 10; runtime do Mac compilado (`analysis/build-cj-voz.log`). Não ouvido em jogo, e o Windows não foi compilado.
