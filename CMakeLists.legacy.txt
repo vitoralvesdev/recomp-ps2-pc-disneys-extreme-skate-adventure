@@ -45,6 +45,11 @@ get_target_property(runtime_sources ps2_runtime SOURCES)
 list(FILTER runtime_sources EXCLUDE REGEX "(^|/)ps2_pad[.]cpp$")
 set_property(TARGET ps2_runtime PROPERTY SOURCES "${runtime_sources}")
 target_sources(ps2_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/host/pc_pad.cpp")
+# Icones de botao por aparelho (PlayStation, Xbox, teclado): desenhos, deteccao e troca da textura no GS.
+set(disney_icon_sources "${CMAKE_CURRENT_SOURCE_DIR}/src/host/button_icons.cpp"
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/host/button_icons_gs.cpp")
+target_sources(ps2_runtime PRIVATE ${disney_icon_sources})
+set_source_files_properties(${disney_icon_sources} PROPERTIES SKIP_PRECOMPILE_HEADERS ON SKIP_UNITY_BUILD_INCLUSION ON)
 
 
 set_target_properties(ps2EntryRunner PROPERTIES UNITY_BUILD OFF)

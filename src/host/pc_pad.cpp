@@ -6,6 +6,7 @@
 #include <cstring>
 #include <cmath>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +14,8 @@
 #include <utility>
 #include <vector>
 #include "hang_diagnostics.h"
+#include "button_icons.h"
+#include "button_icons_gs.h"
 
 namespace
 {
@@ -54,6 +57,40 @@ namespace
             ++rank;
         }
         return -1;
+    }
+
+    // Que aparelho o jogador esta usando, para os icones de botao (button_icons.h). Roda na thread da janela.
+    void trackInputDevice(bool keyboardUsed)
+    {
+        static std::array<bool, 4> connected{};
+        static std::array<uint32_t, 4> held{};
+        DisneyIcons::DeviceInput input;
+        input.keyboardUsed = keyboardUsed;
+        for (int index = 0; index < 4; ++index)
+        {
+            const bool available = IsGamepadAvailable(index);
+            if (!available)
+            {
+                if (connected[index]) input.padRemoved = true;
+                connected[index] = false;
+                held[index] = 0;
+                continue;
+            }
+            const int style = static_cast<int>(DisneyIcons::classifyGamepad(GetGamepadName(index)));
+            if (!connected[index]) input.padConnected = style;
+            connected[index] = true;
+            input.padPresent = style;
+            uint32_t now = 0;
+            for (int button = 1; button < 18; ++button)
+                if (IsGamepadButtonDown(index, button)) now |= 1u << button;
+            // So os analogicos: em repouso os gatilhos marcam -1 como eixo (e ja contam como botoes).
+            for (int axis = GAMEPAD_AXIS_LEFT_X; axis <= GAMEPAD_AXIS_RIGHT_Y; ++axis)
+                if (std::fabs(GetGamepadAxisMovement(index, axis)) > 0.5f) now |= 1u << (20 + axis);
+            // So o que acabou de ser apertado: um analogico gasto nao rouba os icones de quem usa o teclado.
+            if (now & ~held[index]) input.padUsed = style;
+            held[index] = now;
+        }
+        DisneyIcons::updateStyle(input);
     }
 }
 
@@ -114,7 +151,9 @@ void disneyCaptureHostPadEvents()
         if(frame==6300)pressed|=PAD_CROSS;
         if(frame==7500)pressed|=PAD_CROSS;
     }
+    bool keyboardUsed=false;
     for(int key=GetKeyPressed();key!=0;key=GetKeyPressed()) {
+        keyboardUsed=true;
         switch(key) {
         case KEY_UP:case KEY_W:pressed|=PAD_UP;break;
         case KEY_DOWN:case KEY_S:pressed|=PAD_DOWN;break;
@@ -133,6 +172,7 @@ void disneyCaptureHostPadEvents()
         }
     }
     if(pressed)latchedKeyboard.fetch_or(pressed,std::memory_order_release);
+    trackInputDevice(keyboardUsed);
     if(DisneyHang::enabled()){
         if(pressed){++DisneyHang::keyboardEdges;std::fprintf(stderr,"[hang-key-event] bits=%04x\n",pressed);}
         // Union over every connected pad: stopping at the first one would hide a
@@ -317,6 +357,7 @@ void disneySampleOriginalPad(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime)
     }
     uint8_t packet[32]{};
     if(!runtime->padBackend().readState(static_cast<int>(port),0,packet,sizeof(packet)))return;
+    if(port==0u)DisneyIcons::refreshGs(runtime->gs());
     // Latched key edges belong to player one. Consuming them during the port 1 poll
     // would swallow the key before player one samples it.
     if(port==0u)latchedKeyboard.store(0,std::memory_order_release);

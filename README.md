@@ -60,6 +60,8 @@ o primeiro gamepad reconhecido e a porta 1 usa o segundo, entre os quatro slots 
 raylib expõe. O teclado continua ativo junto com o controle e pertence ao jogador 1;
 analógicos têm zona morta radial de 18%, com a resposta começando do zero logo depois dela. As posições de botão estão em [`docs/controles.md`](docs/controles.md).
 
+**Ícones dos botões (28/12/2026):** o jogo mostra teclas, botões de Xbox ou de PlayStation conforme o último aparelho usado. Testado só fora do jogo; falta conferir jogando. [Detalhe](docs/historico-tecnico.md#ícones-dos-botões-conforme-o-aparelho-28122026).
+
 ### Controles que funcionam
 
 | Controle                                                                         | Como ligar                                        |
