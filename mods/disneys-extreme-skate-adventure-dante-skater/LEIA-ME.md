@@ -9,3 +9,5 @@ Ativado na aba **Mods** do launcher. Nada do jogo é alterado: o runtime monta t
 - `ferramentas/validar.py` — confere offline que os pacotes têm todos os modelos.
 
 Passo a passo e limites: `docs/mod-dante.md`. Ainda não visto no jogo.
+
+A pasta `ferramentas/` é completa: não depende de outro mod.

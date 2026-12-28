@@ -15,11 +15,11 @@ O modelo, o áudio e o vídeo são fornecidos por quem usa e **não vão para o 
 
 - `fonte/modelo/` (OBJ e MTL) e `fonte/textures/` (PNG);
 - `models/dante/` — `dante.{skin,tex,cas}.ps2` e a prancha `danteboard.*`, gerados pelo `dantebuild.py`;
-- `foto.bin` — foto 64x64 do cartão da roleta (`fotopng.py` do mod do CJ);
+- `foto.bin` — foto 64x64 do cartão da roleta (`ferramentas/fotopng.py`);
 - `musica/dante.wav`, `video/dante.pss`, `vozes/dante_bail01.wav`.. e `dante_trick01.wav`.. — opcionais, gerados pelo
   `preparar_midia.py` a partir dos seus arquivos.
 
-Na pasta do mod (`<trabalho>` é a pasta criada pelo `extrair_boy.py` do mod do CJ):
+Na pasta do mod (`<trabalho>` é a pasta criada pelo `ferramentas\extrair_boy.py`):
 
 ```powershell
 python -I ferramentas\dantebuild.py fonte\modelo fonte\textures <trabalho> models\dante ..\..\original\extracted
@@ -41,6 +41,9 @@ python -I ferramentas\preparar_midia.py --musica fonte\musica.mp4 --video fonte\
 A primeira versão travava ao montar a seleção. Causa provável: o Dante usava a prancha do Kid, que só existe em
 `skaterparts.pre`, não carregado pelo menu. Agora o mod leva a própria cópia (como o CJ) e o corpo foi reduzido.
 `ferramentas/validar.py <saida-do-teste-offline> dante` confere que todo modelo citado está nos pacotes.
+
+**Prancha própria (28/12/2026):** o `dantebuild.py` gera a `danteboard.*` com o `ferramentas/pranchabuild.py`: a arte de `prancha.png` (fornecida pelo
+usuário) em 128x256, lixa e rodas vermelhas e checksums de textura próprios. Ainda não vista em jogo.
 
 Com o mod desligado, o perfil `dante` continua cadastrado com o corpo e a prancha do Kid, fora da seleção, para que um save feito com o Dante não carregue sem personagem ([histórico](historico-tecnico.md#save-com-o-cj-ou-o-dante-e-mod-desligado-28122026)).
 

@@ -9,7 +9,7 @@ Uso: python -I preparar_midia.py [--musica ARQ] [--video ARQ] [--falas ARQ [--co
 import argparse, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MUX = os.path.join(HERE, '..', '..', 'disneys-extreme-skate-adventure-cj-skater', 'ferramentas', 'mux_audio_pss.py')
+MUX = os.path.join(HERE, 'mux_audio_pss.py')
 MAX_LINES = 24
 
 ap = argparse.ArgumentParser()
