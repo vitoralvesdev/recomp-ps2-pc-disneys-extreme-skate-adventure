@@ -87,6 +87,9 @@ set_target_properties(DisneyNativeLoadDecompressTest PROPERTIES
 add_test(NAME native_load_decompress COMMAND DisneyNativeLoadDecompressTest)
 
 # Icones de botao: desenhos, classificacao do controle e troca de aparelho, sem o runtime do jogo.
+add_executable(DisneyEscKeyTest tests/esc_key_test.cpp)
+set_target_properties(DisneyEscKeyTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/native-tools")
+add_test(NAME esc_key COMMAND DisneyEscKeyTest)
 add_executable(DisneyButtonIconsTest tests/button_icons_test.cpp src/host/button_icons.cpp)
 set_target_properties(DisneyButtonIconsTest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/native-tools")
 add_test(NAME button_icons COMMAND DisneyButtonIconsTest)

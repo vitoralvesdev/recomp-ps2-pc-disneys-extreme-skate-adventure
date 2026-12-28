@@ -4592,4 +4592,14 @@ python scripts/Gerar-Codigo-Jogo.py --iso "original/<jogo>.iso"
 
 **Validação.** `button_icons` no `ctest` (fonte sintética: formato, paleta, assinatura, retângulos, classificação e troca) e prévia dos desenhos em imagem.
 
-**Não verificado.** Nada foi visto em jogo: se o envio da textura passa pelo gancho como esperado, se o tamanho dos ícones fica legível, a troca com o jogo aberto e os nomes que controles reais informam no Windows e no Mac. Um controle de PlayStation que o Windows enxergue por XInput (por exemplo, via DS4Windows) aparece como Xbox. O build do Windows não foi feito.
+**Em jogo (Mac, 28/12/2026).** O usuário confirmou que os ícones mudaram para os de teclado.
+
+**Não verificado.** A troca de aparelho com o jogo aberto e os nomes que controles reais informam no Windows e no Mac. Um controle de PlayStation que o Windows enxergue por XInput (por exemplo, via DS4Windows) aparece como Xbox. O build do Windows não foi feito.
+
+## Esc: voltar no menu, Start no jogo (28/12/2026)
+
+**Defeito.** O Esc fechava o jogo na hora, sem chance de salvar: é a tecla de saída padrão do raylib. `src/host/pc_runtime.cpp` passa a chamar `SetExitKey(KEY_NULL)`.
+
+**Novo uso.** Com um menu aberto, o Esc aperta triângulo (o `pad_back` de `scripts\MenuButtonRemap.qb`); sem menu, Start. No menu de pausa o `pad_back` chama `handle_start_pressed`, então o Esc volta ao jogo. "Menu aberto" é a existência do elemento `current_menu_anchor`, lido da tabela de elementos de tela na RAM (`src/host/esc_key.h`). A escolha vale até soltar a tecla.
+
+**Validação.** `esc_key` no `ctest` (RAM sintética). A leitura da tabela foi conferida num dump de RAM de gameplay (88 elementos, sem `current_menu_anchor`). **Em jogo (Mac, 28/12/2026):** o usuário confirmou que funciona. Telas sem essa âncora recebem Start. No Trick Attack de sessão única o próprio jogo desliga o voltar na pausa (use CONTINUE). O botão de fechar da janela continua saindo sem perguntar.

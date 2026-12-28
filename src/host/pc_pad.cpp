@@ -16,10 +16,12 @@
 #include "hang_diagnostics.h"
 #include "button_icons.h"
 #include "button_icons_gs.h"
+#include "esc_key.h"
 
 namespace
 {
     std::atomic<uint16_t> latchedKeyboard{0};
+    std::atomic<bool> latchedEscape{false};  // toque de Esc entre duas leituras do jogo
     constexpr uint8_t kPadAnalogMarker = 0x73;
     constexpr uint8_t kPadStickCenter = 0x80;
 
@@ -154,6 +156,7 @@ void disneyCaptureHostPadEvents()
     bool keyboardUsed=false;
     for(int key=GetKeyPressed();key!=0;key=GetKeyPressed()) {
         keyboardUsed=true;
+        if(key==KEY_ESCAPE)latchedEscape.store(true,std::memory_order_release);
         switch(key) {
         case KEY_UP:case KEY_W:pressed|=PAD_UP;break;
         case KEY_DOWN:case KEY_S:pressed|=PAD_DOWN;break;
@@ -358,6 +361,13 @@ void disneySampleOriginalPad(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime)
     uint8_t packet[32]{};
     if(!runtime->padBackend().readState(static_cast<int>(port),0,packet,sizeof(packet)))return;
     if(port==0u)DisneyIcons::refreshGs(runtime->gs());
+    if(port==0u){
+        static DisneyEsc::Mapper escape;
+        const bool down=latchedEscape.exchange(false,std::memory_order_acq_rel)||IsKeyDown(KEY_ESCAPE);
+        const bool menu=DisneyEsc::screenElementExists(ram,PS2_RAM_SIZE,DisneyEsc::kCurrentMenuAnchor);
+        const uint16_t bit=escape.update(down,menu,PAD_TRIANGLE,PAD_START);
+        packet[2]&=static_cast<uint8_t>(~bit);packet[3]&=static_cast<uint8_t>(~(bit>>8));
+    }
     // Latched key edges belong to player one. Consuming them during the port 1 poll
     // would swallow the key before player one samples it.
     if(port==0u)latchedKeyboard.store(0,std::memory_order_release);

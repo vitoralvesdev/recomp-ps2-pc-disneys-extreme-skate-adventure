@@ -1119,6 +1119,8 @@ bool PS2Runtime::initialize(const char *title)
             InitWindow(854, 480, title);
         else
             InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
+        // O padrao do raylib fecha a janela no Esc, sem chance de salvar. O Esc e do jogo (esc_key.h).
+        SetExitKey(KEY_NULL);
         switch (hostWindowModeFromEnv())
         {
         case HostWindowMode::Borderless:
