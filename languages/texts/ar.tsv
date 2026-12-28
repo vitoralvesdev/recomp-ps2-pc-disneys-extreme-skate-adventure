@@ -807,3 +807,202 @@ Haunches	قطع اللحم	scripts\GOAL_UTILITIES.qb
 Spirit Guides	مرشدو الارواح	scripts\GOAL_UTILITIES.qb
 Tasty Grubs	اليرقات اللذيذة	scripts\GOAL_UTILITIES.qb
 Medals	الميداليات	scripts\GOAL_UTILITIES.qb
+# Multiplayer e tela dividida
+Multiplayer	لعب جماعي
+MULTIPLAYER	لعب جماعي
+GAME OPTIONS	خيارات اللعبة	scripts\NET.qb
+Game options	خيارات اللعبة
+GAME TYPE:	نوع اللعبة:	scripts\NET.qb
+GAME TYPE	نوع اللعبة	scripts\NET.qb
+CHOOSE GOALS	اختر الأهداف	scripts\NET.qb
+READY	جاهز	scripts\NET.qb
+TIME LIMIT:	الوقت المحدد:	scripts\NET.qb
+TIME LIMIT	الوقت المحدد	scripts\NET.qb
+Time Limit	الوقت المحدد	scripts\HORSE.qb
+Time Limit	الوقت المحدد	scripts\gameoptions.qb
+HORSE WORD:	كلمة هورس:	scripts\NET.qb
+Horse Word	كلمة هورس	scripts\gameoptions.qb
+CHOOSE WORD	اختر الكلمة	scripts\NET.qb
+Enter horse word:	أدخل الكلمة:
+TARGET SCORE:	النتيجة المطلوبة:	scripts\NET.qb
+TARGET SCORE	النتيجة المطلوبة	scripts\NET.qb
+CAPTURES:	مرات الاستيلاء:	scripts\NET.qb
+2 Player Setup	إعداد لاعبين	scripts\gameoptions.qb
+Game Type	نوع اللعبة	scripts\gameoptions.qb
+Current Game	اللعبة الحالية	scripts\gameoptions.qb
+Start Game	ابدأ اللعبة	scripts\gameoptions.qb
+Screen Mode	وضع الشاشة	scripts\gameoptions.qb
+Vertical	عمودي	scripts\gameoptions.qb
+Horizontal	أفقي	scripts\gameoptions.qb
+Player 1 Handicap	تعديل اللاعب 1	scripts\gameoptions.qb
+Player 2 Handicap	تعديل اللاعب 2	scripts\gameoptions.qb
+No change to stats	بدون تغيير القدرات	scripts\gameoptions.qb
+Free skate	تزلج حر	scripts\gameoptions.qb
+2 Player Free Skate	تزلج حر للاعبين
+Single Session	جلسة واحدة
+Trick Attack	هجوم الحركات	scripts\GAMEMODE.qb
+Trick Attack	هجوم الحركات	scripts\NET.qb
+Trick Attack	هجوم الحركات	scripts\gameoptions.qb
+Score Challenge	تحدي النقاط	scripts\GAMEMODE.qb
+Score Challenge	تحدي النقاط	scripts\NET.qb
+Score Challenge	تحدي النقاط	scripts\gamemenu.qb
+Combo Mambo	مامبو الكومبو	scripts\GAMEMODE.qb
+Combo Mambo	مامبو الكومبو	scripts\NET.qb
+Graffiti	غرافيتي	scripts\GAMEMODE.qb
+Graffiti	غرافيتي	scripts\NET.qb
+Graffiti	غرافيتي	scripts\gameoptions.qb
+Slap!	صفعة!	scripts\GAMEMODE.qb
+Slap!	صفعة!	scripts\NET.qb
+Slap!	صفعة!	scripts\gameoptions.qb
+King of the Hill	ملك التل	scripts\GAMEMODE.qb
+King of the Hill	ملك التل	scripts\NET.qb
+King of the Hill	ملك التل	scripts\gameoptions.qb
+Horse	هورس	scripts\GAMEMODE.qb
+Horse	هورس	scripts\NET.qb
+Horse	هورس	scripts\gameoptions.qb
+Goal Attack	هجوم الأهداف	scripts\GAMEMODE.qb
+Goal Attack	هجوم الأهداف	scripts\NET.qb
+Capture the Flag	الاستيلاء على العلم	scripts\GAMEMODE.qb
+Capture the Flag	الاستيلاء على العلم	scripts\NET.qb
+Low score gets a letter. First skater to spell Horse word loses!	صاحب النقاط الأقل يأخذ حرفا. من يكمل الكلمة أولا يخسر!	scripts\NET.qb
+Player who holds the star for the set time, wins!	يفوز من يحتفظ بالنجمة طوال المدة المحددة!	scripts\NET.qb
+Player who holds the crown for the set time wins	يفوز من يحتفظ بالتاج طوال المدة المحددة	scripts\NET.qb
+The player who holds the crown\\nfor the set time wins	يفوز من يحتفظ بالتاج\\nطوال المدة المحددة	scripts\NET.qb
+First one to reach set score wins!	يفوز أول من يبلغ النتيجة المحددة!	scripts\NET.qb
+The first player to reach the\\nset score wins	يفوز أول من يبلغ\\nالنتيجة المحددة	scripts\NET.qb
+Player with the highest score at the end of the time limit wins	يفوز صاحب أعلى نقاط عند انتهاء الوقت	scripts\NET.qb
+The player who busts the biggest combo during the time limit, wins	يفوز صاحب أكبر كومبو خلال الوقت	scripts\NET.qb
+The player who slaps their opponents the most times, wins	يفوز من يصفع خصومه أكثر	scripts\NET.qb
+Player who slaps their opponent the most times within the time limit wins	يفوز من يصفع خصمه أكثر خلال الوقت	scripts\NET.qb
+The player who tags the most objects wins	يفوز من يعلّم أكبر عدد من الأشياء	scripts\NET.qb
+Player who tags the most objects wins	يفوز من يعلّم أكبر عدد من الأشياء	scripts\NET.qb
+First one to finish all the \\nselected goals wins	يفوز أول من ينهي\\nكل الأهداف المختارة	scripts\NET.qb
+Capture another team's flag and return it to your base	استولِ على علم الفريق الآخر وأعده إلى قاعدتك	scripts\NET.qb
+You must score the most points to win!	احصد أكبر عدد من النقاط لتفوز!
+You must slap the most players to win!	اصفع أكبر عدد لتفوز!
+You must tag more objects to win!	علّم أشياء أكثر لتفوز!
+Capture the crown and keep it away from others!	احصل على التاج وأبعده عن الآخرين!
+Complete the other players' tricks!	كرر حركات اللاعب الآخر!
+Press \\m0 to continue	اضغط \\m0 للمتابعة
+\\c3Score \\n\\c3Challenge:\\n\\c0%s \\nto win	\\c3تحدي\\n\\c3النقاط:\\n\\c0%s \\nللفوز
+\\c2Trick Attack:\\c0\\nMost points wins	\\c2هجوم الحركات:\\c0\\nالأكثر نقاطا يفوز
+\\c4Combo Mambo:\\n\\c0Highest-scoring combo wins.	\\c4مامبو الكومبو:\\n\\c0أعلى كومبو يفوز.
+\\c4Graffiti:\\n\\c0The team with the most tags wins.	\\c4غرافيتي:\\n\\c0الفريق صاحب أكثر العلامات يفوز.
+\\c4Graffiti:\\n\\c0The player with the most tags wins.	\\c4غرافيتي:\\n\\c0اللاعب صاحب أكثر العلامات يفوز.
+\\c2Slap! \\n\\c0The team with the most slaps wins.	\\c2صفعة! \\n\\c0الفريق صاحب أكثر الصفعات يفوز.
+\\c2Slap! \\n\\c0The player with the most slaps wins.	\\c2صفعة! \\n\\c0اللاعب صاحب أكثر الصفعات يفوز.
+\\c3King of the Hill:\\n\\c0Hold the crown for \\n%s to win.	\\c3ملك التل:\\n\\c0احتفظ بالتاج لمدة \\n%s لتفوز.
+BEST COMBO	أفضل كومبو
+TIME	الوقت
+TAGS	علامات
+SLAPS	صفعات
+SCORE	النقاط
+RANKINGS	الترتيب
+PLAYER	اللاعب
+Restart Comp	إعادة المنافسة
+Watch Replay	مشاهدة الإعادة
+View Goal Movies	مشاهدة أفلام الأهداف
+Save game	حفظ اللعبة
+Cheats	الغش
+You have taken the lead!	لقد تصدرت!	scripts\NETMESSAGES.qb
+%s has taken the lead!	%s تصدر!	scripts\NETMESSAGES.qb
+%s is king of the hill!	%s ملك التل!	scripts\NETMESSAGES.qb
+%s0 is king of the hill!	%s0 ملك التل!	scripts\NETMESSAGES.qb
+You are king of the hill!	أنت ملك التل!	scripts\NETMESSAGES.qb
+Your team has taken the lead!	فريقك تصدر!	scripts\NETMESSAGES.qb
+Team %s has taken the lead!	الفريق %s تصدر!	scripts\NETMESSAGES.qb
+You stole from %s!	سرقت من %s!	scripts\NETMESSAGES.qb
+%s stole from you!	%s سرق منك!	scripts\NETMESSAGES.qb
+Head Smack	ضربة رأس	scripts\NETMESSAGES.qb
+You got smacked by %s	صفعك %s	scripts\NETMESSAGES.qb
+%s just dropped the hammer on you	%s أصابك بقوة	scripts\NETMESSAGES.qb
+%s is taking all comers	%s يتحدى الجميع	scripts\NETMESSAGES.qb
+%s caught you wankin'	%s باغتك وأنت سارح	scripts\NETMESSAGES.qb
+%s shows you to the kiddie park 	%s يرسلك إلى ملعب الصغار 	scripts\NETMESSAGES.qb
+%s says this is THPS4, not THP YOU SUCK	%s يقول إنك تحتاج إلى تدريب	scripts\NETMESSAGES.qb
+Sorry, %s meant to kick your face	عذرا، %s قصد إصابتك	scripts\NETMESSAGES.qb
+Another classic neck breaker by %s	ضربة كلاسيكية أخرى من %s	scripts\NETMESSAGES.qb
+%s is SO much better than you, it's sick	%s أفضل منك بكثير	scripts\NETMESSAGES.qb
+%s says stick to scooters	%s يقول: عد إلى السكوتر	scripts\NETMESSAGES.qb
+You gonna let %s treat you like that?	هل ستسمح لـ %s بذلك؟	scripts\NETMESSAGES.qb
+Hint, stay away from %s	نصيحة: ابتعد عن %s	scripts\NETMESSAGES.qb
+Face plant, courtesy of %s	سقوط على الوجه بفضل %s	scripts\NETMESSAGES.qb
+%s set you up the bomb	%s أوقع بك	scripts\NETMESSAGES.qb
+All your base are belong to %s	كل شيء صار لـ %s	scripts\NETMESSAGES.qb
+%s wipes you off his shoe	%s أزاحك جانبا	scripts\NETMESSAGES.qb
+%s rejected you like a baboon heart	%s صدك تماما	scripts\NETMESSAGES.qb
+%s offers you some inline skates	%s يعرض عليك زلاجات	scripts\NETMESSAGES.qb
+%s served you up a backhand	%s وجه لك ضربة خلفية	scripts\NETMESSAGES.qb
+%s shanked you coldblooded	%s أسقطك بلا رحمة	scripts\NETMESSAGES.qb
+You are %s's prison boy	أنت تحت رحمة %s	scripts\NETMESSAGES.qb
+%s 1, you 0	%s 1، أنت 0	scripts\NETMESSAGES.qb
+Head slap, compliments of %s	صفعة هدية من %s	scripts\NETMESSAGES.qb
+%s kicked your ass. Plain and simple	%s هزمك. بكل بساطة	scripts\NETMESSAGES.qb
+%s is never soft	%s لا يتهاون	scripts\NETMESSAGES.qb
+You force pushed %s	دفعت %s بالقوة	scripts\NETMESSAGES.qb
+Lightsaber attack on %s	هجوم بالسيف الضوئي على %s	scripts\NETMESSAGES.qb
+You smacked %s	صفعت %s	scripts\NETMESSAGES.qb
+You punked %s	سخرت من %s	scripts\NETMESSAGES.qb
+You shanked %s	أسقطت %s	scripts\NETMESSAGES.qb
+You slapped %s silly	أشبعت %s صفعا	scripts\NETMESSAGES.qb
+You showed the door to %s	طردت %s	scripts\NETMESSAGES.qb
+You dropped %s like a bad habit	طرحت %s أرضا	scripts\NETMESSAGES.qb
+You made %s lick the floor	جعلت %s يأكل التراب	scripts\NETMESSAGES.qb
+You are %s's daddy	أنت المسيطر على %s	scripts\NETMESSAGES.qb
+Airborne face smack to %s!	صفعة طائرة على وجه %s!	scripts\NETMESSAGES.qb
+Face smack to %s!	صفعة على وجه %s!	scripts\NETMESSAGES.qb
+25,000 pts	25,000 نقطة	scripts\gameoptions.qb
+25,000 pts	25,000 نقطة	scripts\scorechallenge.qb
+50,000 pts	50,000 نقطة	scripts\gameoptions.qb
+50,000 pts	50,000 نقطة	scripts\scorechallenge.qb
+75,000 pts	75,000 نقطة	scripts\gameoptions.qb
+75,000 pts	75,000 نقطة	scripts\scorechallenge.qb
+100,000 pts	100,000 نقطة	scripts\gameoptions.qb
+100,000 pts	100,000 نقطة	scripts\scorechallenge.qb
+250,000 pts	250,000 نقطة	scripts\gameoptions.qb
+250,000 pts	250,000 نقطة	scripts\scorechallenge.qb
+500,000 pts	500,000 نقطة	scripts\gameoptions.qb
+500,000 pts	500,000 نقطة	scripts\scorechallenge.qb
+1,000,000 pts	1,000,000 نقطة	scripts\gameoptions.qb
+1,000,000 pts	1,000,000 نقطة	scripts\scorechallenge.qb
+2,000,000 pts	2,000,000 نقطة	scripts\gameoptions.qb
+2,000,000 pts	2,000,000 نقطة	scripts\scorechallenge.qb
+5,000,000 pts	5,000,000 نقطة	scripts\gameoptions.qb
+5,000,000 pts	5,000,000 نقطة	scripts\scorechallenge.qb
+10,000,000 pts	10,000,000 نقطة
+50,000,000 pts	50,000,000 نقطة
+100,000,000 pts	100,000,000 نقطة
+25,000 points	25,000 نقطة
+50,000 points	50,000 نقطة	scripts\NET.qb
+50,000 points	50,000 نقطة	scripts\gamemenu.qb
+50,000 points	50,000 نقطة	scripts\gameoptions.qb
+100,000 points	100,000 نقطة
+10 seconds	10 ثانية	scripts\gameoptions.qb
+20 seconds	20 ثانية	scripts\gameoptions.qb
+30 seconds	30 ثانية	scripts\KING.qb
+30 seconds	30 ثانية	scripts\gameoptions.qb
+1 minute	1 دقيقة	scripts\KING.qb
+1 minute	1 دقيقة	scripts\gameoptions.qb
+2 minutes	2 دقائق	scripts\KING.qb
+2 minutes	2 دقائق	scripts\NET.qb
+2 minutes	2 دقائق	scripts\gameoptions.qb
+5 minutes	5 دقائق	scripts\KING.qb
+5 minutes	5 دقائق	scripts\gameoptions.qb
+10 minutes	10 دقائق	scripts\KING.qb
+10 minutes	10 دقائق	scripts\gameoptions.qb
+1 capture	1 استيلاء	scripts\gameoptions.qb
+2 captures	2 مرات	scripts\gameoptions.qb
+5 captures	5 مرات	scripts\NET.qb
+5 captures	5 مرات	scripts\gameoptions.qb
+10 captures	10 مرات	scripts\gameoptions.qb
+25 captures	25 مرات	scripts\gameoptions.qb
++1 to stats	+1 للقدرات	scripts\gameoptions.qb
+-1 to stats	-1 للقدرات	scripts\gameoptions.qb
++2 to stats	+2 للقدرات	scripts\gameoptions.qb
+-2 to stats	-2 للقدرات	scripts\gameoptions.qb
++3 to stats	+3 للقدرات	scripts\gameoptions.qb
+-3 to stats	-3 للقدرات	scripts\gameoptions.qb
++4 to stats	+4 للقدرات	scripts\gameoptions.qb
+-4 to stats	-4 للقدرات	scripts\gameoptions.qb
++5 to stats	+5 للقدرات	scripts\gameoptions.qb
+-5 to stats	-5 للقدرات	scripts\gameoptions.qb

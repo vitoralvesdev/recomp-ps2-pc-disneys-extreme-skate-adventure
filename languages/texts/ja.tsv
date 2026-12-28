@@ -807,3 +807,202 @@ Haunches	ほねつきにく	scripts\GOAL_UTILITIES.qb
 Spirit Guides	せいれいの みちびき	scripts\GOAL_UTILITIES.qb
 Tasty Grubs	おいしい むし	scripts\GOAL_UTILITIES.qb
 Medals	メダル	scripts\GOAL_UTILITIES.qb
+# Multiplayer e tela dividida
+Multiplayer	マルチプレイ
+MULTIPLAYER	マルチプレイ
+GAME OPTIONS	ゲーム せってい	scripts\NET.qb
+Game options	ゲーム せってい
+GAME TYPE:	ゲームの しゅるい:	scripts\NET.qb
+GAME TYPE	ゲームの しゅるい	scripts\NET.qb
+CHOOSE GOALS	もくひょうを えらぶ	scripts\NET.qb
+READY	じゅんびOK	scripts\NET.qb
+TIME LIMIT:	せいげん じかん:	scripts\NET.qb
+TIME LIMIT	せいげん じかん	scripts\NET.qb
+Time Limit	せいげん じかん	scripts\HORSE.qb
+Time Limit	せいげん じかん	scripts\gameoptions.qb
+HORSE WORD:	ホースの ことば:	scripts\NET.qb
+Horse Word	ホースの ことば	scripts\gameoptions.qb
+CHOOSE WORD	ことばを えらぶ	scripts\NET.qb
+Enter horse word:	ことばを いれてね:
+TARGET SCORE:	もくひょう スコア:	scripts\NET.qb
+TARGET SCORE	もくひょう スコア	scripts\NET.qb
+CAPTURES:	うばう かいすう:	scripts\NET.qb
+2 Player Setup	2にん せってい	scripts\gameoptions.qb
+Game Type	ゲームの しゅるい	scripts\gameoptions.qb
+Current Game	いまの ゲーム	scripts\gameoptions.qb
+Start Game	ゲーム スタート	scripts\gameoptions.qb
+Screen Mode	がめん モード	scripts\gameoptions.qb
+Vertical	たて	scripts\gameoptions.qb
+Horizontal	よこ	scripts\gameoptions.qb
+Player 1 Handicap	プレイヤー1の ハンデ	scripts\gameoptions.qb
+Player 2 Handicap	プレイヤー2の ハンデ	scripts\gameoptions.qb
+No change to stats	のうりょく そのまま	scripts\gameoptions.qb
+Free skate	フリースケート	scripts\gameoptions.qb
+2 Player Free Skate	2にん フリースケート
+Single Session	シングル セッション
+Trick Attack	トリック アタック	scripts\GAMEMODE.qb
+Trick Attack	トリック アタック	scripts\NET.qb
+Trick Attack	トリック アタック	scripts\gameoptions.qb
+Score Challenge	スコア チャレンジ	scripts\GAMEMODE.qb
+Score Challenge	スコア チャレンジ	scripts\NET.qb
+Score Challenge	スコア チャレンジ	scripts\gamemenu.qb
+Combo Mambo	コンボ マンボ	scripts\GAMEMODE.qb
+Combo Mambo	コンボ マンボ	scripts\NET.qb
+Graffiti	グラフィティ	scripts\GAMEMODE.qb
+Graffiti	グラフィティ	scripts\NET.qb
+Graffiti	グラフィティ	scripts\gameoptions.qb
+Slap!	ビンタ!	scripts\GAMEMODE.qb
+Slap!	ビンタ!	scripts\NET.qb
+Slap!	ビンタ!	scripts\gameoptions.qb
+King of the Hill	おかの おうさま	scripts\GAMEMODE.qb
+King of the Hill	おかの おうさま	scripts\NET.qb
+King of the Hill	おかの おうさま	scripts\gameoptions.qb
+Horse	ホース	scripts\GAMEMODE.qb
+Horse	ホース	scripts\NET.qb
+Horse	ホース	scripts\gameoptions.qb
+Goal Attack	ゴール アタック	scripts\GAMEMODE.qb
+Goal Attack	ゴール アタック	scripts\NET.qb
+Capture the Flag	はた とり	scripts\GAMEMODE.qb
+Capture the Flag	はた とり	scripts\NET.qb
+Low score gets a letter. First skater to spell Horse word loses!	てんが ひくい ほうが もじを もらうよ。 さきに ことばが そろうと まけ!	scripts\NET.qb
+Player who holds the star for the set time, wins!	きめた じかん ほしを もっていた ひとの かち!	scripts\NET.qb
+Player who holds the crown for the set time wins	きめた じかん かんむりを もっていた ひとの かち	scripts\NET.qb
+The player who holds the crown\\nfor the set time wins	きめた じかん かんむりを\\nもっていた ひとの かち	scripts\NET.qb
+First one to reach set score wins!	さきに もくひょう スコアに とうたつした ひとの かち!	scripts\NET.qb
+The first player to reach the\\nset score wins	さきに もくひょう スコアに\\nとうたつした ひとの かち	scripts\NET.qb
+Player with the highest score at the end of the time limit wins	じかんぎれの ときに てんが いちばん たかい ひとの かち	scripts\NET.qb
+The player who busts the biggest combo during the time limit, wins	じかんないに いちばん おおきい コンボを きめた ひとの かち	scripts\NET.qb
+The player who slaps their opponents the most times, wins	あいてを いちばん おおく ビンタした ひとの かち	scripts\NET.qb
+Player who slaps their opponent the most times within the time limit wins	じかんないに いちばん おおく ビンタした ひとの かち	scripts\NET.qb
+The player who tags the most objects wins	いちばん おおく タグを つけた ひとの かち	scripts\NET.qb
+Player who tags the most objects wins	いちばん おおく タグを つけた ひとの かち	scripts\NET.qb
+First one to finish all the \\nselected goals wins	さきに えらんだ もくひょうを\\nぜんぶ クリアした ひとの かち	scripts\NET.qb
+Capture another team's flag and return it to your base	あいての はたを とって じんちに もちかえろう	scripts\NET.qb
+You must score the most points to win!	いちばん おおく てんを とると かち!
+You must slap the most players to win!	いちばん おおく ビンタすると かち!
+You must tag more objects to win!	もっと タグを つけて かとう!
+Capture the crown and keep it away from others!	かんむりを とって まもろう!
+Complete the other players' tricks!	あいての トリックを まねしよう!
+Press \\m0 to continue	\\m0 で つづける
+\\c3Score \\n\\c3Challenge:\\n\\c0%s \\nto win	\\c3スコア\\n\\c3チャレンジ:\\n\\c0%s \\nで かち
+\\c2Trick Attack:\\c0\\nMost points wins	\\c2トリック アタック:\\c0\\nてんが おおい ほうが かち
+\\c4Combo Mambo:\\n\\c0Highest-scoring combo wins.	\\c4コンボ マンボ:\\n\\c0いちばん すごい コンボが かち。
+\\c4Graffiti:\\n\\c0The team with the most tags wins.	\\c4グラフィティ:\\n\\c0タグが おおい チームの かち。
+\\c4Graffiti:\\n\\c0The player with the most tags wins.	\\c4グラフィティ:\\n\\c0タグが おおい ひとの かち。
+\\c2Slap! \\n\\c0The team with the most slaps wins.	\\c2ビンタ! \\n\\c0ビンタが おおい チームの かち。
+\\c2Slap! \\n\\c0The player with the most slaps wins.	\\c2ビンタ! \\n\\c0ビンタが おおい ひとの かち。
+\\c3King of the Hill:\\n\\c0Hold the crown for \\n%s to win.	\\c3おかの おうさま:\\n\\c0かんむりを \\n%s もつと かち。
+BEST COMBO	ベスト コンボ
+TIME	じかん
+TAGS	タグ
+SLAPS	ビンタ
+SCORE	スコア
+RANKINGS	ランキング
+PLAYER	プレイヤー
+Restart Comp	しあいを やりなおす
+Watch Replay	リプレイを みる
+View Goal Movies	もくひょうの ムービーを みる
+Save game	ゲームを セーブ
+Cheats	ウラワザ
+You have taken the lead!	きみが トップに たった!	scripts\NETMESSAGES.qb
+%s has taken the lead!	%s が トップに たった!	scripts\NETMESSAGES.qb
+%s is king of the hill!	%s が おかの おうさま!	scripts\NETMESSAGES.qb
+%s0 is king of the hill!	%s0 が おかの おうさま!	scripts\NETMESSAGES.qb
+You are king of the hill!	きみが おかの おうさま!	scripts\NETMESSAGES.qb
+Your team has taken the lead!	きみの チームが トップ!	scripts\NETMESSAGES.qb
+Team %s has taken the lead!	%s チームが トップ!	scripts\NETMESSAGES.qb
+You stole from %s!	%s から うばった!	scripts\NETMESSAGES.qb
+%s stole from you!	%s に うばわれた!	scripts\NETMESSAGES.qb
+Head Smack	あたまを ポカッ	scripts\NETMESSAGES.qb
+You got smacked by %s	%s に たたかれた	scripts\NETMESSAGES.qb
+%s just dropped the hammer on you	%s の きょうれつな いちげき	scripts\NETMESSAGES.qb
+%s is taking all comers	%s は むてきだ	scripts\NETMESSAGES.qb
+%s caught you wankin'	%s に すきを つかれた	scripts\NETMESSAGES.qb
+%s shows you to the kiddie park 	%s が こうえんに おくりかえした 	scripts\NETMESSAGES.qb
+%s says this is THPS4, not THP YOU SUCK	%s「もっと れんしゅうしてね」	scripts\NETMESSAGES.qb
+Sorry, %s meant to kick your face	ごめんね、%s は ねらってた	scripts\NETMESSAGES.qb
+Another classic neck breaker by %s	%s の おとくいの わざ	scripts\NETMESSAGES.qb
+%s is SO much better than you, it's sick	%s の ほうが ずっと じょうず	scripts\NETMESSAGES.qb
+%s says stick to scooters	%s「キックボードに したら?」	scripts\NETMESSAGES.qb
+You gonna let %s treat you like that?	%s に やられっぱなし?	scripts\NETMESSAGES.qb
+Hint, stay away from %s	ヒント: %s に ちかづくな	scripts\NETMESSAGES.qb
+Face plant, courtesy of %s	%s の おかげで かおから ドン	scripts\NETMESSAGES.qb
+%s set you up the bomb	%s の わなに かかった	scripts\NETMESSAGES.qb
+All your base are belong to %s	ぜんぶ %s の もの	scripts\NETMESSAGES.qb
+%s wipes you off his shoe	%s に けちらされた	scripts\NETMESSAGES.qb
+%s rejected you like a baboon heart	%s に はねかえされた	scripts\NETMESSAGES.qb
+%s offers you some inline skates	%s「ローラースケートは どう?」	scripts\NETMESSAGES.qb
+%s served you up a backhand	%s の ひらてうち	scripts\NETMESSAGES.qb
+%s shanked you coldblooded	%s に ようしゃなく たおされた	scripts\NETMESSAGES.qb
+You are %s's prison boy	%s の おもうがままだ	scripts\NETMESSAGES.qb
+%s 1, you 0	%s 1、きみ 0	scripts\NETMESSAGES.qb
+Head slap, compliments of %s	%s からの ポカッ	scripts\NETMESSAGES.qb
+%s kicked your ass. Plain and simple	%s の かんしょうだ	scripts\NETMESSAGES.qb
+%s is never soft	%s は てかげんしない	scripts\NETMESSAGES.qb
+You force pushed %s	%s を フォースで おした	scripts\NETMESSAGES.qb
+Lightsaber attack on %s	%s に ライトセーバー こうげき	scripts\NETMESSAGES.qb
+You smacked %s	%s を たたいた	scripts\NETMESSAGES.qb
+You punked %s	%s を からかった	scripts\NETMESSAGES.qb
+You shanked %s	%s を たおした	scripts\NETMESSAGES.qb
+You slapped %s silly	%s を ビンタ しまくった	scripts\NETMESSAGES.qb
+You showed the door to %s	%s を おいだした	scripts\NETMESSAGES.qb
+You dropped %s like a bad habit	%s を ころばせた	scripts\NETMESSAGES.qb
+You made %s lick the floor	%s を じめんに キスさせた	scripts\NETMESSAGES.qb
+You are %s's daddy	きみは %s より つよい	scripts\NETMESSAGES.qb
+Airborne face smack to %s!	%s に くうちゅう ビンタ!	scripts\NETMESSAGES.qb
+Face smack to %s!	%s に ビンタ!	scripts\NETMESSAGES.qb
+25,000 pts	25,000てん	scripts\gameoptions.qb
+25,000 pts	25,000てん	scripts\scorechallenge.qb
+50,000 pts	50,000てん	scripts\gameoptions.qb
+50,000 pts	50,000てん	scripts\scorechallenge.qb
+75,000 pts	75,000てん	scripts\gameoptions.qb
+75,000 pts	75,000てん	scripts\scorechallenge.qb
+100,000 pts	100,000てん	scripts\gameoptions.qb
+100,000 pts	100,000てん	scripts\scorechallenge.qb
+250,000 pts	250,000てん	scripts\gameoptions.qb
+250,000 pts	250,000てん	scripts\scorechallenge.qb
+500,000 pts	500,000てん	scripts\gameoptions.qb
+500,000 pts	500,000てん	scripts\scorechallenge.qb
+1,000,000 pts	1,000,000てん	scripts\gameoptions.qb
+1,000,000 pts	1,000,000てん	scripts\scorechallenge.qb
+2,000,000 pts	2,000,000てん	scripts\gameoptions.qb
+2,000,000 pts	2,000,000てん	scripts\scorechallenge.qb
+5,000,000 pts	5,000,000てん	scripts\gameoptions.qb
+5,000,000 pts	5,000,000てん	scripts\scorechallenge.qb
+10,000,000 pts	10,000,000てん
+50,000,000 pts	50,000,000てん
+100,000,000 pts	100,000,000てん
+25,000 points	25,000てん
+50,000 points	50,000てん	scripts\NET.qb
+50,000 points	50,000てん	scripts\gamemenu.qb
+50,000 points	50,000てん	scripts\gameoptions.qb
+100,000 points	100,000てん
+10 seconds	10びょう	scripts\gameoptions.qb
+20 seconds	20びょう	scripts\gameoptions.qb
+30 seconds	30びょう	scripts\KING.qb
+30 seconds	30びょう	scripts\gameoptions.qb
+1 minute	1ぷん	scripts\KING.qb
+1 minute	1ぷん	scripts\gameoptions.qb
+2 minutes	2ふん	scripts\KING.qb
+2 minutes	2ふん	scripts\NET.qb
+2 minutes	2ふん	scripts\gameoptions.qb
+5 minutes	5ふん	scripts\KING.qb
+5 minutes	5ふん	scripts\gameoptions.qb
+10 minutes	10ふん	scripts\KING.qb
+10 minutes	10ふん	scripts\gameoptions.qb
+1 capture	1かい	scripts\gameoptions.qb
+2 captures	2かい	scripts\gameoptions.qb
+5 captures	5かい	scripts\NET.qb
+5 captures	5かい	scripts\gameoptions.qb
+10 captures	10かい	scripts\gameoptions.qb
+25 captures	25かい	scripts\gameoptions.qb
++1 to stats	+1 のうりょく	scripts\gameoptions.qb
+-1 to stats	-1 のうりょく	scripts\gameoptions.qb
++2 to stats	+2 のうりょく	scripts\gameoptions.qb
+-2 to stats	-2 のうりょく	scripts\gameoptions.qb
++3 to stats	+3 のうりょく	scripts\gameoptions.qb
+-3 to stats	-3 のうりょく	scripts\gameoptions.qb
++4 to stats	+4 のうりょく	scripts\gameoptions.qb
+-4 to stats	-4 のうりょく	scripts\gameoptions.qb
++5 to stats	+5 のうりょく	scripts\gameoptions.qb
+-5 to stats	-5 のうりょく	scripts\gameoptions.qb

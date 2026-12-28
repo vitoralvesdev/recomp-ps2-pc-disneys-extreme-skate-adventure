@@ -364,6 +364,11 @@ def add_quit_game(data):
     return bytes(out)
 
 
+# textos que o mod "players-co-op" cria em memoria (src/host/disc_overlay.cpp)
+COOP_STRINGS = ('Multiplayer', 'MULTIPLAYER', 'CO-OP', 'Score Challenge', '25,000 points', '50,000 points',
+                '100,000 points')
+
+
 def cmd_conferir(args):
     game = Game(args.pasta)
     originals = collections.Counter(raw.decode('cp1252', errors='replace') for _n, _k, raw in qb_strings(game))
@@ -374,6 +379,8 @@ def cmd_conferir(args):
         per_file[name.lower()].add(raw.decode('cp1252', errors='replace'))
     per_file[QUIT_GAME_FILE].update(QUIT_GAME_STRINGS)
     originals.update(QUIT_GAME_STRINGS)
+    per_file['scripts\\gamemenu.qb'].update(COOP_STRINGS)
+    originals.update(COOP_STRINGS)
     encoder = Encoder(args.traducao)
     for ln, src, dst, ctx in read_translation(args.traducao):
         if ctx and src not in per_file.get(ctx.lower(), ()):
