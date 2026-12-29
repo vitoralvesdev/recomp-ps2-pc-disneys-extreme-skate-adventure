@@ -4892,6 +4892,8 @@ Base: [guia do desenvolvedor](https://github.com/elripalda/RecompLauncher/blob/m
   `.exe` da raiz), então o runtime saiu em `build\runtime-out` (`-Ddisney_runtime_output_dir`); e os testes de
   `dist\native-tools` precisam dessa pasta no `PATH` para achar as DLLs de mídia (`0xc0000135` sem ela). O app do Mac
   não mudou: a release leva o `.dmg` e o `.pkg` da 0.10.0.
+- **`--prepare` do pacote 0.10.1** (extraído fora do projeto, com `RECOMPLAUNCHER=1` e a ISO): saiu com 0 e instalou
+  em `recompdata`; a segunda execução respondeu `progress 1 Already built` em 1,4 s.
 - **O que não foi medido:** jogo não aberto e nada testado dentro do RecompLauncher antes da publicação. O
   `recomplauncher.json` foi conferido contra o schema publicado com um validador próprio (não com uma biblioteca de
   JSON Schema).
