@@ -110,7 +110,7 @@ jobs:
           retention-days: 14
           path: |
             dist/DisneySkateSetup-*.exe
-            dist/DisneySkate-*-portable.zip
+            dist/DisneySkate-*-windows-x64.zip
             dist/SHA256SUMS.txt
 
   publish:
@@ -135,5 +135,5 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             release-artifacts/DisneySkateSetup-*.exe
-            release-artifacts/DisneySkate-*-portable.zip
+            release-artifacts/DisneySkate-*-windows-x64.zip
             release-artifacts/SHA256SUMS.txt

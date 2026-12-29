@@ -1,0 +1,136 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image (.iso) of the USA PlayStation 2 release, serial SLUS-20607.",
+      "formats": [{ "type": "file", "extensions": ["iso"] }],
+      "check": { "iso9660": "SLUS_206.07" }
+    }
+  ],
+  "prepare": {
+    "program": ["Disney's Extreme Skate Adventure.exe"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "Game data from your disc",
+    "done": ["{data}/launcher/install-state.ini"],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["Disney's Extreme Skate Adventure.exe"],
+    "args": ["--play"],
+    "opens": "game"
+  },
+  "saves": ["{data}/saves"],
+  "folders": {
+    "game": [{ "path": "{data}/game" }],
+    "saves": [{ "path": "{data}/saves" }],
+    "logs": [{ "path": "{data}/logs" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Open Saves Folder", "open": "saves" },
+    { "id": "logs", "label": "Open Logs Folder", "open": "logs" }
+  ],
+  "exit_codes": {
+    "20": "The game isn't set up yet. Set it up again with your USA disc image."
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/launcher/config.ini" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Video",
+      "help": "What the game draws at.",
+      "choices": [
+        { "label": "640 x 448 (PlayStation 2)", "set": { "render_scale": "1" } },
+        { "label": "1280 x 896", "set": { "render_scale": "2" } },
+        { "label": "1920 x 1344", "set": { "render_scale": "3" } },
+        { "label": "4K (3840 x 2688)", "set": { "render_scale": "6" } }
+      ],
+      "defaults": { "render_scale": "1" }
+    },
+    {
+      "id": "window",
+      "label": "Window",
+      "group": "Video",
+      "help": "Big Picture mode is always full screen.",
+      "choices": [
+        { "label": "Windowed", "set": { "window_mode": "windowed" } },
+        { "label": "Borderless", "set": { "window_mode": "borderless" } },
+        { "label": "Full screen", "set": { "window_mode": "fullscreen" } }
+      ],
+      "defaults": { "window_mode": "windowed" }
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "group": "Video",
+      "choices": [
+        { "label": "16:9", "set": { "widescreen": "1" } },
+        { "label": "4:3 (original)", "set": { "widescreen": "0" } }
+      ],
+      "defaults": { "widescreen": "1" }
+    },
+    {
+      "id": "textures",
+      "label": "Textures",
+      "group": "Video",
+      "help": "HD smooths the game's textures.",
+      "choices": [
+        { "label": "HD", "set": { "textures": "hd" } },
+        { "label": "Original", "set": { "textures": "original" } }
+      ],
+      "defaults": { "textures": "hd" }
+    },
+    {
+      "id": "language",
+      "label": "Language",
+      "group": "Game",
+      "choices": [
+        { "label": "English", "set": { "language": "" } },
+        { "label": "Português (Brasil)", "set": { "language": "pt-BR" } },
+        { "label": "Português (Portugal)", "set": { "language": "pt-PT" } },
+        { "label": "Español", "set": { "language": "es" } },
+        { "label": "Français", "set": { "language": "fr" } },
+        { "label": "Deutsch", "set": { "language": "de" } },
+        { "label": "Italiano", "set": { "language": "it" } },
+        { "label": "Nederlands", "set": { "language": "nl" } },
+        { "label": "Català", "set": { "language": "ca" } },
+        { "label": "العربية", "set": { "language": "ar" } },
+        { "label": "日本語", "set": { "language": "ja" } },
+        { "label": "简体中文", "set": { "language": "zh-CN" } }
+      ],
+      "defaults": { "language": "" }
+    },
+    {
+      "id": "mods",
+      "label": "Mods",
+      "group": "Game",
+      "help": "Extra skaters and the two player co-op.",
+      "choices": [
+        { "label": "Off", "set": { "mods": "" } },
+        { "label": "CJ", "set": { "mods": "cj" } },
+        { "label": "Dante", "set": { "mods": "dante" } },
+        { "label": "CJ and Dante", "set": { "mods": "cj,dante" } },
+        { "label": "Co-op", "set": { "mods": "players-co-op" } },
+        { "label": "CJ, Dante and co-op", "set": { "mods": "cj,dante,players-co-op" } }
+      ],
+      "defaults": { "mods": "" }
+    }
+  ],
+  "system": {
+    "windows": { "version": "10", "graphics": { "opengl": "4.6" } },
+    "minimum": {
+      "os": "Windows 10 or 11, 64-bit",
+      "gpu": "A graphics card with OpenGL 4.6",
+      "storage": "About 2.3 GB"
+    }
+  }
+}

@@ -133,6 +133,8 @@ try {
     New-Item -ItemType Directory -Force -Path $payload | Out-Null
     Copy-Item -LiteralPath $launcher -Destination (Join-Path $payload $launcherName) -Force
     Copy-Item -LiteralPath (Join-Path $projectRoot 'installer/LEIA-ME.md') -Destination (Join-Path $payload 'README.md') -Force
+    # RecompLauncher (recomplauncher.com) le este arquivo na raiz da release para instalar, configurar e abrir o jogo.
+    Copy-Item -LiteralPath (Join-Path $projectRoot 'recomplauncher.json') -Destination (Join-Path $payload 'recomplauncher.json') -Force
 
     foreach ($relative in @(
         'scripts/Build.Common.psm1', 'scripts/Preparar-Dados-Nativos.ps1',
@@ -266,7 +268,7 @@ try {
     if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw "O Inno Setup terminou sem produzir $setup" }
     Set-DisneyAuthenticode $setup
 
-    $portable = Join-Path $dist "DisneySkate-$version-portable.zip"
+    $portable = Join-Path $dist "DisneySkate-$version-windows-x64.zip"
     Compress-DisneyPortable $payload $portable $version
     $portableCheck = Join-Path $work 'portable-check'
     Expand-DisneyZip -Source $portable -Destination $portableCheck

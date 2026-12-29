@@ -13,6 +13,12 @@ namespace ds {
 // %LOCALAPPDATA%\HighSky\DisneySkate so updates never touch saves):
 //   <app>\runtime, <app>\Disney's Extreme Skate Adventure.exe
 //   %LOCALAPPDATA%\HighSky\DisneySkate\{game,assets,saves,logs,launcher}
+// RecompLauncher (recomplauncher.com) sets RECOMPLAUNCHER=1 for every game it starts, and RECOMPLAUNCHER_DATA
+// (the recompdata folder inside the install) for a game that ships a recomplauncher.json.
+bool underRecompLauncher();
+// RECOMPLAUNCHER_DATA, or empty outside RecompLauncher.
+fs::path recompLauncherData();
+
 struct Layout {
     fs::path exePath;
     fs::path exeDir;

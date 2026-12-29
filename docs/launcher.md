@@ -5,7 +5,7 @@ O launcher é o executável `Disney's Extreme Skate Adventure.exe` produzido a p
 a validação, a extração e a interface não dependem de Electron, 7-Zip ou navegador; a preparação
 de assets em um checkout de desenvolvimento usa os scripts PowerShell descritos abaixo.
 
-Versão atual: **0.10.0**.
+Versão atual: **0.10.1**.
 
 ## O que ele faz
 
@@ -305,8 +305,8 @@ O script compila o launcher e seus testes, publica o COL8 autocontido, compila o
 música, baixa Python e Neversoft Multitool com hashes fixados, monta um staging limpo e valida
 allowlist, PE x64, hashes e versão. Gera:
 
-- `dist\DisneySkateSetup-0.10.0.exe`;
-- `dist\DisneySkate-0.10.0-portable.zip`;
+- `dist\DisneySkateSetup-0.10.1.exe`;
+- `dist\DisneySkate-<versão>-windows-x64.zip`;
 - `dist\SHA256SUMS.txt`.
 
 O setup instala launcher, runtime, ferramentas, documentação, avisos e atalhos. **Não** inclui ISO,

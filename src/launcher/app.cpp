@@ -364,7 +364,11 @@ std::wstring relativeDataArgument(const Layout& layout, const fs::path& executab
 void applyGameEnvironment(const Layout& layout, const Settings& settings, bool diagnostics) {
     SetEnvironmentVariableW(L"DISNEY_RENDERER", settings.gpuRenderer ? L"gpu" : L"software");
     SetEnvironmentVariableW(L"DISNEY_NATIVE_VBLANK", settings.nativeVblank ? L"1" : L"0");
-    SetEnvironmentVariableW(L"DISNEY_WINDOW_MODE", windowModeEnvValue(settings.windowMode));
+    // RecompLauncher's Big Picture mode is played from the couch: full screen, whatever the saved setting.
+    wchar_t recompMode[16]{};
+    GetEnvironmentVariableW(L"RECOMPLAUNCHER_MODE", recompMode, 16);
+    SetEnvironmentVariableW(L"DISNEY_WINDOW_MODE",
+                            windowModeEnvValue(wcscmp(recompMode, L"bigpicture") == 0 ? 2 : settings.windowMode));
     SetEnvironmentVariableW(L"DISNEY_FPS_LIMIT", std::to_wstring(settings.fpsLimit).c_str());
     SetEnvironmentVariableW(L"DISNEY_WIDESCREEN", settings.widescreen ? L"1" : L"0");
     // Texturas HD: o renderizador GPU filtra as texturas do jogo ao desenhar.
@@ -382,14 +386,7 @@ void applyGameEnvironment(const Layout& layout, const Settings& settings, bool d
     SetEnvironmentVariableW(L"DISNEY_MOD_COOP_DIR", (layout.exeDir / L"mods" / L"disneys-extreme-skate-adventure-players-co-op").wstring().c_str());
     SetEnvironmentVariableW(L"DISNEY_IDIOMA",
                             settings.language.empty() ? nullptr : settings.language.c_str());
-    // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI). Only override it
-    // when the path is ASCII; otherwise its own default below the user profile
-    // is safer than a mojibake path.
-    if (hasAsciiOnly(layout.savesDir.wstring())) {
-        SetEnvironmentVariableW(L"DISNEY_SAVE_ROOT", layout.savesDir.wstring().c_str());
-    } else {
-        SetEnvironmentVariableW(L"DISNEY_SAVE_ROOT", nullptr);
-    }
+    SetEnvironmentVariableW(L"DISNEY_SAVE_ROOT", layout.savesDir.wstring().c_str());
     // RetroAchievements: o runtime lê a conta conectada pelo launcher (usuário e token).
     SetEnvironmentVariableW(L"DISNEY_RA_CONFIG", ra::configPath().wstring().c_str());
     for (const wchar_t* name : {
@@ -440,7 +437,77 @@ void nameGameWindow(DWORD processId) {
     }
 }
 
+// Starts the runtime with the player's settings, its output in game-session.log. Returns ERROR_SUCCESS and the
+// open process handle, or the Windows error.
+DWORD launchRuntime(const Layout& layout, const Settings& settings, bool diagnostics,
+                    PROCESS_INFORMATION& process) {
+    std::error_code ec;
+    fs::create_directories(layout.gameLog().parent_path(), ec);
+
+    applyGameEnvironment(layout, settings, diagnostics);
+
+    SECURITY_ATTRIBUTES security{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
+    HANDLE log = CreateFileW(layout.gameLog().c_str(), GENERIC_WRITE,
+                             FILE_SHARE_READ | FILE_SHARE_WRITE, &security, CREATE_ALWAYS,
+                             FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (log == INVALID_HANDLE_VALUE) {
+        log = CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &security,
+                          OPEN_EXISTING, 0, nullptr);
+    }
+    HANDLE input = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                               &security, OPEN_EXISTING, 0, nullptr);
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdOutput = log;
+    startup.hStdError = log;
+    startup.hStdInput = input;
+    const std::wstring dataArgument = relativeDataArgument(layout, layout.gameElf());
+    const std::wstring command =
+        quoteExecutableCommand(layout.runtimeExe(), {dataArgument});
+    logInfo(L"Iniciando jogo: " + command);
+    const BOOL started =
+        CreateProcessW(layout.runtimeExe().c_str(), const_cast<LPWSTR>(command.c_str()),
+                       nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr,
+                       layout.dataRoot.wstring().c_str(), &startup, &process);
+    const DWORD startError = started ? ERROR_SUCCESS : GetLastError();
+    if (log != INVALID_HANDLE_VALUE) CloseHandle(log);
+    if (input != INVALID_HANDLE_VALUE) CloseHandle(input);
+    return startError;
+}
+
 } // namespace
+
+int playWithoutWindow(const Layout& layout) {
+    std::wstring error;
+    layout.ensureUserDirectories(error);
+    Logger::instance().open(layout.launcherLog(), error);
+    logInfo(L"Launcher " DISNEY_LAUNCHER_VERSION_STRING L" iniciado sem janela (--play)");
+    logInfo(layout.describe());
+
+    if (!inspectPackageForLaunch(layout).ready) {
+        logError(L"O jogo ainda não foi instalado a partir da ISO.");
+        return kPlayNotInstalled;
+    }
+    Config config;
+    config.load(layout.configPath, error);
+
+    PROCESS_INFORMATION process{};
+    const DWORD startError =
+        launchRuntime(layout, config.settings(), config.settings().hangDiagnostics, process);
+    if (startError != ERROR_SUCCESS) {
+        logError(L"Não foi possível abrir o jogo: " + windowsErrorMessage(startError));
+        return 1;
+    }
+    CloseHandle(process.hThread);
+    nameGameWindow(process.dwProcessId);
+    WaitForSingleObject(process.hProcess, INFINITE);
+    DWORD exitCode = 0;
+    GetExitCodeProcess(process.hProcess, &exitCode);
+    CloseHandle(process.hProcess);
+    // Closing the window can end the process with -1, which the launcher window also treats as a normal exit.
+    return exitCode == 0xFFFFFFFFu ? 0 : static_cast<int>(exitCode);
+}
 
 class App::Impl {
 public:
@@ -1992,7 +2059,7 @@ void App::Impl::drawSettings(Gdiplus::Graphics& graphics, float left, float widt
                {L"3x", draft_.renderScale == 3},
                {L"4K/60", draft_.renderScale == 6}},
               {ActScale1, ActScale2, ActScale3, ActScale4k60});
-        pills(row(L"Renderizador", L"GPU usa OpenGL 3.3; software é um fallback mais lento."),
+        pills(row(L"Renderizador", L"GPU usa OpenGL 4.6; software é um fallback mais lento."),
               {{L"GPU", draft_.gpuRenderer}, {L"Software", !draft_.gpuRenderer}},
               {ActGpu, ActSoftware});
         pills(row(L"V-Sync nativo", L"Alinha o ritmo do jogo ao refresh do monitor."),
@@ -2786,40 +2853,11 @@ void App::Impl::startGame() {
 
     std::wstring error;
     layout_.ensureUserDirectories(error);
-    std::error_code ec;
-    fs::create_directories(layout_.gameLog().parent_path(), ec);
 
-    applyGameEnvironment(layout_, settings_, diagnosticsMode_ || settings_.hangDiagnostics);
-
-    SECURITY_ATTRIBUTES security{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
-    HANDLE log = CreateFileW(layout_.gameLog().c_str(), GENERIC_WRITE,
-                             FILE_SHARE_READ | FILE_SHARE_WRITE, &security, CREATE_ALWAYS,
-                             FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (log == INVALID_HANDLE_VALUE) {
-        log = CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &security,
-                          OPEN_EXISTING, 0, nullptr);
-    }
-    HANDLE input = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                               &security, OPEN_EXISTING, 0, nullptr);
-    STARTUPINFOW startup{};
-    startup.cb = sizeof(startup);
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdOutput = log;
-    startup.hStdError = log;
-    startup.hStdInput = input;
     PROCESS_INFORMATION process{};
-    const std::wstring dataArgument = relativeDataArgument(layout_, layout_.gameElf());
-    const std::wstring command =
-        quoteExecutableCommand(layout_.runtimeExe(), {dataArgument});
-    logInfo(L"Iniciando jogo: " + command);
-    const BOOL started =
-        CreateProcessW(layout_.runtimeExe().c_str(), const_cast<LPWSTR>(command.c_str()),
-                       nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr,
-                       layout_.dataRoot.wstring().c_str(), &startup, &process);
-    const DWORD startError = GetLastError();
-    if (log != INVALID_HANDLE_VALUE) CloseHandle(log);
-    if (input != INVALID_HANDLE_VALUE) CloseHandle(input);
-    if (!started) {
+    const DWORD startError =
+        launchRuntime(layout_, settings_, diagnosticsMode_ || settings_.hangDiagnostics, process);
+    if (startError != ERROR_SUCCESS) {
         const std::wstring message = L"Não foi possível abrir o jogo. Código Windows: " +
                                      std::to_wstring(startError) + L".\n" +
                                      windowsErrorMessage(startError);
@@ -2896,6 +2934,13 @@ void App::Impl::scrollHistory(int delta) {
 }
 
 void App::Impl::startUpdateCheck(bool manual) {
+    // RecompLauncher installs every release itself: an update from here would replace files under it.
+    if (underRecompLauncher()) {
+        updateStatus_ = L"O RecompLauncher mantém este jogo atualizado.";
+        if (manual) setPage(PageUpdates);
+        InvalidateRect(hwnd_, nullptr, FALSE);
+        return;
+    }
     if (updateChecking_) {
         if (manual) {
             setPage(PageUpdates);

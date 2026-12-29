@@ -18,7 +18,7 @@ O repositório é o código-fonte do projeto. Binários de terceiros, builds loc
 A Release 0.5.0 foi autorizada pelo responsável e é distribuída sem assinatura Authenticode. Cada Release pode conter:
 
 - `DisneySkateSetup-<versão>.exe`, assinado quando houver certificado.
-- `DisneySkate-<versão>-portable.zip`, com o launcher e todos os arquivos sob `DisneySkate-<versão>/`.
+- `DisneySkate-<versão>-windows-x64.zip`, com o launcher e todos os arquivos sob `DisneySkate-<versão>/`.
 - `SHA256SUMS.txt`.
 
 O payload interno é limitado a:
