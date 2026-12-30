@@ -1,6 +1,10 @@
 # Disney's Extreme Skate Adventure — versão para Windows/Mac
 
 <p align="center">
+  <a href="https://recomplauncher.com/game/recomp-ps2-pc-disneys-extreme-skate-adventure"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
+<p align="center">
   <img src="docs/mosaico-fases.png" alt="Mosaico de 16 capturas de tela do jogo rodando no Windows: Mundo do Zurg, selva do Rei Leão e uma cidade com a Mallie Ann" width="100%">
 </p>
 
@@ -61,8 +65,12 @@ Controles testados: **Xbox 360** e **GameSir Nova Lite** (cabo USB ou dongle, em
 
 ## Requisitos
 
-- Windows x64, placa de vídeo com **OpenGL 3.3** e cerca de **2,3 GB** livres.
+- Windows x64, placa de vídeo com **OpenGL 4.6** e cerca de **2,3 GB** livres.
 - Processador e memória mínimos ainda não foram medidos.
+
+## RecompLauncher
+
+A 0.10.1 traz o `recomplauncher.json`: instalação pela ISO, Jogar direto no jogo e ajustes pela página do [RecompLauncher](https://recomplauncher.com), com dados e saves na pasta `recompdata`. Compilado e com a suíte de testes passando; ainda não testado em jogo ([detalhes](docs/historico-tecnico.md#integração-com-o-recomplauncher-29122026)).
 
 ## Desempenho
 

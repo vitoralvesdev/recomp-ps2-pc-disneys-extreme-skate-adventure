@@ -167,6 +167,65 @@ int runInstall(const ds::Layout& layout, const std::wstring& isoPath) {
     return result.cancelled ? 3 : 1;
 }
 
+// --prepare --game=<iso>: the setup step RecompLauncher runs before the first Play and after every update
+// (recomplauncher.json "prepare"). No window, no questions: "progress <0..1> <text>" lines in UTF-8,
+// "wrong-input game <reason>" for a refused disc image, the reason of a failure on the last line.
+int runPrepare(const ds::Layout& layout, const std::wstring& isoPath) {
+    std::wstring error;
+    if (!layout.ensureUserDirectories(error)) {
+        writeLine(L"ERRO: " + error);
+        return 1;
+    }
+    ds::Logger::instance().open(layout.launcherLog(), error);
+
+    if (ds::inspectPackageForLaunch(layout).ready) {
+        writeLine(L"progress 1 Already built");
+        return 0;
+    }
+    if (isoPath.empty()) {
+        writeLine(L"ERRO: escolha a ISO americana de PlayStation 2 (SLUS_206.07).");
+        return 1;
+    }
+    if (!ds::fileExists(isoPath)) {
+        writeLine(L"wrong-input game Arquivo não encontrado: " + isoPath);
+        return 2;
+    }
+
+    const auto oneLine = [](std::wstring text) {
+        std::replace(text.begin(), text.end(), L'\r', L' ');
+        std::replace(text.begin(), text.end(), L'\n', L' ');
+        return text;
+    };
+    ds::Config config;
+    config.load(layout.configPath, error);
+    ds::Settings settings = config.settings();
+    ds::CancelToken cancel;
+    int lastPercent = -1;
+    bool discRefused = false;
+    const ds::InstallResult result = ds::performInstall(
+        layout, settings, {isoPath, false}, cancel, [&](const ds::InstallEvent& event) {
+            if (!event.logLine.empty()) writeLine(L"  " + event.logLine);
+            if (event.step == ds::InstallStep::Validate && event.state == ds::StepState::Failed)
+                discRefused = true;
+            const int percent = std::clamp(event.overallPercent, 0, 100);
+            if (percent == lastPercent && event.state == ds::StepState::Running) return;
+            lastPercent = percent;
+            const std::wstring fraction =
+                percent >= 100 ? std::wstring(L"1")
+                               : (percent < 10 ? L"0.0" : L"0.") + std::to_wstring(percent);
+            writeLine(L"progress " + fraction + L" " + oneLine(event.message));
+        });
+
+    config.settings() = settings;
+    config.save(layout.configPath, error);
+    if (result.ok) {
+        writeLine(L"progress 1 " + oneLine(result.message));
+        return 0;
+    }
+    writeLine((discRefused ? L"wrong-input game " : L"ERRO: ") + oneLine(result.message));
+    return discRefused ? 2 : 1;
+}
+
 void printHelp() {
     writeLine(L"Disney's Extreme Skate Adventure - launcher nativo");
     writeLine();
@@ -176,6 +235,8 @@ void printHelp() {
     writeLine(L"  \"...exe\" --atualizar-manifesto                         Regera o manifesto apos recompilar o runtime.");
     writeLine(L"  \"...exe\" --iso <imagem> --verificar                   Valida uma ISO NTSC-U.");
     writeLine(L"  \"...exe\" --instalar <imagem>                          Instala sem interface.");
+    writeLine(L"  \"...exe\" --prepare --game=<imagem>                    Instala para o RecompLauncher.");
+    writeLine(L"  \"...exe\" --play                                       Abre o jogo sem a janela do launcher.");
     writeLine(L"  \"...exe\" --diagnostico                                Abre com diagnóstico de travamentos.");
     writeLine(L"  \"...exe\" --versao                                     Mostra a versão.");
     writeLine();
@@ -192,6 +253,9 @@ struct Arguments {
     std::wstring iso;
     std::wstring installIso;
     bool install = false;
+    bool prepare = false;
+    bool play = false;
+    std::wstring game; // --game, the disc image for --prepare
 };
 
 Arguments parseArguments(int argc, wchar_t** argv) {
@@ -212,6 +276,12 @@ Arguments parseArguments(int argc, wchar_t** argv) {
             result.help = true;
         } else if (_wcsicmp(argument.c_str(), L"--iso") == 0 && i + 1 < argc) {
             result.iso = argv[++i];
+        } else if (_wcsicmp(argument.c_str(), L"--prepare") == 0) {
+            result.prepare = true;
+        } else if (_wcsicmp(argument.c_str(), L"--play") == 0) {
+            result.play = true;
+        } else if (_wcsnicmp(argument.c_str(), L"--game=", 7) == 0) {
+            result.game = argument.substr(7);
         } else if (_wcsicmp(argument.c_str(), L"--instalar") == 0) {
             result.install = true;
             if (i + 1 < argc && argv[i + 1][0] != L'-') result.installIso = argv[++i];
@@ -260,6 +330,18 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         } else {
             result = runInstall(layout, arguments.installIso);
         }
+        CoUninitialize();
+        return result;
+    }
+
+    if (arguments.prepare) {
+        ensureOutput();
+        const int result = runPrepare(layout, arguments.game);
+        CoUninitialize();
+        return result;
+    }
+    if (arguments.play) {
+        const int result = ds::playWithoutWindow(layout);
         CoUninitialize();
         return result;
     }

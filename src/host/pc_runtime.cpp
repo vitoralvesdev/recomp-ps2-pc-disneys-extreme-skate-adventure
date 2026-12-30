@@ -1474,7 +1474,12 @@ void PS2Runtime::configureIoPathsFromElf(const std::string &elfPath)
     if(const char* home=std::getenv("XDG_DATA_HOME"))
         paths.mcRoot=std::filesystem::path(home)/"HighSky"/"DisneysExtremeSkateAdventure"/"Saves"/"profile-1";
 #endif
+#if defined(_WIN32)
+    // Wide environment: a folder with accents (the RecompLauncher library, a user name) must stay intact.
+    if(const wchar_t* overridePath=_wgetenv(L"DISNEY_SAVE_ROOT"))paths.mcRoot=overridePath;
+#else
     if(const char* overridePath=std::getenv("DISNEY_SAVE_ROOT"))paths.mcRoot=std::filesystem::u8path(overridePath);
+#endif
     std::filesystem::create_directories(paths.mcRoot);
     setIoPaths(paths);
     std::cout<<"[native-save] Windows files: "<<paths.mcRoot<<std::endl;

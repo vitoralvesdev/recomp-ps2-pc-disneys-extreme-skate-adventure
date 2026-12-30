@@ -11,7 +11,7 @@ $PackageRoot = (Resolve-Path -LiteralPath $PackageRoot).Path
 $version = Get-DisneyPackageVersion $ProjectRoot
 $launcherName = "Disney's Extreme Skate Adventure.exe"
 $required = @(
-    $launcherName, 'README.md', 'BUILD-INFO.txt', 'package-files.sha256',
+    $launcherName, 'README.md', 'BUILD-INFO.txt', 'package-files.sha256', 'recomplauncher.json',
     'scripts/Build.Common.psm1', 'scripts/Preparar-Dados-Nativos.ps1',
     'scripts/Instalar-Audios-Originais.py', 'scripts/Recuperar-Trilha-ISO.ps1',
     'scripts/music-recovery/install_music.py',
@@ -43,7 +43,7 @@ if ($moduleImport -lt 0 -or $firstProgress -lt 0 -or $moduleImport -gt $firstPro
 $forbiddenDirectories = @('original', 'assets', 'game', 'mc0', 'mc1', 'analysis', 'logs', 'build', 'dist', 'saves')
 $forbiddenExtensions = @('.iso', '.chd', '.cso', '.cue', '.wad', '.hed', '.elf', '.irx', '.pss', '.vag',
     '.bin', '.pdb', '.log', '.7z', '.rar', '.dmp', '.dump', '.pfx', '.pem', '.key')
-$allowedRoot = @($launcherName, 'README.md', 'BUILD-INFO.txt', 'package-files.sha256', 'launcher.portable')
+$allowedRoot = @($launcherName, 'README.md', 'BUILD-INFO.txt', 'package-files.sha256', 'launcher.portable', 'recomplauncher.json')
 $allowedScripts = @('scripts/Build.Common.psm1', 'scripts/Preparar-Dados-Nativos.ps1',
     'scripts/Instalar-Audios-Originais.py', 'scripts/Recuperar-Trilha-ISO.ps1',
     'scripts/music-recovery/install_music.py')

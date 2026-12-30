@@ -4862,3 +4862,38 @@ Quem quiser contribuir deve falar antes com o responsável pelo projeto. Toda a 
 - **Mac:** a release leva `DisneySkateSetup.pkg` e `DisneySkate.dmg`, gerados num Mac por `scripts/mac/package.sh` a partir da branch. A validação em jogo no Mac é informação do responsável, sem detalhe do que foi conferido.
 - **Dante no Mac:** o launcher do Mac só oferecia o CJ e `launch_settings.cpp` não definia `DISNEY_MOD_DANTE_DIR`, então os arquivos iam no pacote sem como ligar o mod. A página MODS (`DisneyLauncher.swift`, `Views.swift`) ganhou o Dante, a lista `mods` do `config.ini` passa a guardar um ou os dois e o jogo recebe a pasta do mod. O código do mod em `disc_overlay.cpp` e `native_audio.cpp` já era comum aos dois sistemas. Pacotes gerados e jogo compilado a partir do código empacotado; o mod não foi visto em jogo no Mac. O co-op continua oferecido só no Windows.
 - **Cópia instalada antiga no Mac:** depois de atualizar o app, a página MODS acusava os arquivos do Dante como ausentes. O código e os mods só são copiados para `Application Support` em **Instalar**, e `refresh()` considerava instalado qualquer jogo completo. `package.sh` passa a gravar `source-commit` no app; o launcher grava `.source-commit` na cópia instalada e, se forem diferentes, pede **Atualizar instalação** (mesma ISO, reaproveitando o que já foi gerado). Visto pelo responsável no app antigo; a correção compilou no workflow do macOS. Depois dela o responsável relatou que o Dante funcionou no Mac (28/12/2026), sem detalhar o que foi conferido.
+
+## Integração com o RecompLauncher (29/12/2026)
+
+Base: [guia do desenvolvedor](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md) e
+[SDK](https://recomplauncher.com/sdk). Branch `feat/recomplauncher-integration`.
+
+- `recomplauncher.json` na raiz: ISO `SLUS_206.07`, `prepare` (`--prepare --game=<iso>`, `keeps_copy`), `start`
+  (`--play`), saves, pastas, ajustes em `{data}/launcher/config.ini` (resolução, janela, widescreen, texturas,
+  idioma, mods) e requisitos.
+- `src/launcher/main.cpp`: `--prepare` emite `progress`, `wrong-input game` e `Already built`; `--play` usa
+  `ds::playWithoutWindow` (`app.cpp`), que compartilha `launchRuntime` com o botão JOGAR. Sem instalação, sai com 20.
+- `layout.cpp` e `src/host/main.cpp`: `RECOMPLAUNCHER_DATA` vira a raiz de dados (depois de `DISNEY_DATA_ROOT`).
+  O login do RetroAchievements vai para o mesmo lugar.
+- `pc_runtime.cpp`: `DISNEY_SAVE_ROOT` lido com `_wgetenv`; o filtro de caminho ASCII saiu do launcher e do runtime,
+  então pasta com acento não manda mais o save para `%LOCALAPPDATA%`. Quem usa o ZIP com o repositório ou o pacote
+  em caminho com acento passa a ver os saves em `game\mc0`, e não em `%LOCALAPPDATA%`.
+- Com `RECOMPLAUNCHER=1` não há busca de atualização. `RECOMPLAUNCHER_MODE=bigpicture` abre em tela cheia. Os
+  ícones de botão já seguem o controle em uso.
+- Pacote: o ZIP passa a `DisneySkate-<versão>-windows-x64.zip` e leva o `recomplauncher.json`.
+- Requisito corrigido no README: o renderizador GPU pede contexto OpenGL 4.6 (`gs_gl.cpp`, `contextHints(6)`);
+  o README e a tela de configurações diziam 3.3, e os dois foram corrigidos.
+- **Saves de quem já instalou pelo RecompLauncher:** ficavam em `game\mc0` e passam para `recompdata\saves`, sem
+  cópia automática (regra do guia). Avisar nas notas da release.
+- **O que não foi feito:** login do RetroAchievements dentro do jogo (hoje, com Easy Setup, só desligando-o uma vez
+  para abrir o launcher), CHD, pacote Mac, `LICENSE`, releases pelo CI e a decisão sobre os arquivos do CJ e do Dante.
+- **Versão 0.10.1 (29/12/2026):** compilação Release em `build\port` e CTest 7/7. Duas falhas eram do ambiente, não do
+  código: o `tools\cmake` roda em integridade baixa e o link não sobrescreve arquivos com rótulo médio (`runtime\` e o
+  `.exe` da raiz), então o runtime saiu em `build\runtime-out` (`-Ddisney_runtime_output_dir`); e os testes de
+  `dist\native-tools` precisam dessa pasta no `PATH` para achar as DLLs de mídia (`0xc0000135` sem ela). O app do Mac
+  não mudou: a release leva o `.dmg` e o `.pkg` da 0.10.0.
+- **`--prepare` do pacote 0.10.1** (extraído fora do projeto, com `RECOMPLAUNCHER=1` e a ISO): saiu com 0 e instalou
+  em `recompdata`; a segunda execução respondeu `progress 1 Already built` em 1,4 s.
+- **O que não foi medido:** jogo não aberto e nada testado dentro do RecompLauncher antes da publicação. O
+  `recomplauncher.json` foi conferido contra o schema publicado com um validador próprio (não com uma biblioteca de
+  JSON Schema).

@@ -1,4 +1,5 @@
 #include "retroachievements.h"
+#include "layout.h"
 
 #include "json.h"
 #include "version.h"
@@ -72,6 +73,7 @@ fs::path configPath() {
     wchar_t buffer[32768]{};
     const DWORD length = GetEnvironmentVariableW(L"DISNEY_RA_CONFIG", buffer, 32768);
     if (length > 0 && length < 32768) return fs::path(buffer);
+    if (const fs::path data = recompLauncherData(); !data.empty()) return data / L"retroachievements.ini";
     return localAppDataDirectory() / L"HighSky" / L"DisneysExtremeSkateAdventure" /
            L"retroachievements.ini";
 }

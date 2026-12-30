@@ -9,7 +9,17 @@ bool isDirectory(const fs::path& path) {
     return fs::is_directory(path, ec);
 }
 
+std::wstring environmentValue(const wchar_t* name) {
+    wchar_t buffer[32768]{};
+    const DWORD length = GetEnvironmentVariableW(name, buffer, 32768);
+    return length > 0 && length < 32768 ? std::wstring(buffer, length) : std::wstring();
+}
+
 } // namespace
+
+bool underRecompLauncher() { return environmentValue(L"RECOMPLAUNCHER") == L"1"; }
+
+fs::path recompLauncherData() { return environmentValue(L"RECOMPLAUNCHER_DATA"); }
 
 Layout Layout::detect(const fs::path& exePath) {
     Layout layout;
@@ -18,12 +28,12 @@ Layout Layout::detect(const fs::path& exePath) {
 
     // Optional override used by portable installs on non-system drives and by
     // automated tests that must not touch the real user profile.
-    wchar_t dataRootOverride[32768]{};
-    const DWORD overrideLength =
-        GetEnvironmentVariableW(L"DISNEY_DATA_ROOT", dataRootOverride, 32768);
-    if (overrideLength > 0 && overrideLength < 32768) {
+    // Under RecompLauncher everything the game writes goes to its data folder (recompdata).
+    fs::path dataRootOverride = environmentValue(L"DISNEY_DATA_ROOT");
+    if (dataRootOverride.empty()) dataRootOverride = recompLauncherData();
+    if (!dataRootOverride.empty()) {
         layout.portable = false;
-        layout.dataRoot = fs::path(dataRootOverride);
+        layout.dataRoot = dataRootOverride;
         layout.gameDir = layout.dataRoot / L"game";
         const fs::path localRuntime = layout.exeDir / L"runtime";
         layout.runtimeDir =

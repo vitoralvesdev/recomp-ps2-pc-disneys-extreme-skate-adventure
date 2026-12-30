@@ -215,7 +215,10 @@ namespace
 
         // Layout: DISNEY_DATA_ROOT override, portable package (this repository or the ZIP), or installed copy.
         fs::path dataRoot, gameDir, savesDir, logsDir, stateDir;
-        if (const wchar_t *overrideRoot = _wgetenv(L"DISNEY_DATA_ROOT"); overrideRoot && *overrideRoot)
+        const wchar_t *overrideRoot = _wgetenv(L"DISNEY_DATA_ROOT");
+        if (!overrideRoot || !*overrideRoot)
+            overrideRoot = _wgetenv(L"RECOMPLAUNCHER_DATA"); // as src/launcher/layout.cpp
+        if (overrideRoot && *overrideRoot)
         {
             dataRoot = overrideRoot;
             gameDir = dataRoot / L"game";
@@ -318,10 +321,7 @@ namespace
         setDefault(L"DISNEY_IDIOMAS_DIR", ((launcherDir.empty() ? root : launcherDir) / L"languages").wstring());
         if (!language.empty() && asciiOnly(std::wstring(language.begin(), language.end())))
             setDefault(L"DISNEY_IDIOMA", std::wstring(language.begin(), language.end()));
-        // The runtime reads DISNEY_SAVE_ROOT with getenv (ANSI): like the launcher, only an ASCII path is passed;
-        // otherwise the runtime's own default below LOCALAPPDATA is used.
-        if (asciiOnly(savesDir.wstring()))
-            setDefault(L"DISNEY_SAVE_ROOT", savesDir.wstring());
+        setDefault(L"DISNEY_SAVE_ROOT", savesDir.wstring());
         if (hangDiagnostics && !envSet(L"DISNEY_HANG_DIAGNOSTICS"))
         {
             const fs::path reports = logsDir / L"hang-reports";
