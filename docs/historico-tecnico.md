@@ -4928,3 +4928,18 @@ Base: [guia do desenvolvedor](https://github.com/elripalda/RecompLauncher/blob/m
 - **O que não foi medido:** jogo não aberto e nada testado dentro do RecompLauncher antes da publicação. O
   `recomplauncher.json` foi conferido contra o schema publicado com um validador próprio (não com uma biblioteca de
   JSON Schema).
+
+## RetroAchievements no RecompLauncher (31/12/2026)
+
+- A [página do jogo](https://recomplauncher.com/game/recomp-ps2-pc-disneys-extreme-skate-adventure) citava as
+  conquistas só no texto, sem a nota "Works with RetroAchievements (casual)": faltava `"retroachievements": true`
+  no `recomplauncher.json` (guia e schema publicados do RecompLauncher). O campo foi acrescentado; o arquivo é o
+  mesmo nos pacotes do Windows (`scripts/Empacotar-Instalador.ps1`) e do Mac (`scripts/mac/package.sh`).
+- O catálogo lê o arquivo de dentro de cada release, nunca do repositório. Os `.zip` já publicados (0.10.1 do
+  Windows e 0.10.2 do Mac) levam o arquivo antigo.
+- **Release 0.10.3:** os dois `.zip` publicados foram reempacotados trocando só o `recomplauncher.json` (e a linha dele em
+  `package-files.sha256`, no Windows); instaladores anexados sem mudança. A versão em `version.h` e afins foi para
+  0.10.3, mas os binários publicados seguem 0.10.1 (Windows) e 0.10.2 (Mac).
+- O schema descreve o campo para quem usa a parte de RetroAchievements da biblioteca Recomp Achievements, só em
+  modo casual. O port usa o `rcheevos` direto: casual por padrão, com hardcore opcional no launcher.
+- **Não medido:** nada compilado; os pacotes reempacotados não foram instalados nem abertos; o selo não foi visto no site.

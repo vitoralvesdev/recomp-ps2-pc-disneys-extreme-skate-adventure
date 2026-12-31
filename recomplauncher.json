@@ -2,6 +2,7 @@
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "repo": "vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure",
+  "retroachievements": true,
   "inputs": [
     {
       "id": "game",
