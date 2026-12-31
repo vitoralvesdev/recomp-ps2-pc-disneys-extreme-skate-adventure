@@ -72,7 +72,7 @@ Controles testados: **Xbox 360** e **GameSir Nova Lite** (cabo USB ou dongle, em
 
 A 0.10.1 traz o `recomplauncher.json`: instalação pela ISO, Jogar direto no jogo e ajustes pela página do [RecompLauncher](https://recomplauncher.com), com dados e saves na pasta `recompdata`. Compilado e com a suíte de testes passando; ainda não testado em jogo ([detalhes](docs/historico-tecnico.md#integração-com-o-recomplauncher-29122026)).
 
-A 0.10.2 leva o mesmo ao Mac (`DisneySkate-0.10.2-macos-arm64.zip`), experimental: a instalação pela ISO foi testada fora do RecompLauncher; o jogo não foi aberto por ele ([detalhes](docs/historico-tecnico.md#recomplauncher-no-mac-31122026)).
+A 0.10.2 leva o mesmo ao Mac (`DisneySkate-0.10.2-macos-arm64.zip`), experimental e só com a ISO, sem Xcode nem Homebrew: a instalação foi testada fora do RecompLauncher; o jogo do pacote ainda não foi aberto ([detalhes](docs/historico-tecnico.md#recomplauncher-no-mac-31122026)).
 
 ## Desempenho
 

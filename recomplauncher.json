@@ -134,14 +134,13 @@
         "os": "macOS 14 or newer",
         "cpu": "Any Apple Silicon Mac (M1 or newer)",
         "gpu": "The chip's own",
-        "storage": "About 8 GB"
+        "storage": "About 4 GB"
       }
     },
     "minimum": {
       "os": "Windows 10 or 11, 64-bit",
       "gpu": "A graphics card with OpenGL 4.6",
       "storage": "About 2.3 GB"
-    },
-    "notes": "On a Mac the game is compiled on your computer: install Apple's command line tools (xcode-select --install), Homebrew, and then: brew install cmake ninja pkg-config ffmpeg python."
+    }
   }
 }

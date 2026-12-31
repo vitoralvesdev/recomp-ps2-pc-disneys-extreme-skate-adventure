@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build the Mac launcher and its installer. They carry the port and, as on Windows, the mod files;
-# no file from the game disc is included.
+# Build the Mac launcher and its installer. As on Windows, they carry the built game (scripts/mac/dist.sh),
+# the translations and the mod files; the data of the game comes from the player's disc.
 #
 #   scripts/mac/package.sh
 #     dist/mac/DisneySkateSetup.pkg   installer: puts the launcher in /Applications
@@ -17,6 +17,15 @@ app="$out/image/$name.app"
 rm -rf "$out"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out/icon.iconset" "$out/pkgroot"
 
+dist="$root/build/macos-dist"
+if [ ! -x "$dist/runtime/DisneySkateRuntime" ]; then
+    # CI has no disc to build the game from: there, only check that the launcher compiles.
+    [ -n "${CI:-}" ] || { echo "Build the game first: scripts/mac/dist.sh" >&2; exit 2; }
+    swiftc -parse-as-library -O -target arm64-apple-macos14.0 src/platform/macos/launcher/*.swift -o "$out/DisneyLauncher"
+    echo "launcher compiled; no package without the built game"
+    exit 0
+fi
+
 swiftc -parse-as-library -O -target arm64-apple-macos14.0 \
     src/platform/macos/launcher/*.swift -o "$app/Contents/MacOS/DisneyLauncher"
 
@@ -28,9 +37,6 @@ done
 iconutil -c icns "$out/icon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 cp docs/capa-jogo.png "$app/Contents/Resources/capa-jogo.png"
 cp "docs/releases/$version.md" "$app/Contents/Resources/releases.md"
-# Lets the launcher tell that the installed copy of the sources is from another build.
-git rev-parse HEAD >"$app/Contents/Resources/source-commit"
-
 cat >"$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -49,13 +55,21 @@ cat >"$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# The port's sources, as tracked by git, with the mods. tools/ only contributes what runs on the Mac.
-{
-    git ls-files -- . ':!tools' ':!docs' ':!publicacao'
-    git ls-files -- tools/PS2Recomp tools/aot
-} >"$out/sources.txt"
-COPYFILE_DISABLE=1 tar -czf "$app/Contents/Resources/source.tar.gz" -T "$out/sources.txt"
+# The game. Its folder is named "runtime", so it finds languages/ and mods/ one level up.
+port="$app/Contents/Resources/port"
+mkdir -p "$port/runtime"
+cp "$dist/runtime/DisneySkateRuntime" "$port/runtime/"
+cp "$dist/music-recovery/DisneyMusicRecover" "$port/"
+git ls-files -z -- mods languages | while IFS= read -r -d '' file; do
+    mkdir -p "$port/$(dirname "$file")"
+    cp "$file" "$port/$file"
+done
+cp build/ffmpeg-mac/prefix/COPYING.LGPLv2.1 "$port/FFmpeg-COPYING.LGPLv2.1"
+echo "FFmpeg 7.1.1 (https://ffmpeg.org), LGPL 2.1 or later, linked statically; built with scripts/mac/ffmpeg.sh" \
+    "from the port's repository." >"$port/FFmpeg-NOTICE.txt"
 
+strip -x "$port/runtime/DisneySkateRuntime" "$port/DisneyMusicRecover"
+codesign --force --sign - "$port/runtime/DisneySkateRuntime" "$port/DisneyMusicRecover"
 codesign --force --deep --sign - "$app"
 
 # Installer. Not relocatable, so that it always installs into /Applications.

@@ -153,8 +153,7 @@ private struct PlayPage: View {
                 }
             }
             Spacer()
-            Card(title: model.installed ? "Pronto para jogar"
-                 : model.outdated ? "Instalação desatualizada" : "Jogo não instalado") {
+            Card(title: model.installed ? "Pronto para jogar" : "Jogo não instalado") {
                 HStack(spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
                         Picker("Idioma", selection: $model.language) {
@@ -168,8 +167,7 @@ private struct PlayPage: View {
                     Button {
                         model.installed ? model.play() : (model.page = .install)
                     } label: {
-                        Text(model.playing ? "JOGANDO..." : model.installed ? "▶  JOGAR"
-                             : model.outdated ? "ATUALIZAR" : "INSTALAR")
+                        Text(model.playing ? "JOGANDO..." : model.installed ? "▶  JOGAR" : "INSTALAR")
                             .font(.title.bold()).foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 60)
                             .background(model.playing ? borderColor : playColor, in: RoundedRectangle(cornerRadius: 12))
@@ -192,20 +190,11 @@ private struct PlayPage: View {
 private struct InstallPage: View {
     @ObservedObject var model: Model
 
-    private func requirement(_ ok: Bool, _ name: String, _ help: String) -> some View {
-        HStack(alignment: .top) {
-            Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(ok ? success : danger)
-            Text(ok ? name : "\(name) — \(help)").foregroundStyle(textColor).textSelection(.enabled)
-        }
-    }
-
     var body: some View {
         VStack(spacing: 12) {
             Card(title: "Instalar o jogo") {
                 Note("Selecione a imagem do disco de PlayStation 2 (edição americana). Os arquivos são extraídos e "
-                     + "preparados apenas neste computador. Precisa de cerca de 20 GB livres.")
-                requirement(model.hasTools, "Ferramentas de linha de comando da Apple", "no Terminal: xcode-select --install")
-                requirement(model.hasBrew, "Homebrew", "instale em https://brew.sh")
+                     + "preparados apenas neste computador. Precisa de cerca de 5 GB livres.")
                 HStack {
                     Text(model.lastDisc.isEmpty ? "Nenhuma ISO escolhida" : model.lastDisc)
                         .lineLimit(1).truncationMode(.middle).foregroundStyle(mutedColor)
@@ -213,12 +202,12 @@ private struct InstallPage: View {
                     Button("Selecionar ISO") { model.chooseDisc() }.disabled(model.installing)
                 }
                 HStack {
-                    Button(model.installed ? "Reinstalar" : model.outdated ? "Atualizar instalação" : "Instalar jogo") { model.install() }
+                    Button(model.installed ? "Reinstalar" : "Instalar jogo") { model.install() }
                         .buttonStyle(.borderedProminent)
                         .disabled(model.installing || model.playing || model.lastDisc.isEmpty)
                     if model.installing { Button("Cancelar") { model.cancelInstall() } }
-                    if (model.installed || model.outdated) && !model.installing {
-                        if model.installed { Button("Jogar") { model.page = .play } }
+                    if model.installed && !model.installing {
+                        Button("Jogar") { model.page = .play }
                         Spacer()
                         Button("Desinstalar jogo", role: .destructive) { model.uninstall() }.disabled(model.playing)
                     }
@@ -260,9 +249,9 @@ private struct ModsPage: View {
                  + "truques do Kid, cartão na roleta de seleção, música, vídeo e vozes próprios.")
             if model.installed {
                 status("dante")
-                Button("Abrir a pasta dos mods") { model.open(sourceDir.appendingPathComponent("mods")) }
+                Button("Abrir a pasta dos mods") { model.open(portDir.appendingPathComponent("mods")) }
             } else {
-                Note("Os arquivos dos mods são copiados na instalação do jogo.")
+                Note("Os arquivos dos mods já vêm no aplicativo.")
             }
         }
     }

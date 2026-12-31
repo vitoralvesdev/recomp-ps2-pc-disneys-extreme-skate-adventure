@@ -1,8 +1,7 @@
 // macOS launcher: the counterpart of src/launcher (Win32), with the same pages, config.ini,
 // retroachievements.ini and save folder. The model is here; the screens are in Views.swift.
 //
-// The .app carries only the port (Resources/source.tar.gz). Installing unpacks it under
-// Application Support and runs scripts/mac/build.sh there, so nothing from the disc is ever distributed.
+// The .app carries the built game (Resources/port); installing only extracts the data from the player's disc.
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -22,12 +21,11 @@ let logsDir = dataDir.appendingPathComponent("logs")
 let configFile = dataDir.appendingPathComponent("launcher/config.ini")
 let accountFile = userDir.appendingPathComponent("retroachievements.ini")
 let savesDir = userDir.appendingPathComponent(recompData == nil ? "Saves/profile-1" : "saves/profile-1")
-let runtimeFile = sourceDir.appendingPathComponent("runtime/DisneySkateRuntime")
+// The built game, its translations and the mods travel inside the app.
+let portDir = Bundle.main.resourceURL!.appendingPathComponent("port")
+let runtimeFile = portDir.appendingPathComponent("runtime/DisneySkateRuntime")
+let musicTool = portDir.appendingPathComponent("DisneyMusicRecover")
 let discFile = sourceDir.appendingPathComponent("original/extracted/SLUS_206.07")
-let installedCommitFile = sourceDir.appendingPathComponent(".source-commit")
-let bundledCommit = Bundle.main.url(forResource: "source-commit", withExtension: nil)
-    .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-
 let repository = "vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure"
 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
 
@@ -128,8 +126,7 @@ enum Page: String, CaseIterable {
 
 enum StepState { case pending, running, done, failed }
 
-let installSteps = ["Ferramentas do disco", "Extrair o jogo e gerar o código", "Preparar o áudio",
-                    "Compilar o jogo", "Verificar a instalação"]
+let installSteps = ["Extrair o disco", "Converter efeitos e vozes", "Converter as músicas"]
 
 @MainActor
 final class Model: ObservableObject {
@@ -162,8 +159,6 @@ final class Model: ObservableObject {
     @Published var loginMessage = ""
 
     @Published var installed = false
-    /// The game is there, but it was installed by another build of the app.
-    @Published var outdated = false
     @Published var installing = false
     @Published var playing = false
     @Published var steps = [StepState](repeating: .pending, count: installSteps.count)
@@ -177,15 +172,12 @@ final class Model: ObservableObject {
     private var installer: Process?
     private var cancelled = false
 
-    var hasTools: Bool { FileManager.default.fileExists(atPath: "/Library/Developer/CommandLineTools/usr/bin/clang")
-        || FileManager.default.fileExists(atPath: "/Applications/Xcode.app/Contents/Developer") }
-    var hasBrew: Bool { FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/brew") }
-    /// Files of a mod that are not in the installed copy; the same ones the Windows package carries.
+    /// Files of a mod that are not in the app; the same ones the Windows package carries.
     func missingModFiles(_ id: String) -> [String] {
         ["models/\(id)/\(id).skin.ps2", "models/\(id)/\(id).tex.ps2", "models/\(id)/\(id).cas.ps2", "foto.bin",
          "musica/\(id).wav", "video/\(id).pss", "vozes/\(id)_bail01.wav", "vozes/\(id)_trick01.wav"]
             .filter { !FileManager.default.fileExists(atPath:
-                sourceDir.appendingPathComponent("mods/disneys-extreme-skate-adventure-\(id)-skater/\($0)").path) }
+                portDir.appendingPathComponent("mods/disneys-extreme-skate-adventure-\(id)-skater/\($0)").path) }
     }
     var saveCount: Int {
         (FileManager.default.enumerator(at: savesDir, includingPropertiesForKeys: [.isRegularFileKey])?
@@ -220,13 +212,7 @@ final class Model: ObservableObject {
     }
 
     func refresh() {
-        let files = FileManager.default
-        let complete = files.isExecutableFile(atPath: runtimeFile.path) && files.fileExists(atPath: discFile.path)
-            && files.fileExists(atPath: sourceDir.appendingPathComponent("assets/native/audio/catalog.tsv").path)
-        // Updating the app does not touch the installed copy (code and mods): it has to be installed again.
-        outdated = complete && bundledCommit != nil
-            && (try? String(contentsOf: installedCommitFile, encoding: .utf8)) != bundledCommit
-        installed = complete && !outdated
+        installed = hasGameData()
     }
 
     private func store(_ key: String, _ value: String) {
@@ -308,15 +294,13 @@ final class Model: ObservableObject {
 
     func install() {
         guard !installing, !playing else { return }
-        guard let archive = Bundle.main.url(forResource: "source", withExtension: "tar.gz") else {
-            return show("O aplicativo está incompleto (sem source.tar.gz).")
-        }
         let iso = URL(fileURLWithPath: lastDisc)
         if let problem = checkDisc(iso) { return show(problem) }
-        guard hasTools, hasBrew else { return show("Instale antes as ferramentas listadas acima.") }
+        guard let executable = Bundle.main.executableURL else { return }
         do {
-            try FileManager.default.createDirectory(at: sourceDir, withIntermediateDirectories: true)
             try FileManager.default.createDirectory(at: logsDir, withIntermediateDirectories: true)
+            // "Reinstalar" extracts again: --prepare does nothing while the catalog is there.
+            try? FileManager.default.removeItem(at: sourceDir.appendingPathComponent("assets/native/audio/catalog.tsv"))
         } catch { return show(error.localizedDescription) }
         installing = true
         cancelled = false
@@ -324,11 +308,8 @@ final class Model: ObservableObject {
         installLog = []
         steps = [StepState](repeating: .pending, count: installSteps.count)
         steps[0] = .running
-        show("Instalando. A primeira vez demora bastante.", error: false)
-        let script = sourceDir.appendingPathComponent("scripts/mac/build.sh").path
-        // Extraction and build share one process so that cancelling stops whichever is running.
-        installer = run("/bin/bash", ["-c", "/usr/bin/tar -xzf \"$1\" -C \"$2\" && exec /bin/bash \"$3\" \"$4\"", "install",
-                                      archive.path, sourceDir.path, script, iso.path],
+        show("Instalando.", error: false)
+        installer = run(executable.path, ["--prepare", "--game=" + iso.path],
                         log: logsDir.appendingPathComponent("install.log")) { code in self.finishInstall(code) }
     }
 
@@ -340,10 +321,10 @@ final class Model: ObservableObject {
 
     private func follow(_ text: String) {
         for line in text.split(whereSeparator: \.isNewline) {
-            if line.hasPrefix("== "), let number = line.dropFirst(3).first?.wholeNumberValue,
-               (1...installSteps.count).contains(number) {
-                for i in 0..<(number - 1) { steps[i] = .done }
-                steps[number - 1] = .running
+            if line.hasPrefix("progress "),
+               let number = installSteps.firstIndex(where: { line.hasSuffix($0) }) {
+                for i in 0..<number { steps[i] = .done }
+                steps[number] = .running
             }
             installLog.append(String(line.prefix(200)))
         }
@@ -353,9 +334,6 @@ final class Model: ObservableObject {
     private func finishInstall(_ code: Int32) {
         installing = false
         installer = nil
-        if code == 0, let bundledCommit {
-            try? bundledCommit.write(to: installedCommitFile, atomically: true, encoding: .utf8)
-        }
         refresh()
         if code == 0 && installed {
             steps = steps.map { _ in .done }
@@ -416,11 +394,6 @@ final class Model: ObservableObject {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
-        var environment = ProcessInfo.processInfo.environment
-        // Apps do not inherit the shell's PATH, and Homebrew lives outside the default one.
-        environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (environment["PATH"] ?? "/usr/bin:/bin")
-        process.environment = environment
-
         FileManager.default.createFile(atPath: log.path, contents: nil)
         let file = try? FileHandle(forWritingTo: log)
         let pipe = Pipe()
