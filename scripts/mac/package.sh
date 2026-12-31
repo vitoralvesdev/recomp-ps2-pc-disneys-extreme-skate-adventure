@@ -5,6 +5,7 @@
 #   scripts/mac/package.sh
 #     dist/mac/DisneySkateSetup.pkg   installer: puts the launcher in /Applications
 #     dist/mac/DisneySkate.dmg        the same launcher, to drag into Applications
+#     dist/mac/DisneySkate-<version>-macos-arm64.zip    the same launcher, for RecompLauncher
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
@@ -67,4 +68,11 @@ pkgbuild --root "$out/pkgroot" --component-plist "$out/component.plist" --instal
 ln -s /Applications "$out/image/Applications"
 hdiutil create -volname "Disney Skate" -srcfolder "$out/image" -ov -format UDZO "$out/DisneySkate.dmg" >/dev/null
 rm -rf "$out/pkgroot" "$out/icon.iconset" "$out/component.plist" "$out/logo.png"
-echo "created $out/DisneySkateSetup.pkg and $out/DisneySkate.dmg"
+# RecompLauncher (recomplauncher.com): the app at the top of a zip, with recomplauncher.json beside it.
+zip="$out/DisneySkate-$version-macos-arm64.zip"
+mkdir -p "$out/recomp"
+ditto "$app" "$out/recomp/$name.app"
+cp recomplauncher.json "$out/recomp/"
+ditto -c -k --norsrc --noextattr "$out/recomp" "$zip"
+rm -rf "$out/recomp"
+echo "created $out/DisneySkateSetup.pkg, $out/DisneySkate.dmg and $zip"

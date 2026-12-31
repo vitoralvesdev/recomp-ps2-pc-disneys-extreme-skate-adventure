@@ -8,6 +8,26 @@ Ao registrar uma correção nova, escreva o resumo de uma linha no README e o de
 As datas estão em dd/mm/aaaa. O texto não foi revisado ao ser movido — correções posteriores
 valem sobre o que está escrito aqui.
 
+## RecompLauncher no Mac (31/12/2026)
+
+Base: [SDK](https://recomplauncher.com/sdk) e o [guia](https://recomplauncher.com/sdk-files/guide.md). Mesmo plano do
+Windows. Branch `feat/recomplauncher-macos`.
+
+- `recomplauncher.json`: `prepare.program` e `start.program` passam a listar o `.exe` e o `.app`; `system.macos`
+  (macOS 14, Metal 3, requisitos próprios) e nota com os pacotes do Homebrew.
+- `src/platform/macos/launcher/RecompLauncher.swift` (novo): `--prepare --game=<iso>` roda o `scripts/mac/build.sh`
+  em `recompdata/game` e emite `progress`, `wrong-input game` e `Already built`; `--play` faz `execv` do runtime (sai
+  com 20 sem instalação). Não instala pacote nenhum: o guia proíbe escrever fora de `{install}` e `{data}`, então
+  falta de ferramenta vira mensagem com o comando. `SIGTERM` durante o `prepare` encerra os compiladores.
+- `support_paths.h`, `DisneyLauncher.swift` e `launch_settings.cpp`: `RECOMPLAUNCHER_DATA` vira a raiz de config,
+  saves (`saves/profile-1`), logs e conta; `bigpicture` abre em tela cheia; sem busca de atualização.
+- `DISNEY_MOD_COOP_DIR` passa a ser definido no Mac (só o Windows definia). Não visto em jogo.
+- `scripts/mac/package.sh` gera também `DisneySkate-<versão>-macos-arm64.zip` (app + manifesto na raiz).
+- **Release 0.10.2:** os arquivos do Windows são os da 0.10.1, sem recompilar. O atualizador do launcher do Windows
+  compara com a tag, então pode anunciar a 0.10.2 e responder que o release não tem o instalador esperado.
+- **Limite do SDK:** o guia diz que no Mac só `{data}` e a pasta temporária do `prepare` chegam ao launcher, e que
+  nenhum dos dois foi testado.
+
 ## Idiomas nativos, fim do mod (10/12/2026)
 
 Pedido: tirar a aba **Mods** do launcher, pôr o idioma nas Configurações, tornar os idiomas parte do

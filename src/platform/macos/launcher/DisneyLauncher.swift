@@ -7,15 +7,21 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+// RecompLauncher (recomplauncher.com) sets RECOMPLAUNCHER=1 for every game it starts, and RECOMPLAUNCHER_DATA
+// (the recompdata folder inside the install) for a game that ships a recomplauncher.json. Everything then
+// lives there, as on Windows. The same folders are read by src/platform/macos/support_paths.h.
+let underRecompLauncher = ProcessInfo.processInfo.environment["RECOMPLAUNCHER"] == "1"
+let recompData = ProcessInfo.processInfo.environment["RECOMPLAUNCHER_DATA"]
+    .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
 let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("HighSky")
-let dataDir = support.appendingPathComponent("DisneySkate")
-let userDir = support.appendingPathComponent("DisneysExtremeSkateAdventure")
-let sourceDir = dataDir.appendingPathComponent("source")
+let dataDir = recompData ?? support.appendingPathComponent("DisneySkate")
+let userDir = recompData ?? support.appendingPathComponent("DisneysExtremeSkateAdventure")
+let sourceDir = dataDir.appendingPathComponent(recompData == nil ? "source" : "game")
 let logsDir = dataDir.appendingPathComponent("logs")
 let configFile = dataDir.appendingPathComponent("launcher/config.ini")
 let accountFile = userDir.appendingPathComponent("retroachievements.ini")
-let savesDir = userDir.appendingPathComponent("Saves/profile-1")
+let savesDir = userDir.appendingPathComponent(recompData == nil ? "Saves/profile-1" : "saves/profile-1")
 let runtimeFile = sourceDir.appendingPathComponent("runtime/DisneySkateRuntime")
 let discFile = sourceDir.appendingPathComponent("original/extracted/SLUS_206.07")
 let installedCommitFile = sourceDir.appendingPathComponent(".source-commit")
@@ -446,6 +452,8 @@ final class Model: ObservableObject {
     }
 
     func checkUpdates() {
+        // RecompLauncher installs every release itself.
+        if underRecompLauncher { updateState = "atualizado pelo RecompLauncher"; return }
         updateState = "verificando..."
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!)
         request.setValue("DisneySkateLauncher", forHTTPHeaderField: "User-Agent")
@@ -471,7 +479,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-@main
 struct DisneyLauncherApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = Model()
