@@ -27,6 +27,12 @@ Windows. Branch `feat/recomplauncher-macos`.
   compara com a tag, então pode anunciar a 0.10.2 e responder que o release não tem o instalador esperado.
 - **Limite do SDK:** o guia diz que no Mac só `{data}` e a pasta temporária do `prepare` chegam ao launcher, e que
   nenhum dos dois foi testado.
+- **Validado fora do RecompLauncher** (MacBook Apple Silicon, pacote extraído em pasta com espaço e acento, com
+  `RECOMPLAUNCHER=1`): `--prepare` com a ISO saiu com 0 em 406 s e instalou 6,5 GB em `recompdata`; a segunda
+  execução respondeu `progress 1 Already built`; `--play` sem instalação saiu com 20; arquivo que não é ISO recusado
+  com `wrong-input game`. Manifesto conferido contra o schema publicado com um validador próprio.
+- **Não medido:** `--play` com o jogo instalado (o jogo não foi aberto), o pico de disco durante a compilação, o
+  Gatekeeper num app baixado e qualquer coisa dentro do RecompLauncher.
 
 ## Idiomas nativos, fim do mod (10/12/2026)
 

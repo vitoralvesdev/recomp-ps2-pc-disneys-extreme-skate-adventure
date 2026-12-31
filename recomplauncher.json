@@ -134,7 +134,7 @@
         "os": "macOS 14 or newer",
         "cpu": "Any Apple Silicon Mac (M1 or newer)",
         "gpu": "The chip's own",
-        "storage": "About 20 GB"
+        "storage": "About 8 GB"
       }
     },
     "minimum": {
