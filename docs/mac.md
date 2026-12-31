@@ -2,6 +2,10 @@
 
 Roteiro para quem (pessoa ou agente de IA) vai compilar e abrir o port pela primeira vez num Mac. O que foi verificado até aqui está em [Estado](#estado).
 
+## Para só jogar
+
+O app do `.zip`, `.dmg` ou `.pkg` já leva o jogo compilado: basta a ISO, em um Mac Apple Silicon com macOS 14 ou mais novo. O resto desta página é para quem compila.
+
 ## O que é preciso
 
 - Mac com Apple Silicon (M1 ou mais novo).
@@ -32,12 +36,15 @@ O `play.sh` e o launcher leem o mesmo `config.ini`, em `~/Library/Application Su
 ## Launcher e instalador
 
 ```bash
-scripts/mac/package.sh   # gera dist/mac/DisneySkateSetup.pkg e dist/mac/DisneySkate.dmg
+scripts/mac/dist.sh      # jogo para distribuir (macOS 14, FFmpeg mínimo estático) em build/macos-dist
+scripts/mac/package.sh   # gera o .pkg, o .dmg e o zip do RecompLauncher em dist/mac
 ```
+
+O `dist.sh` é o equivalente do runtime pronto do pacote do Windows: roda depois do `build.sh`, que gera o código a partir da ISO, e na primeira vez baixa o código-fonte do FFmpeg 7.1.1.
 
 O `.pkg` é o instalador (coloca o launcher em Aplicativos); o `.dmg` leva o mesmo aplicativo para arrastar. Eles não são assinados com um certificado da Apple: num Mac que os baixou, o Gatekeeper pede autorização nos Ajustes do Sistema.
 
-O launcher (SwiftUI, `src/platform/macos/launcher`, macOS 14 ou mais novo) tem as páginas do launcher do Windows: Jogar (conquistas, saves, idioma), Atualizações, Instalação (confere a ISO, mostra as etapas, cancela e desinstala), Mods, Configurações e Logs. A instalação copia o código do port para `~/Library/Application Support/HighSky/DisneySkate/source` e roda o `scripts/mac/build.sh` lá, então exige as ferramentas de linha de comando e o Homebrew. Como no Windows, o pacote leva os arquivos do mod do CJ (modelo e falas vêm do GTA San Andreas, da Rockstar); nada do disco do jogo vai nele.
+O launcher (SwiftUI, `src/platform/macos/launcher`, macOS 14 ou mais novo) tem as páginas do launcher do Windows: Jogar (conquistas, saves, idioma), Atualizações, Instalação (confere a ISO, mostra as etapas, cancela e desinstala), Mods, Configurações e Logs. A instalação só extrai os dados da ISO para `~/Library/Application Support/HighSky/DisneySkate/source`, sem ferramentas de linha de comando nem Homebrew. Como no Windows, o pacote leva os arquivos do mod do CJ (modelo e falas vêm do GTA San Andreas, da Rockstar); o pacote leva o código do jogo compilado, como o do Windows, mas nenhum arquivo do disco.
 
 **Nada do que sai da ISO pode ir para o git** (o repositório é público).
 

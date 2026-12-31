@@ -8,6 +8,37 @@ Ao registrar uma correção nova, escreva o resumo de uma linha no README e o de
 As datas estão em dd/mm/aaaa. O texto não foi revisado ao ser movido — correções posteriores
 valem sobre o que está escrito aqui.
 
+## RecompLauncher no Mac (31/12/2026)
+
+Base: [SDK](https://recomplauncher.com/sdk) e o [guia](https://recomplauncher.com/sdk-files/guide.md). Mesmo plano do
+Windows. Branch `feat/recomplauncher-macos`.
+
+- `recomplauncher.json`: `prepare.program` e `start.program` passam a listar o `.exe` e o `.app`; `system.macos`
+  (macOS 14, Metal 3, requisitos próprios) e nota com os pacotes do Homebrew.
+- **Só a ISO (mesmo dia):** a primeira versão compilava o jogo no Mac do jogador e pedia Xcode e Homebrew; o
+  responsável apontou que a integração serve para evitar isso. O app passa a levar o jogo compilado em
+  `Contents/Resources/port` (runtime, conversor de música, idiomas e mods), como o pacote do Windows.
+- `scripts/mac/ffmpeg.sh` e `dist.sh`: FFmpeg 7.1.1 estático, LGPL, só MPEG-2 (o do Homebrew é GPL e exige o macOS
+  26), e runtime com alvo macOS 14, sem biblioteca de fora do sistema.
+- `DiscData.swift`: extrai o disco e converte o áudio sem Python. `RecompLauncher.swift`: `--prepare` emite
+  `progress`, `wrong-input game` e `Already built`; `--play` faz `execv` do runtime (sai com 20 sem os dados). O
+  botão Instalar do launcher usa o mesmo `--prepare`.
+- `support_paths.h`, `DisneyLauncher.swift` e `launch_settings.cpp`: `RECOMPLAUNCHER_DATA` vira a raiz de config,
+  saves (`saves/profile-1`), logs e conta; `bigpicture` abre em tela cheia; sem busca de atualização.
+- `DISNEY_MOD_COOP_DIR` passa a ser definido no Mac (só o Windows definia). Não visto em jogo.
+- `scripts/mac/package.sh` gera também `DisneySkate-<versão>-macos-arm64.zip` (app + manifesto na raiz).
+- **Release 0.10.2:** os arquivos do Windows são os da 0.10.1, sem recompilar. O atualizador do launcher do Windows
+  compara com a tag, então pode anunciar a 0.10.2 e responder que o release não tem o instalador esperado.
+- **Limite do SDK:** o guia diz que no Mac só `{data}` e a pasta temporária do `prepare` chegam ao launcher, e que
+  nenhum dos dois foi testado.
+- **Validado fora do RecompLauncher** (pacote extraído em pasta com espaço e acento, `env -i` e `sandbox-exec`
+  negando `/opt/homebrew`, `/Library/Developer` e o Xcode): `--prepare` com a ISO saiu com 0 em 9 s e ocupou 3,2 GB em
+  `recompdata`; o `catalog.tsv` (1285 linhas) e `original/extracted` saíram idênticos aos dos scripts Python; a
+  segunda execução respondeu `Already built`; `--play` sem os dados saiu com 20; runtime com `minos 14.0` e só
+  bibliotecas do sistema. Manifesto conferido contra o schema publicado com um validador próprio.
+- **Não medido:** o jogo compilado para o pacote não foi aberto (nem o vídeo com o FFmpeg mínimo), o app não foi
+  testado num macOS 14, nem o Gatekeeper num app baixado, nem nada dentro do RecompLauncher.
+
 ## Idiomas nativos, fim do mod (10/12/2026)
 
 Pedido: tirar a aba **Mods** do launcher, pôr o idioma nas Configurações, tornar os idiomas parte do

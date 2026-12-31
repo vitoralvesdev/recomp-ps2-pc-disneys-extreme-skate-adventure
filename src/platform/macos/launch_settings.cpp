@@ -53,7 +53,10 @@ void disneyApplyLaunchSettings(const std::filesystem::path& packageDir)
     // Palettes read from a render target come one picture late instead of stopping the CPU until the GPU catches up.
     setDefault("PS2X_GS_HW_CLUT_LATE", "1");
     setDefault("DISNEY_NATIVE_VBLANK", on("native_vblank", true) ? "1" : "0");
-    setDefault("DISNEY_WINDOW_MODE", value("window_mode", "windowed"));
+    // RecompLauncher's Big Picture mode is played from the couch: full screen, whatever the saved setting.
+    const char* recompMode = std::getenv("RECOMPLAUNCHER_MODE");
+    setDefault("DISNEY_WINDOW_MODE", recompMode && std::string(recompMode) == "bigpicture"
+        ? std::string("fullscreen") : value("window_mode", "windowed"));
     setDefault("DISNEY_FPS_LIMIT", value("fps_limit", "60"));
     setDefault("DISNEY_WIDESCREEN", on("widescreen", true) ? "1" : "0");
     setDefault("DISNEY_TEXTURES", value("textures", "hd") == "original" ? "0" : "1");
@@ -64,8 +67,9 @@ void disneyApplyLaunchSettings(const std::filesystem::path& packageDir)
         setDefault("DISNEY_MODS_ATIVOS", mods);
         setDefault("DISNEY_MOD_CJ_DIR", (packageDir / "mods" / "disneys-extreme-skate-adventure-cj-skater").string());
         setDefault("DISNEY_MOD_DANTE_DIR", (packageDir / "mods" / "disneys-extreme-skate-adventure-dante-skater").string());
+        setDefault("DISNEY_MOD_COOP_DIR", (packageDir / "mods" / "disneys-extreme-skate-adventure-players-co-op").string());
     }
-    setDefault("DISNEY_SAVE_ROOT", (disneyMacUserDir() / "Saves" / "profile-1").string());
+    setDefault("DISNEY_SAVE_ROOT", disneyMacSavesDir().string());
     setDefault("DISNEY_RA_CONFIG", (disneyMacUserDir() / "retroachievements.ini").string());
     if (on("performance_report", false))
         setDefault("DISNEY_FRAME_PACING", "1");
