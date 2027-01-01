@@ -5084,3 +5084,7 @@ Correções:
 **Renderizador no emulador:** `SIGSEGV` em `transient()` no primeiro envio de textura de 4 MB, com `-gpu host` e `swiftshader_indirect`; com `host` o próprio emulador abortou depois. No celular o jogo roda; causa não investigada.
 
 **Teste no celular (01/01/2027):** o usuário instalou o APK com estas correções e relatou que "melhorou bastante". Sem FPS medido; modelo do aparelho não informado.
+
+## Licença GPL-3.0 (01/01/2027)
+
+`LICENSE` na raiz com o texto oficial da GPL versão 3, a pedido do responsável (SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`). Atualizados o aviso legal do `README.md` e os "Direitos e limites" de `docs/DISTRIBUTION.md`. Texto anterior do README: "Há componentes de terceiros com licenças próprias, incluindo GPL-3.0. A revisão final da proveniência e da licença global ainda está pendente." Não verificado: compatibilidade de cada componente de terceiros com a GPL-3.0 e a proveniência de todo o código.

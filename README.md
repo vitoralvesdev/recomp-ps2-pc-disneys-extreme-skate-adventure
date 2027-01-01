@@ -110,4 +110,4 @@ Fale antes com o responsável pelo projeto. Comece por [CONTRIBUINDO.md](docs/CO
 
 O jogo, seus personagens, marcas e a capa pertencem aos respectivos donos. Este é um projeto não oficial, sem vínculo com eles. O repositório não distribui ISO, dados originais, saves nem binários prontos.
 
-Há componentes de terceiros com licenças próprias, incluindo GPL-3.0. A revisão final da proveniência e da licença global ainda está pendente.
+O código do projeto é distribuído sob a [GPL-3.0](LICENSE). Componentes de terceiros mantêm as próprias licenças e a licença não cobre nada do jogo original. A revisão final da proveniência ainda está pendente.
