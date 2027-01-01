@@ -5036,3 +5036,7 @@ Um vídeo do usuário, com o APK anterior, mostra o jogo no celular: menus, esco
 - L1/L2/R1/R2, SELECT e START passaram para as barras pretas ao lado da imagem.
 - **Pesquisa:** não há layout oficial do Android; seguimos a orientação de [esconder o toque com controle conectado](https://developer.android.com/games/sdk/game-controller/recommended-practices) e o layout usual de jogos de ação.
 - **Validação:** `tests/android_touch_test.cpp`, 12 casos no Mac. Nada desta seção foi visto no celular. Não foi conferido se a tela de personagens conta como menu.
+
+## Descoberta e SEO (01/01/2027)
+
+Título e introdução do `README.md` com os termos "PC port", "recomp de PS2" e o serial; seção curta em inglês; `.recomp.json` na raiz no formato de https://recomp.fyi/spec (sem citar ROM ou ISO, exigência do site). Levantamento, ajustes do GitHub e canais em [divulgacao.md](divulgacao.md). Não medido: efeito em buscas, leitura do `.recomp.json` pelo recomp.fyi e o título no RecompLauncher.
