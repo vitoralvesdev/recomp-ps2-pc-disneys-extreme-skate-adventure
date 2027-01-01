@@ -44,6 +44,9 @@ void disneyAudioStatsFinal();
 
 #include "hang_diagnostics.h"
 #include "retroachievements.h"
+#if defined(__ANDROID__)
+#include "../platform/android/touch_pad.h"
+#endif
 #include "ee_sampler.h"
 #include "ps2_ee_interpreter.h"
 #include "runtime/ps2_profile.h"
@@ -1115,10 +1118,14 @@ bool PS2Runtime::initialize(const char *title)
         InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title); // raylib vita does not support audio
 #else
         SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+#if defined(PLATFORM_ANDROID) || defined(__ANDROID__)
+        InitWindow(0, 0, title); // the whole screen; the picture is letterboxed inside it
+#else
         if (hostWidescreenFromEnv())
             InitWindow(854, 480, title);
         else
             InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
+#endif
         // O padrao do raylib fecha a janela no Esc, sem chance de salvar. O Esc e do jogo (esc_key.h).
         SetExitKey(KEY_NULL);
         switch (hostWindowModeFromEnv())
@@ -3515,7 +3522,7 @@ void PS2Runtime::run()
         gameThreadFinished.store(true, std::memory_order_release); });
 
     // DISNEY_EE_PROFILE: samples where the game thread spends its time (ee_sampler.h). Off by default.
-    DisneyEeSampler::start(gameThread.native_handle());
+    DisneyEeSampler::start((void *)gameThread.native_handle()); // a handle or pointer; an integer on Android
 
     uint64_t tick = 0;
     while (!isStopRequested() && !gameThreadFinished.load(std::memory_order_acquire))
@@ -3667,6 +3674,9 @@ void PS2Runtime::run()
         }
         DisneyCheevos::hostTick();
         DisneyCheevos::drawOverlay(GetScreenWidth(), GetScreenHeight());
+#if defined(__ANDROID__)
+        disneyTouchDraw(GetScreenWidth(), GetScreenHeight());
+#endif
         // Unattended diagnostic session: the menu script drives the game while
         // the host records a screenshot and a performance sample every
         // DISNEY_CAPTURE_INTERVAL frames (default 300), bounded by

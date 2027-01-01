@@ -4943,3 +4943,72 @@ Base: [guia do desenvolvedor](https://github.com/elripalda/RecompLauncher/blob/m
 - O schema descreve o campo para quem usa a parte de RetroAchievements da biblioteca Recomp Achievements, só em
   modo casual. O port usa o `rcheevos` direto: casual por padrão, com hardcore opcional no launcher.
 - **Não medido:** nada compilado; os pacotes reempacotados não foram instalados nem abertos; o selo não foi visto no site.
+
+## Port para Android, fase 1 (01/01/2027)
+
+Branch `feat/android-port`. Meta da fase: um APK `arm64-v8a` independente, que prepare o jogo a partir da ISO no
+próprio aparelho, com renderizador por software.
+
+- **Build:** `cmake/platform/android.cmake` (ligado em `CMakeLists.legacy.txt`). O PS2Recomp já gera o
+  `ps2EntryRunner` como biblioteca no Android, com FFmpeg desligado: os vídeos viram quadros vazios.
+- **Primeira abertura:** `SetupActivity.java` (único código Java) pede a ISO, e `disc_import.cpp` (porte de
+  `DiscData.swift`) grava `original/extracted` e `assets/native/audio` em
+  `/sdcard/Android/data/rec.highsky.disneyskate/files`. O APK leva só `languages/`; nenhum arquivo do disco.
+- **Jogo:** `NativeActivity` em processo próprio. Saves ficam na pasta interna do app.
+- **Controles:** `touch_pad.cpp` desenha analógico, quatro botões, L1/L2/R1/R2, Select e Start, e some quando um
+  gamepad é usado. Ligado em `src/host/pc_pad.cpp` e `src/host/pc_runtime.cpp` só sob `__ANDROID__`.
+- **Plataforma (`src/platform/android/`):** renderizador por software, `GSSharedPresent` e RetroAchievements inertes,
+  `host_process.h` e `mod_paths.h` próprios, escolhidos pelos seletores de `src/platform/`.
+- **Código compartilhado:** `src/host/main.cpp` pega o ELF e o diretório de trabalho da pasta do app; a janela usa a
+  tela inteira e o `native_handle` da thread do jogo é convertido para `void *` (`src/host/pc_runtime.cpp`).
+- **Scripts:** `scripts/android/build.sh` gera `dist/android/DisneySkate.apk` a partir do código já gerado do disco.
+  `scripts/android/install.sh` é atalho de desenvolvimento: instala e copia os arquivos já extraídos no computador.
+- **Fora da fase 1:** renderizador em Vulkan, vídeos, mods, RetroAchievements e configurações.
+- **Validado (Mac, NDK 27.1):** `build.sh` saiu com 0; APK assinado (chave de depuração) e alinhado para páginas de
+  16 KB. `tests/android_disc_import_test.cpp`, rodado no Mac sobre a ISO americana, gerou 42 arquivos do disco e
+  1285 sons idênticos byte a byte aos do build de desenvolvimento, com os mesmos pontos de repetição.
+- **Não medido:** o APK não foi instalado nem aberto. A tela de escolha da ISO, os controles de toque, o gamepad e o
+  desempenho nunca rodaram em um Android. Os builds de Windows e macOS não foram refeitos depois das mudanças no
+  código compartilhado.
+
+## Port para Android, fase 2: Vulkan, vídeos e mods (01/01/2027)
+
+Fecha os três itens que a fase 1 deixou de fora.
+
+- **Renderizador pela GPU:** `src/platform/android/vulkan/gs_gl_vulkan.cpp` implementa em Vulkan 1.0 a tabela
+  `GSGL::Api`, como o Metal faz no Mac; `vk_shader.cpp` compila os mesmos shaders GLSL para SPIR-V (glslang 15.1.0,
+  SPIRV-Cross só para reflexão). `gs_hw_backend.cpp` não mudou.
+- **Pixel de destino:** `uDest` é um *input attachment* com dependência do subpasso nele mesmo. As imagens ficam em
+  `GENERAL`.
+- **Sem *dual source blending*** (comum em GPUs Mali): o desenho com fator `SRC1` é feito em duas passadas, cor com o
+  fator no alfa e depois alfa/profundidade. Limite: na primeira passada, primitivas sobrepostas do mesmo desenho não se
+  escondem pela profundidade.
+- **Apresentação:** o quadro é lido de volta para a RAM e exibido pelo GLES do raylib, sem compartilhamento de textura
+  (`shared_present.cpp` segue inerte). Escala 1x.
+- **Vídeos:** `scripts/android/ffmpeg.sh` compila o FFmpeg 7.1.1 estático, LGPL, só com MPEG-2, como no Mac; o APK leva
+  a licença. O link usa `-Wl,-Bsymbolic`.
+- **Mods:** o APK leva `mods/` de CJ e Dante (62 arquivos, sem `ferramentas/`). A tela inicial tem as caixas dos dois
+  mods, "desenhar sem a placa de vídeo" e "Jogar"; os arquivos são copiados uma vez por instalação e as escolhas vão
+  para `android.cfg`, lido por `launch_settings.cpp`. As escolhas valem a partir de um jogo aberto do zero.
+- **Teste do renderizador:** `tests/android_vulkan_test.cpp` (`scripts/android/test-renderer.sh`) desenha 13 cenas
+  sintéticas no backend de software e no Vulkan e compara, sem abrir o jogo. No emulador:
+  - driver SwiftShader, sem *dual source*: 13 de 13;
+  - driver do emulador sobre a GPU do Mac (M2), com e sem *dual source*: 10 de 13. Falham as três cenas que leem o
+    pixel de destino; como o mesmo código passa no SwiftShader, a causa provável é o driver do emulador, o que não foi
+    confirmado.
+  - Na cena de COLCLAMP desligado o backend de software não serve de referência; o teste confere o valor esperado.
+- **Validado:** `build.sh` saiu com 0; APK de 153 MB, assinado e alinhado para 16 KB, sem símbolos do FFmpeg em aberto.
+- **Não medido:** o APK não foi instalado nem aberto. Nenhum celular real (Adreno, Mali) testou o renderizador;
+  desempenho, vídeos, mods, tela inicial e controles nunca rodaram. RetroAchievements e as demais configurações do
+  launcher continuam de fora. Builds de Windows e macOS não refeitos.
+
+## RecompLauncher no Android (01/01/2027)
+
+Fonte: [ANDROID.md](https://github.com/elripalda/RecompLauncher/blob/main/docs/ANDROID.md) e o [esquema](https://recomplauncher.com/schema/recomplauncher.json) do `recomplauncher.json`.
+
+- O suporte a Android é declarado pelo próprio arquivo `.apk` anexado a uma release do GitHub (não em zip). O APK não leva `recomplauncher.json`, e o esquema não tem `system.android`: **nada foi acrescentado ao manifesto**.
+- Opções (resolução, idioma, mods) não têm mecanismo documentado para chegar ao APK; valem os padrões do app e a tela inicial dele.
+- A ISO chega pelo seletor de arquivos do Android, em "RecompLauncher"; o app já usa `ACTION_OPEN_DOCUMENT`.
+- `scripts/android/build.sh` passa a gerar `dist/android/DisneySkate-<versão>-android-arm64.apk`, com `versionCode` derivado da versão (0.10.3 = 1003) e assinatura por `DISNEY_ANDROID_KEYSTORE`, `DISNEY_ANDROID_KEYSTORE_PASS` e `DISNEY_ANDROID_KEY_ALIAS`; sem elas, usa a chave de debug. `android:debuggable` saiu do manifesto.
+- Pendente: criar a chave de release (atualizações só instalam sobre a mesma chave) e publicar o APK; saves na nuvem (opcional) exigem o `RecompSaveDoor.java` do RecompLauncher ou `android_saves` com saves em pasta compartilhada.
+- Não validado: o script não foi rodado depois da mudança (só `bash -n`), e nada foi testado no RecompLauncher.

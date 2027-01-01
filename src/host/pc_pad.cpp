@@ -17,6 +17,9 @@
 #include "button_icons.h"
 #include "button_icons_gs.h"
 #include "esc_key.h"
+#if defined(__ANDROID__)
+#include "../platform/android/touch_pad.h"
+#endif
 
 namespace
 {
@@ -174,6 +177,9 @@ void disneyCaptureHostPadEvents()
         default:break;
         }
     }
+#if defined(__ANDROID__)
+    pressed|=disneyTouchPressed(); // a short tap must survive until the game reads the pad
+#endif
     if(pressed)latchedKeyboard.fetch_or(pressed,std::memory_order_release);
     trackInputDevice(keyboardUsed);
     if(DisneyHang::enabled()){
@@ -314,6 +320,13 @@ bool PSPadBackend::readState(int port, int slot, uint8_t *data, size_t size)
             if (ly != 0) data[7] = static_cast<uint8_t>(128 + ly * 127);
         }
     }
+#if defined(__ANDROID__)
+    if (isPlayerOne)
+    {
+        clearBit(disneyTouchHeld());
+        disneyTouchStick(data[6], data[7]);
+    }
+#endif
     data[2] = static_cast<uint8_t>(btns & 0xFF);
     data[3] = static_cast<uint8_t>(btns >> 8);
     return true;

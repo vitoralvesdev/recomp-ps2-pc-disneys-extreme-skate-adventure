@@ -3,6 +3,9 @@ void selectDisneyRenderer(PS2Runtime& runtime);
 #if defined(__APPLE__)
 #include <filesystem>
 void disneyApplyLaunchSettings(const std::filesystem::path& packageDir); // src/platform/macos
+#elif defined(__ANDROID__)
+#include <filesystem>
+std::filesystem::path disneyPrepareAndroid(); // src/platform/android
 #endif
 #include "games_database.h"
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
@@ -395,6 +398,10 @@ int main(int argc, char *argv[])
 
     try
     {
+#if defined(__ANDROID__)
+        // No command line or launcher: the app's data folder fixes the ELF, the working directory and the settings.
+        std::filesystem::path pathObj = disneyPrepareAndroid();
+#else
         std::filesystem::path pathObj = getExecutablePath(argc, argv);
         {
             // A relative ELF argument is resolved against the starting directory, and replaced by the absolute path
@@ -405,6 +412,7 @@ int main(int argc, char *argv[])
             if (applyLauncherDefaults(argc > 0 ? argv[0] : nullptr) && !ec)
                 pathObj = absoluteElf.lexically_normal();
         }
+#endif
 
         std::string filePathStr = pathObj.string();
 
