@@ -5050,3 +5050,37 @@ Fotos do usuário (celular Android, horizontal): a barra de navegação ficava s
 - **Proporção:** a tela inicial grava `DISNEY_ASPECT`; a câmera do jogo usa esse formato (4:3 a 2,4), mantendo o campo vertical (`disc_overlay.cpp`, `setScreenFor`). A opção "Preencher a tela toda" vem ligada; menus, HUD e vídeos esticam junto.
 - **Controles:** L1/L2 e R1/R2 nas laterais, abaixo do placar; SELECT e START embaixo, ao centro.
 - **Validação:** `tests/android_touch_test.cpp` confere 9 formatos de tela (celulares, tablets e dobrável) sem sobreposição e dentro da área segura. Não visto em aparelho: a câmera larga (objetos podem surgir nas bordas), o esticamento e o modo imersivo.
+
+## Desempenho no Android: renderizador Vulkan (01/01/2027)
+
+Relato do usuário: menu e fase muito lentos no celular, áudio normal. **Não há medição**: as causas abaixo saíram da leitura do código. Descartado: otimização do compilador (`-O3` em `build/android/build.ninja`) e VU0/VU1 interpretados (os programas recompilados entram no build).
+
+Correções em `src/platform/android/vulkan/gs_gl_vulkan.cpp`:
+
+- `fenceSync` não envia mais o trabalho à GPU; o envio fica para o `flush` de cada quadro (ou para uma espera que precise dele). Antes, cada paleta lida de um alvo de renderização gerava um envio, e com o limite de 4 envios em voo a CPU parava para esperar a GPU.
+- A barreira entre passes não segura mais o trabalho de vértices do passe seguinte (nenhum shader de vértice lê textura).
+- Imagens liberadas pela GPU são reaproveitadas (até 192), em vez de criar e alocar memória de novo no meio do jogo; o buffer da cópia de profundidade fica guardado na textura e o das leituras síncronas é um só.
+- Criar, apagar ou reescrever por inteiro uma textura não encerra mais o passe aberto quando ela não é alvo de renderização.
+- Cache de pipelines do Vulkan gravado em `pipeline.cache`, na pasta de dados do app.
+- A memória de leitura usa o cache da CPU também quando o aparelho não a oferece coerente.
+
+**Não verificado:** ganho de FPS, o teste do renderizador (sem aparelho ligado) e o comportamento no celular.
+
+## Desempenho no Android: exceções C++ e relógio (01/01/2027)
+
+Depois das correções do renderizador, o usuário não viu melhora no celular. Perfil com `simpleperf` no emulador (API 36, Apple M2, 6 núcleos), no menu de personagens, **desenho por software** (o renderizador Vulkan cai no emulador, ver abaixo), 15 s, na `GameThread`:
+
+- `__cxa_throw` 23% e `_Unwind_Resume` 19% (inclusivos): as trocas de thread do EE são exceções C++; `dl_iterate_phdr` do linker (31%) percorria todas as bibliotecas do processo a cada quadro de pilha.
+- `steady_clock::now` 13%, quase todo de `EeScheduler::processDueDeadlines`.
+
+Correções:
+
+- `src/platform/android/unwind_phdr.cpp` + `-Wl,--wrap=dl_iterate_phdr`: a própria biblioteca é oferecida primeiro à libunwind.
+- `processDueDeadlines` (`src/host/pc_scheduler.cpp`, só Android): sem prazo em ciclos vencido, o relógio é lido uma vez a cada 32 chamadas.
+- `<profileable android:shell="true">` no manifesto, para o `simpleperf` funcionar sem o app ser `debuggable`.
+
+**Não verificado:** o ganho destas duas correções (não foi medido depois delas) e o jogo com elas no celular. Também no perfil, sem correção: `__emutls_get_address` 8% (TLS emulado com `minSdk` 28).
+
+**Renderizador no emulador:** `SIGSEGV` em `transient()` no primeiro envio de textura de 4 MB, com `-gpu host` e `swiftshader_indirect`; com `host` o próprio emulador abortou depois. No celular o jogo roda; causa não investigada.
+
+**Teste no celular (01/01/2027):** o usuário instalou o APK com estas correções e relatou que "melhorou bastante". Sem FPS medido; modelo do aparelho não informado.

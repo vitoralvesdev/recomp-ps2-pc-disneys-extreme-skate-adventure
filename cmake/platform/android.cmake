@@ -25,7 +25,8 @@ macro(disney_platform_runtime)
   "${DISNEY_PLATFORM_DIR}/retroachievements.cpp"
   "${DISNEY_PLATFORM_DIR}/shared_present.cpp"
   "${DISNEY_PLATFORM_DIR}/touch_pad.cpp"
-  "${DISNEY_PLATFORM_DIR}/touch_events.cpp")
+  "${DISNEY_PLATFORM_DIR}/touch_events.cpp"
+  "${DISNEY_PLATFORM_DIR}/unwind_phdr.cpp")
  target_sources(ps2_runtime PRIVATE ${disney_platform_sources})
  target_include_directories(ps2_runtime PRIVATE "${ANDROID_NDK}/sources/android/native_app_glue")
  set_source_files_properties(${disney_platform_sources}
@@ -81,6 +82,7 @@ macro(disney_platform_original_aot)
  # A static-library cycle with ps2_runtime, which CMake resolves, as on macOS.
  target_link_libraries(ps2_runtime PUBLIC DisneyNativeGpu)
  target_link_libraries(ps2EntryRunner PRIVATE DisneyNativeGpu)
+ target_link_options(ps2EntryRunner PRIVATE "-Wl,--wrap=dl_iterate_phdr") # unwind_phdr.cpp
 
  # Device test of the renderer, without the game (scripts/android/test-renderer.sh).
  add_executable(DisneyVulkanTest EXCLUDE_FROM_ALL tests/android_vulkan_test.cpp)

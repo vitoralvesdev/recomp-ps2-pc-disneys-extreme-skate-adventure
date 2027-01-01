@@ -11,6 +11,8 @@
         android:hasCode="true"
         android:extractNativeLibs="true"
         android:isGame="true">
+        <!-- Lets a computer on USB profile the game (simpleperf) without making the app debuggable. -->
+        <profileable android:shell="true" />
         <activity
             android:name=".SetupActivity"
             android:exported="true"

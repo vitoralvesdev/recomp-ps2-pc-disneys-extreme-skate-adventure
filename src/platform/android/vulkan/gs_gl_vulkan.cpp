@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
@@ -33,6 +34,7 @@ using namespace GSGL;
 
 constexpr VkDeviceSize kArenaBytes = 8u * 1024u * 1024u;
 constexpr size_t kMaxInFlight = 4;
+constexpr size_t kFreeImages = 192;
 
 #define CHECK(call)                                                                                              \
     do {                                                                                                         \
@@ -57,6 +59,7 @@ struct Image {
     VkImageView view = VK_NULL_HANDLE;
     VkFormat format = VK_FORMAT_UNDEFINED;
     int w = 0, h = 0;
+    bool target = false; // usable as an attachment
 };
 
 struct HostBuffer {
@@ -64,12 +67,14 @@ struct HostBuffer {
     VkDeviceMemory memory = VK_NULL_HANDLE;
     uint8_t* data = nullptr;
     VkDeviceSize size = 0;
+    bool coherent = true; // otherwise the CPU cache is invalidated before reading
 };
 
 struct Texture {
     Image image;
     Image snapshot; // copy sampled instead of the image while it is an attachment, or for depth
     Rect stale;     // written since the last copy
+    HostBuffer staging; // depth goes to its colour copy through this
     uint64_t usedIn = 0;
     GLint minFilter = 0x2601, magFilter = 0x2601, wrapS = 0x2901, wrapT = 0x2901;
 };
@@ -133,6 +138,13 @@ struct State {
     std::vector<std::pair<uint64_t, Image>> deadImages;
     std::vector<std::pair<uint64_t, HostBuffer>> deadBuffers;
     std::vector<std::pair<uint64_t, VkFramebuffer>> deadFramebuffers;
+    // Images the GPU is done with, handed out again: allocating memory in the middle of a level stalls it.
+    std::vector<Image> freeImages;
+    HostBuffer readStaging; // synchronous reads
+    // Pipelines compiled in earlier sessions, so that new effects do not stutter every time the game is opened.
+    VkPipelineCache pipelineCache = VK_NULL_HANDLE;
+    bool pipelineCacheDirty = false;
+    std::chrono::steady_clock::time_point pipelineCacheSaved{};
 
     std::map<std::pair<VkFormat, bool>, VkRenderPass> passes;
     std::map<std::pair<VkImageView, VkImageView>, VkFramebuffer> targets;
@@ -186,12 +198,26 @@ HostBuffer makeBuffer(VkDeviceSize size, bool readback)
     CHECK(vkCreateBuffer(s->device, &info, nullptr, &b.buffer));
     VkMemoryRequirements needs;
     vkGetBufferMemoryRequirements(s->device, b.buffer, &needs);
-    const VkMemoryPropertyFlags coherent = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    const VkMemoryPropertyFlags visible = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+    const VkMemoryPropertyFlags coherent = visible | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    const VkMemoryPropertyFlags cached = visible | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
     VkMemoryAllocateInfo allocation{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
     allocation.allocationSize = needs.size;
-    // The CPU reads back through the cache; uncached memory would make every readback slow.
-    allocation.memoryTypeIndex = memoryType(needs.memoryTypeBits,
-                                            coherent | (readback ? VK_MEMORY_PROPERTY_HOST_CACHED_BIT : 0), coherent);
+    // The CPU reads back through the cache; uncached memory would make every readback slow. Some mobile GPUs only
+    // offer cached memory that is not coherent.
+    uint32_t type = memoryType(needs.memoryTypeBits, coherent, coherent);
+    if (readback)
+        for (const VkMemoryPropertyFlags flags : {cached | coherent, cached}) {
+            bool found = false;
+            for (uint32_t i = 0; i < s->memory.memoryTypeCount && !found; ++i)
+                if ((needs.memoryTypeBits & (1u << i)) && (s->memory.memoryTypes[i].propertyFlags & flags) == flags) {
+                    type = i;
+                    found = true;
+                }
+            if (found) break;
+        }
+    allocation.memoryTypeIndex = type;
+    b.coherent = (s->memory.memoryTypes[type].propertyFlags & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) != 0;
     CHECK(vkAllocateMemory(s->device, &allocation, nullptr, &b.memory));
     CHECK(vkBindBufferMemory(s->device, b.buffer, b.memory, 0));
     CHECK(vkMapMemory(s->device, b.memory, 0, VK_WHOLE_SIZE, 0, reinterpret_cast<void**>(&b.data)));
@@ -213,6 +239,16 @@ void destroy(Image& i)
     i = {};
 }
 
+// Before the CPU reads what the GPU wrote.
+void invalidate(const HostBuffer& b)
+{
+    if (b.coherent || !b.memory) return;
+    VkMappedMemoryRange range{VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE};
+    range.memory = b.memory;
+    range.size = VK_WHOLE_SIZE;
+    CHECK(vkInvalidateMappedMemoryRanges(s->device, 1, &range));
+}
+
 bool isDepth(VkFormat f) { return f == VK_FORMAT_D32_SFLOAT; }
 VkImageAspectFlags aspectOf(VkFormat f) { return isDepth(f) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT; }
 size_t bytesPerPixel(VkFormat f) { return f == VK_FORMAT_R8_UNORM ? 1 : f == VK_FORMAT_R16_UINT ? 2 : 4; }
@@ -224,9 +260,23 @@ void barrier(VkCommandBuffer buffer)
     VkMemoryBarrier memory{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
     memory.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
     memory.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_HOST_READ_BIT;
-    vkCmdPipelineBarrier(buffer, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                         VK_PIPELINE_STAGE_ALL_COMMANDS_BIT | VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &memory, 0, nullptr,
-                         0, nullptr);
+    // Vertex stages are left out: the GPU writes no vertex, index or uniform data, so a tile based GPU may sort the
+    // next pass's triangles while it still shades the previous one.
+    const VkPipelineStageFlags work = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
+                                      VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT |
+                                      VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
+    vkCmdPipelineBarrier(buffer, work, work | VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &memory, 0, nullptr, 0, nullptr);
+}
+
+// Keeps a finished image for the next request of the same kind.
+void recycle(Image& image)
+{
+    if (s->freeImages.size() >= kFreeImages) {
+        destroy(s->freeImages.front());
+        s->freeImages.erase(s->freeImages.begin());
+    }
+    s->freeImages.push_back(image);
+    image = {};
 }
 
 void collect()
@@ -244,7 +294,7 @@ void collect()
         }), list.end());
     };
     release(s->deadFramebuffers, [](VkFramebuffer f) { vkDestroyFramebuffer(s->device, f, nullptr); });
-    release(s->deadImages, [](Image& i) { destroy(i); });
+    release(s->deadImages, [](Image& i) { recycle(i); });
     release(s->deadBuffers, [](HostBuffer& b) { destroy(b); });
 }
 
@@ -302,6 +352,22 @@ void endRender()
     s->renderTarget = VK_NULL_HANDLE;
 }
 
+void savePipelineCache()
+{
+    const auto now = std::chrono::steady_clock::now();
+    if (!s->pipelineCacheDirty || now - s->pipelineCacheSaved < std::chrono::seconds(15)) return;
+    s->pipelineCacheDirty = false;
+    s->pipelineCacheSaved = now;
+    size_t size = 0;
+    if (vkGetPipelineCacheData(s->device, s->pipelineCache, &size, nullptr) != VK_SUCCESS || !size) return;
+    std::vector<uint8_t> data(size);
+    if (vkGetPipelineCacheData(s->device, s->pipelineCache, &size, data.data()) != VK_SUCCESS) return;
+    if (FILE* file = std::fopen("pipeline.cache.tmp", "wb")) {
+        const bool written = std::fwrite(data.data(), 1, size, file) == size;
+        if (std::fclose(file) == 0 && written) std::rename("pipeline.cache.tmp", "pipeline.cache");
+    }
+}
+
 void commit()
 {
     if (!s->open) return;
@@ -318,6 +384,7 @@ void commit()
     CHECK(vkQueueSubmit(s->queue, 1, &submit, b.fence));
     ++s->serial;
     s->flying.push_back(std::move(s->open));
+    savePipelineCache();
 }
 
 void waitSerial(uint64_t serial)
@@ -356,12 +423,45 @@ std::pair<VkBuffer, VkDeviceSize> transient(const void* data, VkDeviceSize size)
 
 // ---- images -------------------------------------------------------------------------------------------------
 
+// New and recycled images are not used by anything recorded yet, so they are prepared ahead: GENERAL layout, all zero.
+void clearImage(const Image& image, VkImageLayout from)
+{
+    const VkCommandBuffer cmd = uploadCommands();
+    const VkImageSubresourceRange range{aspectOf(image.format), 0, 1, 0, 1};
+    VkImageMemoryBarrier layout{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+    layout.oldLayout = from;
+    layout.newLayout = VK_IMAGE_LAYOUT_GENERAL;
+    layout.srcQueueFamilyIndex = layout.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    layout.image = image.image;
+    layout.subresourceRange = range;
+    layout.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0,
+                         nullptr, 1, &layout);
+    if (isDepth(image.format)) {
+        const VkClearDepthStencilValue zero{0.0f, 0};
+        vkCmdClearDepthStencilImage(cmd, image.image, VK_IMAGE_LAYOUT_GENERAL, &zero, 1, &range);
+    } else {
+        const VkClearColorValue zero{};
+        vkCmdClearColorImage(cmd, image.image, VK_IMAGE_LAYOUT_GENERAL, &zero, 1, &range);
+    }
+    barrier(cmd);
+}
+
 Image makeImage(VkFormat format, int w, int h, bool target)
 {
     Image out;
     out.format = format;
     out.w = w;
     out.h = h;
+    out.target = target;
+    for (size_t i = s->freeImages.size(); i-- > 0;) {
+        const Image& spare = s->freeImages[i];
+        if (spare.format != format || spare.w != w || spare.h != h || spare.target != target) continue;
+        out = spare;
+        s->freeImages.erase(s->freeImages.begin() + static_cast<ptrdiff_t>(i));
+        clearImage(out, VK_IMAGE_LAYOUT_GENERAL);
+        return out;
+    }
     VkImageCreateInfo info{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
     info.imageType = VK_IMAGE_TYPE_2D;
     info.format = format;
@@ -388,25 +488,7 @@ Image makeImage(VkFormat format, int w, int h, bool target)
     view.subresourceRange = {aspectOf(format), 0, 1, 0, 1};
     CHECK(vkCreateImageView(s->device, &view, nullptr, &out.view));
 
-    // New images are not used by anything recorded yet, so they are prepared ahead: GENERAL layout, all zero.
-    const VkCommandBuffer cmd = uploadCommands();
-    VkImageMemoryBarrier layout{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
-    layout.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    layout.newLayout = VK_IMAGE_LAYOUT_GENERAL;
-    layout.srcQueueFamilyIndex = layout.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    layout.image = out.image;
-    layout.subresourceRange = view.subresourceRange;
-    layout.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0,
-                         nullptr, 1, &layout);
-    if (isDepth(format)) {
-        const VkClearDepthStencilValue zero{0.0f, 0};
-        vkCmdClearDepthStencilImage(cmd, out.image, VK_IMAGE_LAYOUT_GENERAL, &zero, 1, &view.subresourceRange);
-    } else {
-        const VkClearColorValue zero{};
-        vkCmdClearColorImage(cmd, out.image, VK_IMAGE_LAYOUT_GENERAL, &zero, 1, &view.subresourceRange);
-    }
-    barrier(cmd);
+    clearImage(out, VK_IMAGE_LAYOUT_UNDEFINED);
     return out;
 }
 
@@ -442,12 +524,12 @@ const Image& snapshotOf(Texture& t)
         const VkCommandBuffer cmd = mainCommands();
         if (depth) { // a depth image cannot be copied into a colour one directly
             const int w = r.x1 - r.x0, h = r.y1 - r.y0;
-            HostBuffer staging = makeBuffer(static_cast<VkDeviceSize>(w) * h * 4, false);
+            if (!t.staging.buffer) t.staging = makeBuffer(static_cast<VkDeviceSize>(t.image.w) * t.image.h * 4, false);
+            const HostBuffer& staging = t.staging;
             const VkBufferImageCopy out = region(t.image, r, 0, w), in = region(t.snapshot, r, 0, w);
             vkCmdCopyImageToBuffer(cmd, t.image.image, VK_IMAGE_LAYOUT_GENERAL, staging.buffer, 1, &out);
             barrier(cmd);
             vkCmdCopyBufferToImage(cmd, staging.buffer, t.snapshot.image, VK_IMAGE_LAYOUT_GENERAL, 1, &in);
-            s->deadBuffers.push_back({s->serial, staging});
         } else {
             VkImageCopy copy{};
             copy.srcSubresource = copy.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
@@ -665,7 +747,8 @@ VkPipeline pipelineFor(Program& p, const VertexArray& va, VkFormat color, bool h
     info.pDynamicState = &dynamics;
     info.layout = p.layout;
     info.renderPass = passFor(color, hasDepth);
-    CHECK(vkCreateGraphicsPipelines(s->device, VK_NULL_HANDLE, 1, &info, nullptr, &pipeline));
+    CHECK(vkCreateGraphicsPipelines(s->device, s->pipelineCache, 1, &info, nullptr, &pipeline));
+    s->pipelineCacheDirty = true;
     return pipeline;
 }
 
@@ -773,6 +856,7 @@ void bufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, const void* 
 void* mapBufferRange(GLenum target, GLintptr offset, GLsizeiptr, GLbitfield)
 {
     Buffer& b = s->buffers[boundBuffer(target)];
+    invalidate(b.pack);
     return b.pack.data ? b.pack.data + offset : nullptr;
 }
 GLboolean unmapBuffer(GLenum) { return 1; }
@@ -792,11 +876,15 @@ void activeTexture(GLenum unit) { s->unit = (unit - 0x84C0) & 15u; }
 // Images are destroyed only after the GPU has passed the submission that may still use them.
 void retire(Texture& t)
 {
-    endRender();
+    if (t.staging.buffer) {
+        s->deadBuffers.push_back({s->serial, t.staging});
+        t.staging = {};
+    }
     for (Image* image : {&t.image, &t.snapshot}) {
         if (!image->image) continue;
         for (auto it = s->targets.begin(); it != s->targets.end();) {
             if (it->first.first == image->view || it->first.second == image->view) {
+                if (it->second == s->renderTarget) endRender();
                 s->deadFramebuffers.push_back({s->serial, it->second});
                 it = s->targets.erase(it);
             } else ++it;
@@ -830,6 +918,18 @@ void texParameteri(GLenum, GLenum name, GLint value)
     else if (name == 0x2803) t.wrapT = value;
 }
 
+bool isAttachment(const Texture& t)
+{
+    for (const auto& [key, framebuffer] : s->targets)
+        if (key.first == t.image.view || key.second == t.image.view) return true;
+    for (const auto& [name, framebuffer] : s->framebuffers) {
+        const auto color = s->textures.find(framebuffer.color), depth = s->textures.find(framebuffer.depth);
+        if ((color != s->textures.end() && &color->second == &t) || (depth != s->textures.end() && &depth->second == &t))
+            return true;
+    }
+    return false;
+}
+
 void upload(Texture& t, GLint x, GLint y, GLsizei w, GLsizei h, const void* data)
 {
     if (!data || !t.image.image || w <= 0 || h <= 0) return;
@@ -841,6 +941,13 @@ void upload(Texture& t, GLint x, GLint y, GLsizei w, GLsizei h, const void* data
     for (GLsizei i = 0; i < h; ++i)
         std::memcpy(packed.data() + row * i, static_cast<const uint8_t*>(data) + stride * i, row);
     const auto [buffer, offset] = transient(packed.data(), packed.size());
+    if (t.usedIn == s->serial && s->renderTarget && x == 0 && y == 0 && w == t.image.w && h == t.image.h &&
+        !isAttachment(t)) {
+        const Image old = t.image;
+        t.image = makeImage(old.format, old.w, old.h, old.target);
+        s->deadImages.push_back({s->serial, old});
+        t.usedIn = 0;
+    }
     const bool ahead = t.usedIn != s->serial;
     if (!ahead) endRender();
     const VkCommandBuffer cmd = ahead ? uploadCommands() : mainCommands();
@@ -861,7 +968,6 @@ void texImage2D(GLenum, GLint, GLint internal, GLsizei w, GLsizei h, GLint, GLen
     case 0x8CAC: format = VK_FORMAT_D32_SFLOAT; break;
     default: break;
     }
-    endRender();
     Texture& t = s->textures[s->units[s->unit]];
     batch();
     retire(t);
@@ -1066,6 +1172,7 @@ void scissor(GLint x, GLint y, GLsizei w, GLsizei h) { s->scissor = {x, y, x + w
 
 void draw(Program& p, const FramebufferName& name, GLint first, GLsizei count)
 {
+    if (s->open && s->open->pool >= 4) commit();
     Texture& color = s->textures[name.color];
     Texture* depth = name.depth ? &s->textures[name.depth] : nullptr;
     if (!color.image.image) return;
@@ -1258,15 +1365,17 @@ void readPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum, v
     t.usedIn = s->serial;
     const Rect r = clip({x, y, x + w, y + h}, t.image);
     const size_t row = static_cast<size_t>(w) * 4u, bytes = row * h;
-    HostBuffer temporary;
     VkBuffer destination = VK_NULL_HANDLE;
     size_t base = 0;
     if (s->packBuffer) {
         destination = s->buffers[s->packBuffer].pack.buffer;
         base = reinterpret_cast<size_t>(out);
     } else {
-        temporary = makeBuffer(bytes, true);
-        destination = temporary.buffer;
+        if (s->readStaging.size < bytes) {
+            if (s->readStaging.buffer) s->deadBuffers.push_back({s->serial, s->readStaging});
+            s->readStaging = makeBuffer(bytes, true);
+        }
+        destination = s->readStaging.buffer;
     }
     if (!destination) return;
     if (!r.empty()) {
@@ -1281,18 +1390,19 @@ void readPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum, v
         const uint64_t serial = s->serial;
         commit();
         waitSerial(serial);
-        std::memcpy(out, temporary.data, bytes);
-        destroy(temporary);
+        invalidate(s->readStaging);
+        std::memcpy(out, s->readStaging.data, bytes);
     }
 }
 
 void pixelStorei(GLenum name, GLint value) { if (name == 0x0CF5) s->unpackAlignment = value; }
 
-// A fence is the serial of the submission that holds the work recorded so far.
+// A fence is the serial of the submission that holds the work recorded so far. It does not submit: the next flush
+// (one per picture) does, or a wait that cannot do without it.
 GLsync fenceSync(GLenum, GLbitfield)
 {
-    commit();
-    return reinterpret_cast<GLsync>(static_cast<uintptr_t>(s->serial - 1));
+    const bool pending = s->open && (s->open->hasUpload || s->open->hasMain);
+    return reinterpret_cast<GLsync>(static_cast<uintptr_t>(pending ? s->serial : s->serial - 1));
 }
 GLenum clientWaitSync(GLsync sync, GLbitfield, GLuint64 timeout)
 {
@@ -1300,6 +1410,7 @@ GLenum clientWaitSync(GLsync sync, GLbitfield, GLuint64 timeout)
     collect();
     if (s->completed >= serial) return kAlreadySignaled;
     if (timeout == 0) return kTimeoutExpired;
+    if (serial >= s->serial) commit();
     waitSerial(serial);
     return kConditionSatisfied;
 }
@@ -1375,6 +1486,17 @@ bool createState(std::string& error)
     pool.queueFamilyIndex = family;
     CHECK(vkCreateCommandPool(s->device, &pool, nullptr, &s->commands));
 
+    std::vector<char> saved;
+    if (FILE* file = std::fopen("pipeline.cache", "rb")) {
+        char part[65536];
+        for (size_t count; (count = std::fread(part, 1, sizeof(part), file)) > 0;) saved.insert(saved.end(), part, part + count);
+        std::fclose(file);
+    }
+    VkPipelineCacheCreateInfo cache{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
+    cache.initialDataSize = saved.size(); // the driver ignores data of another device or version
+    cache.pInitialData = saved.data();
+    CHECK(vkCreatePipelineCache(s->device, &cache, nullptr, &s->pipelineCache));
+
     s->dummyFloat.image = makeImage(VK_FORMAT_R8G8B8A8_UNORM, 1, 1, false);
     s->dummyUint.image = makeImage(VK_FORMAT_R16_UINT, 1, 1, false);
     s->clearProgram = s->next++;
@@ -1395,7 +1517,10 @@ void destroyState()
         commit();
         vkDeviceWaitIdle(s->device);
         collect();
-        for (auto& [name, t] : s->textures) { destroy(t.image); destroy(t.snapshot); }
+        for (auto& [name, t] : s->textures) { destroy(t.image); destroy(t.snapshot); destroy(t.staging); }
+        for (auto& i : s->freeImages) destroy(i);
+        destroy(s->readStaging);
+        vkDestroyPipelineCache(s->device, s->pipelineCache, nullptr);
         destroy(s->dummyFloat.image);
         destroy(s->dummyUint.image);
         for (auto& [name, b] : s->buffers) destroy(b.pack);
