@@ -85,7 +85,7 @@ Para publicação automatizada e assinada, o workflow exige `publish=true`, uma 
 
 ## Direitos e limites
 
-O repositório não possui licença global porque autoria e dependências ainda estão em revisão. A procedência e as licenças das DLLs de terceiros estão em [third-party-runtime/PROVENANCE.md](third-party-runtime/PROVENANCE.md); a das ferramentas de preparação está em [third-party-runtime/PACKAGING-TOOLS.md](third-party-runtime/PACKAGING-TOOLS.md).
+O código do projeto é distribuído sob a [GPL-3.0](../LICENSE); a revisão de autoria e dependências ainda está em andamento. A procedência e as licenças das DLLs de terceiros estão em [third-party-runtime/PROVENANCE.md](third-party-runtime/PROVENANCE.md); a das ferramentas de preparação está em [third-party-runtime/PACKAGING-TOOLS.md](third-party-runtime/PACKAGING-TOOLS.md).
 
 O runtime AOT contém código derivado do jogo original. A existência do código-fonte não prova autorização para redistribuí-lo. O responsável confirmou autorização para a Release 0.5.0; essa confirmação não se estende automaticamente a versões futuras, que continuam sujeitas à revisão dos direitos. O pacote não publica dados proprietários extraídos do jogo.
 

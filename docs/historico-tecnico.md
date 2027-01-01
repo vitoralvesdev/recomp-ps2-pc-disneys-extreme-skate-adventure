@@ -4947,3 +4947,7 @@ Base: [guia do desenvolvedor](https://github.com/elripalda/RecompLauncher/blob/m
 ## Descoberta e SEO (01/01/2027)
 
 Título e introdução do `README.md` com os termos "PC port", "recomp de PS2" e o serial; seção curta em inglês; `.recomp.json` na raiz no formato de https://recomp.fyi/spec (sem citar ROM ou ISO, exigência do site). Levantamento, ajustes do GitHub e canais em [divulgacao.md](divulgacao.md). Não medido: efeito em buscas, leitura do `.recomp.json` pelo recomp.fyi e o título no RecompLauncher.
+
+## Licença GPL-3.0 (01/01/2027)
+
+`LICENSE` na raiz com o texto oficial da GPL versão 3, a pedido do responsável (SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`). Atualizados o aviso legal do `README.md` e os "Direitos e limites" de `docs/DISTRIBUTION.md`. Texto anterior do README: "Há componentes de terceiros com licenças próprias, incluindo GPL-3.0. A revisão final da proveniência e da licença global ainda está pendente." Não verificado: compatibilidade de cada componente de terceiros com a GPL-3.0 e a proveniência de todo o código.
