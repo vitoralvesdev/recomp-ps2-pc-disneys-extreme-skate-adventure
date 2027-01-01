@@ -3,9 +3,11 @@
      libDisneySkateRuntime.so in its own process (the runtime ends its process when the game closes). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="rec.highsky.disneyskate">
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
     <application
         android:label="Disney's Extreme Skate Adventure"
+        android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:extractNativeLibs="true"
         android:isGame="true">

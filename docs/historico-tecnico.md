@@ -5012,3 +5012,27 @@ Fonte: [ANDROID.md](https://github.com/elripalda/RecompLauncher/blob/main/docs/A
 - `scripts/android/build.sh` passa a gerar `dist/android/DisneySkate-<versão>-android-arm64.apk`, com `versionCode` derivado da versão (0.10.3 = 1003) e assinatura por `DISNEY_ANDROID_KEYSTORE`, `DISNEY_ANDROID_KEYSTORE_PASS` e `DISNEY_ANDROID_KEY_ALIAS`; sem elas, usa a chave de debug. `android:debuggable` saiu do manifesto.
 - Pendente: criar a chave de release (atualizações só instalam sobre a mesma chave) e publicar o APK; saves na nuvem (opcional) exigem o `RecompSaveDoor.java` do RecompLauncher ou `android_saves` com saves em pasta compartilhada.
 - Não validado: o script não foi rodado depois da mudança (só `bash -n`), e nada foi testado no RecompLauncher.
+
+## Testes no celular: controles, ícone e símbolos (01/01/2027)
+
+Primeiro teste em um celular Android (relato do usuário): o app abre, mas os controles de toque eram ruins, sem os ícones certos e sem gestos, e não dava para jogar.
+
+- **Controles** (`src/platform/android/touch_pad.cpp`): botões com os símbolos do PlayStation desenhados em código; L1/L2/R1/R2, SELECT e START em pílulas; o analógico nasce onde o polegar encosta no canto inferior esquerdo e continua enviando também o direcional.
+- **Gestos:** fora dos controles, arrastar na horizontal ou vertical envia um passo do direcional a cada 13% da altura da tela (arrastar para a esquerda = direita; para cima = baixo); um toque curto na metade central envia X. Não há detecção de menu, então os gestos também valem durante a fase.
+- **Símbolos no jogo:** sem teclado nem controle, `button_icons.cpp` assumia teclado. No Android o padrão agora é PlayStation; um controle físico troca para o estilo dele e tocar a tela volta ao PlayStation (`pc_pad.cpp`). As teclas de sistema do Android não contam como teclado.
+- **Ícone:** o PNG de 256 px de `src/launcher/logo.ico` (o do app do Mac), extraído por `src/platform/android/make_icon.py` no build.
+- **Validação:** `tests/android_touch_test.cpp` (toques simulados, no Mac) passou nos 9 casos; o desenho foi conferido em uma imagem gerada com o raylib do Mac. Nada disto foi visto no celular.
+
+## Controles por tela, atraso e controle físico (01/01/2027)
+
+Um vídeo do usuário, com o APK anterior, mostra o jogo no celular: menus, escolha de personagem, carregamento e o quarto do Andy. SELECT/START cobriam a barra de ajuda do jogo.
+
+- **Dois modos:** o jogo informa se há menu (`current_menu_anchor`, o mesmo teste da tecla Esc). No menu não há analógico; arrastar em qualquer ponto envia o direcional e tocar envia X; os botões ficam mais fracos. Na fase há analógico e botões, e o toque solto não faz nada.
+- **Atraso e toques perdidos:** `touch_events.cpp` envolve o `onInputEvent` do raylib e trata cada evento na chegada, em vez de uma vez por quadro. O ganho esperado é de cerca de um quadro; não foi medido.
+- **Analógico:** curso menor (13% da altura) e o centro segue o polegar que passa da borda.
+- **Vibração** curta ao apertar um botão (permissão `VIBRATE`).
+- **Controle físico:** nome do aparelho lido por JNI (símbolos de PlayStation ou Xbox), L2/R2 analógicos, controles de toque escondidos quando o controle é usado. Continua um jogador e sem vibração do jogo.
+- **Voltar do Android:** funciona como Esc (volta no menu, pausa na fase).
+- L1/L2/R1/R2, SELECT e START passaram para as barras pretas ao lado da imagem.
+- **Pesquisa:** não há layout oficial do Android; seguimos a orientação de [esconder o toque com controle conectado](https://developer.android.com/games/sdk/game-controller/recommended-practices) e o layout usual de jogos de ação.
+- **Validação:** `tests/android_touch_test.cpp`, 12 casos no Mac. Nada desta seção foi visto no celular. Não foi conferido se a tela de personagens conta como menu.

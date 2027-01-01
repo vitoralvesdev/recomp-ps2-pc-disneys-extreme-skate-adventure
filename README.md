@@ -84,7 +84,7 @@ Fases leves, como o quarto do Andy, rodam a 60 FPS. Fases pesadas, como o Mundo 
 
 No Mac, o launcher passou a ligar também o mod do Dante: funcionou em jogo (relato do responsável). Depois de atualizar o app, ele pede para atualizar a instalação ([detalhes](docs/historico-tecnico.md#versão-0100-do-launcher-28122026)).
 
-**Android (em construção):** APK próprio que pede a ISO na primeira abertura, com controles na tela, renderizador pela GPU (Vulkan), vídeos e os mods CJ e Dante. O renderizador passa no teste próprio, mas o app ainda não rodou em um celular ([detalhes](docs/historico-tecnico.md#port-para-android-fase-2-vulkan-vídeos-e-mods-01012027)). Para o RecompLauncher, o APK vai na release como `DisneySkate-<versão>-android-arm64.apk`; falta a chave de assinatura ([detalhes](docs/historico-tecnico.md#recomplauncher-no-android-01012027)).
+**Android (em construção):** APK próprio que pede a ISO na primeira abertura, com renderizador pela GPU (Vulkan), vídeos, mods CJ e Dante. Nos menus, arrasta e toca na tela; na fase, analógico flutuante e botões com vibração; controles físicos reconhecidos. O jogo já rodou em um celular; os controles novos só no teste no computador ([detalhes](docs/historico-tecnico.md#controles-por-tela-atraso-e-controle-físico-01012027)). Para o RecompLauncher, o APK vai na release como `DisneySkate-<versão>-android-arm64.apk`; falta a chave de assinatura ([detalhes](docs/historico-tecnico.md#recomplauncher-no-android-01012027)).
 
 ## Se algo não abrir
 

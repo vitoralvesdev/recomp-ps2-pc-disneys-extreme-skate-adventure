@@ -3675,6 +3675,7 @@ void PS2Runtime::run()
         DisneyCheevos::hostTick();
         DisneyCheevos::drawOverlay(GetScreenWidth(), GetScreenHeight());
 #if defined(__ANDROID__)
+        disneyTouchHookInput();
         disneyTouchDraw(GetScreenWidth(), GetScreenHeight());
 #endif
         // Unattended diagnostic session: the menu script drives the game while

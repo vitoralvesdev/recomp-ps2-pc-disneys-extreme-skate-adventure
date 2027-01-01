@@ -34,7 +34,12 @@ int forcedStyle()
     return forced;
 }
 
+#if defined(__ANDROID__)
+// A phone has no keyboard: the on-screen controls are PlayStation buttons until a gamepad is used.
+std::atomic<int> g_style{static_cast<int>(Style::PlayStation)};
+#else
 std::atomic<int> g_style{static_cast<int>(Style::Keyboard)};
+#endif
 
 std::mutex g_atlasMutex;
 std::array<std::vector<uint8_t>, 3> g_atlases;

@@ -79,7 +79,9 @@ version="$(sed -nE 's/.*VERSION_STRING_UTF8 +"([0-9.]+)".*/\1/p' src/launcher/ve
 IFS=. read -r major minor patch <<< "$version"
 version_code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
 apk="$out/DisneySkate-$version-android-arm64.apk"
-"$tools/aapt2" link -o "$out/unaligned.apk" --manifest src/platform/android/AndroidManifest.xml -I "$platform" -A "$out/assets" \
+python3 src/platform/android/make_icon.py src/launcher/logo.ico "$out/res"
+"$tools/aapt2" compile --dir "$out/res" -o "$out/res.zip"
+"$tools/aapt2" link -o "$out/unaligned.apk" "$out/res.zip" --manifest src/platform/android/AndroidManifest.xml -I "$platform" -A "$out/assets" \
     --min-sdk-version 28 --target-sdk-version 34 --version-code "$version_code" --version-name "$version"
 (cd "$out/apk" && zip -q -r ../unaligned.apk lib classes.dex)
 "$tools/zipalign" -f -P 16 4 "$out/unaligned.apk" "$apk"
@@ -99,5 +101,5 @@ else
     "$tools/apksigner" sign --ks "$keystore" --ks-pass pass:android "$apk"
     echo "signed with the debug key: not for a release"
 fi
-rm -rf "$out/apk" "$out/classes" "$out/assets" "$out/unaligned.apk"
+rm -rf "$out/apk" "$out/classes" "$out/assets" "$out/res" "$out/res.zip" "$out/unaligned.apk"
 echo "done: $apk"
