@@ -1,0 +1,17 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Disney's Extreme Skate Adventure",
+  "system": "PS2",
+  "type": "recomp",
+  "original": { "region": "USA", "serial": "SLUS-20607" },
+  "status": "in-progress",
+  "targets": ["Windows", "macOS"],
+  "approach": "Static recompilation of the PlayStation 2 game into a native PC and Mac program, without an emulator.",
+  "maintainers": [{ "name": "vitoralvesdev", "link": "https://github.com/vitoralvesdev" }],
+  "links": [
+    { "label": "Download", "url": "https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases/latest" },
+    { "label": "RecompLauncher", "url": "https://recomplauncher.com/game/recomp-ps2-pc-disneys-extreme-skate-adventure" }
+  ],
+  "tags": ["skateboarding", "widescreen", "retroachievements", "mods"],
+  "notes": "Unofficial fan project, still in development. Widescreen, up to 4K, RetroAchievements and mods."
+}
