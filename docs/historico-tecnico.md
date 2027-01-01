@@ -5088,3 +5088,7 @@ Correções:
 ## Licença GPL-3.0 (01/01/2027)
 
 `LICENSE` na raiz com o texto oficial da GPL versão 3, a pedido do responsável (SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`). Atualizados o aviso legal do `README.md` e os "Direitos e limites" de `docs/DISTRIBUTION.md`. Texto anterior do README: "Há componentes de terceiros com licenças próprias, incluindo GPL-3.0. A revisão final da proveniência e da licença global ainda está pendente." Não verificado: compatibilidade de cada componente de terceiros com a GPL-3.0 e a proveniência de todo o código.
+
+## Release 0.10.4 (01/01/2027)
+
+Primeira release com Android (`DisneySkate-0.10.4-android-arm64.apk`). Os pacotes de Windows e Mac são os da 0.10.3 com os nomes padronizados em 0.10.4, sem recompilar: por dentro continuam se identificando como 0.10.1 (Windows) e 0.10.2 (Mac). O APK é assinado com a chave de depuração do Mac que o gerou (`~/.android/debug.keystore`); as próximas versões precisam da mesma chave para atualizar por cima.
