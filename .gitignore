@@ -158,3 +158,4 @@ __pycache__/
 /tools/col8-converter/bin/
 /tools/col8-converter/obj/
 __pycache__/
+!docs/social-preview.jpg

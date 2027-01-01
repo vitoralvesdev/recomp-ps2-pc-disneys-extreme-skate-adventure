@@ -1,4 +1,4 @@
-# Disney's Extreme Skate Adventure — versão para Windows/Mac
+# Disney's Extreme Skate Adventure — PC port para Windows e Mac (recomp de PS2)
 
 <p align="center">
   <a href="https://recomplauncher.com/game/recomp-ps2-pc-disneys-extreme-skate-adventure"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
@@ -8,9 +8,21 @@
   <img src="docs/mosaico-fases.png" alt="Mosaico de 16 capturas de tela do jogo rodando no Windows: Mundo do Zurg, selva do Rei Leão e uma cidade com a Mallie Ann" width="100%">
 </p>
 
-O jogo de PlayStation 2 rodando direto no **Windows x64** e no **Mac (Apple Silicon)**, sem emulador. Projeto não oficial: você precisa da sua própria **ISO** (só a versão americana foi validada).
+**[English](#english)** · [Baixar](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases/latest)
+
+O jogo de PlayStation 2 rodando direto no **Windows x64** e no **Mac (Apple Silicon)**, sem emulador, por recompilação estática (*static recompilation*). Projeto não oficial: você precisa da sua própria **ISO** (só a versão americana, SLUS-20607, foi validada).
 
 > **Em desenvolvimento (28/12/2026).** Já dá para jogar e há conquistas (RetroAchievements). O jogo ainda não foi terminado do início ao fim no port.
+
+## English
+
+**Disney's Extreme Skate Adventure on PC:** an unofficial native port of the PlayStation 2 game for **Windows x64** and **Mac (Apple Silicon)**, made with static recompilation (no emulator). It is playable and still in development; it has not been finished from start to end on the port.
+
+1. Download it from the [latest release](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/releases/latest) or from [RecompLauncher](https://recomplauncher.com/game/recomp-ps2-pc-disneys-extreme-skate-adventure).
+2. Bring your own disc image (`.iso`) of the USA release, **SLUS-20607**. No game disc is included.
+3. Install from your ISO and play. Windows needs an OpenGL 4.6 graphics card and about 2.3 GB free.
+
+Features: widescreen 16:9, up to 4K, RetroAchievements, 11 languages, mods and extra skaters. Found a bug? [Open an issue](https://github.com/vitoralvesdev/recomp-ps2-pc-disneys-extreme-skate-adventure/issues) (English is welcome).
 
 ## Como jogar
 

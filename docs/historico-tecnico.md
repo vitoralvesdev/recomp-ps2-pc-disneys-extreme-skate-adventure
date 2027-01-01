@@ -4943,3 +4943,7 @@ Base: [guia do desenvolvedor](https://github.com/elripalda/RecompLauncher/blob/m
 - O schema descreve o campo para quem usa a parte de RetroAchievements da biblioteca Recomp Achievements, só em
   modo casual. O port usa o `rcheevos` direto: casual por padrão, com hardcore opcional no launcher.
 - **Não medido:** nada compilado; os pacotes reempacotados não foram instalados nem abertos; o selo não foi visto no site.
+
+## Descoberta e SEO (01/01/2027)
+
+Título e introdução do `README.md` com os termos "PC port", "recomp de PS2" e o serial; seção curta em inglês; `.recomp.json` na raiz no formato de https://recomp.fyi/spec (sem citar ROM ou ISO, exigência do site). Levantamento, ajustes do GitHub e canais em [divulgacao.md](divulgacao.md). Não medido: efeito em buscas, leitura do `.recomp.json` pelo recomp.fyi e o título no RecompLauncher.
