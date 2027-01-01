@@ -502,6 +502,7 @@ struct State {
     bool configured = false, enabled = false, built = false;  // enabled: idioma diferente do ingles
     bool artFixes = false;  // correcoes de arte do port: ligadas sempre, em qualquer idioma
     bool widescreen = false;  // DISNEY_WIDESCREEN=1: camera 16:9, em qualquer idioma
+    float aspect = 16.0f / 9.0f; // DISNEY_ASPECT: forma da tela no celular (4:3 a 2.4)
     bool portMenu = true;     // "Quit Game" so existe no port; o instalador de ISO (src/iso_mods) desliga
     bool cjMod = false;       // DISNEY_MODS_ATIVOS contem "cj": personagem CJ (docs/mod-cj.md)
     bool danteMod = false;    // idem "dante" (docs/mod-dante.md)
@@ -613,6 +614,8 @@ void configure(State& s)
     s.artFixes = true;
     const char* wide = std::getenv("DISNEY_WIDESCREEN");
     s.widescreen = wide && std::strcmp(wide, "1") == 0;
+    if (const char* shape = std::getenv("DISNEY_ASPECT"); shape && std::atof(shape) > 0)
+        s.aspect = std::clamp(static_cast<float>(std::atof(shape)), 4.0f / 3.0f, 2.4f);
     s.cjMod = modEnabled("cj");
     if (s.cjMod) {
         s.cjDir = envPath("DISNEY_MOD_CJ_DIR");
@@ -997,8 +1000,8 @@ void build(State& s, const std::vector<HedEntry>& hed)
                     if (!translateQb(pe.name, pe.data, tr, replaced)) { ok = false; break; }
                     if (replaced != before) { pe.modified = true; ++files; }
                 }
-                if ((camera && detail::widenStandardCamera(pe.data)) ||
-                    (gameflow && detail::applyWidescreenOnLevelStart(pe.data))) {
+                if ((camera && detail::widenStandardCamera(pe.data, s.aspect)) ||
+                    (gameflow && detail::applyWidescreenOnLevelStart(pe.data, s.aspect))) {
                     pe.modified = true;
                     ++wide;
                 }
@@ -1168,17 +1171,36 @@ constexpr uint8_t kSetScreenWide[] = {
     0x16, 0x35, 0x8E, 0x7A, 0x3E,  0x16, 0xAA, 0x3C, 0x7C, 0x0F,  0x07, 0x1A, 0x38, 0x8E, 0xE3, 0x3F,  // SetScreen Aspect = 16/9
     0x16, 0xF6, 0xBA, 0x7E, 0xFF,  0x07, 0x16, 0xA7, 0x39, 0x61, 0x94};                                 // angle = widescreen_camera_fov
 static_assert(sizeof(kSetScreenStandard) == sizeof(kSetScreenWide));
+
+// The camera for a picture of this shape. 16:9 is the game's own widescreen instruction; for other shapes the
+// angle is a number instead of a name (same size), keeping the 72 degrees of 4:3 vertically.
+std::vector<uint8_t> setScreenFor(float aspect)
+{
+    std::vector<uint8_t> line(std::begin(kSetScreenWide), std::end(kSetScreenWide));
+    if (std::fabs(aspect - 16.0f / 9.0f) < 0.01f) return line;
+    const float angle = 2.0f * std::atan(std::tan(36.0f * 3.14159265f / 180.0f) * aspect * 0.75f) * 180.0f / 3.14159265f;
+    std::memcpy(line.data() + 12, &aspect, 4);
+    line[line.size() - 5] = 0x1A;
+    std::memcpy(line.data() + line.size() - 4, &angle, 4);
+    return line;
+}
 } // namespace
 
-bool widenStandardCamera(std::vector<uint8_t>& qb)
+bool widenStandardCamera(std::vector<uint8_t>& qb, float aspect)
 {
+    const std::vector<uint8_t> line = setScreenFor(aspect);
     const auto it = std::search(qb.begin(), qb.end(), std::begin(kSetScreenStandard), std::end(kSetScreenStandard));
     if (it == qb.end()) return false;
-    std::copy(std::begin(kSetScreenWide), std::end(kSetScreenWide), it);
+    std::copy(line.begin(), line.end(), it);
+    // A save with the game's widescreen option on uses the 16:9 script: give it the same shape.
+    if (line != std::vector<uint8_t>(std::begin(kSetScreenWide), std::end(kSetScreenWide)))
+        for (auto at = qb.begin();
+             (at = std::search(at, qb.end(), std::begin(kSetScreenWide), std::end(kSetScreenWide))) != qb.end();)
+            at = std::copy(line.begin(), line.end(), at);
     return true;
 }
 
-bool applyWidescreenOnLevelStart(std::vector<uint8_t>& qb)
+bool applyWidescreenOnLevelStart(std::vector<uint8_t>& qb, float aspect)
 {
     // "script GameFlow_Startup": 0x23, depois o nome. A instrucao entra depois do fim da linha do cabecalho,
     // antes de qualquer outra; nenhum salto relativo do QB atravessa o comeco de um script.
@@ -1191,7 +1213,7 @@ bool applyWidescreenOnLevelStart(std::vector<uint8_t>& qb)
     else if (qb[at] == 0x01) at += 1;  // fim de linha simples
     else return false;                 // cabecalho com parametros: formato nao esperado
     if (at > qb.size()) return false;
-    std::vector<uint8_t> line(std::begin(kSetScreenWide), std::end(kSetScreenWide));
+    std::vector<uint8_t> line = setScreenFor(aspect);
     line.push_back(0x01);
     qb.insert(qb.begin() + static_cast<std::ptrdiff_t>(at), line.begin(), line.end());
     return true;

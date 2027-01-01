@@ -80,6 +80,7 @@ IFS=. read -r major minor patch <<< "$version"
 version_code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
 apk="$out/DisneySkate-$version-android-arm64.apk"
 python3 src/platform/android/make_icon.py src/launcher/logo.ico "$out/res"
+cp -R src/platform/android/res/. "$out/res/"
 "$tools/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$tools/aapt2" link -o "$out/unaligned.apk" "$out/res.zip" --manifest src/platform/android/AndroidManifest.xml -I "$platform" -A "$out/assets" \
     --min-sdk-version 28 --target-sdk-version 34 --version-code "$version_code" --version-name "$version"

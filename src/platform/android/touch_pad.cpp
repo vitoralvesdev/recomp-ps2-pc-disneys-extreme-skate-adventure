@@ -18,40 +18,61 @@ std::atomic<uint16_t> g_stick{0x8080}; // x in the low byte
 std::atomic<bool> g_stickHeld{false};
 std::atomic<bool> g_menu{true}; // the opening videos and title come before the game first reads the pad
 
-// Everything is measured in screen heights, so it keeps its size on wide and on square screens.
-// x: from the left edge, or from the right when negative. The shoulders, Select and Start sit in the black bars
-// beside the 16:9 picture, clear of the score and of the game's button hints.
+// Controls are placed inside the safe area and measured in one unit: its height, limited so that a tablet
+// does not get giant buttons. Margins are fractions of the screen, reported by the activity.
+std::atomic<float> g_left{0}, g_top{0}, g_right{0}, g_bottom{0}, g_maxUnit{10};
+
+struct Area { float left, top, right, bottom, unit; };
+
+Area areaFor(float w, float h)
+{
+    Area a{g_left.load() * w, g_top.load() * h, w - g_right.load() * w, h - g_bottom.load() * h, 0};
+    a.unit = std::min({a.bottom - a.top, g_maxUnit.load() * h, (a.right - a.left) * 0.75f});
+    return a;
+}
+
+// x: units from the right edge of the area. y: units up from its bottom.
 struct Face { uint16_t bit; float x, y; };
 constexpr float kFaceRadius = 0.085f;
 constexpr Face kFaces[] = {
-    {kCross, -0.30f, 0.86f}, {kCircle, -0.15f, 0.71f}, {kSquare, -0.45f, 0.71f}, {kTriangle, -0.30f, 0.56f},
+    {kCross, 0.28f, 0.12f}, {kCircle, 0.13f, 0.27f}, {kSquare, 0.43f, 0.27f}, {kTriangle, 0.28f, 0.42f},
 };
-struct Pill { uint16_t bit; float x, y, w, h; const char* label; };
+// Shoulders hang from the top of each side, below the score; Select and Start sit at the bottom centre,
+// away from the game's button hints at the top.
+enum class Anchor { TopLeft, TopRight, BottomCentre };
+struct Pill { uint16_t bit; Anchor anchor; float x, y, w, h; const char* label; };
 constexpr Pill kPills[] = {
-    {kL2, 0.115f, 0.09f, 0.20f, 0.10f, "L2"},      {kL1, 0.115f, 0.23f, 0.20f, 0.11f, "L1"},
-    {kR2, -0.115f, 0.09f, 0.20f, 0.10f, "R2"},     {kR1, -0.115f, 0.23f, 0.20f, 0.11f, "R1"},
-    {kSelect, 0.115f, 0.37f, 0.18f, 0.08f, "SELECT"}, {kStart, -0.115f, 0.37f, 0.18f, 0.08f, "START"},
+    {kL2, Anchor::TopLeft, 0.12f, 0.30f, 0.20f, 0.10f, "L2"},
+    {kL1, Anchor::TopLeft, 0.12f, 0.44f, 0.20f, 0.11f, "L1"},
+    {kR2, Anchor::TopRight, -0.12f, 0.20f, 0.20f, 0.10f, "R2"},
+    {kR1, Anchor::TopRight, -0.12f, 0.34f, 0.20f, 0.11f, "R1"},
+    {kSelect, Anchor::BottomCentre, -0.11f, 0.05f, 0.17f, 0.08f, "SELECT"},
+    {kStart, Anchor::BottomCentre, 0.11f, 0.05f, 0.17f, 0.08f, "START"},
 };
 
-Vector2 faceCentre(const Face& f, float w, float h) { return {(f.x < 0 ? w : 0) + f.x * h, f.y * h}; }
+Vector2 faceCentre(const Face& f, const Area& a) { return {a.right - f.x * a.unit, a.bottom - f.y * a.unit}; }
 
-Rectangle pillRect(const Pill& p, float w, float h)
+Rectangle pillRect(const Pill& p, const Area& a)
 {
-    const float x = (p.x < 0 ? w : 0) + p.x * h;
-    return {x - p.w * h / 2, (p.y - p.h / 2) * h, p.w * h, p.h * h};
+    const float x = (p.anchor == Anchor::TopLeft ? a.left : p.anchor == Anchor::TopRight ? a.right
+                     : (a.left + a.right) / 2) + p.x * a.unit;
+    const float y = p.anchor == Anchor::BottomCentre ? a.bottom - p.y * a.unit : a.top + p.y * a.unit;
+    return {x - p.w * a.unit / 2, y - p.h * a.unit / 2, p.w * a.unit, p.h * a.unit};
 }
 
-uint16_t controlAt(Vector2 p, float w, float h)
+Vector2 stickRest(const Area& a) { return {a.left + 0.24f * a.unit, a.bottom - 0.24f * a.unit}; }
+
+uint16_t controlAt(Vector2 p, const Area& a)
 {
     uint16_t bits = 0;
     for (const Face& f : kFaces) {
-        const Vector2 c = faceCentre(f, w, h);
+        const Vector2 c = faceCentre(f, a);
         // Wider than the drawing: between two buttons the thumb presses both, as on a real pad.
-        if (std::hypot(p.x - c.x, p.y - c.y) < kFaceRadius * h * 1.25f) bits |= f.bit;
+        if (std::hypot(p.x - c.x, p.y - c.y) < kFaceRadius * a.unit * 1.25f) bits |= f.bit;
     }
     for (const Pill& pill : kPills) {
-        const Rectangle r = pillRect(pill, w, h);
-        const float margin = 0.015f * h;
+        const Rectangle r = pillRect(pill, a);
+        const float margin = 0.015f * a.unit;
         if (p.x >= r.x - margin && p.x <= r.x + r.width + margin && p.y >= r.y - margin && p.y <= r.y + r.height + margin)
             bits |= pill.bit;
     }
@@ -163,21 +184,23 @@ void drawStick(float h, Vector2 centre, Vector2 knob, float reach, bool stickHel
 
 void drawControls(float w, float h, bool menu)
 {
+    const Area area = areaFor(w, h);
+    const float u = area.unit;
     const uint16_t held = g_view.held;
     // In a menu the screen itself is swiped and tapped: no stick, and fainter buttons.
-    if (!menu) drawStick(h, g_view.centre, g_view.knob, g_view.reach, g_view.stickHeld);
+    if (!menu) drawStick(u, g_view.centre, g_view.knob, g_view.reach, g_view.stickHeld);
     const float strength = menu ? 0.6f : 1.0f;
 
     for (const Face& f : kFaces) {
-        const Vector2 c = faceCentre(f, w, h);
+        const Vector2 c = faceCentre(f, area);
         const bool down = (held & f.bit) != 0;
-        const float r = kFaceRadius * h;
+        const float r = kFaceRadius * u;
         DrawCircleV(c, r, down ? Fade(WHITE, 0.45f) : Fade(BLACK, 0.35f * strength));
-        DrawRing(c, r - h * 0.006f, r, 0, 360, 48, Fade(WHITE, 0.45f * strength));
+        DrawRing(c, r - u * 0.006f, r, 0, 360, 48, Fade(WHITE, 0.45f * strength));
         drawSymbol(f.bit, c, r, 0.95f * strength);
     }
     for (const Pill& p : kPills) {
-        const Rectangle r = pillRect(p, w, h);
+        const Rectangle r = pillRect(p, area);
         DrawRectangleRounded(r, 0.6f, 8, (held & p.bit) ? Fade(WHITE, 0.45f) : Fade(BLACK, 0.35f));
         const bool small = p.bit == kSelect || p.bit == kStart;
         const int size = static_cast<int>(r.height * (small ? 0.45f : 0.6f));
@@ -188,15 +211,45 @@ void drawControls(float w, float h, bool menu)
 
 } // namespace
 
+void disneyTouchSetSafeArea(float left, float top, float right, float bottom, float maxUnit)
+{
+    g_left.store(left);
+    g_top.store(top);
+    g_right.store(right);
+    g_bottom.store(bottom);
+    g_maxUnit.store(maxUnit);
+}
+
+std::vector<TouchBounds> disneyTouchBounds(int screenWidth, int screenHeight)
+{
+    const Area a = areaFor(static_cast<float>(screenWidth), static_cast<float>(screenHeight));
+    std::vector<TouchBounds> all;
+    for (const Face& f : kFaces) {
+        const Vector2 c = faceCentre(f, a);
+        const float r = kFaceRadius * a.unit;
+        all.push_back({f.bit, c.x - r, c.y - r, 2 * r, 2 * r});
+    }
+    for (const Pill& p : kPills) {
+        const Rectangle r = pillRect(p, a);
+        all.push_back({p.bit, r.x, r.y, r.width, r.height});
+    }
+    const Vector2 stick = stickRest(a);
+    const float reach = 0.13f * a.unit;
+    all.push_back({0, stick.x - reach, stick.y - reach, 2 * reach, 2 * reach});
+    return all;
+}
+
 void disneyTouchSetMenu(bool open) { g_menu.store(open, std::memory_order_relaxed); }
 
 void disneyTouchSample(int screenWidth, int screenHeight)
 {
     const float w = static_cast<float>(screenWidth), h = static_cast<float>(screenHeight);
+    const Area area = areaFor(w, h);
+    const float u = area.unit;
     const bool menu = g_menu.load(std::memory_order_relaxed);
     // A short throw: full deflection with little thumb travel.
-    const float reach = h * 0.13f, deadZone = 0.18f;
-    const Vector2 restCentre{h * 0.30f, h * 0.72f};
+    const float reach = u * 0.13f, deadZone = 0.18f;
+    const Vector2 restCentre = stickRest(area);
     const double now = GetTime();
 
     uint16_t held = 0;
@@ -222,16 +275,17 @@ void disneyTouchSample(int screenWidth, int screenHeight)
             free->id = id;
             free->start = free->anchor = p;
             free->since = now;
-            if (controlAt(p, w, h)) free->role = Role::Buttons;
+            if (controlAt(p, area)) free->role = Role::Buttons;
             // The stick appears under the thumb, anywhere in the lower left part of the screen.
-            else if (!menu && !stickTaken && p.x < std::min(w * 0.35f, h * 0.65f) && p.y > h * 0.40f) free->role = Role::Stick;
+            else if (!menu && !stickTaken && p.x < area.left + std::min((area.right - area.left) * 0.35f, u * 0.65f) &&
+                     p.y > area.bottom - u * 0.55f) free->role = Role::Stick;
             else free->role = Role::Gesture;
             finger = free;
         }
         finger->seen = true;
         finger->last = p;
         if (finger->role == Role::Buttons) {
-            held |= controlAt(p, w, h);
+            held |= controlAt(p, area);
         } else if (finger->role == Role::Stick) {
             stickHeld = true;
             const float dx = p.x - finger->anchor.x, dy = p.y - finger->anchor.y, distance = std::hypot(dx, dy);
@@ -244,7 +298,7 @@ void disneyTouchSample(int screenWidth, int screenHeight)
             centre = finger->anchor;
             knob = p;
         } else {
-            dragGesture(*finger, h);
+            dragGesture(*finger, u);
         }
     }
     for (Finger& f : g_fingers) {

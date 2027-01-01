@@ -1,7 +1,6 @@
 package rec.highsky.disneyskate;
 
 import android.app.Activity;
-import android.app.NativeActivity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
@@ -108,7 +107,10 @@ public final class SetupActivity extends Activity {
         final CheckBox dante = option("Mod: Dante", saved.getBoolean("dante", false));
         final CheckBox software = option("Desenhar sem a placa de vídeo (lento; use se a imagem sair errada)",
                 saved.getBoolean("software", false));
+        final CheckBox fill = option("Preencher a tela toda (menus e vídeos ficam um pouco mais largos)",
+                saved.getBoolean("fill", true));
         layout.addView(title);
+        layout.addView(fill);
         layout.addView(cj);
         layout.addView(dante);
         layout.addView(software);
@@ -121,11 +123,12 @@ public final class SetupActivity extends Activity {
             play.setEnabled(false);
             play.setText("Preparando...");
             saved.edit().putBoolean("cj", cj.isChecked()).putBoolean("dante", dante.isChecked())
-                    .putBoolean("software", software.isChecked()).apply();
+                    .putBoolean("software", software.isChecked()).putBoolean("fill", fill.isChecked()).apply();
             final String mods = cj.isChecked() && dante.isChecked() ? "cj,dante"
                     : cj.isChecked() ? "cj" : dante.isChecked() ? "dante" : "";
             final String config = "DISNEY_MODS_ATIVOS=" + mods + "\nDISNEY_RENDERER="
-                    + (software.isChecked() ? "software" : "gpu") + "\n";
+                    + (software.isChecked() ? "software" : "gpu") + "\nDISNEY_ASPECT="
+                    + (fill.isChecked() ? screenAspect() : 16f / 9f) + "\n";
             new Thread(() -> {
                 String error = null;
                 try {
@@ -141,11 +144,20 @@ public final class SetupActivity extends Activity {
                         play.setEnabled(true);
                         return;
                     }
-                    startActivity(new Intent(this, NativeActivity.class));
+                    startActivity(new Intent(this, GameActivity.class));
                     finish();
                 });
             }, "game-files").start();
         });
+    }
+
+    /** Width over height of the whole screen, held sideways. */
+    @SuppressWarnings("deprecation")
+    private float screenAspect() {
+        android.util.DisplayMetrics screen = new android.util.DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(screen);
+        return (float) Math.max(screen.widthPixels, screen.heightPixels)
+                / Math.min(screen.widthPixels, screen.heightPixels);
     }
 
     private CheckBox option(String text, boolean checked) {

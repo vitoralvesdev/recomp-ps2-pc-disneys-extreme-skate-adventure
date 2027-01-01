@@ -4,6 +4,7 @@
 #include "touch_pad.h"
 
 #include <android_native_app_glue.h>
+#include <jni.h>
 #include <raylib.h>
 
 #include <atomic>
@@ -128,4 +129,11 @@ std::string disneyGamepadName()
 {
     std::lock_guard<std::mutex> lock(g_nameMutex);
     return g_name;
+}
+
+// rec.highsky.disneyskate.GameActivity, on the UI thread.
+extern "C" JNIEXPORT void JNICALL Java_rec_highsky_disneyskate_GameActivity_nativeSafeArea(
+    JNIEnv*, jclass, jfloat left, jfloat top, jfloat right, jfloat bottom, jfloat maxUnit)
+{
+    disneyTouchSetSafeArea(left, top, right, bottom, maxUnit);
 }

@@ -5040,3 +5040,13 @@ Um vídeo do usuário, com o APK anterior, mostra o jogo no celular: menus, esco
 ## Descoberta e SEO (01/01/2027)
 
 Título e introdução do `README.md` com os termos "PC port", "recomp de PS2" e o serial; seção curta em inglês; `.recomp.json` na raiz no formato de https://recomp.fyi/spec (sem citar ROM ou ISO, exigência do site). Levantamento, ajustes do GitHub e canais em [divulgacao.md](divulgacao.md). Não medido: efeito em buscas, leitura do `.recomp.json` pelo recomp.fyi e o título no RecompLauncher.
+
+## Tela cheia e área segura (01/01/2027)
+
+Fotos do usuário (celular Android, horizontal): a barra de navegação ficava sobre os botões e a imagem presa em 16:9.
+
+- **Barras do sistema:** `GameActivity` (subclasse de `NativeActivity`) as esconde ao abrir e ao recuperar o foco ([modo imersivo](https://developer.android.com/develop/ui/views/layout/immersive)); o tema desenha sob o recorte da câmera ([recortes](https://developer.android.com/develop/ui/views/layout/display-cutout)).
+- **Área segura:** recorte, [cantos arredondados](https://developer.android.com/develop/ui/views/layout/insets/rounded-corners) (Android 12+) e 10 dp de folga; em tablets os controles param de crescer em 2,9 polegadas de altura.
+- **Proporção:** a tela inicial grava `DISNEY_ASPECT`; a câmera do jogo usa esse formato (4:3 a 2,4), mantendo o campo vertical (`disc_overlay.cpp`, `setScreenFor`). A opção "Preencher a tela toda" vem ligada; menus, HUD e vídeos esticam junto.
+- **Controles:** L1/L2 e R1/R2 nas laterais, abaixo do placar; SELECT e START embaixo, ao centro.
+- **Validação:** `tests/android_touch_test.cpp` confere 9 formatos de tela (celulares, tablets e dobrável) sem sobreposição e dentro da área segura. Não visto em aparelho: a câmera larga (objetos podem surgir nas bordas), o esticamento e o modo imersivo.

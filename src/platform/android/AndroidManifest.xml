@@ -23,12 +23,12 @@
             </intent-filter>
         </activity>
         <activity
-            android:name="android.app.NativeActivity"
+            android:name=".GameActivity"
             android:exported="false"
             android:process=":game"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+            android:theme="@style/Game">
             <meta-data android:name="android.app.lib_name" android:value="DisneySkateRuntime" />
         </activity>
     </application>

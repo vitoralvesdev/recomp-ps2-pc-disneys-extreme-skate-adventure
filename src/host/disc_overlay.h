@@ -47,10 +47,10 @@ constexpr uint64_t kHubPanelMidHash = 0xF083E7DA4398EB6Full;  // FNV-1a 64 da te
 bool alignPanelMidFrame(std::vector<uint8_t>& img);
 // Widescreen 16:9 (DISNEY_WIDESCREEN=1), usando o modo que o proprio jogo tem em scripts\camera.qb.
 // widenStandardCamera: o script screen_setup_standard passa a pedir a camera 16:9 (troca no mesmo tamanho).
-bool widenStandardCamera(std::vector<uint8_t>& cameraQb);
+bool widenStandardCamera(std::vector<uint8_t>& cameraQb, float aspect = 16.0f / 9.0f);
 // applyWidescreenOnLevelStart: o jogo so chama o ajuste ao carregar um save ou pelo menu, entao a mesma
 // instrucao entra no comeco de GameFlow_Startup (scripts\GAMEFLOW.qb).
-bool applyWidescreenOnLevelStart(std::vector<uint8_t>& gameflowQb);
+bool applyWidescreenOnLevelStart(std::vector<uint8_t>& gameflowQb, float aspect = 16.0f / 9.0f);
 // Opcao do port (sempre ligada): acrescenta "Quit Game", com confirmacao, abaixo de "Options" no menu principal
 // (Levels\SkateShop\SkateShop_scripts.qb). A confirmacao chama GotoXboxDashboard (0x23a188).
 bool addQuitGameOption(std::vector<uint8_t>& skateshopQb);

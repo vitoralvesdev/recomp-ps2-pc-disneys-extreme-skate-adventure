@@ -3658,7 +3658,12 @@ void PS2Runtime::run()
         const float screenWidth = static_cast<float>(GetScreenWidth());
         const float screenHeight = static_cast<float>(GetScreenHeight());
         static const bool widescreen = hostWidescreenFromEnv();
-        const float displayAspect = widescreen ? 16.0f / 9.0f : srcWidth / srcHeight;
+        static const float wideAspect = [] {
+            const char *shape = std::getenv("DISNEY_ASPECT"); // set on Android, where the picture fills the screen
+            const float value = shape ? static_cast<float>(std::atof(shape)) : 0.0f;
+            return value > 0.0f ? std::clamp(value, 4.0f / 3.0f, 2.4f) : 16.0f / 9.0f;
+        }();
+        const float displayAspect = widescreen ? wideAspect : srcWidth / srcHeight;
         const float dstWidth = std::min(screenWidth, screenHeight * displayAspect);
         const float dstHeight = dstWidth / displayAspect;
         const Rectangle srcRect{0.0f, 0.0f, srcWidth, srcHeight};

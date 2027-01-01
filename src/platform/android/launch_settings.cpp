@@ -42,7 +42,7 @@ std::filesystem::path disneyPrepareAndroid()
             const size_t equals = line.find('=');
             if (equals == std::string::npos) continue;
             const std::string name = line.substr(0, equals);
-            if (name == "DISNEY_MODS_ATIVOS" || name == "DISNEY_RENDERER")
+            if (name == "DISNEY_MODS_ATIVOS" || name == "DISNEY_RENDERER" || name == "DISNEY_ASPECT")
                 ::setenv(name.c_str(), line.substr(equals + 1).c_str(), 1);
         }
     }
