@@ -17,6 +17,9 @@
 #include "button_icons.h"
 #include "button_icons_gs.h"
 #include "esc_key.h"
+#if defined(__ANDROID__)
+#include "../platform/android/touch_pad.h"
+#endif
 
 namespace
 {
@@ -78,7 +81,13 @@ namespace
                 held[index] = 0;
                 continue;
             }
-            const int style = static_cast<int>(DisneyIcons::classifyGamepad(GetGamepadName(index)));
+#if defined(__ANDROID__)
+            const std::string deviceName = disneyGamepadName(); // raylib has no name for Android gamepads
+            const char* padName = deviceName.c_str();
+#else
+            const char* padName = GetGamepadName(index);
+#endif
+            const int style = static_cast<int>(DisneyIcons::classifyGamepad(padName));
             if (!connected[index]) input.padConnected = style;
             connected[index] = true;
             input.padPresent = style;
@@ -92,6 +101,12 @@ namespace
             if (now & ~held[index]) input.padUsed = style;
             held[index] = now;
         }
+#if defined(__ANDROID__)
+        // Touching the screen brings the PlayStation symbols back; so does unplugging the last gamepad.
+        if (input.padUsed < 0 && (GetTouchPointCount() > 0 || (input.padRemoved && input.padPresent < 0)))
+            input.padUsed = static_cast<int>(DisneyIcons::Style::PlayStation);
+        input.keyboardUsed = false; // Android reports the system keys (back, volume) as a keyboard
+#endif
         DisneyIcons::updateStyle(input);
     }
 }
@@ -157,6 +172,9 @@ void disneyCaptureHostPadEvents()
     for(int key=GetKeyPressed();key!=0;key=GetKeyPressed()) {
         keyboardUsed=true;
         if(key==KEY_ESCAPE)latchedEscape.store(true,std::memory_order_release);
+#if defined(__ANDROID__)
+        if(key==KEY_BACK)latchedEscape.store(true,std::memory_order_release); // the system back gesture or button
+#endif
         switch(key) {
         case KEY_UP:case KEY_W:pressed|=PAD_UP;break;
         case KEY_DOWN:case KEY_S:pressed|=PAD_DOWN;break;
@@ -174,6 +192,9 @@ void disneyCaptureHostPadEvents()
         default:break;
         }
     }
+#if defined(__ANDROID__)
+    pressed|=disneyTouchPressed(); // a short tap must survive until the game reads the pad
+#endif
     if(pressed)latchedKeyboard.fetch_or(pressed,std::memory_order_release);
     trackInputDevice(keyboardUsed);
     if(DisneyHang::enabled()){
@@ -209,6 +230,9 @@ bool PSPadBackend::readState(int port, int slot, uint8_t *data, size_t size)
 
     if (useGamepad)
     {
+#if defined(__ANDROID__)
+        clearBit(disneyGamepadTriggers()); // analog-only L2/R2
+#endif
         if (IsGamepadButtonDown(kGamepad, GAMEPAD_BUTTON_LEFT_FACE_UP))
             clearBit(PAD_UP);
         if (IsGamepadButtonDown(kGamepad, GAMEPAD_BUTTON_LEFT_FACE_DOWN))
@@ -314,6 +338,13 @@ bool PSPadBackend::readState(int port, int slot, uint8_t *data, size_t size)
             if (ly != 0) data[7] = static_cast<uint8_t>(128 + ly * 127);
         }
     }
+#if defined(__ANDROID__)
+    if (isPlayerOne)
+    {
+        clearBit(disneyTouchHeld());
+        disneyTouchStick(data[6], data[7]);
+    }
+#endif
     data[2] = static_cast<uint8_t>(btns & 0xFF);
     data[3] = static_cast<uint8_t>(btns >> 8);
     return true;
@@ -366,6 +397,9 @@ void disneySampleOriginalPad(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime)
         const bool down=latchedEscape.exchange(false,std::memory_order_acq_rel)||IsKeyDown(KEY_ESCAPE);
         const bool menu=DisneyEsc::screenElementExists(ram,PS2_RAM_SIZE,DisneyEsc::kCurrentMenuAnchor);
         const uint16_t bit=escape.update(down,menu,PAD_TRIANGLE,PAD_START);
+#if defined(__ANDROID__)
+        disneyTouchSetMenu(menu);
+#endif
         packet[2]&=static_cast<uint8_t>(~bit);packet[3]&=static_cast<uint8_t>(~(bit>>8));
     }
     // Latched key edges belong to player one. Consuming them during the port 1 poll

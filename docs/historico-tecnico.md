@@ -4944,10 +4944,151 @@ Base: [guia do desenvolvedor](https://github.com/elripalda/RecompLauncher/blob/m
   modo casual. O port usa o `rcheevos` direto: casual por padrão, com hardcore opcional no launcher.
 - **Não medido:** nada compilado; os pacotes reempacotados não foram instalados nem abertos; o selo não foi visto no site. Em 01/01/2027 o responsável relatou que o selo já aparece no site.
 
+## Port para Android, fase 1 (01/01/2027)
+
+Branch `feat/android-port`. Meta da fase: um APK `arm64-v8a` independente, que prepare o jogo a partir da ISO no
+próprio aparelho, com renderizador por software.
+
+- **Build:** `cmake/platform/android.cmake` (ligado em `CMakeLists.legacy.txt`). O PS2Recomp já gera o
+  `ps2EntryRunner` como biblioteca no Android, com FFmpeg desligado: os vídeos viram quadros vazios.
+- **Primeira abertura:** `SetupActivity.java` (único código Java) pede a ISO, e `disc_import.cpp` (porte de
+  `DiscData.swift`) grava `original/extracted` e `assets/native/audio` em
+  `/sdcard/Android/data/rec.highsky.disneyskate/files`. O APK leva só `languages/`; nenhum arquivo do disco.
+- **Jogo:** `NativeActivity` em processo próprio. Saves ficam na pasta interna do app.
+- **Controles:** `touch_pad.cpp` desenha analógico, quatro botões, L1/L2/R1/R2, Select e Start, e some quando um
+  gamepad é usado. Ligado em `src/host/pc_pad.cpp` e `src/host/pc_runtime.cpp` só sob `__ANDROID__`.
+- **Plataforma (`src/platform/android/`):** renderizador por software, `GSSharedPresent` e RetroAchievements inertes,
+  `host_process.h` e `mod_paths.h` próprios, escolhidos pelos seletores de `src/platform/`.
+- **Código compartilhado:** `src/host/main.cpp` pega o ELF e o diretório de trabalho da pasta do app; a janela usa a
+  tela inteira e o `native_handle` da thread do jogo é convertido para `void *` (`src/host/pc_runtime.cpp`).
+- **Scripts:** `scripts/android/build.sh` gera `dist/android/DisneySkate.apk` a partir do código já gerado do disco.
+  `scripts/android/install.sh` é atalho de desenvolvimento: instala e copia os arquivos já extraídos no computador.
+- **Fora da fase 1:** renderizador em Vulkan, vídeos, mods, RetroAchievements e configurações.
+- **Validado (Mac, NDK 27.1):** `build.sh` saiu com 0; APK assinado (chave de depuração) e alinhado para páginas de
+  16 KB. `tests/android_disc_import_test.cpp`, rodado no Mac sobre a ISO americana, gerou 42 arquivos do disco e
+  1285 sons idênticos byte a byte aos do build de desenvolvimento, com os mesmos pontos de repetição.
+- **Não medido:** o APK não foi instalado nem aberto. A tela de escolha da ISO, os controles de toque, o gamepad e o
+  desempenho nunca rodaram em um Android. Os builds de Windows e macOS não foram refeitos depois das mudanças no
+  código compartilhado.
+
+## Port para Android, fase 2: Vulkan, vídeos e mods (01/01/2027)
+
+Fecha os três itens que a fase 1 deixou de fora.
+
+- **Renderizador pela GPU:** `src/platform/android/vulkan/gs_gl_vulkan.cpp` implementa em Vulkan 1.0 a tabela
+  `GSGL::Api`, como o Metal faz no Mac; `vk_shader.cpp` compila os mesmos shaders GLSL para SPIR-V (glslang 15.1.0,
+  SPIRV-Cross só para reflexão). `gs_hw_backend.cpp` não mudou.
+- **Pixel de destino:** `uDest` é um *input attachment* com dependência do subpasso nele mesmo. As imagens ficam em
+  `GENERAL`.
+- **Sem *dual source blending*** (comum em GPUs Mali): o desenho com fator `SRC1` é feito em duas passadas, cor com o
+  fator no alfa e depois alfa/profundidade. Limite: na primeira passada, primitivas sobrepostas do mesmo desenho não se
+  escondem pela profundidade.
+- **Apresentação:** o quadro é lido de volta para a RAM e exibido pelo GLES do raylib, sem compartilhamento de textura
+  (`shared_present.cpp` segue inerte). Escala 1x.
+- **Vídeos:** `scripts/android/ffmpeg.sh` compila o FFmpeg 7.1.1 estático, LGPL, só com MPEG-2, como no Mac; o APK leva
+  a licença. O link usa `-Wl,-Bsymbolic`.
+- **Mods:** o APK leva `mods/` de CJ e Dante (62 arquivos, sem `ferramentas/`). A tela inicial tem as caixas dos dois
+  mods, "desenhar sem a placa de vídeo" e "Jogar"; os arquivos são copiados uma vez por instalação e as escolhas vão
+  para `android.cfg`, lido por `launch_settings.cpp`. As escolhas valem a partir de um jogo aberto do zero.
+- **Teste do renderizador:** `tests/android_vulkan_test.cpp` (`scripts/android/test-renderer.sh`) desenha 13 cenas
+  sintéticas no backend de software e no Vulkan e compara, sem abrir o jogo. No emulador:
+  - driver SwiftShader, sem *dual source*: 13 de 13;
+  - driver do emulador sobre a GPU do Mac (M2), com e sem *dual source*: 10 de 13. Falham as três cenas que leem o
+    pixel de destino; como o mesmo código passa no SwiftShader, a causa provável é o driver do emulador, o que não foi
+    confirmado.
+  - Na cena de COLCLAMP desligado o backend de software não serve de referência; o teste confere o valor esperado.
+- **Validado:** `build.sh` saiu com 0; APK de 153 MB, assinado e alinhado para 16 KB, sem símbolos do FFmpeg em aberto.
+- **Não medido:** o APK não foi instalado nem aberto. Nenhum celular real (Adreno, Mali) testou o renderizador;
+  desempenho, vídeos, mods, tela inicial e controles nunca rodaram. RetroAchievements e as demais configurações do
+  launcher continuam de fora. Builds de Windows e macOS não refeitos.
+
+## RecompLauncher no Android (01/01/2027)
+
+Fonte: [ANDROID.md](https://github.com/elripalda/RecompLauncher/blob/main/docs/ANDROID.md) e o [esquema](https://recomplauncher.com/schema/recomplauncher.json) do `recomplauncher.json`.
+
+- O suporte a Android é declarado pelo próprio arquivo `.apk` anexado a uma release do GitHub (não em zip). O APK não leva `recomplauncher.json`, e o esquema não tem `system.android`: **nada foi acrescentado ao manifesto**.
+- Opções (resolução, idioma, mods) não têm mecanismo documentado para chegar ao APK; valem os padrões do app e a tela inicial dele.
+- A ISO chega pelo seletor de arquivos do Android, em "RecompLauncher"; o app já usa `ACTION_OPEN_DOCUMENT`.
+- `scripts/android/build.sh` passa a gerar `dist/android/DisneySkate-<versão>-android-arm64.apk`, com `versionCode` derivado da versão (0.10.3 = 1003) e assinatura por `DISNEY_ANDROID_KEYSTORE`, `DISNEY_ANDROID_KEYSTORE_PASS` e `DISNEY_ANDROID_KEY_ALIAS`; sem elas, usa a chave de debug. `android:debuggable` saiu do manifesto.
+- Pendente: criar a chave de release (atualizações só instalam sobre a mesma chave) e publicar o APK; saves na nuvem (opcional) exigem o `RecompSaveDoor.java` do RecompLauncher ou `android_saves` com saves em pasta compartilhada.
+- Não validado: o script não foi rodado depois da mudança (só `bash -n`), e nada foi testado no RecompLauncher.
+
+## Testes no celular: controles, ícone e símbolos (01/01/2027)
+
+Primeiro teste em um celular Android (relato do usuário): o app abre, mas os controles de toque eram ruins, sem os ícones certos e sem gestos, e não dava para jogar.
+
+- **Controles** (`src/platform/android/touch_pad.cpp`): botões com os símbolos do PlayStation desenhados em código; L1/L2/R1/R2, SELECT e START em pílulas; o analógico nasce onde o polegar encosta no canto inferior esquerdo e continua enviando também o direcional.
+- **Gestos:** fora dos controles, arrastar na horizontal ou vertical envia um passo do direcional a cada 13% da altura da tela (arrastar para a esquerda = direita; para cima = baixo); um toque curto na metade central envia X. Não há detecção de menu, então os gestos também valem durante a fase.
+- **Símbolos no jogo:** sem teclado nem controle, `button_icons.cpp` assumia teclado. No Android o padrão agora é PlayStation; um controle físico troca para o estilo dele e tocar a tela volta ao PlayStation (`pc_pad.cpp`). As teclas de sistema do Android não contam como teclado.
+- **Ícone:** o PNG de 256 px de `src/launcher/logo.ico` (o do app do Mac), extraído por `src/platform/android/make_icon.py` no build.
+- **Validação:** `tests/android_touch_test.cpp` (toques simulados, no Mac) passou nos 9 casos; o desenho foi conferido em uma imagem gerada com o raylib do Mac. Nada disto foi visto no celular.
+
+## Controles por tela, atraso e controle físico (01/01/2027)
+
+Um vídeo do usuário, com o APK anterior, mostra o jogo no celular: menus, escolha de personagem, carregamento e o quarto do Andy. SELECT/START cobriam a barra de ajuda do jogo.
+
+- **Dois modos:** o jogo informa se há menu (`current_menu_anchor`, o mesmo teste da tecla Esc). No menu não há analógico; arrastar em qualquer ponto envia o direcional e tocar envia X; os botões ficam mais fracos. Na fase há analógico e botões, e o toque solto não faz nada.
+- **Atraso e toques perdidos:** `touch_events.cpp` envolve o `onInputEvent` do raylib e trata cada evento na chegada, em vez de uma vez por quadro. O ganho esperado é de cerca de um quadro; não foi medido.
+- **Analógico:** curso menor (13% da altura) e o centro segue o polegar que passa da borda.
+- **Vibração** curta ao apertar um botão (permissão `VIBRATE`).
+- **Controle físico:** nome do aparelho lido por JNI (símbolos de PlayStation ou Xbox), L2/R2 analógicos, controles de toque escondidos quando o controle é usado. Continua um jogador e sem vibração do jogo.
+- **Voltar do Android:** funciona como Esc (volta no menu, pausa na fase).
+- L1/L2/R1/R2, SELECT e START passaram para as barras pretas ao lado da imagem.
+- **Pesquisa:** não há layout oficial do Android; seguimos a orientação de [esconder o toque com controle conectado](https://developer.android.com/games/sdk/game-controller/recommended-practices) e o layout usual de jogos de ação.
+- **Validação:** `tests/android_touch_test.cpp`, 12 casos no Mac. Nada desta seção foi visto no celular. Não foi conferido se a tela de personagens conta como menu.
+
 ## Descoberta e SEO (01/01/2027)
 
 Título e introdução do `README.md` com os termos "PC port", "recomp de PS2" e o serial; seção curta em inglês; `.recomp.json` na raiz no formato de https://recomp.fyi/spec (sem citar ROM ou ISO, exigência do site). Levantamento, ajustes do GitHub e canais em [divulgacao.md](divulgacao.md). Não medido: efeito em buscas, leitura do `.recomp.json` pelo recomp.fyi e o título no RecompLauncher.
 
+## Tela cheia e área segura (01/01/2027)
+
+Fotos do usuário (celular Android, horizontal): a barra de navegação ficava sobre os botões e a imagem presa em 16:9.
+
+- **Barras do sistema:** `GameActivity` (subclasse de `NativeActivity`) as esconde ao abrir e ao recuperar o foco ([modo imersivo](https://developer.android.com/develop/ui/views/layout/immersive)); o tema desenha sob o recorte da câmera ([recortes](https://developer.android.com/develop/ui/views/layout/display-cutout)).
+- **Área segura:** recorte, [cantos arredondados](https://developer.android.com/develop/ui/views/layout/insets/rounded-corners) (Android 12+) e 10 dp de folga; em tablets os controles param de crescer em 2,9 polegadas de altura.
+- **Proporção:** a tela inicial grava `DISNEY_ASPECT`; a câmera do jogo usa esse formato (4:3 a 2,4), mantendo o campo vertical (`disc_overlay.cpp`, `setScreenFor`). A opção "Preencher a tela toda" vem ligada; menus, HUD e vídeos esticam junto.
+- **Controles:** L1/L2 e R1/R2 nas laterais, abaixo do placar; SELECT e START embaixo, ao centro.
+- **Validação:** `tests/android_touch_test.cpp` confere 9 formatos de tela (celulares, tablets e dobrável) sem sobreposição e dentro da área segura. Não visto em aparelho: a câmera larga (objetos podem surgir nas bordas), o esticamento e o modo imersivo.
+
+## Desempenho no Android: renderizador Vulkan (01/01/2027)
+
+Relato do usuário: menu e fase muito lentos no celular, áudio normal. **Não há medição**: as causas abaixo saíram da leitura do código. Descartado: otimização do compilador (`-O3` em `build/android/build.ninja`) e VU0/VU1 interpretados (os programas recompilados entram no build).
+
+Correções em `src/platform/android/vulkan/gs_gl_vulkan.cpp`:
+
+- `fenceSync` não envia mais o trabalho à GPU; o envio fica para o `flush` de cada quadro (ou para uma espera que precise dele). Antes, cada paleta lida de um alvo de renderização gerava um envio, e com o limite de 4 envios em voo a CPU parava para esperar a GPU.
+- A barreira entre passes não segura mais o trabalho de vértices do passe seguinte (nenhum shader de vértice lê textura).
+- Imagens liberadas pela GPU são reaproveitadas (até 192), em vez de criar e alocar memória de novo no meio do jogo; o buffer da cópia de profundidade fica guardado na textura e o das leituras síncronas é um só.
+- Criar, apagar ou reescrever por inteiro uma textura não encerra mais o passe aberto quando ela não é alvo de renderização.
+- Cache de pipelines do Vulkan gravado em `pipeline.cache`, na pasta de dados do app.
+- A memória de leitura usa o cache da CPU também quando o aparelho não a oferece coerente.
+
+**Não verificado:** ganho de FPS, o teste do renderizador (sem aparelho ligado) e o comportamento no celular.
+
+## Desempenho no Android: exceções C++ e relógio (01/01/2027)
+
+Depois das correções do renderizador, o usuário não viu melhora no celular. Perfil com `simpleperf` no emulador (API 36, Apple M2, 6 núcleos), no menu de personagens, **desenho por software** (o renderizador Vulkan cai no emulador, ver abaixo), 15 s, na `GameThread`:
+
+- `__cxa_throw` 23% e `_Unwind_Resume` 19% (inclusivos): as trocas de thread do EE são exceções C++; `dl_iterate_phdr` do linker (31%) percorria todas as bibliotecas do processo a cada quadro de pilha.
+- `steady_clock::now` 13%, quase todo de `EeScheduler::processDueDeadlines`.
+
+Correções:
+
+- `src/platform/android/unwind_phdr.cpp` + `-Wl,--wrap=dl_iterate_phdr`: a própria biblioteca é oferecida primeiro à libunwind.
+- `processDueDeadlines` (`src/host/pc_scheduler.cpp`, só Android): sem prazo em ciclos vencido, o relógio é lido uma vez a cada 32 chamadas.
+- `<profileable android:shell="true">` no manifesto, para o `simpleperf` funcionar sem o app ser `debuggable`.
+
+**Não verificado:** o ganho destas duas correções (não foi medido depois delas) e o jogo com elas no celular. Também no perfil, sem correção: `__emutls_get_address` 8% (TLS emulado com `minSdk` 28).
+
+**Renderizador no emulador:** `SIGSEGV` em `transient()` no primeiro envio de textura de 4 MB, com `-gpu host` e `swiftshader_indirect`; com `host` o próprio emulador abortou depois. No celular o jogo roda; causa não investigada.
+
+**Teste no celular (01/01/2027):** o usuário instalou o APK com estas correções e relatou que "melhorou bastante". Sem FPS medido; modelo do aparelho não informado.
+
 ## Licença GPL-3.0 (01/01/2027)
 
 `LICENSE` na raiz com o texto oficial da GPL versão 3, a pedido do responsável (SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`). Atualizados o aviso legal do `README.md` e os "Direitos e limites" de `docs/DISTRIBUTION.md`. Texto anterior do README: "Há componentes de terceiros com licenças próprias, incluindo GPL-3.0. A revisão final da proveniência e da licença global ainda está pendente." Não verificado: compatibilidade de cada componente de terceiros com a GPL-3.0 e a proveniência de todo o código.
+
+## Release 0.10.4 (01/01/2027)
+
+Primeira release com Android (`DisneySkate-0.10.4-android-arm64.apk`). Os pacotes de Windows e Mac são os da 0.10.3 com os nomes padronizados em 0.10.4, sem recompilar: por dentro continuam se identificando como 0.10.1 (Windows) e 0.10.2 (Mac). O APK é assinado com a chave de depuração do Mac que o gerou (`~/.android/debug.keystore`); as próximas versões precisam da mesma chave para atualizar por cima.

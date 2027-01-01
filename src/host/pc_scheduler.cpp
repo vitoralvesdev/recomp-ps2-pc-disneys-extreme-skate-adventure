@@ -1981,6 +1981,15 @@ void EeScheduler::processPendingEvents()
 
 void EeScheduler::processDueDeadlines()
 {
+#if defined(__ANDROID__)
+    // Reading the host clock after every guest dispatch was 12% of the game thread on Android. A deadline in guest
+    // cycles is still taken at once; otherwise the clock is looked at once in 32 calls, a few microseconds apart.
+    {
+        static thread_local unsigned polls = 0;
+        const uint64_t next = m_nextDeadlineCycle.load(std::memory_order_acquire);
+        if ((next == 0u || m_eeCycle < next) && (++polls & 31u) != 0u) return;
+    }
+#endif
     for (;;)
     {
         std::vector<ScheduledEvent> due;

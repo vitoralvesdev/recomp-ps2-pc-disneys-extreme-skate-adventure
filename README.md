@@ -94,6 +94,8 @@ Fases leves, como o quarto do Andy, rodam a 60 FPS. Fases pesadas, como o Mundo 
 
 **Mac (Apple Silicon):** versão jogável a partir da 0.10.0 (`.pkg` ou `.dmg`), validada pelo responsável; a instalação compila o jogo no Mac, veja [docs/mac.md](docs/mac.md).
 
+**Android (em construção):** APK próprio que pede a ISO na primeira abertura, com renderizador pela GPU (Vulkan), vídeos, mods CJ e Dante. Nos menus, arrasta e toca na tela; na fase, analógico flutuante e botões com vibração; controles físicos reconhecidos. Preenche a tela sem as barras do Android e mantém os controles na área segura. No primeiro celular testado ficou bem mais rápido depois das correções do [renderizador](docs/historico-tecnico.md#desempenho-no-android-renderizador-vulkan-01012027) e das [exceções C++](docs/historico-tecnico.md#desempenho-no-android-exceções-c-e-relógio-01012027), sem FPS medido ([tela](docs/historico-tecnico.md#tela-cheia-e-área-segura-01012027)). A partir da 0.10.4 a release traz o `DisneySkate-<versão>-android-arm64.apk`, assinado com uma chave de teste; no RecompLauncher ainda não foi testado ([detalhes](docs/historico-tecnico.md#recomplauncher-no-android-01012027)).
+
 ## Se algo não abrir
 
 Atualize o driver de vídeo. Se faltar uma DLL, instale o [Visual C++ Redistributable x64](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
