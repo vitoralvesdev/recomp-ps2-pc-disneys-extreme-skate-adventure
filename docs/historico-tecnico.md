@@ -4942,7 +4942,7 @@ Base: [guia do desenvolvedor](https://github.com/elripalda/RecompLauncher/blob/m
   0.10.3, mas os binários publicados seguem 0.10.1 (Windows) e 0.10.2 (Mac).
 - O schema descreve o campo para quem usa a parte de RetroAchievements da biblioteca Recomp Achievements, só em
   modo casual. O port usa o `rcheevos` direto: casual por padrão, com hardcore opcional no launcher.
-- **Não medido:** nada compilado; os pacotes reempacotados não foram instalados nem abertos; o selo não foi visto no site.
+- **Não medido:** nada compilado; os pacotes reempacotados não foram instalados nem abertos; o selo não foi visto no site. Em 01/01/2027 o responsável relatou que o selo já aparece no site.
 
 ## Descoberta e SEO (01/01/2027)
 

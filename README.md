@@ -86,15 +86,13 @@ A 0.10.1 traz o `recomplauncher.json`: instalação pela ISO, Jogar direto no jo
 
 A 0.10.2 leva o mesmo ao Mac (`DisneySkate-0.10.2-macos-arm64.zip`), experimental e só com a ISO, sem Xcode nem Homebrew: a instalação foi testada fora do RecompLauncher; o jogo do pacote ainda não foi aberto ([detalhes](docs/historico-tecnico.md#recomplauncher-no-mac-31122026)).
 
-A 0.10.3 declara o RetroAchievements no `recomplauncher.json`, nos pacotes do Windows e do Mac, sem recompilar o jogo; o selo ainda não foi visto no site ([detalhes](docs/historico-tecnico.md#retroachievements-no-recomplauncher-31122026)).
+A 0.10.3 declara o RetroAchievements no `recomplauncher.json`, nos pacotes do Windows e do Mac, sem recompilar o jogo; o selo já aparece no site ([detalhes](docs/historico-tecnico.md#retroachievements-no-recomplauncher-31122026)).
 
 ## Desempenho
 
 Fases leves, como o quarto do Andy, rodam a 60 FPS. Fases pesadas, como o Mundo do Zurg, ainda têm quedas. Medições no [histórico técnico](docs/historico-tecnico.md).
 
 **Mac (Apple Silicon):** versão jogável a partir da 0.10.0 (`.pkg` ou `.dmg`), validada pelo responsável; a instalação compila o jogo no Mac, veja [docs/mac.md](docs/mac.md).
-
-No Mac, o launcher passou a ligar também o mod do Dante: funcionou em jogo (relato do responsável). Depois de atualizar o app, ele pede para atualizar a instalação ([detalhes](docs/historico-tecnico.md#versão-0100-do-launcher-28122026)).
 
 ## Se algo não abrir
 
